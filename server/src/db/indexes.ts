@@ -1,0 +1,12 @@
+// Every Mongoose model, so their indexes can be built in one place.
+import mongoose from "mongoose";
+
+import "../lib/rate-limit.js";
+
+/** Builds every model's indexes (TTLs, uniques). The demo seed drops the
+ * database, which drops the indexes a running server built, so it calls this. */
+export async function syncAllIndexes(): Promise<void> {
+  await Promise.all(
+    Object.values(mongoose.models).map((model) => model.syncIndexes()),
+  );
+}

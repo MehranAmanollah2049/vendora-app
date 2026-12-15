@@ -1,0 +1,9 @@
+# Install-time settings for this app only (PRD §17.1).
+allowBuilds:
+  esbuild: true
+  mongodb-memory-server: false
+# mongodb-memory-server (tests only) pins a mongodb driver with
+# GHSA-qmhq-mh7j-xr7c and GHSA-77w5-j825-v4qm; share mongoose's patched one
+# (as inventory-app).
+overrides:
+  mongodb-memory-server-core>mongodb: 7.9.1
