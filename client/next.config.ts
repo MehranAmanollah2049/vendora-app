@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 // The server's base URL, used only on the Next.js server (PRD §15.2).
-// Checked inside `rewrites()` so it is required by `next dev`, `next build`
-// and `next start`, but not by tools that only read the config (typegen).
+// Checked inside `rewrites()`, which `next dev`, `next build`, `next start`
+// and `next typegen` (in `typecheck`) all run; CI sets a dummy value.
 function apiUrl(): string {
   const value = process.env.API_URL;
   if (!value) {
