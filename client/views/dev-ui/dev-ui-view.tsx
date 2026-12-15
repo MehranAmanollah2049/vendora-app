@@ -22,7 +22,8 @@ import {
 } from "~/components/responsive-dialog";
 import { ResponsiveSelect } from "~/components/responsive-select";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
-import { localePath, routing, type Locale } from "~/i18n/routing";
+import { Link } from "~/i18n/navigation";
+import { routing, type Locale } from "~/i18n/routing";
 import { formatNumber } from "~/lib/numbers";
 import { Button } from "~/ui/button";
 import {
@@ -159,14 +160,15 @@ export function DevUiView() {
         </div>
         <nav className="flex gap-1" aria-label={t("locales")}>
           {routing.locales.map((code) => (
-            <a
+            <Link
               key={code}
-              href={localePath(code, "/dev/ui")}
+              href="/dev/ui"
+              locale={code}
               aria-current={code === locale ? "page" : undefined}
               className="pill-center text-muted-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-foreground h-8 rounded-full px-3 text-[13px] font-medium uppercase transition-colors duration-200"
             >
               {code}
-            </a>
+            </Link>
           ))}
         </nav>
       </header>
