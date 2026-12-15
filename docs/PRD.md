@@ -1272,7 +1272,7 @@ As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.
 - **Never hard-code the site's domain** (owner rule 2026-12-15): links shown in the UI (e.g. the store link `{host}/store/{slug}`) use `NEXT_PUBLIC_APP_URL`; links the server builds (emails, §4.19) use `APP_URL`.
 
 - `<html lang dir>` from the locale; Tailwind **logical properties** only (`ms-`, `pe-`, `start-`, `end-`); directional icons (chevrons, arrows) flip in RTL; carousels and sliders RTL-aware.
-- Numbers, prices and dates via `Intl` with the locale (`fa` → Persian digits and the **Solar Hijri** calendar for dates, `ar` → Persian digits, `ckb` → Persian digits: every RTL locale shows Persian digits ۰–۹, owner 2026-12-15; dates Gregorian for ar/ckb). Inputs accept any digit set and normalize to ASCII.
+- Numbers, prices and dates via `Intl` with the locale (`fa` → Persian digits and the **Solar Hijri** calendar for dates, `ar` → Persian digits, `ckb` → Persian digits: every RTL locale shows Persian digits ۰–۹, owner 2026-12-15; this includes numbers inside translated messages: the client's `useT`/`getT` wrappers turn every digit next-intl prints into Persian in RTL; dates Gregorian for ar/ckb). Inputs accept any digit set and normalize to ASCII.
 - Messages are ICU (plurals). A CI-free script `pnpm i18n:check` (client) fails when a key is missing in any locale; it runs in the client `test` script.
 - Locale switcher keeps the current path and query.
 
