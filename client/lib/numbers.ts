@@ -1,14 +1,14 @@
-// Locale-aware numbers (PRD §13.3): fa shows Persian digits, ar and ckb
-// Arabic-Indic digits, en Latin digits. Input in any digit set is read as ASCII.
-import type { Locale } from "~/i18n/routing";
+// Locale-aware numbers (PRD §13.3): every RTL locale (fa, ar, ckb) shows
+// Persian digits ۰–۹ (owner, 2026-12-15), en Latin digits. Input in any digit set is read as ASCII.
+import { dirOf, type Locale } from "~/i18n/routing";
 
 /** The full Intl tag for each locale: digits and calendar pinned, so no
  * browser default can change them (fa dates are Solar Hijri). */
 export const INTL_LOCALE: Record<Locale, string> = {
   en: "en-US",
   fa: "fa-IR-u-nu-arabext-ca-persian",
-  ar: "ar-IQ-u-nu-arab-ca-gregory",
-  ckb: "ckb-IQ-u-nu-arab-ca-gregory",
+  ar: "ar-IQ-u-nu-arabext-ca-gregory",
+  ckb: "ckb-IQ-u-nu-arabext-ca-gregory",
 };
 
 const PERSIAN_ZERO = 0x06f0;
@@ -30,4 +30,14 @@ export function formatNumber(
   options?: Intl.NumberFormatOptions,
 ): string {
   return new Intl.NumberFormat(INTL_LOCALE[locale], options).format(value);
+}
+
+/** Any ASCII or Arabic-Indic digit in `text` → Persian in RTL locales
+ * (owner rule: RTL numbers are always Persian). For text that no `Intl`
+ * formatter produced: translated messages and their values. */
+export function localizeDigits(text: string, locale: Locale): string {
+  if (dirOf(locale) !== "rtl") return text;
+  return text.replace(/[0-9٠-٩]/g, (d) =>
+    String.fromCharCode(PERSIAN_ZERO + (toAsciiDigits(d).charCodeAt(0) - 48)),
+  );
 }

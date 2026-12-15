@@ -72,7 +72,7 @@ Every task follows this workflow; work never happens on `main`:
 4. Tick the task's boxes and update the docs.
 5. Run `bash scripts/check.sh <app>` for each touched app (typecheck, lint, format check, tests, build; prints only failures). Then check the task's "Done when".
 6. `git push -u origin <branch>`.
-7. `gh pr create --title "<task's PR line>" --label <feature|refactor|bug> --assignee MehranAmanollah2049`, the template filled in. Titles follow the commit style (`Repository and root tooling`); every PR gets exactly one of those labels and is assigned to the owner.
+7. `gh pr create --title "<title>" --label <feature|refactor|bug> --assignee MehranAmanollah2049`, the template filled in. The title is a useful sentence that **starts with a verb** (Add, Implement, Build, Fix, Refactor…) and says what the PR delivers: the task's PR line turned into an action (`Tokens, fonts, icons and base components` → `Add design tokens, fonts, icons and base UI components`); commit style otherwise (capital first letter, no final period, no `type(scope):`). Every PR gets exactly one of those labels and is assigned to the owner.
 8. `gh pr checks --watch`. CI runs three checks for both apps: **typecheck**, **format**, **test** (PRD §17.1). Fix any red check with a new commit.
 9. Send the owner the PR link (and the Vercel preview link once deploy exists). The owner approves every merge; then `gh pr merge <n> --squash --delete-branch`, `git switch main && git pull`.
 

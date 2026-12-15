@@ -37,8 +37,26 @@ const forbidden = {
   config: ["app", "views", "widgets", "modules", "components", "providers"],
 };
 
-const restrict = (patterns) => ({
-  "no-restricted-imports": ["error", { patterns: [noServer, ...patterns] }],
+// Translations go through ~/i18n/use-t or get-t, which print Persian digits
+// in RTL (owner rule); the raw next-intl helpers print ASCII or Arabic-Indic.
+const rawTranslations = [
+  {
+    name: "next-intl",
+    importNames: ["useTranslations"],
+    message: "Use useT from ~/i18n/use-t (Persian digits in RTL).",
+  },
+  {
+    name: "next-intl/server",
+    importNames: ["getTranslations"],
+    message: "Use getT from ~/i18n/get-t (Persian digits in RTL).",
+  },
+];
+
+const restrict = (patterns, paths = rawTranslations) => ({
+  "no-restricted-imports": [
+    "error",
+    { paths, patterns: [noServer, ...patterns] },
+  ],
 });
 
 const layerRules = Object.entries(forbidden).map(([layer, targets]) => ({
@@ -74,5 +92,7 @@ export default defineConfig([
     },
   },
   ...layerRules,
+  // The wrappers themselves.
+  { files: ["i18n/**/*.{ts,tsx}"], rules: restrict([], []) },
   prettier,
 ]);
