@@ -38,12 +38,12 @@ Branch `chore/0b-ci-claude` · PR `CI, PR template and Claude setup`
 
 Branch `feat/0c-server-scaffold` · PR `Server scaffold, health and local MongoDB`
 
-- [ ] **0C.1** `server`: Express 5 + TypeScript strict ESM in `server/` with inventory-app's layout (config via Zod env, pino, error handler with §7.2 codes, `/api/v1`).
-- [ ] **0C.2** `server`: Local MongoDB replica set, Mongoose, `GET /api/v1/health`.
-- [ ] **0C.3** `server`: Driver skeleton (`MAIL`, `STORAGE`, `JOB`, `REALTIME`, `PAYMENT`, `TRANSLATE`) with the local/console/fake versions; `afterCommit()` (§9.2).
-- [ ] **0C.4** `server`: Vitest + Supertest + mongodb-memory-server; scripts `typecheck lint format format:check build test`.
-- [ ] **0C.5** `server`: `.env.example` with every §15.1 variable.
-- [ ] **0C.6** `server`: Security baseline of §6 (headers, CORS to the client origin, body limits, rate-limit helper, input validation with Zod), as inventory-app.
+- [x] **0C.1** `server`: Express 5 + TypeScript strict ESM in `server/` with inventory-app's layout (config via Zod env, pino, error handler with §7.2 codes, `/api/v1`).
+- [x] **0C.2** `server`: Local MongoDB replica set, Mongoose, `GET /api/v1/health`.
+- [x] **0C.3** `server`: Driver skeleton (`MAIL`, `STORAGE`, `JOB`, `REALTIME`, `PAYMENT`, `TRANSLATE`) with the local/console/fake versions; `afterCommit()` (§9.2).
+- [x] **0C.4** `server`: Vitest + Supertest + mongodb-memory-server; scripts `typecheck lint format format:check build test`.
+- [x] **0C.5** `server`: `.env.example` with every §15.1 variable.
+- [x] **0C.6** `server`: Security baseline of §6 (headers, CORS to the client origin (no CORS headers: same-origin through the rewrite, §1.2; writes need the client `Origin`), body limits, rate-limit helper, input validation with Zod), as inventory-app.
 
 **Done when:** `pnpm dev` starts Mongo + server; `/api/v1/health` → `{ api: "up", db: "up" }`; `scripts/check.sh server` is clean.
 

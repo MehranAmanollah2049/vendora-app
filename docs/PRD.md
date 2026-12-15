@@ -754,6 +754,8 @@ Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIE
 
 The detailed request/response shapes are written into this section **step by step** as each phase is built (the step's PR updates §7 first). The surface:
 
+**Health**: `GET /health` → `{ data: { api: "up", db: "up" | "down", apiVersion, commit } }`; `200` when `db` is up, `503` when down; `Cache-Control: no-store`; `commit` is `VERCEL_GIT_COMMIT_SHA` or `"local"`.
+
 **Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `PATCH /me/password`, `POST|DELETE /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`, `POST /me/avatar`.
 
 **Catalog (public)**
@@ -1447,6 +1449,7 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`, `PORT`, `APP_URL`, `SERVER_URL`                                             | `SERVER_URL` = public server origin (webhooks, QStash callbacks)                                                                                                                                                  |
 | `MONGODB_URI`                                                                           |                                                                                                                                                                                                                   |
+| `TRUST_PROXY`, `LOG_LEVEL`, `UPLOAD_DIR`                                                | proxy hop count (default 1), pino level (default `info`), local storage folder (default `./uploads`); as inventory-app                                                                                            |
 | `JWT_SECRET`, `CSRF_SECRET`, `OAUTH_COOKIE_SECRET`, `CODE_HMAC_SECRET`, `COOKIE_SECURE` | as inventory-app                                                                                                                                                                                                  |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                              |                                                                                                                                                                                                                   |
 | `TELEGRAM_BOT_TOKEN`                                                                    |                                                                                                                                                                                                                   |
