@@ -24,10 +24,10 @@ Branch `chore/0a-repo-root` · PR `Repository and root tooling`
 
 Branch `chore/0b-ci-claude` · PR `CI, PR template and Claude setup`
 
-- [ ] **0B.1** `repo`: `.github/workflows/ci.yml` per PRD §17.1 (typecheck, format, test per app with path filter, `ci-ok`), as inventory-app.
-- [ ] **0B.2** `repo`: PR template (summary, task id, backend notes in plain words, screenshots desktop + phone, preview links).
-- [ ] **0B.3** `repo`: `.claude/` settings and hooks ported (guardrails, env-file block, format-on-edit, typecheck-on-stop).
-- [ ] **0B.4** `docs`: `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/GLOSSARY.md`, `docs/adr/0001-record-decisions.md`.
+- [x] **0B.1** `repo`: `.github/workflows/ci.yml` per PRD §17.1 (typecheck, format, test per app with path filter, `ci-ok`), as inventory-app.
+- [x] **0B.2** `repo`: PR template (summary, task id, backend notes in plain words, screenshots desktop + phone, preview links).
+- [x] **0B.3** `repo`: `.claude/` settings and hooks ported (guardrails, env-file block, format-on-edit, typecheck-on-stop).
+- [x] **0B.4** `docs`: `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/GLOSSARY.md`, `docs/adr/0001-record-decisions.md`.
 - [ ] **0B.5** `owner`: Branch protection on `main` (required check `ci-ok`, no force push).
 
 **Done when:** a test PR shows the checks and `ci-ok`; pushing to `main` directly is refused.

@@ -34,6 +34,7 @@
     "test:server": "pnpm --filter server --fail-if-no-match run test",
     "check": "bash scripts/check.sh",
     "doc": "bash scripts/doc.sh",
+    "test:hooks": "bash .claude/hooks/test-block-dangerous-git.sh && bash .claude/hooks/test-block-env-files.sh && bash .claude/hooks/test-start-task.sh",
     "db:start": "pnpm --filter server --fail-if-no-match run db:start",
     "db:stop": "pnpm --filter server --fail-if-no-match run db:stop",
     "db:status": "pnpm --filter server --fail-if-no-match run db:status",

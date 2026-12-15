@@ -1,0 +1,112 @@
+# PR checks (PRD §17.1): typecheck, format and test for each changed app.
+# The one check to require and watch on a PR is `ci-ok`.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Dummy server URL: the client's next.config.ts requires API_URL, and `next
+# typegen` (in typecheck) evaluates the /api rewrite. Unused by the server.
+env:
+  API_URL: http://localhost:4000
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read # the path filter lists PR files through the API
+    outputs:
+      apps: ${{ steps.decide.outputs.apps }}
+    steps:
+      # On a push to main, the path filter diffs against the previous commit
+      # with git; a squash merge adds exactly one commit, so depth 2 is enough.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            server:
+              - 'server/**'
+              - '.github/workflows/**'
+            client:
+              - 'client/**'
+              - '.github/workflows/**'
+
+      # The apps to check, as a JSON list for the matrix. An app counts only
+      # once it exists (its package.json is committed); until then it is
+      # skipped, which `ci-ok` treats as fine.
+      - id: decide
+        env:
+          SERVER_CHANGED: ${{ steps.filter.outputs.server }}
+          CLIENT_CHANGED: ${{ steps.filter.outputs.client }}
+        run: |
+          apps=()
+          [ "$SERVER_CHANGED" = "true" ] && [ -f server/package.json ] && apps+=('"server"')
+          [ "$CLIENT_CHANGED" = "true" ] && [ -f client/package.json ] && apps+=('"client"')
+          echo "apps=[$(IFS=,; echo "${apps[*]}")]" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: ${{ matrix.check }} (${{ matrix.app }})
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+        check: [typecheck, format, test]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ matrix.app }}/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ${{ matrix.app }}/.node-version
+          cache: pnpm
+          cache-dependency-path: ${{ matrix.app }}/pnpm-lock.yaml
+      # The app's own pnpm-workspace.yaml makes the app folder its install
+      # root, so its settings apply. Don't add --ignore-workspace.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ${{ matrix.check == 'format' && 'format:check' || matrix.check }}
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [changes, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fail if any job failed or was cancelled (skipped is fine)
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              exit 1
+            fi
+          done
