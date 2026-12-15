@@ -119,8 +119,8 @@
 
 [dir="rtl"] {
   --font-body: var(--font-yekan), system-ui, sans-serif;
-  --font-title: var(--font-yekan), system-ui, sans-serif;
-  --font-money: var(--font-yekan), system-ui, sans-serif;
+  --font-title: var(--font-morabba), var(--font-yekan), system-ui, sans-serif;
+  --font-money: var(--font-morabba), var(--font-yekan), system-ui, sans-serif;
   font-synthesis: none;
 }
 

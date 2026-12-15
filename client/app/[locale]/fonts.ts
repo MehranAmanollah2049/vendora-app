@@ -5,7 +5,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 
-// The four families of PRD §14.1. Each sets a CSS variable; globals.css maps
+// The five families of PRD §14.1. Each sets a CSS variable; globals.css maps
 // them to --font-sans / --font-display / --font-price per direction.
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -33,6 +33,15 @@ const yekan = localFont({
   preload: false,
 });
 
-export const fontVariables = [geist, bricolage, jakarta, yekan]
+// RTL titles and prices (the roles of Bricolage and Jakarta in LTR).
+// shortcut: .ttf as given by the owner, convert to woff2 with Yekan (0E.7).
+const morabba = localFont({
+  src: "../fonts/Morabba-Regular.ttf",
+  weight: "400",
+  variable: "--font-morabba",
+  preload: false,
+});
+
+export const fontVariables = [geist, bricolage, jakarta, yekan, morabba]
   .map((font) => font.variable)
   .join(" ");
