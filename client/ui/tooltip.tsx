@@ -1,6 +1,14 @@
 "use client";
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "~/lib/utils";
 
@@ -18,12 +26,79 @@ function TooltipProvider({
   );
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+/** How long a tap keeps a disabled option's tooltip open on touch (§14.6). */
+const TAP_MS = 2000;
+
+const TapContext = createContext<(() => void) | null>(null);
+
+/**
+ * Base UI tooltips don't open on touch. Here a tap on a disabled trigger
+ * (or a row holding a disabled control) opens the tooltip for ~2s, so
+ * phones also learn why an option is off (§14.6).
+ */
+function Tooltip({
+  open: openProp,
+  onOpenChange,
+  ...props
+}: TooltipPrimitive.Root.Props) {
+  const [open, setOpen] = useState(false);
+  const tapTimer = useRef<number | null>(null);
+
+  const stopTap = useCallback(() => {
+    if (tapTimer.current !== null) window.clearTimeout(tapTimer.current);
+    tapTimer.current = null;
+  }, []);
+  useEffect(() => stopTap, [stopTap]);
+
+  const showOnTap = useCallback(() => {
+    stopTap();
+    setOpen(true);
+    tapTimer.current = window.setTimeout(() => {
+      tapTimer.current = null;
+      setOpen(false);
+    }, TAP_MS);
+  }, [stopTap]);
+
+  return (
+    <TapContext.Provider value={showOnTap}>
+      <TooltipPrimitive.Root
+        data-slot="tooltip"
+        open={openProp ?? open}
+        onOpenChange={(next, details) => {
+          // The tap's own press would close it at once; the timer decides.
+          if (!next && tapTimer.current !== null) return;
+          setOpen(next);
+          onOpenChange?.(next, details);
+        }}
+        {...props}
+      />
+    </TapContext.Provider>
+  );
 }
 
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+const DISABLED =
+  '[aria-disabled="true"], :has([disabled], [aria-disabled="true"])';
+
+function TooltipTrigger({
+  onPointerDownCapture,
+  ...props
+}: TooltipPrimitive.Trigger.Props) {
+  const showOnTap = useContext(TapContext);
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      // Capture phase: Base UI drops onPointerDown on disabled buttons.
+      onPointerDownCapture={(event) => {
+        onPointerDownCapture?.(event);
+        if (
+          event.pointerType === "touch" &&
+          event.currentTarget.matches(DISABLED)
+        )
+          showOnTap?.();
+      }}
+      {...props}
+    />
+  );
 }
 
 /** Ink bubble, white 12px/500 text, 6px radius, small arrow, max 220px;

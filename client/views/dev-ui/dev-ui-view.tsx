@@ -20,6 +20,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
+import { ResponsiveSelect } from "~/components/responsive-select";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { localePath, routing, type Locale } from "~/i18n/routing";
 import { formatNumber } from "~/lib/numbers";
@@ -33,13 +34,6 @@ import {
 } from "~/ui/command";
 import { Icon } from "~/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { Textarea } from "~/ui/textarea";
@@ -50,6 +44,8 @@ const SORTS = ["popular", "newest", "cheap", "expensive"] as const;
 // Country names are data (they come from the API later), not UI copy.
 const COUNTRIES = ["Germany", "Iran", "Iraq", "Turkey", "United States"];
 const OPTIONS = ["128 GB", "256 GB", "512 GB"];
+// 11 options: a bottom sheet on phones.
+const SHOE_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
 const MAX_QUESTION = 500;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -69,6 +65,8 @@ export function DevUiView() {
   const [count, setCount] = useState(3412);
   const [cents, setCents] = useState(104900);
   const [option, setOption] = useState(OPTIONS[1]);
+  const [sort, setSort] = useState<string>(SORTS[0]);
+  const [shoe, setShoe] = useState<string | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [question, setQuestion] = useState("");
@@ -301,23 +299,27 @@ export function DevUiView() {
       </Section>
 
       <Section title={t("selects")}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select<string> defaultValue="popular">
-            <SelectTrigger size="sm" aria-label={t("sortBy")}>
-              <SelectValue>
-                {(value: string) =>
-                  t(`sort.${value as (typeof SORTS)[number]}`)
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {SORTS.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`sort.${value}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <ResponsiveSelect
+            size="sm"
+            label={t("sortBy")}
+            value={sort}
+            onValueChange={setSort}
+            options={SORTS.map((value) => ({
+              value,
+              label: t(`sort.${value}`),
+            }))}
+          />
+          <ResponsiveSelect
+            label={t("shoeSize")}
+            placeholder={t("shoeSize")}
+            value={shoe}
+            onValueChange={setShoe}
+            options={SHOE_SIZES.map((n) => ({
+              value: String(n),
+              label: formatNumber(n, locale),
+            }))}
+          />
           <Popover>
             <PopoverTrigger
               render={

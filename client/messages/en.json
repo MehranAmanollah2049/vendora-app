@@ -101,6 +101,7 @@
       "loading": "Loading → done",
       "copied": "Copied"
     },
-    "locales": "Language"
+    "locales": "Language",
+    "shoeSize": "Shoe size"
   }
 }
