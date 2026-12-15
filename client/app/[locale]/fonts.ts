@@ -5,7 +5,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 
-// The five families of PRD §14.1. Each sets a CSS variable; globals.css maps
+// The six families of PRD §14.1. Each sets a CSS variable; globals.css maps
 // them to --font-sans / --font-display / --font-price per direction.
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -33,7 +33,7 @@ const yekan = localFont({
   preload: false,
 });
 
-// RTL titles and prices (the roles of Bricolage and Jakarta in LTR).
+// RTL titles (Bricolage's role in LTR).
 // Doran (the owner's licensed "Pro" family), its own woff2 webfont.
 const doran = localFont({
   src: "../fonts/Doran-Regular.woff2",
@@ -42,6 +42,15 @@ const doran = localFont({
   preload: false,
 });
 
-export const fontVariables = [geist, bricolage, jakarta, yekan, doran]
+// RTL price numbers (Jakarta's role in LTR).
+// shortcut: .ttf as given by the owner, convert to woff2 with Yekan (0E.7).
+const peyda = localFont({
+  src: "../fonts/Peyda-Regular.ttf",
+  weight: "400",
+  variable: "--font-peyda",
+  preload: false,
+});
+
+export const fontVariables = [geist, bricolage, jakarta, yekan, doran, peyda]
   .map((font) => font.variable)
   .join(" ");
