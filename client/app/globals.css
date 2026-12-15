@@ -206,28 +206,34 @@
   opacity: 0;
 }
 /* Undo: a 2px line drains along the bottom for the toast's duration,
-   paused while the stack is spread (Sonner pauses the timer then too). */
+   paused while the stack is spread (Sonner pauses the timer then too).
+   Drawn as a background strip, not a pseudo-element: Sonner uses ::after
+   to bridge the gaps of a spread stack, and the toast's rounded corners
+   clip a background without `overflow: hidden`. */
+@property --drain {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
 @keyframes toast-drain {
-  from {
-    transform: scaleX(1);
-  }
   to {
-    transform: scaleX(0);
+    --drain: 0%;
   }
 }
-[data-sonner-toast].toast-undo::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 2px;
-  background: rgb(255 255 255 / 0.4);
-  transform-origin: var(--drain-origin, left);
-  animation: toast-drain var(--drain, 5s) linear forwards;
+[data-sonner-toast].toast-undo {
+  background-image: linear-gradient(
+    rgb(255 255 255 / 0.4),
+    rgb(255 255 255 / 0.4)
+  );
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: var(--drain) 2px;
+  animation: toast-drain 5s linear forwards;
 }
-[dir="rtl"] [data-sonner-toast].toast-undo::after {
-  --drain-origin: right;
+[dir="rtl"] [data-sonner-toast].toast-undo {
+  background-position: right bottom;
 }
-[data-sonner-toast].toast-undo[data-expanded="true"]::after {
+[data-sonner-toast].toast-undo[data-expanded="true"] {
   animation-play-state: paused;
 }
 @keyframes toast-spin {
