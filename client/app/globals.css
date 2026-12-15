@@ -119,7 +119,7 @@
 
 [dir="rtl"] {
   --font-body: var(--font-yekan), system-ui, sans-serif;
-  --font-title: var(--font-doran), var(--font-yekan), system-ui, sans-serif;
+  --font-title: var(--font-rokh), var(--font-yekan), system-ui, sans-serif;
   --font-money: var(--font-peyda), var(--font-yekan), system-ui, sans-serif;
   font-synthesis: none;
 }
@@ -133,7 +133,7 @@
   font-weight: 400 !important;
 }
 
-/* Doran (RTL titles) and Peyda (RTL prices) a touch heavier without a weight: a thin
+/* Rokh (RTL titles) and Peyda (RTL prices) a touch heavier without a weight: a thin
    outline in the text color (owner, 2026-12-15). */
 [dir="rtl"] :is(h1, h2, h3, .font-display, .font-price) {
   -webkit-text-stroke: 0.035em currentColor;

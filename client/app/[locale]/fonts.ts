@@ -34,11 +34,11 @@ const yekan = localFont({
 });
 
 // RTL titles (Bricolage's role in LTR).
-// Doran (the owner's licensed "Pro" family), its own woff2 webfont.
-const doran = localFont({
-  src: "../fonts/Doran-Regular.woff2",
+// shortcut: .otf as given by the owner, convert to woff2 with Yekan (0E.7).
+const rokh = localFont({
+  src: "../fonts/Rokh-Regular.otf",
   weight: "400",
-  variable: "--font-doran",
+  variable: "--font-rokh",
   preload: false,
 });
 
@@ -51,6 +51,6 @@ const peyda = localFont({
   preload: false,
 });
 
-export const fontVariables = [geist, bricolage, jakarta, yekan, doran, peyda]
+export const fontVariables = [geist, bricolage, jakarta, yekan, rokh, peyda]
   .map((font) => font.variable)
   .join(" ");
