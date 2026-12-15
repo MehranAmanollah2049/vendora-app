@@ -25,13 +25,9 @@ const jakarta = Plus_Jakarta_Sans({
 // shortcut: the owner's .ttf files as is (~80 KB each), convert to woff2
 // (PRD §11) once a converter is allowed on this machine.
 const yekan = localFont({
-  src: [
-    { path: "../fonts/YekanBakh-Regular.ttf", weight: "400" },
-    { path: "../fonts/YekanBakh-Medium.ttf", weight: "500" },
-    { path: "../fonts/YekanBakh-SemiBold.ttf", weight: "600" },
-    { path: "../fonts/YekanBakh-Bold.ttf", weight: "700" },
-    { path: "../fonts/YekanBakh-ExtraBold.ttf", weight: "800" },
-  ],
+  // Regular only: RTL text uses no font weights (owner, globals.css).
+  src: "../fonts/YekanBakh-Regular.ttf",
+  weight: "400",
   variable: "--font-yekan",
   // Only RTL pages use it; don't preload it on English pages.
   preload: false,

@@ -121,6 +121,16 @@
   --font-body: var(--font-yekan), system-ui, sans-serif;
   --font-title: var(--font-yekan), system-ui, sans-serif;
   --font-money: var(--font-yekan), system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+/* RTL text has no weights at all (owner, 2026-12-15): everything is Yekan
+   Bakh Regular. LTR islands inside (`dir="ltr"`, e.g. the wordmark) keep
+   theirs; `!important` beats utilities and Sonner. (Not `:dir()`: Lightning
+   CSS rewrites it to `:lang()`, which ignores nested `dir`.) */
+[dir="rtl"],
+[dir="rtl"] :not([dir="ltr"], [dir="ltr"] *) {
+  font-weight: 400 !important;
 }
 
 @layer base {
