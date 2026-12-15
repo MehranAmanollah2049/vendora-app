@@ -1520,7 +1520,7 @@ As inventory-app §17, with the GitHub repo `vendora-app` (public: owner decisio
 2. **format** — `pnpm format:check` (lint runs in the git hooks and in `scripts/check.sh`, not as a CI check, per the owner's 3-check list)
 3. **test** — `pnpm test` (server: Vitest + mongodb-memory-server; client: Vitest + `i18n:check`)
 
-Plus `pr-title` (commitlint) and the aggregate `ci-ok`. Vercel builds every PR (preview), so a broken build also shows on the PR.
+Plus the aggregate `ci-ok`. PR titles are plain sentence case with a `feature` / `refactor` / `bug` label and the owner as assignee (owner decision 2026-12-15); the squash-merge subject carries the Conventional Commits line. Vercel builds every PR (preview), so a broken build also shows on the PR.
 
 ## 18. Testing and quality
 
