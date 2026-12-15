@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "Vendora",
+    "description": "از همه فروشگاه‌ها، یک‌جا خرید کنید"
+  },
+  "health": {
+    "status": "API: {api} · DB: {db}"
+  }
+}

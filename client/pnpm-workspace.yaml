@@ -1,0 +1,8 @@
+# Install-time settings for this app only (PRD §17.1 rule 6).
+saveExact: true
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  # next-intl's optional message extractor; not used (messages are written by hand).
+  "@parcel/watcher": false
+  "@swc/core": false

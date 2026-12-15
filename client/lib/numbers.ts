@@ -1,0 +1,33 @@
+// Locale-aware numbers (PRD §13.3): fa shows Persian digits, ar and ckb
+// Arabic-Indic digits, en Latin digits. Input in any digit set is read as ASCII.
+import type { Locale } from "~/i18n/routing";
+
+/** The full Intl tag for each locale: digits and calendar pinned, so no
+ * browser default can change them (fa dates are Solar Hijri). */
+export const INTL_LOCALE: Record<Locale, string> = {
+  en: "en-US",
+  fa: "fa-IR-u-nu-arabext-ca-persian",
+  ar: "ar-IQ-u-nu-arab-ca-gregory",
+  ckb: "ckb-IQ-u-nu-arab-ca-gregory",
+};
+
+const PERSIAN_ZERO = 0x06f0;
+const ARABIC_ZERO = 0x0660;
+
+/** "۱۲٫۵" or "١٢٫٥" → "12.5": Persian and Arabic-Indic digits and the
+ * Arabic decimal and thousands separators become ASCII. */
+export function toAsciiDigits(text: string): string {
+  return text
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - PERSIAN_ZERO))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - ARABIC_ZERO))
+    .replace(/٫/g, ".")
+    .replace(/٬/g, ",");
+}
+
+export function formatNumber(
+  value: number,
+  locale: Locale,
+  options?: Intl.NumberFormatOptions,
+): string {
+  return new Intl.NumberFormat(INTL_LOCALE[locale], options).format(value);
+}

@@ -53,10 +53,10 @@ Branch `feat/0c-server-scaffold` · PR `Server scaffold, health and local MongoD
 
 Branch `feat/0d-client-scaffold` · PR `Client scaffold with next-intl and RTL`
 
-- [ ] **0D.1** `client`: Next.js App Router in `client/` (alias `~/*`), Tailwind 4, the §11 folders and layer rule.
-- [ ] **0D.2** `client`: next-intl with en / fa / ar / ckb, `<html lang dir>`, `proxy.ts`, messages files, `pnpm i18n:check` in `test`.
-- [ ] **0D.3** `client`: `lib/api-client.ts` (as inventory-app: CSRF, refresh, typed errors, `Accept-Language`), TanStack Query provider, `/api` rewrite.
-- [ ] **0D.4** `client`: `lib` money / number / date helpers (locale digits, Solar Hijri in fa, any-digit input) with tests; `NEXT_PUBLIC_APP_URL` helper for links (never a hard-coded domain).
+- [x] **0D.1** `client`: Next.js App Router in `client/` (alias `~/*`), Tailwind 4, the §11 folders and layer rule.
+- [x] **0D.2** `client`: next-intl with en / fa / ar / ckb, `<html lang dir>`, `proxy.ts`, messages files, `pnpm i18n:check` in `test`.
+- [x] **0D.3** `client`: `lib/api-client.ts` (as inventory-app: CSRF, refresh, typed errors, `Accept-Language`), TanStack Query provider, `/api` rewrite.
+- [x] **0D.4** `client`: `lib` money / number / date helpers (locale digits, Solar Hijri in fa, any-digit input) with tests; `NEXT_PUBLIC_APP_URL` helper for links (never a hard-coded domain).
 
 **Done when:** `/` and `/fa` show "API: up · DB: up", `/fa` is RTL; `scripts/check.sh client` is clean.
 

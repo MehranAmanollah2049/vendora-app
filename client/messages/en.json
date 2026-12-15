@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "Vendora",
+    "description": "Shop from every store in one place"
+  },
+  "health": {
+    "status": "API: {api} · DB: {db}"
+  }
+}
