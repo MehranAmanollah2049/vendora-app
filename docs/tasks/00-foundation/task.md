@@ -10,7 +10,7 @@
 
 Branch `chore/0a-repo-root` · PR `chore(repo): repository and root tooling`
 
-- [ ] **0A.1** `owner`: Create the private GitHub repo `store-app`; give Claude the remote URL.
+- [x] **0A.1** `owner`: Create the public GitHub repo `store-app` (owner decision 2026-12-15: public, created by Claude with `gh`).
 - [x] **0A.2** `repo`: `git init`, `.gitignore` (env files, `graphify-out/` at root and in both apps), first commit of the docs on `main`, push.
 - [x] **0A.3** `repo`: Root pnpm workspace for management only, Prettier for root files, Husky + lint-staged + commitlint (Conventional Commits, scope required), as inventory-app.
 - [x] **0A.4** `repo`: `scripts/doc.sh` (`prd <section|Dnn|toc>`, `task <id>`) and `scripts/check.sh <app>` (typecheck, lint, format check, tests, build; prints only failures), ported.
