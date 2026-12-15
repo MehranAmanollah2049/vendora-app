@@ -10,7 +10,7 @@ import { useState, type ComponentProps, type CSSProperties } from "react";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 
-// The tone is a CSS var so the fill and particles share it.
+// The tone is a CSS var so the fill, glow and particles share it.
 const KINDS = {
   save: { icon: FavouriteIcon, tone: "var(--color-brand)", tilt: "0deg" },
   like: { icon: ThumbsUpIcon, tone: "var(--color-like)", tilt: "-8deg" },
@@ -22,7 +22,7 @@ const KINDS = {
  * angles, distances, sizes, spins and timings. Seeded by the burst number,
  * so render stays pure and every burst looks different.
  */
-export function particles(seed: number, count = 6) {
+export function particles(seed: number, count = 8) {
   let t = seed * 0x9e3779b9;
   const rand = () => {
     t = (t + 0x6d2b79f5) | 0;
@@ -35,14 +35,14 @@ export function particles(seed: number, count = 6) {
   return Array.from({ length: count }, (_, i) => {
     const angle =
       ((turn + (i * 360) / count + between(-14, 14)) * Math.PI) / 180;
-    const distance = between(14, 20);
+    const distance = between(18, 28);
     return {
       x: Math.cos(angle) * distance,
       y: Math.sin(angle) * distance,
-      size: between(5, 8),
-      spin: between(-15, 15),
-      duration: between(0.5, 0.65),
-      delay: between(0, 0.04),
+      size: between(5, 9),
+      spin: between(-30, 30),
+      duration: between(0.85, 1.1),
+      delay: between(0, 0.05),
     };
   });
 }
@@ -56,8 +56,8 @@ type ReactionButtonProps = Omit<ComponentProps<typeof Button>, "variant"> & {
 
 /**
  * Save heart, like and dislike (PRD §4.6, §12.4). It only shows `on`: when
- * that turns true the fill eases in, the icon pops softly (thumbs tilt)
- * and a few small copies of the icon drift out (`.reaction-*` in
+ * that turns true the fill eases in, the icon pops softly (thumbs tilt),
+ * a faint glow blooms and small copies of the icon burst out (`.reaction-*` in
  * globals.css). Turning false shrinks the fill with no burst. Mounting
  * already on (a saved product) does not animate.
  */
@@ -93,6 +93,7 @@ export function ReactionButton({
         />
         {bursting && (
           <span aria-hidden className="contents">
+            <span className="reaction-glow" />
             {particles(burst).map((p, i) => (
               <span
                 key={i}
