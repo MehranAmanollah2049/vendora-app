@@ -651,6 +651,7 @@ All state lives in the URL (nuqs) so lists are shareable:
 ### 4.20 Languages and content translation
 
 - UI locales: **en** (default), **fa** (Persian), **ar** (Arabic), **ckb** (Central Kurdish / Sorani, Iraqi Kurdistan). fa, ar, ckb are **RTL**.
+- **Translation style** (owner, 2026-12-15): every string is as short as possible while keeping the same meaning, in all four locales. `ckb` follows the Sorani of the Kurdistan Region of Iraq (کوردیی هەرێمی کوردستانی عێراق): Arabic script and the region's vocabulary and spelling.
 - UI strings live in the client's message files, **short** translations with the same meaning.
 - **Persian tone is friendly** (owner rule 2026-12-15): `fa` text (UI, emails, notifications, toasts and the Gemini "Translate all" output) reads as warm, natural everyday Persian, never stiff, bureaucratic or a word-for-word copy of the English. Respectful «شما», no slang. The Gemini prompt for `fa` asks for this tone.
 - **Language switcher**: header (desktop) shows the current language's flag + code; it opens a small menu, and a bottom sheet on phones, listing each language by its own name with a flag: English (US), فارسی (Iran), العربية (Iraq), کوردی (Kurdistan Region). The current one has a red tick. Flags are the **real flag images**, never redrawn: four SVG files in `client/public/flags/` (`us`, `ir`, `iq` from `flag-icons`, MIT; Kurdistan from Wikimedia Commons, public domain), shown 22×16 with 3px corners and `object-fit: cover`.

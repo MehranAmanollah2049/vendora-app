@@ -40,6 +40,7 @@ All data comes from the server's API. Its contract is `docs/PRD.md` §7; page sp
 ## i18n and RTL
 
 - Locales `en` (default, no prefix), `fa`, `ar`, `ckb`; fa/ar/ckb are RTL. Every user-visible string goes in `messages/*.json`, **all four files in the same change**, short and same meaning. `pnpm i18n:check` fails on a missing key.
+- **Translations are as short as they can be** while saying the same thing (owner rule, PRD §4.20): pick the shortest natural wording in every locale, never a longer paraphrase of the English. `ckb` is **Central Kurdish (Sorani) as written in the Kurdistan Region of Iraq** (کوردیی هەرێمی کوردستانی عێراق): Arabic script, its vocabulary and spelling, never Kurmanji, Latin script or Iranian Kurdish usage.
 - **Persian (`fa`) uses a friendly tone** (owner rule, PRD §4.20): warm, everyday Persian a person would say, never stiff, bureaucratic or word-for-word from English. Respectful "شما", no slang. Example: «سبد خریدت خالیه» is too casual, «سبد خرید شما خالی است» is too stiff; write «سبد خریدتان هنوز خالی است». Same for emails, notifications and toasts.
 - Use logical Tailwind classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`); never `ml-`/`mr-`/`left-`/`right-` for layout. Flip directional icons in RTL.
 - Numbers, prices and dates through the `lib` helpers (locale digits, Persian in every RTL locale; Solar Hijri dates in fa). Inputs accept any digit set.
