@@ -1506,7 +1506,7 @@ No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
 As inventory-app §17, with the GitHub repo `vendora-app` (public: owner decision 2026-12-15):
 
-- Root: pnpm workspace for management only (`sharedWorkspaceLockfile: false`), Husky + lint-staged + commitlint (plain sentence-case messages, no `type(scope):` prefix), Prettier for root files, `scripts/doc.sh` (PRD section printer) and `scripts/check.sh`, `.claude/` settings and hooks (guardrails, env-file block, format-on-edit, typecheck-on-stop, start-step injection), Matt Pocock skills config in `docs/agents/`.
+- Root: pnpm workspace for management only (`sharedWorkspaceLockfile: false`), Husky + lint-staged + commitlint (plain sentence-case messages, no `type(scope):` prefix), Prettier for root files, `scripts/doc.sh` (PRD section printer) and `scripts/check.sh`, `.claude/` settings and hooks (guardrails, env-file block, format-on-edit, typecheck-on-stop, start-task injection; tested by `pnpm test:hooks`), Matt Pocock skills config in `docs/agents/`.
 - **`graphify-out/` is in `.gitignore`** (root and both apps), built locally with `graphify update .`.
 - Both apps: `typecheck`, `lint`, `format`, `format:check`, `build`, `test` scripts; each installs and builds standalone.
 - Workflow: **one step = one branch = one PR** (server + client vertical slice), owner approves every merge, squash-merge, never push to `main`, never rebase pushed work.
