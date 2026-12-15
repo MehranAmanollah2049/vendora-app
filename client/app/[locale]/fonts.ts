@@ -5,7 +5,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 
-// The six families of PRD §14.1. Each sets a CSS variable; globals.css maps
+// The seven families of PRD §14.1. Each sets a CSS variable; globals.css maps
 // them to --font-sans / --font-display / --font-price per direction.
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -51,6 +51,32 @@ const peyda = localFont({
   preload: false,
 });
 
-export const fontVariables = [geist, bricolage, jakarta, yekan, rokh, peyda]
+// Every number on RTL phones (owner, 2026-12-15): Doran (the owner's "Pro"
+// family) as a digits-only face, put first in each RTL stack on phones
+// (globals.css), so any digit in any text picks it up.
+const doranDigits = localFont({
+  src: "../fonts/Doran-Regular.woff2",
+  weight: "400",
+  variable: "--font-doran-digits",
+  preload: false,
+  // No fallback face: an Arial fallback has no unicode-range, so it would
+  // catch every letter before Yekan Bakh.
+  adjustFontFallback: false,
+  declarations: [
+    // Latin, Arabic-Indic and Persian digits, and the Arabic decimal and
+    // thousands separators.
+    { prop: "unicode-range", value: "U+0030-0039, U+0660-066C, U+06F0-06F9" },
+  ],
+});
+
+export const fontVariables = [
+  geist,
+  bricolage,
+  jakarta,
+  yekan,
+  rokh,
+  peyda,
+  doranDigits,
+]
   .map((font) => font.variable)
   .join(" ");

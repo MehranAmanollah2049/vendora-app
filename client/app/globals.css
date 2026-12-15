@@ -124,6 +124,21 @@
   font-synthesis: none;
 }
 
+/* RTL phones: every digit in Doran (owner, 2026-12-15). The face only
+   covers digits, so the rest of each stack is unchanged (PHONE_QUERY). */
+@media (max-width: 639.98px) {
+  [dir="rtl"] {
+    --font-body:
+      var(--font-doran-digits), var(--font-yekan), system-ui, sans-serif;
+    --font-title:
+      var(--font-doran-digits), var(--font-rokh), var(--font-yekan), system-ui,
+      sans-serif;
+    --font-money:
+      var(--font-doran-digits), var(--font-peyda), var(--font-yekan), system-ui,
+      sans-serif;
+  }
+}
+
 /* RTL text has no weights at all (owner, 2026-12-15): everything is Yekan
    Bakh Regular. LTR islands inside (`dir="ltr"`, e.g. the wordmark) keep
    theirs; `!important` beats utilities and Sonner. (Not `:dir()`: Lightning
