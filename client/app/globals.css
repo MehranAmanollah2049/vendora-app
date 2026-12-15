@@ -41,6 +41,7 @@
   --color-wait: var(--wait);
   --color-danger: var(--danger);
   --color-off: var(--off);
+  --color-like: var(--like);
   --color-star: var(--star);
   --color-toast-ok: #4ade80;
   --color-toast-error: #ff6b7d;
@@ -96,6 +97,7 @@
   --wait: #f59e0b;
   --danger: #dc2626;
   --off: #9ca3af;
+  --like: #0f7a4b;
   --star: #e8a317;
   --skeleton: #f0f1f3;
   --skeleton-shine: #f8f8f9;
@@ -182,8 +184,8 @@
   }
 }
 
-/* Button ripple (ui/button.tsx): grows fast from the press point, fades
-   slowly, in the button's own text color. */
+/* Button ripple (ui/button.tsx): grows from the press point and holds
+   while pressed; `.is-out` (release) fades it while the growth finishes. */
 @keyframes ripple-grow {
   from {
     transform: scale(0);
@@ -200,90 +202,149 @@
   background: currentColor;
   opacity: 0.16;
   pointer-events: none;
+  animation: ripple-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.btn-ripple.is-out {
   animation:
-    ripple-grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    ripple-fade 0.5s 0.2s ease-out forwards;
+    ripple-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards,
+    ripple-fade 0.45s ease-out forwards;
 }
 
-/* Save heart (components/heart-button.tsx, PRD §4.6). */
-.heart {
+/* Reaction buttons: save heart, like, dislike (components/reaction-button.tsx,
+   PRD §4.6). Particles fly from the first frame and fade while moving. */
+.reaction {
   color: var(--color-badge-text);
   transition: color 0.2s;
 }
-.heart[data-saved="true"] {
-  color: var(--color-brand);
+.reaction[data-on="true"] {
+  color: var(--tone);
 }
 @media (hover: hover) {
-  :hover > .heart[data-saved="false"] {
+  :hover > .reaction[data-on="false"] {
     color: var(--color-foreground);
   }
 }
-.heart-fill {
+.reaction-fill {
   opacity: 0;
-  transform: scale(0.2);
+  scale: 0.2;
   transition:
     opacity 0.25s ease-out,
-    transform 0.25s ease-out;
+    scale 0.25s ease-out;
 }
-.heart[data-saved="true"] .heart-fill {
+.reaction[data-on="true"] .reaction-fill {
   opacity: 1;
-  transform: none;
+  scale: 1;
 }
-.heart[data-burst="true"] {
-  animation: heart-pop 0.5s ease-out;
+.reaction[data-burst="true"] {
+  animation: reaction-pop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
-.heart[data-burst="true"] .heart-fill {
-  animation: heart-fill-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+.reaction[data-burst="true"] .reaction-fill {
+  animation: reaction-fill-in 0.45s cubic-bezier(0.34, 1.7, 0.64, 1);
 }
-.heart-burst i {
+.reaction-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--tone);
+  opacity: 0;
+  pointer-events: none;
+  animation: reaction-ring 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.reaction-particle {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 50%;
-  width: 4px;
-  height: 4px;
-  margin: -2px;
-  border-radius: 9999px;
-  background: var(--color-brand);
-  --a: calc(var(--i) * 60deg);
-  transform: rotate(var(--a)) translateX(6px) scale(0);
-  animation: heart-particle 0.8s cubic-bezier(0.22, 1, 0.36, 1)
-    calc(var(--i) * 50ms) both;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  color: var(--tone);
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    reaction-fly var(--d) cubic-bezier(0.15, 0.65, 0.4, 0.95) var(--w) both,
+    reaction-size var(--d) ease-out var(--w) both,
+    reaction-fade var(--d) ease-in var(--w) both;
 }
-@keyframes heart-pop {
-  30% {
-    transform: scale(0.78);
+.reaction-particle svg {
+  width: 100%;
+  height: 100%;
+}
+@keyframes reaction-pop {
+  0% {
+    scale: 1;
+    rotate: 0deg;
   }
-  65% {
-    transform: scale(1.2);
+  22% {
+    scale: 0.7;
+    rotate: calc(var(--tilt) * -0.5);
+  }
+  50% {
+    scale: 1.3;
+    rotate: var(--tilt);
+  }
+  75% {
+    scale: 0.94;
+    rotate: calc(var(--tilt) * -0.25);
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
   }
 }
-@keyframes heart-fill-in {
+@keyframes reaction-fill-in {
   from {
     opacity: 1;
-    transform: scale(0.2);
+    scale: 0.2;
   }
 }
-@keyframes heart-particle {
+@keyframes reaction-ring {
   0% {
-    opacity: 1;
-    transform: rotate(var(--a)) translateX(6px) scale(0);
-  }
-  45% {
-    opacity: 1;
-    transform: rotate(var(--a)) translateX(18px) scale(1.2);
+    opacity: 0.7;
+    scale: 0.4;
   }
   100% {
     opacity: 0;
-    transform: rotate(var(--a)) translateX(26px) scale(0);
+    scale: 2.2;
+  }
+}
+@keyframes reaction-fly {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  to {
+    translate: var(--x) var(--y);
+    rotate: var(--r);
+  }
+}
+@keyframes reaction-size {
+  0% {
+    scale: 0.2;
+  }
+  25% {
+    scale: 1;
+  }
+  100% {
+    scale: 0.35;
+  }
+}
+@keyframes reaction-fade {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heart,
-  .heart .heart-fill {
+  .reaction,
+  .reaction .reaction-fill {
     animation: none !important;
     transition: none;
   }
-  .heart-burst {
+  .reaction-ring,
+  .reaction-particle {
     display: none;
   }
 }

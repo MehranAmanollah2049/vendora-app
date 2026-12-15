@@ -62,9 +62,10 @@ type ButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
 
 /**
  * A ripple from the press point (owner, 2026-12-15): a circle centred on
- * the pointer, big enough to reach the far corner, that grows fast and
- * fades slowly (`.btn-ripple` in globals.css). Added to the DOM directly
- * and removed when its fade ends, so pressing never re-renders the button.
+ * the pointer, big enough to reach the far corner. It grows and stays while
+ * the pointer is held, then fades once it is released (`.btn-ripple` in
+ * globals.css). Added to the DOM directly and removed when its fade ends,
+ * so pressing never re-renders the button.
  */
 function spawnRipple(layer: HTMLElement, event: PointerEvent<HTMLElement>) {
   if (event.button !== 0) return;
@@ -79,6 +80,13 @@ function spawnRipple(layer: HTMLElement, event: PointerEvent<HTMLElement>) {
   dot.addEventListener("animationend", (end) => {
     if (end.animationName === "ripple-fade") dot.remove();
   });
+  const release = () => {
+    dot.classList.add("is-out");
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
   layer.append(dot);
 }
 

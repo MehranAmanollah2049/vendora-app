@@ -16,6 +16,11 @@ describe("Button ripple", () => {
     const r = Math.hypot(90, 30);
     expect(parseFloat(dot.style.width)).toBeCloseTo(2 * r, 2);
     expect(parseFloat(dot.style.left)).toBeCloseTo(10 - r, 2);
+
+    // It holds while pressed and fades only once released.
+    expect(dot).not.toHaveClass("is-out");
+    fireEvent.pointerUp(window);
+    expect(dot).toHaveClass("is-out");
   });
 
   it("does not ripple a disabled button", () => {

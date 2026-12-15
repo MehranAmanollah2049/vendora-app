@@ -102,6 +102,8 @@
       "copied": "Copied"
     },
     "locales": "Language",
-    "shoeSize": "Shoe size"
+    "shoeSize": "Shoe size",
+    "like": "Like",
+    "dislike": "Dislike"
   }
 }

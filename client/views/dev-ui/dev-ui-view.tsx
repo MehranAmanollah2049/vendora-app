@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
-import { HeartButton } from "~/components/heart-button";
+import { ReactionButton } from "~/components/reaction-button";
 import { Logo, LogoMark } from "~/components/logo";
 import {
   ResponsiveDialog,
@@ -64,6 +64,7 @@ export function DevUiView() {
   const t = useTranslations("devUi");
   const locale = useLocale() as Locale;
   const [saved, setSaved] = useState(false);
+  const [vote, setVote] = useState<"like" | "dislike" | null>(null);
   const [count, setCount] = useState(3412);
   const [cents, setCents] = useState(104900);
   const [option, setOption] = useState(OPTIONS[1]);
@@ -223,11 +224,21 @@ export function DevUiView() {
             </TooltipTrigger>
             <TooltipContent>{t("disabledWhy")}</TooltipContent>
           </Tooltip>
-          <HeartButton
-            saved={saved}
+          <ReactionButton
+            kind="save"
+            on={saved}
             label={t("favorite")}
             onClick={() => setSaved((v) => !v)}
           />
+          {(["like", "dislike"] as const).map((kind) => (
+            <ReactionButton
+              key={kind}
+              kind={kind}
+              on={vote === kind}
+              label={t(kind)}
+              onClick={() => setVote((v) => (v === kind ? null : kind))}
+            />
+          ))}
           <Button variant="icon" aria-label={t("share")}>
             <Icon icon={Share08Icon} />
           </Button>
