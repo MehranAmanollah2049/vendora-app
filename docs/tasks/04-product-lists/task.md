@@ -7,7 +7,7 @@
 
 ## Task 4A: Product list page
 
-Branch `feat/4a-product-list` · PR `feat(list): product list with sort and infinite scroll`
+Branch `feat/4a-product-list` · PR `Product list with sort and infinite scroll`
 
 Boards: `Products`, `MobileProducts`
 
@@ -20,7 +20,7 @@ Boards: `Products`, `MobileProducts`
 
 ## Task 4B: Filters
 
-Branch `feat/4b-filters` · PR `feat(list): filters and facets`
+Branch `feat/4b-filters` · PR `Filters and facets`
 
 Boards: `Products`, `ProductsClothing`, `MobileProductsFilters`
 
@@ -33,7 +33,7 @@ Boards: `Products`, `ProductsClothing`, `MobileProductsFilters`
 
 ## Task 4C: Search
 
-Branch `feat/4c-search` · PR `feat(search): suggestions and results`
+Branch `feat/4c-search` · PR `Suggestions and results`
 
 Boards: `HeaderSearch`, `HeaderSearchNone`, `MobileHomeSearch`, `MobileHomeSearchNone`
 
@@ -46,7 +46,7 @@ Boards: `HeaderSearch`, `HeaderSearchNone`, `MobileHomeSearch`, `MobileHomeSearc
 
 ## Task 4D: Category and brand pages
 
-Branch `feat/4d-category-brand` · PR `feat(list): category and brand pages`
+Branch `feat/4d-category-brand` · PR `Category and brand pages`
 
 Boards: `Brands`, `BrandPage`, `MobileBrands`, `MobileBrandPage`, `MobileCategories`
 
@@ -59,7 +59,7 @@ Boards: `Brands`, `BrandPage`, `MobileBrands`, `MobileBrandPage`, `MobileCategor
 
 ## Task 4E: Flash deals
 
-Branch `feat/4e-deals` · PR `feat(deals): flash deals page`
+Branch `feat/4e-deals` · PR `Flash deals page`
 
 Boards: `Deals`, `MobileDeals`
 

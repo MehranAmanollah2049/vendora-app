@@ -1,34 +1,25 @@
-// Commit message rules (PRD §17). CI checks PR titles against the same rules.
-const appScopes = ["client", "server", "repo", "docs", "ci", "deps", "seed"];
-// One per page area in docs/tasks (PR titles such as `feat(checkout): …`).
-const featureScopes = [
-  "auth",
-  "shell",
-  "home",
-  "list",
-  "search",
-  "product",
-  "compare",
-  "deals",
-  "stores",
-  "cart",
-  "checkout",
-  "account",
-  "lists",
-  "notifications",
-  "reviews",
-  "questions",
-  "seller",
-  "admin",
-  "auto",
-  "deploy",
-];
-
+// Commit message rules (owner decision 2026-12-15): a plain sentence-case
+// header such as "Add product list filters", with no `type(scope):` prefix.
 export default {
-  extends: ["@commitlint/config-conventional"],
+  plugins: [
+    {
+      rules: {
+        "header-capital": ({ header }) => [
+          /^[A-Z]/.test(header ?? ""),
+          "header must start with a capital letter",
+        ],
+        "header-no-prefix": ({ header }) => [
+          !/^\w+(\([^)]*\))?!?:/.test(header ?? ""),
+          'no "type(scope):" prefix: write a plain sentence',
+        ],
+      },
+    },
+  ],
   rules: {
-    "scope-empty": [2, "never"],
-    "scope-enum": [2, "always", [...appScopes, ...featureScopes]],
+    "header-capital": [2, "always"],
+    "header-no-prefix": [2, "always"],
+    "header-full-stop": [2, "never", "."],
     "header-max-length": [2, "always", 72],
+    "body-leading-blank": [2, "always"],
   },
 };

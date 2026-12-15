@@ -8,7 +8,7 @@
 
 ## Task 9A: Panel shell and dashboard
 
-Branch `feat/9a-seller-dashboard` · PR `feat(seller): panel shell and dashboard`
+Branch `feat/9a-seller-dashboard` · PR `Panel shell and dashboard`
 
 Boards: `Seller`, `SellerDashboard`, `SellerDashboardEmpty`, `MobileSeller`, `MobileSellerDashboard`, `MobileSellerDashboardEmpty`
 
@@ -21,7 +21,7 @@ Boards: `Seller`, `SellerDashboard`, `SellerDashboardEmpty`, `MobileSeller`, `Mo
 
 ## Task 9B: Sell a product (existing catalog item)
 
-Branch `feat/9b-seller-sell` · PR `feat(seller): sell a catalog product`
+Branch `feat/9b-seller-sell` · PR `Sell a catalog product`
 
 Boards: `SellerSell`, `SellerSellEmpty`, `SellerProduct`, `MobileSellerSell`, `MobileSellerSellEmpty`
 
@@ -34,7 +34,7 @@ Boards: `SellerSell`, `SellerSellEmpty`, `SellerProduct`, `MobileSellerSell`, `M
 
 ## Task 9C: Create a product
 
-Branch `feat/9c-seller-new-product` · PR `feat(seller): new product wizard`
+Branch `feat/9c-seller-new-product` · PR `New product wizard`
 
 Boards: `SellerNewProduct`, `MobileSellerNewProduct`
 
@@ -48,7 +48,7 @@ Boards: `SellerNewProduct`, `MobileSellerNewProduct`
 
 ## Task 9D: My offers
 
-Branch `feat/9d-seller-offers` · PR `feat(seller): my offers`
+Branch `feat/9d-seller-offers` · PR `My offers`
 
 Boards: `SellerOffers`, `SellerOffersEmpty`, `MobileSellerOffers`, `MobileSellerOffersEmpty`
 
@@ -61,7 +61,7 @@ Boards: `SellerOffers`, `SellerOffersEmpty`, `MobileSellerOffers`, `MobileSeller
 
 ## Task 9E: My products
 
-Branch `feat/9e-seller-products` · PR `feat(seller): submissions and edit suggestions`
+Branch `feat/9e-seller-products` · PR `Submissions and edit suggestions`
 
 Boards: `SellerProducts`, `SellerProductsEmpty`, `MobileSellerProducts`, `MobileSellerProductsEmpty`
 
@@ -74,7 +74,7 @@ Boards: `SellerProducts`, `SellerProductsEmpty`, `MobileSellerProducts`, `Mobile
 
 ## Task 9F: Shipments
 
-Branch `feat/9f-seller-shipments` · PR `feat(seller): shipments and next step`
+Branch `feat/9f-seller-shipments` · PR `Shipments and next step`
 
 Boards: `SellerShipments`, `SellerShipmentsEmpty`, `SellerShipment`, `MobileSellerShipments`, `MobileSellerShipmentsEmpty`, `MobileSellerShipment`, `EmailOrderShipped`, `MobileEmailOrderShipped`
 
@@ -87,7 +87,7 @@ Boards: `SellerShipments`, `SellerShipmentsEmpty`, `SellerShipment`, `MobileSell
 
 ## Task 9G: Earnings and withdrawals
 
-Branch `feat/9g-seller-earnings` · PR `feat(seller): earnings and withdrawals`
+Branch `feat/9g-seller-earnings` · PR `Earnings and withdrawals`
 
 Boards: `SellerEarnings`, `SellerEarningsEmpty`, `MobileSellerEarnings`, `MobileSellerEarningsEmpty`
 
@@ -100,7 +100,7 @@ Boards: `SellerEarnings`, `SellerEarningsEmpty`, `MobileSellerEarnings`, `Mobile
 
 ## Task 9H: Discount codes
 
-Branch `feat/9h-seller-codes` · PR `feat(seller): discount codes`
+Branch `feat/9h-seller-codes` · PR `Discount codes`
 
 Boards: `SellerCodes`, `SellerCodesEmpty`, `MobileSellerCodes`, `MobileSellerCodesEmpty`
 
@@ -113,7 +113,7 @@ Boards: `SellerCodes`, `SellerCodesEmpty`, `MobileSellerCodes`, `MobileSellerCod
 
 ## Task 9I: Reviews and questions
 
-Branch `feat/9i-seller-reviews` · PR `feat(seller): reviews and questions`
+Branch `feat/9i-seller-reviews` · PR `Reviews and questions`
 
 Boards: `SellerReviews`, `SellerReviewsTab`, `SellerAnswer`, `SellerReviewsEmpty`, `MobileSellerReviews`, `MobileSellerReviewsTab`, `MobileSellerAnswer`
 
@@ -126,7 +126,7 @@ Boards: `SellerReviews`, `SellerReviewsTab`, `SellerAnswer`, `SellerReviewsEmpty
 
 ## Task 9J: Store settings
 
-Branch `feat/9j-seller-store` · PR `feat(seller): store settings`
+Branch `feat/9j-seller-store` · PR `Store settings`
 
 Boards: `SellerStore`, `MobileSellerStore`
 

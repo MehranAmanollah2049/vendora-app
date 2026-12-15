@@ -7,7 +7,7 @@
 
 ## Task 5A: Product page, top and buy box
 
-Branch `feat/5a-product-top` · PR `feat(product): gallery, variants and buy box`
+Branch `feat/5a-product-top` · PR `Gallery, variants and buy box`
 
 Boards: `Product`, `MobileProduct`
 
@@ -21,7 +21,7 @@ Boards: `Product`, `MobileProduct`
 
 ## Task 5B: Details, specs, price history, similar
 
-Branch `feat/5b-product-details` · PR `feat(product): specs, description, price history and similar`
+Branch `feat/5b-product-details` · PR `Specs, description, price history and similar`
 
 Boards: `Product`, `MobileProduct`
 
@@ -34,7 +34,7 @@ Boards: `Product`, `MobileProduct`
 
 ## Task 5C: Reviews
 
-Branch `feat/5c-reviews` · PR `feat(reviews): reviews with approval`
+Branch `feat/5c-reviews` · PR `Reviews with approval`
 
 Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductReviewDelete`, `ProductPosted`, `ProductReviewInReview` + their `Mobile…`
 
@@ -47,7 +47,7 @@ Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductRevie
 
 ## Task 5D: Questions and answers
 
-Branch `feat/5d-questions` · PR `feat(questions): questions and answers with approval`
+Branch `feat/5d-questions` · PR `Questions and answers with approval`
 
 Boards: `Product` (questions), `ProductQuestion`, `ProductQuestionInReview` + their `Mobile…`
 
@@ -61,7 +61,7 @@ Boards: `Product` (questions), `ProductQuestion`, `ProductQuestionInReview` + th
 
 ## Task 5E: Save to lists (heart)
 
-Branch `feat/5e-save-to-list` · PR `feat(lists): heart and save to list`
+Branch `feat/5e-save-to-list` · PR `Heart and save to list`
 
 Boards: `ProductCard`, `Product`, `MobileProduct`, `Toasts`
 
@@ -74,7 +74,7 @@ Boards: `ProductCard`, `Product`, `MobileProduct`, `Toasts`
 
 ## Task 5F: Compare
 
-Branch `feat/5f-compare` · PR `feat(compare): compare tray and page`
+Branch `feat/5f-compare` · PR `Compare tray and page`
 
 Boards: `ProductCompareTray`, `Compare`, `MobileCompare`
 

@@ -8,11 +8,11 @@
 
 ## Task 0A: Repository and root tooling
 
-Branch `chore/0a-repo-root` · PR `chore(repo): repository and root tooling`
+Branch `chore/0a-repo-root` · PR `Repository and root tooling`
 
 - [x] **0A.1** `owner`: Create the public GitHub repo `vendora-app` (owner decision 2026-12-15: public, created by Claude with `gh`).
 - [x] **0A.2** `repo`: `git init`, `.gitignore` (env files, `graphify-out/` at root and in both apps), first commit of the docs on `main`, push.
-- [x] **0A.3** `repo`: Root pnpm workspace for management only, Prettier for root files, Husky + lint-staged + commitlint (Conventional Commits, scope required), as inventory-app.
+- [x] **0A.3** `repo`: Root pnpm workspace for management only, Prettier for root files, Husky + lint-staged + commitlint (plain sentence-case messages, owner decision 2026-12-15), as inventory-app.
 - [x] **0A.4** `repo`: `scripts/doc.sh` (`prd <section|Dnn|toc>`, `task <id>`) and `scripts/check.sh <app>` (typecheck, lint, format check, tests, build; prints only failures), ported.
 - [x] **0A.5** `repo`: Root `package.json` scripts (`dev`, `db:seed:demo`), README skeleton.
 
@@ -22,7 +22,7 @@ Branch `chore/0a-repo-root` · PR `chore(repo): repository and root tooling`
 
 ## Task 0B: CI, PR template and Claude setup
 
-Branch `chore/0b-ci-claude` · PR `chore(repo): CI, PR template and Claude setup`
+Branch `chore/0b-ci-claude` · PR `CI, PR template and Claude setup`
 
 - [ ] **0B.1** `repo`: `.github/workflows/ci.yml` per PRD §17.1 (typecheck, format, test per app with path filter, `ci-ok`), as inventory-app.
 - [ ] **0B.2** `repo`: PR template (summary, task id, backend notes in plain words, screenshots desktop + phone, preview links).
@@ -36,7 +36,7 @@ Branch `chore/0b-ci-claude` · PR `chore(repo): CI, PR template and Claude setup
 
 ## Task 0C: Server scaffold
 
-Branch `feat/0c-server-scaffold` · PR `feat(server): server scaffold, health and local MongoDB`
+Branch `feat/0c-server-scaffold` · PR `Server scaffold, health and local MongoDB`
 
 - [ ] **0C.1** `server`: Express 5 + TypeScript strict ESM in `server/` with inventory-app's layout (config via Zod env, pino, error handler with §7.2 codes, `/api/v1`).
 - [ ] **0C.2** `server`: Local MongoDB replica set, Mongoose, `GET /api/v1/health`.
@@ -51,7 +51,7 @@ Branch `feat/0c-server-scaffold` · PR `feat(server): server scaffold, health an
 
 ## Task 0D: Client scaffold and i18n
 
-Branch `feat/0d-client-scaffold` · PR `feat(client): client scaffold with next-intl and RTL`
+Branch `feat/0d-client-scaffold` · PR `Client scaffold with next-intl and RTL`
 
 - [ ] **0D.1** `client`: Next.js App Router in `client/` (alias `~/*`), Tailwind 4, the §11 folders and layer rule.
 - [ ] **0D.2** `client`: next-intl with en / fa / ar / ckb, `<html lang dir>`, `proxy.ts`, messages files, `pnpm i18n:check` in `test`.
@@ -64,7 +64,7 @@ Branch `feat/0d-client-scaffold` · PR `feat(client): client scaffold with next-
 
 ## Task 0E: Design system
 
-Branch `feat/0e-design-system` · PR `feat(client): tokens, fonts, icons and base components`
+Branch `feat/0e-design-system` · PR `Tokens, fonts, icons and base components`
 
 Boards: `Brand`, `ProductCard`, `Toasts`, `MobileToasts`, `MobileToastsBar`, `MobileToastsUndo`
 
@@ -80,7 +80,7 @@ Boards: `Brand`, `ProductCard`, `Toasts`, `MobileToasts`, `MobileToastsBar`, `Mo
 
 ## Task 0F: Demo database, people and catalog tree
 
-Branch `feat/0f-demo-db-catalog` · PR `feat(server): demo database with users, stores and catalog tree`
+Branch `feat/0f-demo-db-catalog` · PR `Demo database with users, stores and catalog tree`
 
 - [ ] **0F.1** `server`: `server/seed/` (one data file per collection, fixed ids, fixed PRNG seed), a runner that resets the database; `pnpm db:seed:demo` (refuses production without a confirm flag).
 - [ ] **0F.2** `seed`: Users (admin from `SEED_ADMIN_*`, `seller@example.com` + 5 sellers, `user@example.com` + ~10 buyers, password `Password123!`); stores (Vendora + 6, `returnDays` mixed).
@@ -94,7 +94,7 @@ Branch `feat/0f-demo-db-catalog` · PR `feat(server): demo database with users, 
 
 ## Task 0G: Demo database, products, offers and images
 
-Branch `feat/0g-demo-db-products` · PR `feat(server): demo products, offers and images`
+Branch `feat/0g-demo-db-products` · PR `Demo products, offers and images`
 
 - [ ] **0G.1** `owner`: Answer §19.3 q3 (where the transparent demo product images come from).
 - [ ] **0G.2** `seed`: Images under `server/seed/images/` with `LICENSES.md`, copied to local storage by the runner.

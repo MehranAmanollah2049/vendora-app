@@ -7,7 +7,7 @@
 
 ## Task 13A: Server on Vercel
 
-Branch `chore/13a-deploy-server` · PR `chore(deploy): server on Vercel`
+Branch `chore/13a-deploy-server` · PR `Server on Vercel`
 
 - [ ] **13A.1** `owner`: Vercel CLI login or a scoped token.
 - [ ] **13A.2** `repo`: Vercel project `vendora-server` from `server/`; MongoDB Atlas M0 and Vercel Blob; env vars set (`APP_URL` = the client's production URL).
@@ -19,7 +19,7 @@ Branch `chore/13a-deploy-server` · PR `chore(deploy): server on Vercel`
 
 ## Task 13B: Client on Vercel
 
-Branch `chore/13b-deploy-client` · PR `chore(deploy): client on Vercel`
+Branch `chore/13b-deploy-client` · PR `Client on Vercel`
 
 - [ ] **13B.1** `repo`: Vercel project `vendora-client` from `client/`, `API_URL` and `NEXT_PUBLIC_APP_URL` set; Vercel GitHub integration for both projects.
 - [ ] **13B.2** `repo`: Previews use their own database; README shows the production URLs.
@@ -30,7 +30,7 @@ Branch `chore/13b-deploy-client` · PR `chore(deploy): client on Vercel`
 
 ## Task 13C: Verify and hand off
 
-Branch `chore/13c-verify` · PR `chore(deploy): production verification`
+Branch `chore/13c-verify` · PR `Production verification`
 
 - [ ] **13C.1** `repo`: Seed production, run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
 - [ ] **13C.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives).

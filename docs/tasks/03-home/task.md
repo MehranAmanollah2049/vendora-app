@@ -7,7 +7,7 @@
 
 ## Task 3A: Home, top half
 
-Branch `feat/3a-home-top` · PR `feat(home): hero, categories and flash deals`
+Branch `feat/3a-home-top` · PR `Hero, categories and flash deals`
 
 Boards: `Main`, `MobileHome`, `ProductCard`
 
@@ -21,7 +21,7 @@ Boards: `Main`, `MobileHome`, `ProductCard`
 
 ## Task 3B: Home, bottom half
 
-Branch `feat/3b-home-rows` · PR `feat(home): product rows, recently viewed, brands and stores`
+Branch `feat/3b-home-rows` · PR `Product rows, recently viewed, brands and stores`
 
 Boards: `Main`, `MobileHome`
 

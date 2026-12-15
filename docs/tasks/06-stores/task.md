@@ -7,7 +7,7 @@
 
 ## Task 6A: Stores list
 
-Branch `feat/6a-stores-list` · PR `feat(stores): stores list`
+Branch `feat/6a-stores-list` · PR `Stores list`
 
 Boards: `Stores`, `MobileStores`, `MobileStoresFilters`
 
@@ -20,7 +20,7 @@ Boards: `Stores`, `MobileStores`, `MobileStoresFilters`
 
 ## Task 6B: Store page
 
-Branch `feat/6b-store-page` · PR `feat(stores): store page, likes and reviews`
+Branch `feat/6b-store-page` · PR `Store page, likes and reviews`
 
 Boards: `Store`, `MobileStore`, `StoreReview`, `StoreReviewNone`, `MobileStoreReview`, `MobileStoreReviewNone`
 

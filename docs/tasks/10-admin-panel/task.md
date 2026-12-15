@@ -8,7 +8,7 @@
 
 ## Task 10A: Panel shell and dashboard
 
-Branch `feat/10a-admin-dashboard` · PR `feat(admin): panel shell and dashboard`
+Branch `feat/10a-admin-dashboard` · PR `Panel shell and dashboard`
 
 Boards: `Admin`, `AdminDashboard`, `AdminDashboardEmpty`, `MobileAdmin`, `MobileAdminDashboard`, `MobileAdminDashboardEmpty`
 
@@ -21,7 +21,7 @@ Boards: `Admin`, `AdminDashboard`, `AdminDashboardEmpty`, `MobileAdmin`, `Mobile
 
 ## Task 10B: Orders and shipments
 
-Branch `feat/10b-admin-orders` · PR `feat(admin): orders and shipments`
+Branch `feat/10b-admin-orders` · PR `Orders and shipments`
 
 Boards: `AdminOrders`, `AdminOrdersEmpty`, `AdminOrder`, `MobileAdminOrders`, `MobileAdminOrdersEmpty`, `MobileAdminOrder`
 
@@ -34,7 +34,7 @@ Boards: `AdminOrders`, `AdminOrdersEmpty`, `AdminOrder`, `MobileAdminOrders`, `M
 
 ## Task 10C: Products and review queue
 
-Branch `feat/10c-admin-products` · PR `feat(admin): products, review queue and merge`
+Branch `feat/10c-admin-products` · PR `Products, review queue and merge`
 
 Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProducts`, `MobileAdminProductsEmpty`, `MobileAdminProduct`
 
@@ -47,7 +47,7 @@ Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProdu
 
 ## Task 10D: Edit suggestions
 
-Branch `feat/10d-admin-suggestions` · PR `feat(admin): edit suggestions`
+Branch `feat/10d-admin-suggestions` · PR `Edit suggestions`
 
 Boards: `AdminSuggestions`, `AdminSuggestionsEmpty`, `MobileAdminSuggestions`, `MobileAdminSuggestionsEmpty`
 
@@ -60,7 +60,7 @@ Boards: `AdminSuggestions`, `AdminSuggestionsEmpty`, `MobileAdminSuggestions`, `
 
 ## Task 10E: Reviews and Q&A
 
-Branch `feat/10e-admin-moderation` · PR `feat(admin): reviews and Q&A approval`
+Branch `feat/10e-admin-moderation` · PR `Reviews and Q&A approval`
 
 Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, `AdminModerationEmpty`, `MobileAdminModeration`, `MobileAdminModerationEmpty`
 
@@ -73,7 +73,7 @@ Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, 
 
 ## Task 10F: Categories and attributes
 
-Branch `feat/10f-admin-categories` · PR `feat(admin): category tree and attribute builder`
+Branch `feat/10f-admin-categories` · PR `Category tree and attribute builder`
 
 Boards: `AdminCategories`, `AdminCategoriesEmpty`, `MobileAdminCategories`, `MobileAdminCategoriesEmpty`
 
@@ -86,7 +86,7 @@ Boards: `AdminCategories`, `AdminCategoriesEmpty`, `MobileAdminCategories`, `Mob
 
 ## Task 10G: Brands
 
-Branch `feat/10g-admin-brands` · PR `feat(admin): brands`
+Branch `feat/10g-admin-brands` · PR `Brands`
 
 Boards: `AdminBrands`, `AdminBrandsEmpty`, `MobileAdminBrands`, `MobileAdminBrandsEmpty`
 
@@ -99,7 +99,7 @@ Boards: `AdminBrands`, `AdminBrandsEmpty`, `MobileAdminBrands`, `MobileAdminBran
 
 ## Task 10H: Vendora offers
 
-Branch `feat/10h-admin-vendora-offers` · PR `feat(admin): Vendora offers`
+Branch `feat/10h-admin-vendora-offers` · PR `Vendora offers`
 
 Boards: `AdminVendoraOffers`, `AdminVendoraOffersEmpty`, `MobileAdminVendoraOffers`, `MobileAdminVendoraOffersEmpty`
 
@@ -112,7 +112,7 @@ Boards: `AdminVendoraOffers`, `AdminVendoraOffersEmpty`, `MobileAdminVendoraOffe
 
 ## Task 10I: Requests
 
-Branch `feat/10i-admin-requests` · PR `feat(admin): seller and admin requests`
+Branch `feat/10i-admin-requests` · PR `Seller and admin requests`
 
 Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdminRequestsEmpty`
 
@@ -125,7 +125,7 @@ Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdm
 
 ## Task 10J: Users
 
-Branch `feat/10j-admin-users` · PR `feat(admin): users`
+Branch `feat/10j-admin-users` · PR `Users`
 
 Boards: `AdminUsers`, `AdminUser`, `MobileAdminUsers`, `MobileAdminUser`
 
@@ -138,7 +138,7 @@ Boards: `AdminUsers`, `AdminUser`, `MobileAdminUsers`, `MobileAdminUser`
 
 ## Task 10K: Stores
 
-Branch `feat/10k-admin-stores` · PR `feat(admin): stores`
+Branch `feat/10k-admin-stores` · PR `Stores`
 
 Boards: `AdminStores`, `MobileAdminStores`
 
@@ -151,7 +151,7 @@ Boards: `AdminStores`, `MobileAdminStores`
 
 ## Task 10L: Discount codes
 
-Branch `feat/10l-admin-codes` · PR `feat(admin): platform discount codes`
+Branch `feat/10l-admin-codes` · PR `Platform discount codes`
 
 Boards: `AdminCodes`, `AdminCodesEmpty`, `MobileAdminCodes`, `MobileAdminCodesEmpty`
 
@@ -164,7 +164,7 @@ Boards: `AdminCodes`, `AdminCodesEmpty`, `MobileAdminCodes`, `MobileAdminCodesEm
 
 ## Task 10M: Finance
 
-Branch `feat/10m-admin-finance` · PR `feat(admin): finance`
+Branch `feat/10m-admin-finance` · PR `Finance`
 
 Boards: `AdminFinance`, `AdminFinanceEmpty`, `MobileAdminFinance`, `MobileAdminFinanceEmpty`
 
@@ -177,7 +177,7 @@ Boards: `AdminFinance`, `AdminFinanceEmpty`, `MobileAdminFinance`, `MobileAdminF
 
 ## Task 10N: Home content
 
-Branch `feat/10n-admin-home-content` · PR `feat(admin): home banners`
+Branch `feat/10n-admin-home-content` · PR `Home banners`
 
 Boards: `AdminHomeContent`, `AdminHomeContentEmpty`, `MobileAdminHomeContent`, `MobileAdminHomeContentEmpty`
 
@@ -190,7 +190,7 @@ Boards: `AdminHomeContent`, `AdminHomeContentEmpty`, `MobileAdminHomeContent`, `
 
 ## Task 10O: Settings
 
-Branch `feat/10o-admin-settings` · PR `feat(admin): settings and Vendora store`
+Branch `feat/10o-admin-settings` · PR `Settings and Vendora store`
 
 Boards: `AdminSettings`, `MobileAdminSettings`
 
@@ -203,7 +203,7 @@ Boards: `AdminSettings`, `MobileAdminSettings`
 
 ## Task 10P: Audit log
 
-Branch `feat/10p-admin-audit` · PR `feat(admin): audit log`
+Branch `feat/10p-admin-audit` · PR `Audit log`
 
 Boards: `AdminAudit`, `AdminAuditEmpty`, `MobileAdminAudit`, `MobileAdminAuditEmpty`
 

@@ -7,7 +7,7 @@
 
 ## Task 2A: Header, phone bars, footer and language
 
-Branch `feat/2a-shell` · PR `feat(shell): header, phone bars, footer and language`
+Branch `feat/2a-shell` · PR `Header, phone bars, footer and language`
 
 Boards: `Header`, `HeaderGuest`, `HeaderLanguage`, `Main` (header + footer), `MobileHome` (top bar + tab bar), `MobileHomeLanguage`, `MobileAccountGuest`
 
@@ -22,7 +22,7 @@ Boards: `Header`, `HeaderGuest`, `HeaderLanguage`, `Main` (header + footer), `Mo
 
 ## Task 2B: Live notifications and the bell
 
-Branch `feat/2b-notifications-core` · PR `feat(notifications): realtime core and bell popover`
+Branch `feat/2b-notifications-core` · PR `Realtime core and bell popover`
 
 Boards: `HeaderNotifications`, `HeaderNotificationsEmpty`, `Toasts`
 
@@ -36,7 +36,7 @@ Boards: `HeaderNotifications`, `HeaderNotificationsEmpty`, `Toasts`
 
 ## Task 2C: Deliver to (address picker)
 
-Branch `feat/2c-deliver-to` · PR `feat(shell): deliver-to address picker`
+Branch `feat/2c-deliver-to` · PR `Deliver-to address picker`
 
 Boards: `HeaderAddress`, `HeaderAddressGuest`, `MobileHomeAddress`, `MobileHomeAddressGuest`
 
@@ -49,7 +49,7 @@ Boards: `HeaderAddress`, `HeaderAddressGuest`, `MobileHomeAddress`, `MobileHomeA
 
 ## Task 2D: Mega menu and phone Categories tab
 
-Branch `feat/2d-categories-nav` · PR `feat(shell): mega menu and categories tab`
+Branch `feat/2d-categories-nav` · PR `Mega menu and categories tab`
 
 Boards: `HeaderMegaMenu`, `MobileCategories`
 
@@ -62,7 +62,7 @@ Boards: `HeaderMegaMenu`, `MobileCategories`
 
 ## Task 2E: Not found and error pages
 
-Branch `feat/2e-not-found-error` · PR `feat(shell): not found and error pages`
+Branch `feat/2e-not-found-error` · PR `Not found and error pages`
 
 Boards: `NotFound`, `ServerError`, `MobileNotFound`, `MobileServerError`
 
