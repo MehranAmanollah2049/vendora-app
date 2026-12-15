@@ -1,0 +1,26 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { Button } from "./button";
+
+describe("Button ripple", () => {
+  it("spawns a ripple at the press point that reaches the far corner", () => {
+    render(<Button>Go</Button>);
+    const button = screen.getByRole("button");
+    const layer = button.querySelector("span[aria-hidden]") as HTMLElement;
+    layer.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 100, height: 40 }) as DOMRect;
+
+    fireEvent.pointerDown(button, { clientX: 10, clientY: 10, button: 0 });
+    const dot = layer.querySelector(".btn-ripple") as HTMLElement;
+    const r = Math.hypot(90, 30);
+    expect(parseFloat(dot.style.width)).toBeCloseTo(2 * r, 2);
+    expect(parseFloat(dot.style.left)).toBeCloseTo(10 - r, 2);
+  });
+
+  it("does not ripple a disabled button", () => {
+    render(<Button disabled>Go</Button>);
+    fireEvent.pointerDown(screen.getByRole("button"), { button: 0 });
+    expect(document.querySelector(".btn-ripple")).toBeNull();
+  });
+});

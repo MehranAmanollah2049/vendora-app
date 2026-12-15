@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  FavouriteIcon,
   PackageIcon,
   Search01Icon,
   Share08Icon,
@@ -12,6 +11,7 @@ import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
+import { HeartButton } from "~/components/heart-button";
 import { Logo, LogoMark } from "~/components/logo";
 import {
   ResponsiveDialog,
@@ -63,6 +63,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function DevUiView() {
   const t = useTranslations("devUi");
   const locale = useLocale() as Locale;
+  const [saved, setSaved] = useState(false);
   const [count, setCount] = useState(3412);
   const [cents, setCents] = useState(104900);
   const [option, setOption] = useState(OPTIONS[1]);
@@ -222,9 +223,11 @@ export function DevUiView() {
             </TooltipTrigger>
             <TooltipContent>{t("disabledWhy")}</TooltipContent>
           </Tooltip>
-          <Button variant="icon" aria-label={t("favorite")}>
-            <Icon icon={FavouriteIcon} />
-          </Button>
+          <HeartButton
+            saved={saved}
+            label={t("favorite")}
+            onClick={() => setSaved((v) => !v)}
+          />
           <Button variant="icon" aria-label={t("share")}>
             <Icon icon={Share08Icon} />
           </Button>

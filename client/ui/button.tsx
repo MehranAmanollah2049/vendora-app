@@ -1,13 +1,17 @@
+"use client";
+
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { cva, type VariantProps } from "class-variance-authority";
+import { useRef, type PointerEvent } from "react";
 
 import { cn } from "~/lib/utils";
 
 import { Icon } from "./icon";
 
 // The button variants of PRD §14.6. Every hover is a fill change, never an
-// underline; pressing has no effect of its own (owner, 2026-12-15).
+// underline. Pressing shows only a ripple from the pointer (owner,
+// 2026-12-15): no scale, fill or shadow change on `:active`.
 const buttonVariants = cva(
   [
     "group/button relative inline-flex shrink-0 items-center justify-center gap-2 font-medium whitespace-nowrap outline-none select-none",
@@ -57,6 +61,28 @@ const buttonVariants = cva(
 type ButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
 
 /**
+ * A ripple from the press point (owner, 2026-12-15): a circle centred on
+ * the pointer, big enough to reach the far corner, that grows fast and
+ * fades slowly (`.btn-ripple` in globals.css). Added to the DOM directly
+ * and removed when its fade ends, so pressing never re-renders the button.
+ */
+function spawnRipple(layer: HTMLElement, event: PointerEvent<HTMLElement>) {
+  if (event.button !== 0) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = layer.getBoundingClientRect();
+  const x = event.clientX - box.left;
+  const y = event.clientY - box.top;
+  const r = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
+  const dot = document.createElement("span");
+  dot.className = "btn-ripple";
+  dot.style.cssText = `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px`;
+  dot.addEventListener("animationend", (end) => {
+    if (end.animationName === "ripple-fade") dot.remove();
+  });
+  layer.append(dot);
+}
+
+/**
  * One button for the whole app. `disabled` keeps it focusable and hoverable
  * (Base UI sets `aria-disabled` and swallows the click), so a `Tooltip` can
  * say why it is disabled (PRD §14.6).
@@ -66,16 +92,34 @@ function Button({
   variant,
   size,
   focusableWhenDisabled = true,
+  onPointerDown,
   children,
   ...props
 }: ButtonProps) {
+  const layer = useRef<HTMLSpanElement>(null);
   return (
     <ButtonPrimitive
       data-slot="button"
       focusableWhenDisabled={focusableWhenDisabled}
       className={cn(buttonVariants({ variant, size, className }))}
+      // Base UI skips this on a disabled button, so those never ripple.
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        if (layer.current) spawnRipple(layer.current, event);
+      }}
       {...props}
     >
+      {/* First, so an icon button's (positioned) icon paints above it. */}
+      <span
+        ref={layer}
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute overflow-hidden",
+          variant === "icon"
+            ? "inset-1 rounded-lg"
+            : "inset-0 rounded-[inherit]",
+        )}
+      />
       {children}
       {variant === "chip" && (
         <Icon
