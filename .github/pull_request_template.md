@@ -1,5 +1,5 @@
 <!--
-Title: the task's PR line, a plain sentence (`Product list with filters`). It becomes the squash commit on main.
+Title: a useful sentence that starts with a verb, built from the task's PR line (`Add the product list with filters`). It becomes the squash commit on main.
 Label: exactly one of feature / refactor / bug. Assignee: the owner.
 -->
 

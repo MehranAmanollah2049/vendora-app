@@ -74,9 +74,9 @@ Boards: `Brand`, `ProductCard`, `Toasts`, `MobileToasts`, `MobileToastsBar`, `Mo
 - [x] **0E.4** `client`: `Toaster` = shadcn `sonner` restyled exactly as §14.9 (unstyled + classNames, Hugeicons `icons`, `--toast-offset`, Undo line); `AnimatedNumber` (count up on view, roll on change, reduced motion, §14.1).
 - [x] **0E.5** `client`: A dev-only `/dev/ui` page with every base component and every toast scenario, in en and fa.
 
-- [ ] **0E.6** `client`: Selects with more than ~6 options open a `Drawer` on phones (§14.6).
+- [x] **0E.6** `client`: Selects with more than ~6 options open a `Drawer` on phones (§14.6).
 - [ ] **0E.7** `client`: Yekan Bakh as `.woff2` (§11); the app ships the owner's `.ttf` files for now.
-- [ ] **0E.8** `client`: A tap on a disabled option shows its tooltip for ~2s on touch (§14.6); Base UI tooltips don't open on touch.
+- [x] **0E.8** `client`: A tap on a disabled option shows its tooltip for ~2s on touch (§14.6); Base UI tooltips don't open on touch.
 
 **Done when:** `/dev/ui` matches the canvas look (toasts checked against the `Toasts` boards at 3× zoom), in LTR and RTL.
 
