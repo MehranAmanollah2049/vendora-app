@@ -1,13 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useT } from "~/i18n/use-t";
 
 import { ApiError } from "~/lib/api-client";
 import { useHealth } from "~/modules/health/queries";
 
 // shortcut: a status line until the Home phase builds the real page.
 export function HomeView() {
-  const t = useTranslations("health");
+  const t = useT("health");
   const { data, error } = useHealth();
   // 503 is the server answering with the database down.
   const apiUp = data || (error instanceof ApiError && error.status === 503);

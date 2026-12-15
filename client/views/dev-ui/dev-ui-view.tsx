@@ -5,13 +5,14 @@ import {
   Search01Icon,
   Share08Icon,
 } from "@hugeicons/core-free-icons";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { ReactionButton } from "~/components/reaction-button";
+import { useT } from "~/i18n/use-t";
 import { Logo, LogoMark } from "~/components/logo";
 import {
   ResponsiveDialog,
@@ -44,7 +45,8 @@ const TONES: StatusTone[] = ["ok", "progress", "wait", "danger", "off"];
 const SORTS = ["popular", "newest", "cheap", "expensive"] as const;
 // Country names are data (they come from the API later), not UI copy.
 const COUNTRIES = ["Germany", "Iran", "Iraq", "Turkey", "United States"];
-const OPTIONS = ["128 GB", "256 GB", "512 GB"];
+// Storage in GB: numbers, so they print in the locale's digits.
+const OPTIONS = [128, 256, 512];
 // 11 options: a bottom sheet on phones.
 const SHOE_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
 const MAX_QUESTION = 500;
@@ -61,7 +63,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** Every base component and toast scenario, for checking against the
  * canvas boards in LTR and RTL (task 0E.5). Dev only. */
 export function DevUiView() {
-  const t = useTranslations("devUi");
+  const t = useT("devUi");
   const locale = useLocale() as Locale;
   const [saved, setSaved] = useState(false);
   const [vote, setVote] = useState<"like" | "dislike" | null>(null);
@@ -263,14 +265,14 @@ export function DevUiView() {
               aria-checked={option === value}
               onClick={() => setOption(value)}
             >
-              {value}
+              {formatNumber(value, locale)} GB
             </Button>
           ))}
           <Tooltip>
             <TooltipTrigger
               render={<Button variant="option" size="sm" disabled />}
             >
-              1 TB
+              {formatNumber(1, locale)} TB
             </TooltipTrigger>
             <TooltipContent>{t("disabledWhy")}</TooltipContent>
           </Tooltip>

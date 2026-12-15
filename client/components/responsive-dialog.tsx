@@ -1,7 +1,7 @@
 "use client";
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { useTranslations } from "next-intl";
+import { useT } from "~/i18n/use-t";
 import {
   createContext,
   useContext,
@@ -93,7 +93,7 @@ export function ResponsiveDialogHeader({
   description?: ReactNode;
 }) {
   const phone = useContext(PhoneContext);
-  const t = useTranslations("common");
+  const t = useT("common");
   const Title = phone ? DrawerTitle : DialogTitle;
   const Description = phone ? DrawerDescription : DialogDescription;
   const Close = phone ? DrawerClose : DialogClose;

@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
 import { cn } from "~/lib/utils";
 import { QueryProvider } from "~/providers/query-provider";
@@ -21,7 +22,10 @@ export async function generateMetadata({
   params,
 }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "meta" });
+  const t = await getT(
+    hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+    "meta",
+  );
   return { title: t("title"), description: t("description") };
 }
 
@@ -39,7 +43,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "common" });
+  const t = await getT(locale, "common");
   const dir = dirOf(locale);
 
   return (
