@@ -5,7 +5,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 
-// The six families of PRD §14.1. Each sets a CSS variable; globals.css maps
+// The six faces of PRD §14.1. Each sets a CSS variable; globals.css maps
 // them to --font-sans / --font-display / --font-price per direction.
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -33,25 +33,25 @@ const yekan = localFont({
   preload: false,
 });
 
-// RTL titles (Bricolage's role in LTR).
+// RTL titles (Bricolage's role in LTR): the Bold file, set as the 400 face
+// because RTL text uses no font weights (owner, 2026-12-15).
 // shortcut: .otf as given by the owner, convert to woff2 with Yekan (0E.7).
 const rokh = localFont({
-  src: "../fonts/Rokh-Regular.otf",
+  src: "../fonts/Rokh-Bold.otf",
   weight: "400",
   variable: "--font-rokh",
   preload: false,
 });
 
-// RTL numbers (owner, 2026-12-15): Doran (the owner's "Pro" family) as a
-// digits-only face. It leads the RTL price stack (Jakarta's role in LTR) and,
-// on phones, every RTL stack (globals.css), so any digit picks it up.
-const doranDigits = localFont({
-  src: "../fonts/Doran-Regular.woff2",
+// Every RTL number is Yekan Bakh (owner, 2026-12-15), titles included: the
+// same file as a digits-only face that leads the Rokh stack (globals.css).
+const yekanDigits = localFont({
+  src: "../fonts/YekanBakh-Regular.ttf",
   weight: "400",
-  variable: "--font-doran-digits",
+  variable: "--font-yekan-digits",
   preload: false,
   // No fallback face: an Arial fallback has no unicode-range, so it would
-  // catch every letter before Yekan Bakh.
+  // catch every letter before Rokh.
   adjustFontFallback: false,
   declarations: [
     // Latin, Arabic-Indic and Persian digits, and the Arabic decimal and
@@ -60,13 +60,23 @@ const doranDigits = localFont({
   ],
 });
 
+// RTL price numbers (Jakarta's role in LTR): the Bold file, set as the 400
+// face like Rokh. shortcut: .ttf, convert to woff2 with the others (0E.7).
+const yekanBold = localFont({
+  src: "../fonts/YekanBakh-Bold.ttf",
+  weight: "400",
+  variable: "--font-yekan-bold",
+  preload: false,
+});
+
 export const fontVariables = [
   geist,
   bricolage,
   jakarta,
   yekan,
   rokh,
-  doranDigits,
+  yekanDigits,
+  yekanBold,
 ]
   .map((font) => font.variable)
   .join(" ");
