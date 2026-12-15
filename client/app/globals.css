@@ -1,1 +1,243 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Design tokens (PRD §14.1–14.2). Light theme only (§14.3): no dark
+   variant. Components use these tokens, never raw colors. The shadcn names
+   (primary, muted, popover…) are kept so the generated primitives pick up
+   the brand; Vendora's own names sit next to them. */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-disabled: var(--primary-disabled);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--brand);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-ink-hover: var(--primary-hover);
+  --color-badge-border: var(--badge-border);
+  --color-badge-text: var(--badge-text);
+  --color-ok: var(--ok);
+  --color-progress: var(--progress);
+  --color-wait: var(--wait);
+  --color-danger: var(--danger);
+  --color-off: var(--off);
+  --color-star: var(--star);
+  --color-toast-ok: #4ade80;
+  --color-toast-error: #ff6b7d;
+  --color-toast-warning: #fbbf24;
+  --color-toast-info: #d4d6da;
+  --color-toast-action-hover: #e9eaec;
+  --color-toast-behind: #2e3036;
+  --color-toast-behind-2: #4a4d55;
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-title);
+  --font-price: var(--font-money);
+  --font-heading: var(--font-title);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  --shadow-float: var(--shadow-float);
+  --shadow-toast: 0 12px 32px -10px rgb(15 16 18 / 0.45);
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #ffffff;
+  --foreground: #0f1012;
+  --card: #ffffff;
+  --popover: #ffffff;
+  /* Primary buttons are black; red is the sparing accent (§14.1). */
+  --primary: #0f1012;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2a2c31;
+  --primary-disabled: #b9bbc1;
+  --brand: #d61f3a;
+  --brand-foreground: #ffffff;
+  --link: #c21b34;
+  --link-hover: #9c1428;
+  --muted: #f6f6f7;
+  --muted-foreground: #5e626a;
+  --faint: #8a8e96;
+  --border: #ebebed;
+  /* Inputs are a grey fill with no border until focus (§14.7). */
+  --input: #f6f6f7;
+  --ring: #0f1012;
+  --badge-border: #e4e5e8;
+  --badge-text: #3a3d44;
+  /* Status dots (§14.6): only the dot carries the meaning. */
+  --ok: #16a34a;
+  --progress: #2563eb;
+  --wait: #f59e0b;
+  --danger: #dc2626;
+  --off: #9ca3af;
+  --star: #e8a317;
+  --skeleton: #f0f1f3;
+  --skeleton-shine: #f8f8f9;
+
+  --radius: 10px;
+  /* One soft shadow, for floating layers only (§14.1). */
+  --shadow-float:
+    0 0 0 1px rgb(15 16 18 / 0.06), 0 12px 32px -12px rgb(15 16 18 / 0.22);
+
+  /* LTR fonts; RTL swaps all three to Yekan Bakh (§14.2). */
+  --font-body: var(--font-geist), system-ui, sans-serif;
+  --font-title: var(--font-bricolage), var(--font-geist), system-ui, sans-serif;
+  --font-money: var(--font-jakarta), var(--font-geist), system-ui, sans-serif;
+
+  /* How far phone toasts sit above the bottom (§14.9). A layout with the
+     tab bar sets 96px, one with a sticky action bar 92px. */
+  --toast-offset: calc(16px + env(safe-area-inset-bottom));
+}
+
+[dir="rtl"] {
+  --font-body: var(--font-yekan), system-ui, sans-serif;
+  --font-title: var(--font-yekan), system-ui, sans-serif;
+  --font-money: var(--font-yekan), system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground text-sm;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* Price numbers only (§14.1): tabular, lining figures. */
+@utility font-price {
+  font-family: var(--font-price);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Pills, badges and chips are optically centered (§14.5). */
+@utility pill-center {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+/* Skeleton shimmer (§14.6): a light sweep, static under reduced motion. */
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@utility skeleton {
+  border-radius: 6px;
+  background: linear-gradient(
+      90deg,
+      var(--skeleton) 30%,
+      var(--skeleton-shine) 50%,
+      var(--skeleton) 70%
+    )
+    0 0 / 200% 100% var(--skeleton);
+  animation: skeleton-sweep 1.4s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Live status dot (§14.6): pulses softly on the live step. */
+@keyframes dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+/* Toasts (§14.9): looks only; stacking, timing and swipe are Sonner's.
+   Sonner hides a stacked toast's content only for its styled toasts, so
+   the unstyled ones do it here, and get lighter greys behind the front. */
+[data-sonner-toast][data-expanded="false"][data-front="false"] {
+  background: var(--color-toast-behind);
+}
+[data-sonner-toast][data-expanded="false"][data-front="false"]
+  ~ [data-sonner-toast][data-expanded="false"][data-front="false"] {
+  background: var(--color-toast-behind-2);
+}
+[data-sonner-toast][data-expanded="false"][data-front="false"] > * {
+  opacity: 0;
+}
+/* Undo: a 2px line drains along the bottom for the toast's duration,
+   paused while the stack is spread (Sonner pauses the timer then too). */
+@keyframes toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+[data-sonner-toast].toast-undo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: rgb(255 255 255 / 0.4);
+  transform-origin: var(--drain-origin, left);
+  animation: toast-drain var(--drain, 5s) linear forwards;
+}
+[dir="rtl"] [data-sonner-toast].toast-undo::after {
+  --drain-origin: right;
+}
+[data-sonner-toast].toast-undo[data-expanded="true"]::after {
+  animation-play-state: paused;
+}
+@keyframes toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes toast-icon-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}

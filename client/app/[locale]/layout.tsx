@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { dirOf, routing } from "~/i18n/routing";
+import { cn } from "~/lib/utils";
 import { QueryProvider } from "~/providers/query-provider";
+import { Toaster } from "~/ui/sonner";
+import { TooltipProvider } from "~/ui/tooltip";
+
+import { fontVariables } from "./fonts";
 
 import "../globals.css";
 
@@ -20,6 +25,13 @@ export async function generateMetadata({
   return { title: t("title"), description: t("description") };
 }
 
+// Light theme only (PRD §14.3).
+export const viewport: Viewport = {
+  themeColor: "#FFFFFF",
+  colorScheme: "light",
+  viewportFit: "cover",
+};
+
 export default async function LocaleLayout({
   children,
   params,
@@ -27,12 +39,23 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const t = await getTranslations({ locale, namespace: "common" });
+  const dir = dirOf(locale);
 
   return (
-    <html lang={locale} dir={dirOf(locale)} className="h-full antialiased">
+    <html
+      lang={locale}
+      dir={dir}
+      className={cn("h-full antialiased", fontVariables)}
+    >
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <TooltipProvider>
+              {children}
+              <Toaster dir={dir} closeLabel={t("close")} />
+            </TooltipProvider>
+          </QueryProvider>
         </NextIntlClientProvider>
       </body>
     </html>
