@@ -1,5 +1,5 @@
-// Locale-aware numbers (PRD §13.3): fa shows Persian digits, ar and ckb
-// Arabic-Indic digits, en Latin digits. Input in any digit set is read as ASCII.
+// Locale-aware numbers (PRD §13.3): every RTL locale (fa, ar, ckb) shows
+// Persian digits ۰–۹ (owner, 2026-12-15), en Latin digits. Input in any digit set is read as ASCII.
 import type { Locale } from "~/i18n/routing";
 
 /** The full Intl tag for each locale: digits and calendar pinned, so no
@@ -7,8 +7,8 @@ import type { Locale } from "~/i18n/routing";
 export const INTL_LOCALE: Record<Locale, string> = {
   en: "en-US",
   fa: "fa-IR-u-nu-arabext-ca-persian",
-  ar: "ar-IQ-u-nu-arab-ca-gregory",
-  ckb: "ckb-IQ-u-nu-arab-ca-gregory",
+  ar: "ar-IQ-u-nu-arabext-ca-gregory",
+  ckb: "ckb-IQ-u-nu-arabext-ca-gregory",
 };
 
 const PERSIAN_ZERO = 0x06f0;
