@@ -5,7 +5,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 
-// The seven families of PRD §14.1. Each sets a CSS variable; globals.css maps
+// The six families of PRD §14.1. Each sets a CSS variable; globals.css maps
 // them to --font-sans / --font-display / --font-price per direction.
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -42,18 +42,9 @@ const rokh = localFont({
   preload: false,
 });
 
-// RTL price numbers (Jakarta's role in LTR).
-// shortcut: .ttf as given by the owner, convert to woff2 with Yekan (0E.7).
-const peyda = localFont({
-  src: "../fonts/Peyda-Regular.ttf",
-  weight: "400",
-  variable: "--font-peyda",
-  preload: false,
-});
-
-// Every number on RTL phones (owner, 2026-12-15): Doran (the owner's "Pro"
-// family) as a digits-only face, put first in each RTL stack on phones
-// (globals.css), so any digit in any text picks it up.
+// RTL numbers (owner, 2026-12-15): Doran (the owner's "Pro" family) as a
+// digits-only face. It leads the RTL price stack (Jakarta's role in LTR) and,
+// on phones, every RTL stack (globals.css), so any digit picks it up.
 const doranDigits = localFont({
   src: "../fonts/Doran-Regular.woff2",
   weight: "400",
@@ -75,7 +66,6 @@ export const fontVariables = [
   jakarta,
   yekan,
   rokh,
-  peyda,
   doranDigits,
 ]
   .map((font) => font.variable)

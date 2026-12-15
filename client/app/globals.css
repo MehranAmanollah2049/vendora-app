@@ -120,21 +120,19 @@
 [dir="rtl"] {
   --font-body: var(--font-yekan), system-ui, sans-serif;
   --font-title: var(--font-rokh), var(--font-yekan), system-ui, sans-serif;
-  --font-money: var(--font-peyda), var(--font-yekan), system-ui, sans-serif;
+  --font-money:
+    var(--font-doran-digits), var(--font-yekan), system-ui, sans-serif;
   font-synthesis: none;
 }
 
-/* RTL phones: every digit in Doran (owner, 2026-12-15). The face only
-   covers digits, so the rest of each stack is unchanged (PHONE_QUERY). */
+/* RTL phones: every digit in Doran, not only prices (owner, 2026-12-15).
+   The face only covers digits, so letters are unchanged (PHONE_QUERY). */
 @media (max-width: 639.98px) {
   [dir="rtl"] {
     --font-body:
       var(--font-doran-digits), var(--font-yekan), system-ui, sans-serif;
     --font-title:
       var(--font-doran-digits), var(--font-rokh), var(--font-yekan), system-ui,
-      sans-serif;
-    --font-money:
-      var(--font-doran-digits), var(--font-peyda), var(--font-yekan), system-ui,
       sans-serif;
   }
 }
@@ -148,7 +146,7 @@
   font-weight: 400 !important;
 }
 
-/* Rokh (RTL titles) and Peyda (RTL prices) a touch heavier without a weight: a thin
+/* Rokh (RTL titles) and Doran (RTL prices) a touch heavier without a weight: a thin
    outline in the text color (owner, 2026-12-15). */
 [dir="rtl"] :is(h1, h2, h3, .font-display, .font-price) {
   -webkit-text-stroke: 0.035em currentColor;
