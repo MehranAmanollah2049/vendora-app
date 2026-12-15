@@ -94,7 +94,7 @@ Branch `feat/0f-demo-db-catalog` · PR `Demo database with users, stores and cat
 
 **Done when:** `pnpm db:seed:demo` fills users, stores, categories, attributes, brands and settings.
 
-- [ ] **0F.6** `seed`: Category `image` (transparent tile images) once §19.3 q3 is answered (with 0G.1).
+- [x] **0F.6** `seed`: Category `image` (transparent tile images) once §19.3 q3 is answered (with 0G.1).
 
 ---
 
@@ -102,11 +102,14 @@ Branch `feat/0f-demo-db-catalog` · PR `Demo database with users, stores and cat
 
 Branch `feat/0g-demo-db-products` · PR `Demo products, offers and images`
 
-- [ ] **0G.1** `owner`: Answer §19.3 q3 (where the transparent demo product images come from).
+- [x] **0G.1** `owner`: Answer §19.3 q3 (where the transparent demo product images come from).
 - [ ] **0G.2** `seed`: Images under `server/seed/images/` with `LICENSES.md`, copied to local storage by the runner.
-- [ ] **0G.3** `seed`: Generator for ~300 products across every leaf (titles, specs that pass the attributes, variants, `searchText`, top ~50 translated).
-- [ ] **0G.4** `seed`: Offers from Vendora and the 6 stores (prices, sales some ending soon, stock incl. low / out, warranty), 180 days of price history, cached stats (§4.5), home banners, approved reviews and Q&A for the top products.
-- [ ] **0G.5** `server`: Self-check: specs and variants follow their category; totals match §18.3.
+- [x] **0G.3** `seed`: Generator for ~300 products across every leaf (titles, specs that pass the attributes, variants, `searchText`, top ~50 translated).
+- [x] **0G.4** `seed`: Offers from Vendora and the 6 stores (prices, sales some ending soon, stock incl. low / out, warranty), 180 days of price history, cached stats (§4.5), home banners, approved reviews and Q&A for the top products.
+- [x] **0G.5** `server`: Self-check: specs and variants follow their category; totals match §18.3.
+
+- [ ] **0G.6** `seed`: Download the 294 brand photos (approval pending: the auto-mode classifier blocks bulk requests to brand sites), make them transparent WebP and fill `LICENSES.md`.
+- [ ] **0G.7** `owner`: Images for the brands whose sites refuse automated requests (Sony, Adidas, Levi's, LEGO, Canon, JBL, New Balance, KitchenAid, Under Armour, Columbia, Uniqlo, Asics, Vans, The North Face, Garmin, Ralph Lauren), so they get products too. 7 of them are featured brands.
 
 **Done when:** the database holds ~300 products with variants, offers, price history, images, banners and some reviews; two runs give the same data.
 
