@@ -119,7 +119,7 @@ export function ResponsiveSelect({
                       onValueChange(option.value);
                       setOpen(false);
                     }}
-                    className="group/row active:bg-muted disabled:text-faint flex h-12 items-center gap-2 rounded-lg px-3 text-start text-base transition-colors duration-150 aria-checked:font-medium"
+                    className="group/row disabled:text-faint flex h-12 items-center gap-2 rounded-lg px-3 text-start text-base transition-colors duration-150 aria-checked:font-medium"
                   >
                     <span className="flex-1 truncate">{option.label}</span>
                     <Icon

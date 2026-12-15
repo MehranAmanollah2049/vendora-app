@@ -132,7 +132,7 @@ function Toaster({
           title: "text-sm leading-5 font-semibold",
           description: "text-[13px] leading-[18px] text-primary-disabled",
           actionButton:
-            "inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg bg-white px-3 text-[13px] leading-none font-semibold text-foreground transition-[background-color,scale] duration-200 hover:bg-toast-action-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+            "inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg bg-white px-3 text-[13px] leading-none font-semibold text-foreground transition-[background-color] duration-200 hover:bg-toast-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
           // Sonner renders × first; `order-last` puts it at the end.
           closeButton:
             "order-last grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-faint transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white max-sm:hidden",

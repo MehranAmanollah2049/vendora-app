@@ -6,13 +6,12 @@ import { cn } from "~/lib/utils";
 
 import { Icon } from "./icon";
 
-// The button variants of PRD §14.6. Presses scale with a quick spring-like
-// ease; every hover is a fill change, never an underline.
+// The button variants of PRD §14.6. Every hover is a fill change, never an
+// underline; pressing has no effect of its own (owner, 2026-12-15).
 const buttonVariants = cva(
   [
     "group/button relative inline-flex shrink-0 items-center justify-center gap-2 font-medium whitespace-nowrap outline-none select-none",
-    "transition-[background-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(.2,.8,.2,1)]",
-    "active:not-data-disabled:scale-[.97] motion-reduce:active:scale-100",
+    "transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(.2,.8,.2,1)]",
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     "data-disabled:cursor-not-allowed [&_svg]:pointer-events-none",
   ],
