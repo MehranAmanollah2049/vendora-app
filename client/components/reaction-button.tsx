@@ -10,19 +10,19 @@ import { useState, type ComponentProps, type CSSProperties } from "react";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 
-// The tone is a CSS var so the fill, ring and particles share it.
+// The tone is a CSS var so the fill and particles share it.
 const KINDS = {
   save: { icon: FavouriteIcon, tone: "var(--color-brand)", tilt: "0deg" },
-  like: { icon: ThumbsUpIcon, tone: "var(--color-like)", tilt: "-14deg" },
-  dislike: { icon: ThumbsDownIcon, tone: "var(--color-link)", tilt: "14deg" },
+  like: { icon: ThumbsUpIcon, tone: "var(--color-like)", tilt: "-8deg" },
+  dislike: { icon: ThumbsDownIcon, tone: "var(--color-link)", tilt: "8deg" },
 };
 
 /**
- * One burst's particles: a ring of the action's own icon with jittered
+ * One burst's particles: a loose circle of the action's own icon, jittered
  * angles, distances, sizes, spins and timings. Seeded by the burst number,
  * so render stays pure and every burst looks different.
  */
-export function particles(seed: number, count = 9) {
+export function particles(seed: number, count = 6) {
   let t = seed * 0x9e3779b9;
   const rand = () => {
     t = (t + 0x6d2b79f5) | 0;
@@ -35,14 +35,14 @@ export function particles(seed: number, count = 9) {
   return Array.from({ length: count }, (_, i) => {
     const angle =
       ((turn + (i * 360) / count + between(-14, 14)) * Math.PI) / 180;
-    const distance = between(18, 34);
+    const distance = between(14, 20);
     return {
       x: Math.cos(angle) * distance,
       y: Math.sin(angle) * distance,
-      size: between(6, 12),
-      spin: between(-45, 45),
-      duration: between(0.55, 0.85),
-      delay: between(0, 0.06),
+      size: between(5, 8),
+      spin: between(-15, 15),
+      duration: between(0.5, 0.65),
+      delay: between(0, 0.04),
     };
   });
 }
@@ -56,8 +56,8 @@ type ReactionButtonProps = Omit<ComponentProps<typeof Button>, "variant"> & {
 
 /**
  * Save heart, like and dislike (PRD §4.6, §12.4). It only shows `on`: when
- * that turns true the fill grows in, the icon pops (thumbs tilt), a ring
- * pulses and small copies of the icon burst out (`.reaction-*` in
+ * that turns true the fill eases in, the icon pops softly (thumbs tilt)
+ * and a few small copies of the icon drift out (`.reaction-*` in
  * globals.css). Turning false shrinks the fill with no burst. Mounting
  * already on (a saved product) does not animate.
  */
@@ -92,8 +92,7 @@ export function ReactionButton({
           className="reaction-fill col-start-1 row-start-1 [&_path]:fill-current"
         />
         {bursting && (
-          <span aria-hidden>
-            <span className="reaction-ring" />
+          <span aria-hidden className="contents">
             {particles(burst).map((p, i) => (
               <span
                 key={i}

@@ -211,10 +211,12 @@
 }
 
 /* Reaction buttons: save heart, like, dislike (components/reaction-button.tsx,
-   PRD §4.6). Particles fly from the first frame and fade while moving. */
+   PRD §4.6). Kept quiet: a soft pop, the fill easing in, and a few small
+   icons drifting out a short way while they fade. One easing throughout. */
 .reaction {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color: var(--color-badge-text);
-  transition: color 0.2s;
+  transition: color 0.25s var(--ease);
 }
 .reaction[data-on="true"] {
   color: var(--tone);
@@ -226,29 +228,20 @@
 }
 .reaction-fill {
   opacity: 0;
-  scale: 0.2;
+  scale: 0.5;
   transition:
-    opacity 0.25s ease-out,
-    scale 0.25s ease-out;
+    opacity 0.25s var(--ease),
+    scale 0.3s var(--ease);
 }
 .reaction[data-on="true"] .reaction-fill {
   opacity: 1;
   scale: 1;
 }
 .reaction[data-burst="true"] {
-  animation: reaction-pop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+  animation: reaction-pop 0.45s var(--ease);
 }
 .reaction[data-burst="true"] .reaction-fill {
-  animation: reaction-fill-in 0.45s cubic-bezier(0.34, 1.7, 0.64, 1);
-}
-.reaction-ring {
-  position: absolute;
-  inset: -2px;
-  border-radius: 9999px;
-  border: 1.5px solid var(--tone);
-  opacity: 0;
-  pointer-events: none;
-  animation: reaction-ring 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: reaction-fill-in 0.35s var(--ease);
 }
 .reaction-particle {
   position: absolute;
@@ -260,81 +253,39 @@
   color: var(--tone);
   opacity: 0;
   pointer-events: none;
-  animation:
-    reaction-fly var(--d) cubic-bezier(0.15, 0.65, 0.4, 0.95) var(--w) both,
-    reaction-size var(--d) ease-out var(--w) both,
-    reaction-fade var(--d) ease-in var(--w) both;
+  animation: reaction-drift var(--d) var(--ease) var(--w) both;
 }
 .reaction-particle svg {
   width: 100%;
   height: 100%;
 }
 @keyframes reaction-pop {
-  0% {
-    scale: 1;
-    rotate: 0deg;
-  }
-  22% {
-    scale: 0.7;
-    rotate: calc(var(--tilt) * -0.5);
-  }
-  50% {
-    scale: 1.3;
+  40% {
+    scale: 1.12;
     rotate: var(--tilt);
-  }
-  75% {
-    scale: 0.94;
-    rotate: calc(var(--tilt) * -0.25);
-  }
-  100% {
-    scale: 1;
-    rotate: 0deg;
   }
 }
 @keyframes reaction-fill-in {
   from {
-    opacity: 1;
-    scale: 0.2;
-  }
-}
-@keyframes reaction-ring {
-  0% {
-    opacity: 0.7;
-    scale: 0.4;
-  }
-  100% {
     opacity: 0;
-    scale: 2.2;
+    scale: 0.5;
   }
 }
-@keyframes reaction-fly {
-  from {
+@keyframes reaction-drift {
+  0% {
+    opacity: 0;
     translate: 0 0;
+    scale: 0.4;
     rotate: 0deg;
   }
-  to {
-    translate: var(--x) var(--y);
-    rotate: var(--r);
-  }
-}
-@keyframes reaction-size {
-  0% {
-    scale: 0.2;
-  }
-  25% {
-    scale: 1;
-  }
-  100% {
-    scale: 0.35;
-  }
-}
-@keyframes reaction-fade {
-  0%,
-  30% {
-    opacity: 1;
+  20% {
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
+    translate: var(--x) var(--y);
+    scale: 1;
+    rotate: var(--r);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -343,7 +294,6 @@
     animation: none !important;
     transition: none;
   }
-  .reaction-ring,
   .reaction-particle {
     display: none;
   }
