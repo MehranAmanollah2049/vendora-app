@@ -1,5 +1,6 @@
 # Install-time settings for this app only (PRD §17.1).
 allowBuilds:
+  argon2: true
   esbuild: true
   mongodb-memory-server: false
 # mongodb-memory-server (tests only) pins a mongodb driver with

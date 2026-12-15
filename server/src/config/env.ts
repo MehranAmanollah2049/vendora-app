@@ -37,6 +37,10 @@ const schema = z.object({
 
   LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
 
+  // Only the seed reads these; it fails with a clear message when unset.
+  SEED_ADMIN_EMAIL: z.email().optional(),
+  SEED_ADMIN_PASSWORD: z.string().min(1).optional(),
+
   // Set by Vercel on deployments; reported by GET /health.
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
 });
