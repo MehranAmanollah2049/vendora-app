@@ -8,7 +8,7 @@
 
 ## Task 8A: Panel shell and phone account home
 
-Branch `feat/8a-account-shell` · PR `feat(account): panel shell and phone account home`
+Branch `feat/8a-account-shell` · PR `Panel shell and phone account home`
 
 Boards: `Account`, `MobileAccount`, `MobileAccountGuest`
 
@@ -21,7 +21,7 @@ Boards: `Account`, `MobileAccount`, `MobileAccountGuest`
 
 ## Task 8B: Dashboard
 
-Branch `feat/8b-account-dashboard` · PR `feat(account): dashboard`
+Branch `feat/8b-account-dashboard` · PR `Dashboard`
 
 Boards: `AccountOverview`, `AccountOverviewEmpty`, `MobileAccountDashboard`, `MobileAccountOverviewEmpty`
 
@@ -34,7 +34,7 @@ Boards: `AccountOverview`, `AccountOverviewEmpty`, `MobileAccountDashboard`, `Mo
 
 ## Task 8C: Orders
 
-Branch `feat/8c-account-orders` · PR `feat(account): orders list`
+Branch `feat/8c-account-orders` · PR `Orders list`
 
 Boards: `AccountOrders`, `AccountOrdersEmpty`, `MobileAccountOrders`, `MobileAccountOrdersEmpty`
 
@@ -48,7 +48,7 @@ Boards: `AccountOrders`, `AccountOrdersEmpty`, `MobileAccountOrders`, `MobileAcc
 
 ## Task 8D: Order detail
 
-Branch `feat/8d-account-order` · PR `feat(account): order detail, tracking and cancel`
+Branch `feat/8d-account-order` · PR `Order detail, tracking and cancel`
 
 Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
 
@@ -61,7 +61,7 @@ Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
 
 ## Task 8E: Wallet
 
-Branch `feat/8e-account-wallet` · PR `feat(account): wallet and top up`
+Branch `feat/8e-account-wallet` · PR `Wallet and top up`
 
 Boards: `AccountWallet`, `AccountWalletEmpty`, `MobileAccountWallet`, `MobileAccountWalletEmpty`
 
@@ -74,7 +74,7 @@ Boards: `AccountWallet`, `AccountWalletEmpty`, `MobileAccountWallet`, `MobileAcc
 
 ## Task 8F: Lists
 
-Branch `feat/8f-account-lists` · PR `feat(account): saved lists`
+Branch `feat/8f-account-lists` · PR `Saved lists`
 
 Boards: `AccountLists`, `AccountListsEmpty`, `AccountList`, `MobileAccountLists`, `MobileAccountListsEmpty`
 
@@ -87,7 +87,7 @@ Boards: `AccountLists`, `AccountListsEmpty`, `AccountList`, `MobileAccountLists`
 
 ## Task 8G: Recent visits
 
-Branch `feat/8g-account-visits` · PR `feat(account): recent visits`
+Branch `feat/8g-account-visits` · PR `Recent visits`
 
 Boards: `AccountVisits`, `AccountVisitsEmpty`, `MobileAccountVisits`, `MobileAccountVisitsEmpty`
 
@@ -100,7 +100,7 @@ Boards: `AccountVisits`, `AccountVisitsEmpty`, `MobileAccountVisits`, `MobileAcc
 
 ## Task 8H: Addresses
 
-Branch `feat/8h-account-addresses` · PR `feat(account): addresses`
+Branch `feat/8h-account-addresses` · PR `Addresses`
 
 Boards: `AccountAddresses`, `AccountAddressesEmpty`, `MobileAccountAddresses`, `MobileAccountAddressesEmpty`
 
@@ -113,7 +113,7 @@ Boards: `AccountAddresses`, `AccountAddressesEmpty`, `MobileAccountAddresses`, `
 
 ## Task 8I: Reviews and questions
 
-Branch `feat/8i-account-reviews` · PR `feat(account): my reviews and questions`
+Branch `feat/8i-account-reviews` · PR `My reviews and questions`
 
 Boards: `AccountReviews`, `AccountReviewsEmpty`, `AccountQuestions`, `MobileAccountReviews`, `MobileAccountReviewsEmpty`, `MobileAccountQuestions`
 
@@ -126,7 +126,7 @@ Boards: `AccountReviews`, `AccountReviewsEmpty`, `AccountQuestions`, `MobileAcco
 
 ## Task 8J: Notifications
 
-Branch `feat/8j-account-notifications` · PR `feat(account): notifications and settings`
+Branch `feat/8j-account-notifications` · PR `Notifications and settings`
 
 Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificationSettings`, `MobileAccountNotifications`, `MobileAccountNotificationsEmpty`
 
@@ -139,7 +139,7 @@ Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificatio
 
 ## Task 8K: Requests
 
-Branch `feat/8k-account-requests` · PR `feat(account): become a seller or admin`
+Branch `feat/8k-account-requests` · PR `Become a seller or admin`
 
 Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `MobileAccountSellerForm`
 
@@ -152,7 +152,7 @@ Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `Mobile
 
 ## Task 8L: Profile and security
 
-Branch `feat/8l-account-profile` · PR `feat(account): profile, email, password and connected accounts`
+Branch `feat/8l-account-profile` · PR `Profile, email, password and connected accounts`
 
 Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAuthEmailChanged`, `EmailConfirmChange`
 

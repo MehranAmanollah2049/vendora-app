@@ -7,7 +7,7 @@
 
 ## Task 12A: Full demo activity
 
-Branch `feat/12a-demo-activity` · PR `feat(seed): full demo activity`
+Branch `feat/12a-demo-activity` · PR `Full demo activity`
 
 - [ ] **12A.1** `seed`: Through the real services: orders in every status, ledger, wallets, reviews and Q&A in every approval state, lists, visits, notifications, codes, requests, withdrawals.
 - [ ] **12A.2** `docs`: README demo logins and a 5-minute demo tour.
@@ -18,7 +18,7 @@ Branch `feat/12a-demo-activity` · PR `feat(seed): full demo activity`
 
 ## Task 12B: Translations pass
 
-Branch `feat/12b-translations` · PR `feat(i18n): translations pass`
+Branch `feat/12b-translations` · PR `Translations pass`
 
 - [ ] **12B.1** `client`: Review all 4 message files: Persian in the friendly tone (§4.20), Arabic and Kurdish natural; emails and toasts too.
 - [ ] **12B.2** `client`: RTL check of every page (mirrors, directional icons, numbers, dates).
@@ -29,7 +29,7 @@ Branch `feat/12b-translations` · PR `feat(i18n): translations pass`
 
 ## Task 12C: Design, motion and accessibility pass
 
-Branch `feat/12c-polish` · PR `feat(client): design, motion and a11y pass`
+Branch `feat/12c-polish` · PR `Design, motion and a11y pass`
 
 - [ ] **12C.1** `client`: Every page against its boards at 1440 and 390, at 3× zoom for alignment and lines.
 - [ ] **12C.2** `client`: Motion: nothing jumps, every number animates, overlays animate out; reduced motion respected.

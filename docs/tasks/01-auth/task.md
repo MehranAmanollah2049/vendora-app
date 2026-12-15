@@ -8,7 +8,7 @@
 
 ## Task 1A: Sign in and sign-in code
 
-Branch `feat/1a-sign-in` · PR `feat(auth): sign in with password and sign-in code`
+Branch `feat/1a-sign-in` · PR `Sign in with password and sign-in code`
 
 Boards: `Auth`, `AuthCode`, `MobileAuth`, `MobileAuthCode`, `Email`, `MobileEmailSignInCode`
 
@@ -22,7 +22,7 @@ Boards: `Auth`, `AuthCode`, `MobileAuth`, `MobileAuthCode`, `Email`, `MobileEmai
 
 ## Task 1B: Sign up
 
-Branch `feat/1b-sign-up` · PR `feat(auth): sign up with email code`
+Branch `feat/1b-sign-up` · PR `Sign up with email code`
 
 Boards: `AuthSignup`, `AuthCode`, `MobileAuth`, `MobileAuthCode`
 
@@ -35,7 +35,7 @@ Boards: `AuthSignup`, `AuthCode`, `MobileAuth`, `MobileAuthCode`
 
 ## Task 1C: Google and Telegram
 
-Branch `feat/1c-social-sign-in` · PR `feat(auth): Google and Telegram sign-in`
+Branch `feat/1c-social-sign-in` · PR `Google and Telegram sign-in`
 
 Boards: `Auth`, `AuthSignup`, `MobileAuth`
 
@@ -49,7 +49,7 @@ Boards: `Auth`, `AuthSignup`, `MobileAuth`
 
 ## Task 1D: Forgot and reset password
 
-Branch `feat/1d-reset-password` · PR `feat(auth): forgot and reset password`
+Branch `feat/1d-reset-password` · PR `Forgot and reset password`
 
 Boards: `Auth` (forgot step), `AuthReset`, `AuthResetDone`, `AuthLinkExpired`, `MobileAuthReset`, `MobileAuthLinkExpired`, `EmailPasswordReset`
 

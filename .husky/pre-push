@@ -1,0 +1,24 @@
+# 1. Nobody pushes to main (CLAUDE.md "Git and PRs"). Pushing a task branch is fine.
+# stdin lines: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "✖ Pushing to main is not allowed. Push your task branch and open a PR:" >&2
+    echo "    git push -u origin <branch> && gh pr create" >&2
+    exit 1
+  fi
+done
+
+# 2. Typecheck each app that changed compared to origin/main (PRD §17).
+base=$(git merge-base HEAD origin/main 2>/dev/null || echo "")
+if [ -z "$base" ]; then
+  changed=$(git ls-files)
+else
+  changed=$(git diff --name-only "$base" HEAD)
+fi
+
+for app in server client; do
+  if printf '%s\n' "$changed" | grep -q "^$app/" && [ -f "$app/package.json" ]; then
+    echo "→ typecheck $app"
+    pnpm --filter "$app" --fail-if-no-match run typecheck || exit 1
+  fi
+done

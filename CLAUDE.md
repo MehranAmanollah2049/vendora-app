@@ -68,11 +68,11 @@ Every task follows this workflow; work never happens on `main`:
 
 1. `git switch main && git pull`. If the previous task's PR is still open, ask the owner before starting.
 2. `git switch -c <type>/<task-id>-<name>`, e.g. `feat/4a-product-list`.
-3. Commit on the branch, scoped to one app or area: `feat(server): …`, `feat(client): …`, `docs(repo): …`.
+3. Commit on the branch, one app or area per commit. Messages are plain sentences starting with a capital letter, no `type(scope):` prefix and no final period (`Add the server health route`); commitlint enforces this.
 4. Tick the task's boxes and update the docs.
 5. Run `bash scripts/check.sh <app>` for each touched app (typecheck, lint, format check, tests, build; prints only failures). Then check the task's "Done when".
 6. `git push -u origin <branch>`.
-7. `gh pr create`: title scoped to the feature (`feat(checkout): …`), the template filled in.
+7. `gh pr create --title "<task's PR line>" --label <feature|refactor|bug> --assignee MehranAmanollah2049`, the template filled in. Titles follow the commit style (`Repository and root tooling`); every PR gets exactly one of those labels and is assigned to the owner.
 8. `gh pr checks --watch`. CI runs three checks for both apps: **typecheck**, **format**, **test** (PRD §17.1). Fix any red check with a new commit.
 9. Send the owner the PR link (and the Vercel preview link once deploy exists). The owner approves every merge; then `gh pr merge <n> --squash --delete-branch`, `git switch main && git pull`.
 

@@ -1,0 +1,49 @@
+{
+  "name": "vendora-app",
+  "private": true,
+  "description": "Project management root: docs, git hooks, CI and Claude Code files. The apps live in client/ and server/.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "postinstall": "bash scripts/install-apps.sh",
+    "dev": "pnpm db:start && pnpm --parallel --filter server --filter client --fail-if-no-match run dev",
+    "dev:client": "pnpm --filter client --fail-if-no-match run dev",
+    "dev:server": "pnpm --filter server --fail-if-no-match run dev",
+    "build": "pnpm --filter server --filter client --fail-if-no-match run build",
+    "build:client": "pnpm --filter client --fail-if-no-match run build",
+    "build:server": "pnpm --filter server --fail-if-no-match run build",
+    "typecheck": "pnpm --filter server --filter client --fail-if-no-match run typecheck",
+    "typecheck:client": "pnpm --filter client --fail-if-no-match run typecheck",
+    "typecheck:server": "pnpm --filter server --fail-if-no-match run typecheck",
+    "lint": "pnpm --filter server --filter client --fail-if-no-match run lint",
+    "lint:client": "pnpm --filter client --fail-if-no-match run lint",
+    "lint:server": "pnpm --filter server --fail-if-no-match run lint",
+    "format": "pnpm --filter server --filter client --fail-if-no-match run format",
+    "format:client": "pnpm --filter client --fail-if-no-match run format",
+    "format:server": "pnpm --filter server --fail-if-no-match run format",
+    "format:check": "pnpm --filter server --filter client --fail-if-no-match run format:check",
+    "format:check:client": "pnpm --filter client --fail-if-no-match run format:check",
+    "format:check:server": "pnpm --filter server --fail-if-no-match run format:check",
+    "format:root": "prettier --write .",
+    "format:check:root": "prettier --check .",
+    "test": "pnpm --filter server --filter client --fail-if-no-match run test",
+    "test:client": "pnpm --filter client --fail-if-no-match run test",
+    "test:server": "pnpm --filter server --fail-if-no-match run test",
+    "check": "bash scripts/check.sh",
+    "doc": "bash scripts/doc.sh",
+    "db:start": "pnpm --filter server --fail-if-no-match run db:start",
+    "db:stop": "pnpm --filter server --fail-if-no-match run db:stop",
+    "db:status": "pnpm --filter server --fail-if-no-match run db:status",
+    "db:seed": "pnpm --filter server --fail-if-no-match run db:seed",
+    "db:seed:demo": "pnpm --filter server --fail-if-no-match run db:seed:demo"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2"
+  }
+}

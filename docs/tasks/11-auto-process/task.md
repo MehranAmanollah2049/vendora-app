@@ -7,7 +7,7 @@
 
 ## Task 11A: Engine and admin timers
 
-Branch `feat/11a-auto-process-engine` · PR `feat(auto): auto-process engine`
+Branch `feat/11a-auto-process-engine` · PR `Auto-process engine`
 
 Boards: `Admin` (Auto-process strip), `AdminSettings`, `AdminProducts`, `AdminModeration`
 
@@ -21,7 +21,7 @@ Boards: `Admin` (Auto-process strip), `AdminSettings`, `AdminProducts`, `AdminMo
 
 ## Task 11B: Shipments
 
-Branch `feat/11b-auto-shipments` · PR `feat(auto): shipment simulation`
+Branch `feat/11b-auto-shipments` · PR `Shipment simulation`
 
 Boards: `SellerShipment`, `AccountOrder`
 
@@ -33,7 +33,7 @@ Boards: `SellerShipment`, `AccountOrder`
 
 ## Task 11C: Approvals
 
-Branch `feat/11c-auto-approvals` · PR `feat(auto): auto approvals`
+Branch `feat/11c-auto-approvals` · PR `Auto approvals`
 
 Boards: `AdminRequests`, `AdminProducts`, `AdminSuggestions`, `AdminFinance`, `AdminModeration`
 

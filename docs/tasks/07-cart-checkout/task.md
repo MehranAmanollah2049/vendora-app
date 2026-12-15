@@ -7,7 +7,7 @@
 
 ## Task 7A: Cart and mini-cart
 
-Branch `feat/7a-cart` · PR `feat(cart): cart page, mini-cart and guest cart`
+Branch `feat/7a-cart` · PR `Cart page, mini-cart and guest cart`
 
 Boards: `Cart`, `CartEmpty`, `MobileCart`, `MobileCartEmpty`, `HeaderMiniCart`, `HeaderMiniCartEmpty`, `MobileToastsUndo`
 
@@ -20,7 +20,7 @@ Boards: `Cart`, `CartEmpty`, `MobileCart`, `MobileCartEmpty`, `HeaderMiniCart`, 
 
 ## Task 7B: Checkout, address step
 
-Branch `feat/7b-checkout-address` · PR `feat(checkout): address step and map picker`
+Branch `feat/7b-checkout-address` · PR `Address step and map picker`
 
 Boards: `Checkout`, `CheckoutNewAddress`, `MobileCheckout`, `MobileCheckoutNewAddress`
 
@@ -33,7 +33,7 @@ Boards: `Checkout`, `CheckoutNewAddress`, `MobileCheckout`, `MobileCheckoutNewAd
 
 ## Task 7C: Checkout, shipping step and order creation
 
-Branch `feat/7c-checkout-shipping` · PR `feat(checkout): shipping step and order reservation`
+Branch `feat/7c-checkout-shipping` · PR `Shipping step and order reservation`
 
 Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 
@@ -46,7 +46,7 @@ Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 
 ## Task 7D: Checkout, payment step
 
-Branch `feat/7d-checkout-payment` · PR `feat(checkout): wallet and card payment`
+Branch `feat/7d-checkout-payment` · PR `Wallet and card payment`
 
 Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
 
@@ -60,7 +60,7 @@ Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
 
 ## Task 7E: Result pages
 
-Branch `feat/7e-checkout-results` · PR `feat(checkout): success, pending, failed and expired`
+Branch `feat/7e-checkout-results` · PR `Success, pending, failed and expired`
 
 Boards: `CheckoutSuccess`, `CheckoutPending`, `CheckoutFailed`, `CheckoutExpired`, `MobileCheckoutSuccess`, `MobileCheckoutFailed`
 
