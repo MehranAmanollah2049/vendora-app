@@ -86,13 +86,15 @@ Boards: `Brand`, `ProductCard`, `Toasts`, `MobileToasts`, `MobileToastsBar`, `Mo
 
 Branch `feat/0f-demo-db-catalog` · PR `Demo database with users, stores and catalog tree`
 
-- [ ] **0F.1** `server`: `server/seed/` (one data file per collection, fixed ids, fixed PRNG seed), a runner that resets the database; `pnpm db:seed:demo` (refuses production without a confirm flag).
-- [ ] **0F.2** `seed`: Users (admin from `SEED_ADMIN_*`, `seller@example.com` + 5 sellers, `user@example.com` + ~10 buyers, password `Password123!`); stores (Vendora + 6, `returnDays` mixed).
-- [ ] **0F.3** `seed`: Catalog tree per §18.3 (~8 top / ~30 leaf categories with the §4.17 attributes, 4 locales), ~40 brands, Settings defaults.
-- [ ] **0F.4** `server`: Self-check: two runs give identical data; inherited attribute keys are unique.
-- [ ] **0F.5** `docs`: README demo logins.
+- [x] **0F.1** `server`: `server/seed/` (one data file per collection, fixed ids, fixed PRNG seed), a runner that resets the database; `pnpm db:seed:demo` (refuses production without a confirm flag).
+- [x] **0F.2** `seed`: Users (admin from `SEED_ADMIN_*`, `seller@example.com` + 5 sellers, `user@example.com` + ~10 buyers, password `Password123!`); stores (Vendora + 6, `returnDays` mixed).
+- [x] **0F.3** `seed`: Catalog tree per §18.3 (~8 top / ~30 leaf categories with the §4.17 attributes, 4 locales), ~40 brands, Settings defaults.
+- [x] **0F.4** `server`: Self-check: two runs give identical data; inherited attribute keys are unique.
+- [x] **0F.5** `docs`: README demo logins.
 
 **Done when:** `pnpm db:seed:demo` fills users, stores, categories, attributes, brands and settings.
+
+- [ ] **0F.6** `seed`: Category `image` (transparent tile images) once §19.3 q3 is answered (with 0G.1).
 
 ---
 
