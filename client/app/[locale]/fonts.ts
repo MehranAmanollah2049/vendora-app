@@ -35,13 +35,13 @@ const yekan = localFont({
 
 // RTL titles and prices (the roles of Bricolage and Jakarta in LTR).
 // shortcut: .ttf as given by the owner, convert to woff2 with Yekan (0E.7).
-const morabba = localFont({
-  src: "../fonts/Morabba-Regular.ttf",
+const peyda = localFont({
+  src: "../fonts/Peyda-Regular.ttf",
   weight: "400",
-  variable: "--font-morabba",
+  variable: "--font-peyda",
   preload: false,
 });
 
-export const fontVariables = [geist, bricolage, jakarta, yekan, morabba]
+export const fontVariables = [geist, bricolage, jakarta, yekan, peyda]
   .map((font) => font.variable)
   .join(" ");
