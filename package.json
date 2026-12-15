@@ -1,5 +1,5 @@
 {
-  "name": "store-app",
+  "name": "vendora-app",
   "private": true,
   "description": "Project management root: docs, git hooks, CI and Claude Code files. The apps live in client/ and server/.",
   "packageManager": "pnpm@12.26.0",

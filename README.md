@@ -19,8 +19,8 @@ This is a simulation: payments go through a mock gateway (no real money) and shi
 ## First-time setup
 
 ```sh
-git clone <repo-url> store-app
-cd store-app
+git clone https://github.com/MehranAmanollah2049/vendora-app.git
+cd vendora-app
 pnpm install            # root tooling, then each app in its own folder; sets up the git hooks
 ```
 

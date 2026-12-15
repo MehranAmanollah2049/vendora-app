@@ -41,7 +41,7 @@ One product exists **once** in the catalog. Many sellers can sell it, each with 
 
 Same as inventory-app §1.2:
 
-- `client/` (Next.js) and `server/` (Express + MongoDB) are **independent apps** in one GitHub repository (`store-app`). The root is a pnpm-workspace monorepo **for project management only**: git, root scripts, hooks, CI, this PRD and the tasks, Claude Code files, skills config.
+- `client/` (Next.js) and `server/` (Express + MongoDB) are **independent apps** in one GitHub repository (`vendora-app`). The root is a pnpm-workspace monorepo **for project management only**: git, root scripts, hooks, CI, this PRD and the tasks, Claude Code files, skills config.
 - The apps share **no code**, config, env or lockfile. They connect **only through the HTTP API** (`/api/v1`, §7). The client writes its own types from §7.
 - The browser **never calls the API domain directly**: the client's Next.js app rewrites `/api/:path*` → `${API_URL}/api/:path*`, so auth cookies stay first-party.
 - Machine-to-machine calls that need no cookies go **straight to the server domain**: the MockGateway webhook and QStash job callbacks (§8).
@@ -1504,7 +1504,7 @@ No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
 ## 17. Repository, tooling and workflow
 
-As inventory-app §17, with the root named `store-app` (GitHub `store-app`, public: owner decision 2026-12-15):
+As inventory-app §17, with the GitHub repo `vendora-app` (public: owner decision 2026-12-15):
 
 - Root: pnpm workspace for management only (`sharedWorkspaceLockfile: false`), Husky + lint-staged + commitlint (Conventional Commits with required scope), Prettier for root files, `scripts/doc.sh` (PRD section printer) and `scripts/check.sh`, `.claude/` settings and hooks (guardrails, env-file block, format-on-edit, typecheck-on-stop, start-step injection), Matt Pocock skills config in `docs/agents/`.
 - **`graphify-out/` is in `.gitignore`** (root and both apps), built locally with `graphify update .`.
