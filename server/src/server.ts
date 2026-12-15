@@ -1,0 +1,44 @@
+// Local entry: validate env, connect to MongoDB, then listen (PRD §9.2).
+import { EnvError, getEnv } from "./config/env.js";
+
+try {
+  getEnv();
+} catch (error) {
+  if (error instanceof EnvError) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  throw error;
+}
+
+// Imported only after env is valid, since these modules read it on load.
+const { default: app } = await import("./app.js");
+const { API_BASE_PATH } = await import("./config/api.js");
+const { connectDb, disconnectDb } = await import("./db/connect.js");
+const { logger } = await import("./lib/logger.js");
+
+const env = getEnv();
+
+try {
+  await connectDb();
+  logger.info("connected to MongoDB");
+} catch (error) {
+  // Keep serving: GET /health reports db "down" and retries the connection.
+  logger.error(
+    { err: error },
+    "MongoDB connection failed; is it running? (pnpm db:start)",
+  );
+}
+
+const server = app.listen(env.PORT, () => {
+  logger.info(`API listening on http://localhost:${env.PORT}${API_BASE_PATH}`);
+});
+
+function shutdown(signal: string) {
+  logger.info(`${signal} received, shutting down`);
+  server.close(() => {
+    void disconnectDb().finally(() => process.exit(0));
+  });
+}
+process.once("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));

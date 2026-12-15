@@ -1,0 +1,70 @@
+// Builds the Express app without listening, so the local server and the
+// Vercel function entry share it (PRD §9.2, §16.2).
+import express from "express";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+
+import { API_BASE_PATH, API_VERSION } from "./config/api.js";
+import { getEnv } from "./config/env.js";
+import { connectDb } from "./db/connect.js";
+import { logger, logSafeRequest } from "./lib/logger.js";
+import { checkOrigin } from "./middleware/check-origin.js";
+import { ensureDb } from "./middleware/ensure-db.js";
+import { errorHandler, notFound } from "./middleware/error-handler.js";
+import { requestId } from "./middleware/request-id.js";
+import { healthRoutes } from "./modules/health/health.routes.js";
+
+export function createApp() {
+  const env = getEnv();
+  const app = express();
+
+  // Exact hop count, never `true` (PRD §6).
+  app.set("trust proxy", env.TRUST_PROXY);
+  app.disable("x-powered-by");
+
+  app.use(requestId);
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req) => req.id,
+      // Health checks are polled often; keep them out of the logs.
+      autoLogging: { ignore: (req) => req.url?.endsWith("/health") ?? false },
+      // No query strings in the logs (PRD §6).
+      serializers: { req: logSafeRequest },
+    }),
+  );
+  app.use(
+    helmet({
+      // A JSON API never serves pages: block everything (PRD §6).
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
+      referrerPolicy: { policy: "no-referrer" },
+      strictTransportSecurity: env.NODE_ENV === "production",
+    }),
+  );
+  app.use((_req, res, next) => {
+    res.setHeader("X-API-Version", String(API_VERSION));
+    next();
+  });
+  app.use(express.json({ limit: "100kb" }));
+
+  const api = express.Router();
+  // Every state-changing request must come from the client (PRD §6).
+  api.use(checkOrigin);
+  // Health reports a down database itself instead of failing here.
+  api.use(healthRoutes);
+  api.use(ensureDb);
+  app.use(API_BASE_PATH, api);
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}
+
+// Vercel runs this file through `app.js` (PRD §16.2): connect on cold start;
+// a failure is left to the request that needs the database, which retries.
+if (process.env.VERCEL) connectDb().catch(() => undefined);
+
+export default createApp();

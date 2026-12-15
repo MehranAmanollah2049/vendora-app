@@ -1,0 +1,74 @@
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { jobs, onJob } from "../../src/lib/drivers/jobs.js";
+import { consoleOutbox, sendMail } from "../../src/lib/drivers/mail.js";
+import { createFakePaymentDriver } from "../../src/lib/drivers/payment.js";
+import { realtime } from "../../src/lib/drivers/realtime.js";
+import { createLocalDriver } from "../../src/lib/drivers/storage.js";
+import { translator } from "../../src/lib/drivers/translate.js";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("local drivers", () => {
+  it("mail: the console driver keeps what it sent", async () => {
+    await sendMail({
+      to: "a@b.c",
+      subject: "Hi",
+      html: "<p>Hi</p>",
+      text: "Hi",
+    });
+    expect(consoleOutbox.at(-1)).toMatchObject({ to: "a@b.c", subject: "Hi" });
+  });
+
+  it("storage: writes and deletes files, never user-chosen names", async () => {
+    const dir = path.join(tmpdir(), `vendora-storage-${randomUUID()}`);
+    const driver = createLocalDriver(dir);
+    const key = `${randomUUID()}.webp`;
+    const file = await driver.put(key, Buffer.from("img"), "image/webp");
+    expect(file.url).toBe(`/api/v1/uploads/${key}`);
+    expect(await readFile(path.join(dir, key), "utf8")).toBe("img");
+    await driver.delete(key);
+    await driver.delete(key); // missing is fine
+    await expect(
+      driver.put("../evil.webp", Buffer.from(""), ""),
+    ).rejects.toThrow();
+  });
+
+  it("jobs: the local driver calls the handler after the delay", async () => {
+    vi.useFakeTimers();
+    const handler = vi.fn(() => Promise.resolve());
+    onJob("advance", handler);
+    await jobs().publish("advance", { id: "s1" }, 30);
+    vi.advanceTimersByTime(29_000);
+    expect(handler).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
+    expect(handler).toHaveBeenCalledWith({ id: "s1" });
+  });
+
+  it("realtime: the noop driver accepts and drops events", async () => {
+    await expect(
+      realtime().publish("private-user-1", "order.updated", { id: "o1" }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("payment: the fake driver succeeds at once and can be re-read", async () => {
+    const driver = createFakePaymentDriver();
+    const intent = await driver.createIntent(1250);
+    expect(intent).toMatchObject({ amount: 1250, status: "succeeded" });
+    expect(await driver.retrieveIntent(intent.id)).toEqual(intent);
+    expect(await driver.retrieveIntent("pi_unknown")).toBeUndefined();
+  });
+
+  it("translate: the fake driver prefixes the locale", async () => {
+    expect(await translator().translate(["Red mug"], "fa")).toEqual([
+      "[fa] Red mug",
+    ]);
+  });
+});

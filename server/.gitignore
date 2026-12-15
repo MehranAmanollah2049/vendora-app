@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+/uploads/
+*.log
+
+# Env: every .env file stays local; only the documented example is committed.
+.env*
+!.env.example
+.vercel
