@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "Vendora",
+    "description": "لە هەموو فرۆشگاکان لە یەک شوێندا بکڕە"
+  },
+  "health": {
+    "status": "API: {api} · DB: {db}"
+  }
+}
