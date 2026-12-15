@@ -6,10 +6,12 @@ import mongoose from "mongoose";
 import { EnvError, getEnv, type Env } from "../src/config/env.js";
 import { connectDb, disconnectDb } from "../src/db/connect.js";
 import { syncAllIndexes } from "../src/db/indexes.js";
+import { storage } from "../src/lib/drivers/storage.js";
 import { hashPassword } from "../src/lib/password.js";
 import { checkDemoData } from "./check.js";
 import type { SeedContext } from "./context.js";
 import { buildDemoData, insertDemoData } from "./demo.js";
+import { copyImages, IMAGE_DIR, missingImages } from "./images.js";
 
 const DEMO_PASSWORD = "Password123!";
 
@@ -78,13 +80,22 @@ async function main() {
     fail(`Seed check failed:\n  ${problems.join("\n  ")}`);
   }
 
+  const data = buildDemoData(ctx);
+  const images = data.products.map((p) => p.slug);
+  const missing = missingImages(images);
+  if (missing.length > 0) {
+    fail(
+      `${missing.length} product images are missing from ${IMAGE_DIR}:\n  ${missing.map((n) => `${n}.webp`).join("\n  ")}`,
+    );
+  }
+
   await connectDb();
   const db = mongoose.connection.db;
   if (!db) fail("No database connection.");
   try {
-    const data = buildDemoData(ctx);
     await db.dropDatabase();
     await insertDemoData(db, data);
+    await copyImages(images, storage());
     // The drop removed them; a running server won't rebuild them until restart.
     await syncAllIndexes();
 
@@ -93,7 +104,7 @@ async function main() {
       console.log(`  ${name.padEnd(12)} ${docs.length}`);
     }
     console.log(
-      "✔ Seed check passed: two runs give the same data, inherited attribute keys are unique, every reference resolves.",
+      "✔ Seed check passed: two runs give the same data, specs and variants follow their categories, the totals match PRD §18.3, every reference resolves.",
     );
     console.log(
       [

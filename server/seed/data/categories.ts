@@ -35,6 +35,8 @@ export type CategoryDoc = {
   parentId: Types.ObjectId | null;
   ancestors: Types.ObjectId[];
   icon: string;
+  /** A transparent product photo for tiles (§14.8); set by demo.ts. */
+  image?: string;
   attributes: AttributeDef[];
   order: number;
   isActive: boolean;

@@ -4,9 +4,14 @@
 import type { mongo } from "mongoose";
 
 import type { SeedContext } from "./context.js";
+import { buildBanners } from "./data/banners.js";
 import { buildBrands } from "./data/brands.js";
 import { buildCategories } from "./data/categories.js";
+import { buildCommunity } from "./data/community.js";
+import { buildOffers, buildPriceHistory } from "./data/offers.js";
+import { buildProducts } from "./data/products.js";
 import { buildSettings } from "./data/settings.js";
+import { fillStats } from "./data/stats.js";
 import { buildStores } from "./data/stores.js";
 import { buildUsers } from "./data/users.js";
 
@@ -17,15 +22,56 @@ export const DEMO_COLLECTIONS = {
   categories: "categories",
   brands: "brands",
   settings: "settings",
+  products: "products",
+  variants: "variants",
+  offers: "offers",
+  pricePoints: "pricepoints",
+  reviews: "reviews",
+  questions: "questions",
+  answers: "answers",
+  banners: "banners",
 } as const;
 
 export function buildDemoData(ctx: SeedContext) {
+  const users = buildUsers(ctx);
+  const stores = buildStores(ctx);
+  const categories = buildCategories(ctx);
+  const brands = buildBrands(ctx);
+  const { products, variants } = buildProducts(ctx, categories, brands);
+  const offers = buildOffers(ctx, products, variants);
+  const { reviews, questions, answers } = buildCommunity(
+    ctx,
+    products,
+    offers,
+    categories,
+    stores,
+    users,
+  );
+  fillStats(ctx, products, offers, reviews, stores);
+  // Each category shows the photo of the first product in its subtree.
+  for (const c of categories) {
+    const p = products.find((x) => {
+      const leaf = categories.find((l) => l._id.equals(x.categoryId))!;
+      return (
+        leaf._id.equals(c._id) || leaf.ancestors.some((a) => a.equals(c._id))
+      );
+    });
+    if (p) c.image = p.images[0]!.url;
+  }
   return {
-    users: buildUsers(ctx),
-    stores: buildStores(ctx),
-    categories: buildCategories(ctx),
-    brands: buildBrands(ctx),
+    users,
+    stores,
+    categories,
+    brands,
     settings: buildSettings(ctx),
+    products,
+    variants,
+    offers,
+    pricePoints: buildPriceHistory(ctx, offers),
+    reviews,
+    questions,
+    answers,
+    banners: buildBanners(ctx, products),
   };
 }
 

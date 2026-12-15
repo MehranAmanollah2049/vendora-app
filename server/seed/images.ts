@@ -1,0 +1,35 @@
+// Demo product images (task 0G): transparent WebP files in seed/images/,
+// one per product, named after its slug. The runner copies them into local
+// storage under a fixed UUID key, so every run gives the same URLs.
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+import { API_BASE_PATH } from "../src/config/api.js";
+import type { StorageDriver } from "../src/lib/drivers/storage.js";
+
+export const IMAGE_DIR = fileURLToPath(new URL("./images/", import.meta.url));
+
+/** Storage key for an image: a UUID derived from its name (LOCAL_FILE_NAME). */
+export function imageKey(name: string): string {
+  const h = createHash("sha1").update(`seed-image:${name}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}.webp`;
+}
+
+export const imageUrl = (name: string) =>
+  `${API_BASE_PATH}/uploads/${imageKey(name)}`;
+
+const fileOf = (name: string) => `${IMAGE_DIR}${name}.webp`;
+
+export const missingImages = (names: string[]) =>
+  names.filter((n) => !existsSync(fileOf(n)));
+
+/** Replaces each image in storage (the database was wiped, the files weren't). */
+export async function copyImages(names: string[], store: StorageDriver) {
+  for (const name of names) {
+    const key = imageKey(name);
+    await store.delete(key);
+    await store.put(key, await readFile(fileOf(name)), "image/webp");
+  }
+}
