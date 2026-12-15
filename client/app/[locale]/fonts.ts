@@ -34,14 +34,14 @@ const yekan = localFont({
 });
 
 // RTL titles and prices (the roles of Bricolage and Jakarta in LTR).
-// shortcut: .ttf as given by the owner, convert to woff2 with Yekan (0E.7).
-const famila = localFont({
-  src: "../fonts/Famila.ttf",
+// Doran (the owner's licensed "Pro" family), its own woff2 webfont.
+const doran = localFont({
+  src: "../fonts/Doran-Regular.woff2",
   weight: "400",
-  variable: "--font-famila",
+  variable: "--font-doran",
   preload: false,
 });
 
-export const fontVariables = [geist, bricolage, jakarta, yekan, famila]
+export const fontVariables = [geist, bricolage, jakarta, yekan, doran]
   .map((font) => font.variable)
   .join(" ");
