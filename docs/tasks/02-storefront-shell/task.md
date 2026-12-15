@@ -1,0 +1,71 @@
+# Phase 02: Storefront shell
+
+> **Goal:** every storefront page sits in the approved frame: the desktop header with all its popovers, the phone top bar and tab bar, the footer, live notifications, and the not-found / error pages.
+> **PRD:** §12.1, §14.4, §4.19, §4.20, §4.22, §8.1, §12.14, §12.15.
+
+---
+
+## Task 2A: Header, phone bars, footer and language
+
+Branch `feat/2a-shell` · PR `feat(shell): header, phone bars, footer and language`
+
+Boards: `Header`, `HeaderGuest`, `HeaderLanguage`, `Main` (header + footer), `MobileHome` (top bar + tab bar), `MobileHomeLanguage`, `MobileAccountGuest`
+
+- [ ] **2A.1** `client`: Desktop header rows 1 and 2, signed-in (account menu) and signed-out (black **Sign in** button, no bell) states; RTL mirror.
+- [ ] **2A.2** `client`: Language switcher: flag + code button, plain flag list popover (desktop) and bottom sheet (phone), switches locale and direction; real flag images in `client/public/flags/` (§4.20).
+- [ ] **2A.3** `server`: `PATCH /me { locale }` saves the choice when signed in.
+- [ ] **2A.4** `client`: Phone top bar and floating glass tab bar (Home, Categories, Cart, Products, Account; Account tab signed out shows the guest card), footer desktop + phone accordions.
+
+**Done when:** the header matches `Header` / `HeaderGuest` in en and fa; switching language keeps the page and saves to the profile.
+
+---
+
+## Task 2B: Live notifications and the bell
+
+Branch `feat/2b-notifications-core` · PR `feat(notifications): realtime core and bell popover`
+
+Boards: `HeaderNotifications`, `HeaderNotificationsEmpty`, `Toasts`
+
+- [ ] **2B.1** `owner`: Pusher app keys (exact steps, §15.3).
+- [ ] **2B.2** `server`: Notification model + `notify()` service (respects category toggles), list / read / read-all endpoints, Pusher auth + driver, user channel events.
+- [ ] **2B.3** `client`: `modules/realtime` (`useChannel`, invalidate-only map), bell with unread dot, popover (latest 10, Mark all as read, gear → settings, See all, empty state), new ones arrive with a toast.
+
+**Done when:** a notification created in the server shows up live in the bell with a toast.
+
+---
+
+## Task 2C: Deliver to (address picker)
+
+Branch `feat/2c-deliver-to` · PR `feat(shell): deliver-to address picker`
+
+Boards: `HeaderAddress`, `HeaderAddressGuest`, `MobileHomeAddress`, `MobileHomeAddressGuest`
+
+- [ ] **2C.1** `server`: Address model and `GET /me/addresses` (+ default), seeded addresses; city list for guests.
+- [ ] **2C.2** `client`: Header dialog and phone sheet: signed-in radio rows + "Add address" (opens the 8H form later; until then links to it), guest city search + list + sign-in link; the chosen city shows in "Deliver to".
+
+**Done when:** both states match the boards; the chosen place survives a reload.
+
+---
+
+## Task 2D: Mega menu and phone Categories tab
+
+Branch `feat/2d-categories-nav` · PR `feat(shell): mega menu and categories tab`
+
+Boards: `HeaderMegaMenu`, `MobileCategories`
+
+- [ ] **2D.1** `server`: `GET /categories` (tree, localized, cached).
+- [ ] **2D.2** `client`: Desktop mega menu from "Categories" (top-level list, subcategory columns, that category's brands, "All products in X") and the phone Categories tab, all linking to category and brand pages (built in 4D).
+
+**Done when:** every seeded category is reachable from both menus.
+
+---
+
+## Task 2E: Not found and error pages
+
+Branch `feat/2e-not-found-error` · PR `feat(shell): not found and error pages`
+
+Boards: `NotFound`, `ServerError`, `MobileNotFound`, `MobileServerError`
+
+- [ ] **2E.1** `client`: `not-found.tsx` and `error.tsx` (centered, "Try again" with `reset()`, copyable reference).
+
+**Done when:** an unknown URL and a thrown error show the approved pages in all locales.

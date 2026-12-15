@@ -1,0 +1,1613 @@
+# Vendora — Product Requirements Document
+
+> Status: Draft v1 · Last updated: 2026-12-12
+> Scope: the whole product: the `client/` app, the `server/` app and the repository that holds them.
+> This is the **single source of truth** for requirements, the API contract, data model, permissions, security and workflow. The work plan will live next to it in `docs/tasks/` (written after this PRD is approved).
+
+**Project docs (all under `docs/`):**
+
+| Path               | What it is                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `docs/PRD.md`      | This document: what we build and why, and the rules for building it                    |
+| `docs/tasks/`      | Phases (one per page area) and tasks (one page each, one PR), one folder per phase (`<NN-phase-name>/task.md`) |
+| `docs/GLOSSARY.md` | Domain vocabulary (created in Phase 0)                                                 |
+| `docs/adr/`        | Architecture decision records for hard-to-reverse choices (created in Phase 0)         |
+| `docs/agents/`     | Configuration for Matt Pocock's skills (created in Phase 0)                            |
+
+**How this document is organized:** §1 overview · §2–8 shared product rules, data model, auth, realtime and the API contract (both apps build against these) · §9 server · §10–14 client · §15–17 environments, deployment, repository and workflow · §18 testing · §19 decisions and risks · §20 roadmap.
+
+**Reference project:** `~/inventory-app` (same owner, same machine). Its repository layout, tooling, auth system, git workflow and deploy setup are reused here **as-is** unless this document says otherwise. Where a section says "as in inventory-app §X", the inventory-app PRD section and its code are the reference implementation to port.
+
+---
+
+## 1. Overview
+
+### 1.1 Product
+
+**Vendora** is a multi-language, multi-category online marketplace (inspired by the logic of Digikala, not its UI). People buy products of many kinds (phones, laptops, home appliances, fashion, books…). Products are sold by:
+
+- **Vendora itself** (the platform store, run by admins): 100% of the money goes to the platform.
+- **Third-party sellers**, each with their own store and seller panel: the seller gets the sale minus a **commission** (default **5%**) that goes to the platform.
+
+One product exists **once** in the catalog. Many sellers can sell it, each with their own price, stock, warranty and shipping time. The product page shows one product and lets the buyer pick a variant (e.g. color, storage) and then the seller to buy from.
+
+**This is a practice / portfolio project.** Payments, shipping and approvals are **simulated**:
+
+- Payments go through **MockGateway** (Stripe template); no real money moves.
+- Nothing is shipped. **Sellers move their own shipments** (checking → sending with a tracking number → delivered), and when the admin's **Auto-process** setting is on, shipments also advance by themselves every **X seconds** (default 10) (§4.13).
+- Approval requests (become a seller, become an admin, new products, withdrawals…) follow the same Auto-process setting.
+
+### 1.2 Architecture and the API-only connection
+
+Same as inventory-app §1.2:
+
+- `client/` (Next.js) and `server/` (Express + MongoDB) are **independent apps** in one GitHub repository (`store-app`). The root is a pnpm-workspace monorepo **for project management only**: git, root scripts, hooks, CI, this PRD and the tasks, Claude Code files, skills config.
+- The apps share **no code**, config, env or lockfile. They connect **only through the HTTP API** (`/api/v1`, §7). The client writes its own types from §7.
+- The browser **never calls the API domain directly**: the client's Next.js app rewrites `/api/:path*` → `${API_URL}/api/:path*`, so auth cookies stay first-party.
+- Machine-to-machine calls that need no cookies go **straight to the server domain**: the MockGateway webhook and QStash job callbacks (§8).
+- Realtime: the server publishes events to **Pusher Channels**; the browser subscribes to private channels authorized by the server (§8.1).
+
+```
+Browser ──/api/v1──▶ client (Next.js, Vercel) ──rewrite──▶ server (Express, Vercel) ──▶ MongoDB Atlas
+   ▲                                                         │  │  │
+   └──────── Pusher Channels (websocket) ◀─── publish ───────┘  │  └──▶ Vercel Blob (images)
+                                                               │
+            MockGateway ──webhook──▶ server ◀──callback── QStash (delayed jobs)
+                                       └──▶ Gmail SMTP · Gemini (translate) · Google/Telegram OAuth
+```
+
+### 1.3 Goals
+
+- A polished, realistic marketplace that a recruiter can **use end to end in a few minutes**: browse, filter, buy with a test card or wallet, watch the order move in realtime, become a seller, list a product, become an admin and run the store.
+- Clean catalog: **no duplicate products**; sellers attach offers to existing products.
+- Dynamic product types: each category defines its own attributes, which drive the spec table, the filters and the variant picker.
+- 4 languages (en default, fa, ar, ckb) with full RTL support. Light theme only (D24).
+- **$0 to run in production** (Vercel Hobby, MongoDB Atlas M0, Vercel Blob, Pusher Sandbox, Upstash QStash free, MockGateway free, Gemini free tier, Gmail SMTP).
+
+### 1.4 Non-goals (v1)
+
+- Real payments, real shipping carriers, invoices/tax.
+- Returns after delivery (only cancel-before-sending, §4.12).
+- Email notifications other than auth emails (notifications are in-app only, §4.19).
+- Native mobile apps. Multi-currency (prices are **USD** only).
+- Seller-to-buyer chat. Product bundles. Subscriptions.
+
+---
+
+## 2. Roles and permissions
+
+### 2.1 Roles
+
+| Role       | How you get it                                                            | What it adds                                                                              |
+| ---------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Guest**  | not signed in                                                             | browse, search, filter, compare, guest cart (local)                                       |
+| **User**   | sign up (email, Google) — every account starts here                       | buy, wallet, favorites, reviews, Q&A, addresses, notifications, requests                  |
+| **Seller** | a **user** whose **Seller request** was approved → they own one **Store** | seller panel: offers, product submissions, shipments, earnings, withdrawals, seller codes |
+| **Admin**  | a user whose **Admin request** was approved, or the seeded admin          | admin panel: everything, and they sell as the **Vendora** platform store                  |
+
+- Roles are **additive**: a seller and an admin are still users and can buy. Stored as `User.role: "user" | "admin"` plus `User.storeId` (set ⇒ seller).
+- **All admins are equal** (owner decision, D9): any admin can change settings, approve requests, promote or demote other admins. Only rule: an admin cannot demote or deactivate **themselves**, and the **last active admin** cannot be demoted or deactivated (`409 LAST_ADMIN`).
+- The platform store **Vendora** (`Store.isPlatform = true`) is created by the seed. It has no owner; every admin manages it from the admin panel.
+
+### 2.2 Permission matrix (summary)
+
+| Capability                                        | Guest | User | Seller             | Admin   |
+| ------------------------------------------------- | ----- | ---- | ------------------ | ------- |
+| Browse, search, filter, compare, product pages    | ✅    | ✅   | ✅                 | ✅      |
+| Cart                                              | local | ✅   | ✅                 | ✅      |
+| Checkout, orders, wallet deposit                  |       | ✅   | ✅                 | ✅      |
+| Review a product, ask/answer questions, vote (posts wait for approval) |       | ✅   | ✅                 | ✅      |
+| Favorites lists, addresses, recent visits         |       | ✅   | ✅                 | ✅      |
+| Send Seller / Admin request                       |       | ✅   | admin request only | —       |
+| Create offers on existing products                |       |      | own store          | Vendora |
+| Submit new products / suggest product edits       |       |      | ✅ (review queue)  | direct  |
+| See own shipments, change shipment status         |       |      | own store          | Vendora |
+| Earnings, withdrawals, seller discount codes      |       |      | own store          | ✅ all  |
+| Catalog admin (categories, attributes, brands)    |       |      |                    | ✅      |
+| Approve/reject requests, submissions, withdrawals |       |      |                    | ✅      |
+| Users, sellers, platform codes, settings, audit   |       |      |                    | ✅      |
+| Approve / reject / hide reviews, questions, answers |       |      | report only (own products) | ✅      |
+
+**Only the store that ships a shipment changes its status** (approved 2026-12-13): the seller for their store, and admins only for the Vendora store (they are its seller). Admins see every shipment in the admin panel but **never change or cancel another store's shipment**. Auto-process (§4.13) is the only other thing that moves a shipment, and the seller can still act by hand while it is on.
+
+### 2.3 Scoping rules
+
+- Every seller endpoint is scoped by `req.auth.user.storeId`; a seller can never read or write another store's offers, shipments, earnings or codes (`404`, not `403`, to avoid leaking ids).
+- A suspended store's offers are hidden from the storefront; the owner can still sign in and see the seller panel read-only.
+- The commission rate and platform revenue are visible in the **admin panel**. Sellers see **their own** commission per shipment and their net amount (the user asked: "we let the seller know"). Buyers never see commission.
+
+---
+
+## 3. Data model
+
+MongoDB with Mongoose, replica set (transactions are needed for money, stock and orders). Money is **integer cents (USD)**. Dates are UTC. Every collection has `createdAt`/`updatedAt`.
+
+**Localized text** (`L10n`) is `{ en: string; fa?: string; ar?: string; ckb?: string }`. `en` is required; readers fall back to `en` when a locale is missing (§4.20).
+
+### 3.1 User
+
+| Field                 | Type                          | Rules                                                 |
+| --------------------- | ----------------------------- | ----------------------------------------------------- |
+| name                  | string                        | 2–80                                                  |
+| email                 | string                        | unique, lowercased                                    |
+| passwordHash          | string?                       | argon2id; absent for Google-only accounts             |
+| emailVerifiedAt       | Date?                         |                                                       |
+| pendingEmail          | string?                       | email change in progress                              |
+| googleId              | string?                       | unique sparse                                         |
+| telegramId / Username | string?                       | unique sparse                                         |
+| role                  | `user` \| `admin`             | default `user`                                        |
+| status                | `active` \| `deactivated`     |                                                       |
+| storeId               | ObjectId?                     | set when the seller request is approved               |
+| avatarUrl             | string?                       |                                                       |
+| locale                | `en` \| `fa` \| `ar` \| `ckb` | last chosen UI locale (used for server-rendered text) |
+| notificationPrefs     | `{ [category]: boolean }`     | in-app toggles per category (§4.19), default all on   |
+| lastLoginAt           | Date?                         |                                                       |
+
+### 3.2 Auth collections (ported from inventory-app §3.2, §3.3, §3.9)
+
+- **Session** (one per signed-in device), **OneTimeToken** (email verification, password reset), **CodeChallenge** (6-digit sign-in / sign-up code), **RateLimit** (fixed window, TTL). Same fields and rules as inventory-app. Invite tokens are **dropped** (no invites, §5).
+
+### 3.3 Category
+
+| Field      | Type           | Rules                                                                    |
+| ---------- | -------------- | ------------------------------------------------------------------------ |
+| name       | L10n           | full name, e.g. "Beauty & Personal Care" (page titles, breadcrumbs)      |
+| shortName  | L10n?          | one or two words, e.g. "Beauty" (tiles, rows, menus); falls back to name |
+| slug       | string         | unique, kebab-case, English                                              |
+| parentId   | ObjectId?      | tree; max depth 3 (e.g. Mobile → Phones → Android phones)                |
+| ancestors  | ObjectId[]     | materialized path for subtree queries                                    |
+| icon       | string?        | icon name from the client's icon set (mega menu)                         |
+| image      | string?        | transparent image URL (category tiles and the home category row, §14.8)  |
+| attributes | AttributeDef[] | defined at any level; a category **inherits** its ancestors' attributes  |
+| order      | number         | sort among siblings                                                      |
+| isActive   | boolean        |                                                                          |
+
+Products can only be placed in a **leaf** category.
+
+**Who owns what** (approved 2026-12-14): categories, their attributes and their option lists (size charts such as `XS–XXL` or `EU 38–46`) are **admin-only** (§12.8 attribute builder). Sellers load the whole tree from `GET /categories` and pick a leaf; they can never create, rename or move a category. Sellers choose **sizes** and other `select` variant options only from the category's options (anything else is `422 VALIDATION`), enter `number` specs within `min`–`max` in the attribute's unit, and may add **their own colors** (§4.2).
+
+**AttributeDef** (embedded):
+
+| Field        | Type                                                                    | Notes                                                            |
+| ------------ | ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| key          | string                                                                  | stable, `snake_case`, unique across the category's inherited set |
+| name         | L10n                                                                    |                                                                  |
+| group        | L10n                                                                    | spec-table section, e.g. "Display", "Camera"                     |
+| type         | `text` \| `number` \| `select` \| `multiselect` \| `boolean` \| `color` |                                                                  |
+| unit         | string?                                                                 | for `number`: "GB", "mAh", "inch"                                |
+| min, max     | number?                                                                 | for `number`: allowed range, checked on the server ("6–100 mm")  |
+| options      | `{ value, label: L10n, hex? }[]`                                        | for `select`/`multiselect`/`color`                               |
+| isRequired   | boolean                                                                 | required on product create                                       |
+| isFilterable | boolean                                                                 | shown in the product-list filters (§4.17)                        |
+| isVariant    | boolean                                                                 | a **variant axis** (§4.2). Only `select` or `color`              |
+| isIdentity   | boolean                                                                 | changing it makes a different product (§4.1). Locked for sellers |
+| better       | `higher` \| `lower` \| null                                              | for `number`: which way is better (RAM higher, weight lower); marks the **Best** value on `/compare` (§12.12). Null = never marked |
+
+### 3.4 Brand
+
+`name: L10n`, `slug` (unique), `logo`, `description: L10n?`, `categoryIds: ObjectId[]` (where it appears in filters/menu), `isActive`, `featuredOrder?: number` (set = shown in the home "Featured brands" slider, in this order, max 16).
+
+### 3.5 Store
+
+| Field        | Type                       | Rules                                                |
+| ------------ | -------------------------- | ---------------------------------------------------- |
+| name         | string                     | 2–60, unique (case-insensitive)                      |
+| slug         | string                     | unique                                               |
+| ownerId      | ObjectId?                  | null for the platform store                          |
+| isPlatform   | boolean                    | exactly one: **Vendora**                             |
+| logo         | string?                    |                                                      |
+| description  | L10n?                      |                                                      |
+| contact      | `{ email, phone }`         |                                                      |
+| address      | `{ country, city, line1 }` | shown on the public store page (city + country only) |
+| businessType | `individual` \| `company`  |                                                      |
+| status       | `active` \| `suspended`    |                                                      |
+| rating       | `{ avg, count }`           | cached, from buyer reviews (§4.15)                   |
+| stats        | `{ salesCount, productCount, shipsInDays, hasDeals }` | cached; `shipsInDays` = median over active offers, `hasDeals` = an offer with an active sale |
+| likes        | int                        | cached count of StoreLike (§3.23)                    |
+| returnDays   | `0` \| `7` \| `14` \| `30`    | default 14; the return window buyers see on the store page and every offer (0 = "No returns"). Set by the store's seller in Store settings; Vendora's by admins in Settings → Vendora store (§12.7, §12.8) |
+
+### 3.6 Product (shared catalog entry)
+
+| Field        | Type                                                                                                | Rules                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| title        | L10n                                                                                                | 3–200                                                                      |
+| slug         | string                                                                                              | from `title.en`, unique                                                    |
+| categoryId   | ObjectId                                                                                            | leaf category                                                              |
+| brandId      | ObjectId?                                                                                           |                                                                            |
+| description  | L10n                                                                                                | rich text (limited Markdown)                                               |
+| images       | `{ url, alt? }[]`                                                                                   | 1–10, first is the cover                                                   |
+| specs        | `{ [attrKey]: string \| number \| boolean \| string[] }`                                            | non-variant attributes, validated against the category's AttributeDefs     |
+| variantAxes  | string[]                                                                                            | attribute keys used as variant axes (subset of the category's `isVariant`) |
+| status       | `pending` \| `approved` \| `rejected` \| `hidden` \| `merged`                                       |                                                                            |
+| createdBy    | `{ userId, storeId? }`                                                                              | storeId null ⇒ created by an admin                                         |
+| rejectReason | string?                                                                                             |                                                                            |
+| mergedInto   | ObjectId?                                                                                           | when `merged`; old URLs redirect (§4.1)                                    |
+| stats        | `{ ratingAvg, ratingCount, salesCount, sales30d, viewCount, minPrice, maxDiscountPct, inStock, sellerCount }` | cached on offer/order/review changes, drives sorting and list cards; `sales30d` = items delivered in the last 30 days (compare "bought this month") |
+| searchText   | string                                                                                              | normalized title (all locales) + brand + category names (§4.18)            |
+
+Indexes: `{ categoryId, status, 'stats.minPrice' }`, `{ brandId }`, `{ 'specs.<filterable keys>' }` via a wildcard index on `specs`, `{ searchText }`.
+
+### 3.7 Variant
+
+`productId`, `attrs: { [axisKey]: optionValue }` (e.g. `{ color: "black", storage: "256" }`), `sku` (generated), `image?` (a product image index for this variant). Unique `{ productId, attrs }`. A product with no variant axes has exactly one variant with `attrs: {}`.
+
+### 3.8 Offer (a store selling one variant)
+
+| Field                     | Type                           | Rules                                                                     |
+| ------------------------- | ------------------------------ | ------------------------------------------------------------------------- |
+| storeId                   | ObjectId                       |                                                                           |
+| productId                 | ObjectId                       |                                                                           |
+| variantId                 | ObjectId                       | unique `{ storeId, variantId }`: one offer per store per variant          |
+| price                     | int (cents)                    | ≥ 1                                                                       |
+| salePrice                 | int?                           | < price                                                                   |
+| saleStartsAt / saleEndsAt | Date?                          | sale active only in the window; `saleEndsAt` drives the countdown (§4.21) |
+| stock                     | int                            | ≥ 0                                                                       |
+| reserved                  | int                            | held by unpaid orders (§4.9)                                              |
+| warranty                  | `{ months: int, text?: L10n }` | 0 = no warranty                                                           |
+| shipsInDays               | int                            | 0–30, shown as "Ships in N days"                                          |
+| note                      | L10n?                          | condition / seller note, ≤ 200 chars ("Sealed box, original")             |
+| status                    | `active` \| `paused`           |                                                                           |
+
+**Effective price** = `salePrice` while the sale window is active, else `price`.
+
+### 3.9 ProductEditSuggestion
+
+`productId`, `storeId`, `userId`, `changes` (partial `{ title, description, images, specs }` — never `isIdentity` specs or category), `status: pending | approved | rejected`, `decidedBy`, `reason?`.
+
+### 3.10 Cart
+
+`userId` (unique), `items: { offerId, qty }[]` (max 50 lines, qty 1–10 and ≤ available). Guests keep the same shape in `localStorage`; it merges into the server cart at sign-in (§4.8).
+
+### 3.11 Order and Shipment
+
+**Order** (one checkout):
+
+| Field     | Type                                                                                              | Notes                                                     |
+| --------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| number    | string                                                                                            | human, e.g. `VD-24-000123`, unique                        |
+| userId    | ObjectId                                                                                          |                                                           |
+| address   | Address snapshot                                                                                  |                                                           |
+| discount  | `{ codeId, code, amount }?`                                                                       | one code per order                                        |
+| totals    | `{ itemsSubtotal, discount, shipping, total }`                                                    | cents                                                     |
+| payment   | `{ method: wallet \| gateway, intentId?, status: pending \| paid \| failed \| expired, paidAt? }` |                                                           |
+| status    | `pending_payment` \| `paid` \| `completed` \| `cancelled` \| `expired`                            | `completed` when every shipment is delivered or cancelled |
+| expiresAt | Date                                                                                              | unpaid orders expire after 15 min (§4.9)                  |
+
+**Shipment** (one per store in the order; separate collection for seller queries):
+
+| Field            | Type                                                                                    | Notes                                                       |
+| ---------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| orderId, storeId | ObjectId                                                                                |                                                             |
+| items            | `{ offerId, productId, variantId, title: L10n, image, variantLabel, unitPrice, qty }[]` | snapshots                                                   |
+| subtotal         | int                                                                                     | items at effective price                                    |
+| sellerDiscount   | int                                                                                     | from a seller code (§4.14)                                  |
+| platformDiscount | int                                                                                     | share of a platform code (§4.14)                            |
+| shippingFee      | int                                                                                     | platform flat fee (§4.11)                                   |
+| commissionRate   | number                                                                                  | snapshot of settings at order time (0 for Vendora)          |
+| commission       | int                                                                                     | `round((subtotal − sellerDiscount) × rate)`                 |
+| sellerNet        | int                                                                                     | `subtotal − sellerDiscount − commission`                    |
+| status           | `awaiting_payment` \| `paid` \| `checking` \| `sending` \| `delivered` \| `cancelled`   |                                                             |
+| history          | `{ status, at, by: "auto" \| "buyer" \| "seller", userId?, note? }[]`                   | timeline shown to buyer, seller, admin                      |
+| autoAt           | Date?                                                                                   | when auto-process will move it next (shown as a countdown)  |
+| tracking         | `{ number, carrier, setAt, by }?`                                                       | set when it goes to `sending` (§4.13.1); shown to the buyer |
+
+### 3.12 Money: Account and LedgerEntry (immutable ledger)
+
+Same idea as inventory-app's stock ledger (ADR 0003): balances only change by appending ledger entries, inside a transaction that also updates the cached balance.
+
+- **Account**: `{ owner: "user:<id>" | "store:<id>" | "platform", available: int, pending: int }`.
+  - `user:<id>`: the buyer **wallet** (only `available`).
+  - `store:<id>`: seller **earnings** (`pending` until delivered, then `available`).
+  - `platform`: commissions, Vendora sales, shipping fees, minus platform-funded discounts.
+- **LedgerEntry**: `{ accountId, bucket: available | pending, amount: ±int, balanceAfter, kind, ref: { orderId?, shipmentId?, withdrawalId?, paymentIntentId? }, at }`.
+  - kinds: `deposit`, `order_payment`, `order_refund`, `sale_pending`, `sale_released`, `sale_reversed`, `commission`, `shipping_fee`, `platform_discount`, `withdrawal`, `withdrawal_reversed`, `admin_adjustment`.
+- Balances can never go negative (conditional update; `409 INSUFFICIENT_FUNDS`).
+
+### 3.13 Withdrawal
+
+`storeId`, `amount`, `bank: { holderName, iban }` (fake, format-checked only), `status: pending | approved | rejected`, `decidedBy: "auto" | adminId`, `reason?`, `autoAt?`.
+
+### 3.14 Request (become seller / become admin)
+
+| Field     | Type                                                                                                                                            | Notes                                   |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| type      | `seller` \| `admin`                                                                                                                             |                                         |
+| userId    | ObjectId                                                                                                                                        | at most one `pending` per user per type |
+| payload   | seller: `{ storeName, storeSlug, description, businessType, contact: { email, phone }, address: { country, city, line1 }, logo? }`; admin: `{}` |                                         |
+| status    | `pending` \| `approved` \| `rejected` \| `cancelled`                                                                                            | user can cancel while pending           |
+| decidedBy | `"auto"` \| adminId                                                                                                                             |                                         |
+| reason    | string?                                                                                                                                         | required on reject                      |
+| autoAt    | Date?                                                                                                                                           | countdown shown to the user             |
+
+### 3.15 DiscountCode and Redemption
+
+**DiscountCode**:
+
+| Field             | Type                                                                          | Rules                                                             |
+| ----------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| code              | string                                                                        | unique, uppercase A–Z 0–9 `-`, 4–20                               |
+| storeId           | ObjectId?                                                                     | null ⇒ **platform code** (admin); set ⇒ **seller code**           |
+| type              | `percent` \| `fixed`                                                          |                                                                   |
+| value             | number                                                                        | percent 1–90, or cents                                            |
+| maxDiscount       | int?                                                                          | cap for percent codes                                             |
+| minSubtotal       | int                                                                           | over the **eligible** items                                       |
+| startsAt / endsAt | Date                                                                          |                                                                   |
+| totalLimit        | int?                                                                          | null = unlimited                                                  |
+| perUserLimit      | int                                                                           | default 1                                                         |
+| scope             | `{ categoryIds?: ObjectId[], brandIds?: ObjectId[], platformOnly?: boolean }` | empty = all eligible items; `platformOnly` only on platform codes |
+| usedCount         | int                                                                           | incremented atomically at payment                                 |
+| isActive          | boolean                                                                       |                                                                   |
+| announcedAt       | Date?                                                                         | set once by Announce (§4.14.1); a code is announced at most once  |
+| announcedTo       | int?                                                                          | recipients counted when sent                                      |
+
+**Redemption**: `{ codeId, userId, orderId, amount }`, created when the order is paid, removed (and `usedCount` decremented) if the order expires or is fully cancelled.
+
+### 3.16 Review, Question, Answer, Vote
+
+- **Review**: `productId`, `userId`, `rating 1–5` (labels: Very bad, Bad, OK, Good, Excellent), `recommend: yes | unsure | no`, `title` (3–80), `pros: string[]` and `cons: string[]` (each up to 5 items of 2–80 chars), `body` (10–2000), no photos or videos; `isBuyer` (has a delivered item of this product), `storeId?` (the store they bought from, if buyer), `variantLabel?`, `likes`, `dislikes`, `status: pending | approved | rejected | hidden` (every new or edited review starts `pending`, §4.15.1), `reason?` (why it was rejected or hidden), `autoAt?`. Unique `{ productId, userId }` (editable).
+- **Question**: `productId`, `userId`, `body` (10–500), `answerCount` (approved answers), `likes`, `dislikes`, `status`, `reason?`, `autoAt?` (same states as Review).
+- **Answer**: `questionId`, `userId`, `body` (2–1000), `badge: buyer | seller | admin | null` (computed at write time: admin > seller-of-this-product > buyer), `likes`, `dislikes`, `status`, `reason?`, `autoAt?` (same states as Review).
+- **Report**: `{ targetType: review | question | answer, targetId, storeId, userId, reason, note?, status: open | closed }`: a seller flags a post on a product their store sells (§4.15.1); admins see open reports on the post in the queue.
+- **Vote**: `{ targetType: review | question | answer, targetId, userId, value: 1 | -1 }`, unique `{ targetType, targetId, userId }`. Voting again with the same value removes the vote; the other value switches it.
+
+### 3.17 FavoriteList
+
+`userId`, `name` (1–40), `isDefault` (each user has exactly one, "Favorites", created lazily, can't be deleted or renamed), `items: { productId, addedAt }[]` (max 200). Max 20 lists per user.
+
+### 3.18 Visit (latest visits)
+
+`{ userId, productId, visitedAt }`, unique `{ userId, productId }` (revisiting updates `visitedAt`). **TTL index: 7 days** on `visitedAt`. After each upsert, entries beyond the newest **20** are deleted. Signed-in users only.
+
+### 3.19 Notification
+
+`userId`, `category` (§4.19), `type` (e.g. `shipment.status_changed`), `params` (values for the client's translated template), `link`, `readAt?`. TTL 90 days. The **text is not stored**: the client renders `t("notifications.<type>", params)` in the viewer's locale.
+
+### 3.20 Address
+
+`userId`, `label` ("Home"), `recipientName`, `phone` (E.164), `country` (ISO-2), `city`, `line1`, `line2?`, `postalCode?`, `location: { lat, lng }`, `isDefault`. Max 10 per user.
+
+### 3.21 PricePoint (price history)
+
+`{ variantId, productId, day: "YYYY-MM-DD", minPrice }`, unique `{ variantId, day }`. Upserted with `$min` whenever an offer's effective price changes and once a day for active offers when someone views the product (lazy, no cron). Kept 180 days (TTL on a `date` field).
+
+### 3.22 Settings (singleton)
+
+| Field                   | Default | Notes                        |
+| ----------------------- | ------- | ---------------------------- |
+| autoProcess.enabled     | `true`  | §4.13                        |
+| autoProcess.intervalSec | `10`    | 5–3600                       |
+| commissionRate          | `0.05`  | 0–0.5; snapshot per shipment |
+| shippingFee             | `500`   | cents per shipment           |
+| freeShippingOver        | `null`  | cents; null = never free     |
+| paymentTimeoutMin       | `15`    | unpaid orders expire         |
+
+### 3.23 Other
+
+- **Banner**: `placement: home | search` (home hero slides, the search popover promo), `image` (per locale optional), `link`, `title: L10n?`, `order`, `isActive`.
+- **StoreLike**: `{ storeId, userId, createdAt }`, unique `{ storeId, userId }`. A social like (approved 2026-12-14): it only bumps `Store.likes` and powers "Most liked"; it is **not** a favorite and never appears in the user panel's Lists/Favorites.
+- **SearchTerm**: `{ term (normalized), count, lastAt }` for trending searches.
+- **AuditLog**: admin actions (`settings.updated`, `request.approved`, `product.merged`, `user.role_changed`, `shipment.status_changed`…): `actorId | "auto"`, `action`, `entity`, `entityId`, `changes`, `at`. TTL 180 days.
+- **WebhookEvent**: processed MockGateway event ids (idempotency), TTL 30 days.
+
+---
+
+## 4. Business rules
+
+### 4.1 Catalog, products and duplicates
+
+- A **Product** is the shared catalog entry: one per real-world product. Sellers sell it through **Offers** (§4.3).
+- **Identity attributes** (`AttributeDef.isIdentity`, e.g. phone _model_, laptop _CPU_): values that, if changed, make it a different product. Together with brand, category and title they define the product.
+- **Seller flow "Sell a product"**:
+  1. Search the catalog (title, brand, category). Pick a product → create offers on its variants (§4.3). The seller **cannot** change the product's title, images, specs or category. They may **suggest edits** to non-identity fields (§4.1.2).
+  2. Not found → **create a new product** (title in English, category, brand, images, specs, variant axes and the variants they stock, plus their offers). Before saving, the server runs a **duplicate check** (same brand + category and a similar title, or equal identity attributes) and shows possible matches; the seller confirms "this is a different product".
+  3. A new product is `pending` and goes to the **review queue** (admin approves/rejects, or auto-approve, §4.13). The seller's offers on it go live when it's approved.
+- **Admins** create products directly as `approved`, edit any product, hide it, or **merge** duplicates:
+  - `merge A → B`: A's variants are mapped to B's by equal `attrs` (missing ones are created on B), A's offers move to B (if a store already has an offer on the target variant, the higher-stock one is kept and the other paused), reviews, questions and favorites move, stats recompute, A becomes `merged` with `mergedInto = B`. Old A URLs **308-redirect** to B.
+
+#### 4.1.1 Product validation
+
+- `specs` must match the category's (inherited) AttributeDefs: type, allowed options, required.
+- `variantAxes` ⊆ attributes with `isVariant`. Each variant's `attrs` has exactly these keys with allowed option values; a `color` axis also accepts a **seller color** (§4.2).
+- `number` specs must be finite and within the attribute's `min`–`max`; the error names the range and unit ("Enter a number from 6 to 100 mm.").
+
+#### 4.1.2 Edit suggestions
+
+- A seller with an active offer on a product can suggest changes to title, description, images and **non-identity** specs. Admin approves (changes applied) or rejects with reason; auto-process applies.
+
+### 4.2 Variants
+
+- Variant axes come from the category (phones: `color`, `storage`; shirts: `color`, `size`; books: none).
+- The product page shows axis pickers (color swatches, chips). Only combinations that exist as variants are selectable; combinations with no active offer in stock show as **unavailable** (still selectable, showing "Out of stock — notify me" is out of scope v1, it just shows unavailable).
+- Variants are the **combinations of the chosen axis options** (colors × sizes); the seller sets an offer per combination.
+- **Colors are free**: besides the category's color options, a seller may create a color with a **name** (2–24 characters, unique within the product, case-insensitive) and a **hex** (`#RRGGBB`). The server trims and normalizes the name, uppercases the hex and stores it as a product-level option `{ value: slug(name), label, hex }`. Seller colors show on the product page and in filters under the nearest category color by hue.
+- **Sizes and other `select` axes are not free**: they come only from the category's option list (the admin's size chart); the wizard shows them as chips, never as a text field.
+- A seller choosing **which variants they sell** ("unit availability") picks among existing variants and **may add a new variant** using the category's allowed option values for the product's axes (e.g. add "Blue" if `color` allows blue), or a new seller color. Adding a variant does not change the product, so it needs no approval. Adding a new **axis** is a product edit (suggestion).
+
+### 4.3 Offers
+
+- One offer per store per variant. Fields in §3.8. A seller sets price, sale price + window, stock, warranty, ships-in days and note. Can pause/resume or delete (delete only if no unpaid order reserves it; otherwise pause).
+- **Buy box** (default seller shown on the product page): among active, in-stock offers of the selected variant, the lowest effective price; ties → higher store rating → Vendora first. The page also lists **all sellers** for that variant (price, warranty, ships-in, store rating, note, "Add to cart"), sorted by price.
+- Products with no active in-stock offer show "Unavailable" and sink in default sorting.
+
+### 4.4 Pricing and money
+
+- Currency **USD** only, stored as integer cents, formatted with `Intl.NumberFormat(locale, { style: "currency", currency: "USD" })`. In fa/ar/ckb the digits are the locale's digits (§13.4).
+- Discount % on cards = `round((price − salePrice) / price × 100)`.
+
+### 4.5 Product cached stats
+
+Recomputed in the same transaction as the change that affects them (offer change, paid order, review): `minPrice` (min effective price over active in-stock offers), `maxDiscountPct`, `inStock`, `sellerCount`, `ratingAvg/Count`, `salesCount`. `viewCount` is incremented on product view (one per user/IP per hour; a tiny RateLimit key).
+
+### 4.6 Favorites lists
+
+- **Favorites** is the default list (one per user, created lazily, can't be renamed or deleted).
+- **Heart button** (cards and product page):
+  - The user has **no list besides Favorites** → one tap saves straight to Favorites, no question asked, and the heart animates (below).
+  - The user has **other lists** → the tap opens **"Save to list"** (bottom sheet on phones, popover on desktop): every list with an animated checkbox (Favorites first), "New list" at the bottom, then "Done". The heart animates only after the pick is saved (product in at least one list). Closing without a pick changes nothing.
+  - Tapping a filled heart: if the product is only in Favorites it's removed (heart empties, no burst); if it's in other lists the same sheet opens so the user unticks the lists they want.
+  - A short toast confirms: "Saved to Favorites" (or the list name) with a "Change" action that opens the sheet.
+  - The heart is filled whenever the product is in any list (`GET /lists/contains/:productId`).
+- **Heart animation** (like animate-ui's IconButton + particles): press scales the button to 0.9 with a springy release; on save the red fill grows in from 20% (0.4s overshoot), the icon pops (1 → 0.78 → 1.2 → 1, 0.5s), and **6 red 4px particles** burst out in a ring (every 60°), each moving from 6px to 26px away while growing then shrinking to nothing and fading (0.8s ease-out, 50ms stagger). Each new save replays the burst. Unsave: the fill shrinks and fades, no burst. No layout shift (particles are absolutely positioned). Reduced motion: color change only.
+- Lists are private. Account → Lists: create, rename, delete (not Favorites; deleting a list deletes its items, after a confirm), open a list (product grid). Inside any list each product can be **removed** or **moved to another list** (a "Move to…" sheet listing the other lists; the item leaves this list and joins the target, with an animated exit).
+
+### 4.7 Latest visits
+
+- Opening a product page while signed in records a visit (§3.18): kept **7 days**, newest **20**. Shown in Account → Recent visits and as a "Recently viewed" row on the home page. "Clear all" and remove one.
+
+### 4.8 Cart
+
+- Lines are offers (seller + variant). Adding the same offer increases qty.
+- Guest cart in `localStorage`; on sign-in the client posts it to `POST /cart/merge` (qty summed, capped by stock and 10).
+- The cart page groups lines **by store** (each group = a future shipment) and shows per line: image, title, variant, seller, warranty, effective price, qty stepper, and a ⋯ menu with "Save for later" (→ moves to default favorites list) and "Remove" (§12.5).
+- Every cart read **revalidates**: price changes, out-of-stock, paused offers or hidden products are flagged on the line ("Price dropped from $X" / "Price went up from $X", "Only 2 left from this seller", "No longer available") and excluded from totals until fixed.
+- Summary: items subtotal, item discounts (sale savings), shipping (per shipment), total. The **discount code is entered on the checkout payment step** (not in the cart), with apply/remove, showing which items it applies to (§12.5).
+
+### 4.9 Checkout and stock reservation
+
+1. **Address**: pick a saved address or add one (map picker, §4.22).
+2. **Review**: shipments by store, shipping fee per shipment, ships-in dates.
+3. **Payment method**: **Wallet** (only when `available ≥ total`; otherwise shown disabled with "Top up $X") or **Card (MockGateway)**. No split payments.
+4. `POST /checkout { addressId, paymentMethod, discountCode? }` → in one transaction:
+   - revalidate cart and code; on any change → `409 CART_CHANGED` with the details (client shows them and refreshes),
+   - **reserve stock**: per offer `stock − reserved ≥ qty` conditional increment of `reserved`,
+   - create the Order (`pending_payment`, `expiresAt = now + paymentTimeoutMin`) and Shipments (`awaiting_payment`),
+   - **Wallet**: debit wallet now → order `paid` (step 6) and return `{ order }`.
+   - **Gateway**: create a MockGateway PaymentIntent (amount = total, `metadata.orderId`) and return `{ order, paymentUrl }`; the client redirects.
+5. **Expiry**: a QStash job at `expiresAt` (always scheduled, independent of auto-process): if still unpaid → order `expired`, release reserved stock. A late successful payment for an expired order is credited to the buyer's **wallet** (notification explains).
+6. **Paid** (wallet debit, or webhook `payment_intent.succeeded`): order `paid`; per shipment `status: paid`; move `reserved` → sold (`stock −= qty`, `reserved −= qty`); ledger: seller `pending += sellerNet` (Vendora shipments credit `platform`), `platform += commission + shippingFee − platformDiscount`; record redemption; product `salesCount`; notifications (buyer: order paid; sellers: new shipment); schedule auto-process (§4.13); clear the purchased lines from the cart.
+7. **Return page** `/checkout/result?order=…`: shows the result. Because webhooks can be late, the page also calls `POST /orders/:id/payment/verify`, which asks MockGateway (`GET …/verify/{id}`) and applies step 6 idempotently. The order page updates live through Pusher either way.
+8. **Failed / cancelled** payment: order stays `pending_payment` until expiry; the user can **retry payment** (new intent) or **cancel** (releases stock now).
+
+### 4.10 Wallet (buyer)
+
+- **Deposit only**: Account → Wallet → enter an amount ($1–$10,000, quick chips $10/$25/$50/$100/$250) → MockGateway → on success the ledger credits the wallet (webhook or verify, idempotent per intent).
+- No withdrawal for buyers. Refunds land here (§4.12).
+- Wallet page: balance card, deposit form, transaction list (filters: type, date range; infinite scroll).
+
+### 4.11 Shipping fee
+
+- One **platform flat fee** per shipment (`Settings.shippingFee`, default $5), optionally free when the **shipment** subtotal ≥ `freeShippingOver`. The fee goes 100% to the platform; no commission on it.
+- Ships-in date on checkout = order date + max `shipsInDays` of the shipment's lines.
+
+### 4.12 Cancellation and refunds
+
+- A buyer can cancel a **shipment** while it's `paid` or `checking` (button on the order page; confirm dialog with reason). Not after `sending`.
+- Effects (one transaction): shipment `cancelled`; stock restored; buyer wallet `+= shipment's paid amount` (`subtotal − sellerDiscount − platformDiscount + shippingFee`), refunded to the **wallet** even for card payments (simulation; stated in the UI); seller `pending −= sellerNet`; platform reverses its commission/fee/discount entries; if every shipment is cancelled, the order becomes `cancelled` and the code redemption is removed.
+- The **store's seller** (admins for the Vendora store) can cancel a shipment while it's `paid` or `checking` (reason dialog), with the same effects. Admins cannot cancel another store's shipment.
+- An unpaid order can be cancelled by the buyer at any time (releases stock, no money).
+
+### 4.13 Auto-process (simulation engine)
+
+The admin setting **Auto-process** (`Settings.autoProcess`) drives everything that would normally wait on a human:
+
+| Item               | Auto path (each step after `intervalSec`) | Manual (always available)            |
+| ------------------ | ----------------------------------------- | ------------------------------------ |
+| Shipment           | `paid → checking → sending → delivered`   | **the store's seller**: next status  |
+| Seller request     | approve                                   | approve / reject with reason         |
+| Admin request      | approve                                   | approve / reject with reason         |
+| Product submission | approve                                   | approve / reject / edit then approve |
+| Edit suggestion    | approve                                   | approve / reject                     |
+| Withdrawal         | approve                                   | approve / reject                     |
+| Review, question, answer | approve                             | approve / reject with reason; hide / show later |
+
+Rules:
+
+- When an item enters a waiting state and auto-process is **on**, the server sets `autoAt = now + intervalSec` and schedules a **QStash** message to `POST /internal/jobs/advance { kind, id, expectedStatus }` with that delay (§8.2).
+- The job handler **re-checks everything**: auto-process still on, item still in `expectedStatus` (else no-op: an admin already acted). Then it applies the transition through the **same service function** the admin action uses (`by: "auto"`), publishes Pusher events, creates notifications and schedules the next step if any. Handlers are idempotent.
+- Turning auto-process **off**: pending jobs become no-ops when they fire; `autoAt` is cleared on all waiting items.
+- Turning it **on** (or changing the interval): the server re-schedules every waiting item at `now + intervalSec` (in batches; the count is small in a demo).
+- **Shipments are the seller's** (approved 2026-12-13): the manual path is the store's seller (admins only for the Vendora store), never an admin acting on another store. A manual step cancels the pending job (it becomes a no-op on `expectedStatus`) and, when auto-process is on, schedules the next one from now. The seller panel shows each change live (Pusher, store channel) whether the seller, the buyer or auto-process made it.
+- **Only admins see auto-process** (approved 2026-12-13): the countdowns ("Auto-approval in 0:24", "Next step in 0:24") and the on/off state appear **only in the admin panel**. Buyers and sellers never see that something moves on a timer: their pages just show the status (an "In review" label and "We will notify you once it is reviewed.") and change live (Pusher) with the time of each step. The seller shipment page shows the next-step button only.
+- Admin and seller actions **never** depend on the setting.
+- Delivered: seller `pending → available` (`sale_released`), the buyer's items become reviewable with the Buyer badge, store `salesCount` updates.
+
+#### 4.13.1 Tracking number
+
+- Going to `sending` needs a **tracking number**. The seller can add it any time while the shipment is `paid`/`checking` (shown to the buyer only from `sending` on). "Mark as sending" uses that number; if none is set, its dialog opens with a generated number filled in, and the seller keeps it or types their own (6–30 letters, digits, spaces or dashes).
+- **Auto-process on**: steps advance by themselves, and the seller can still add or change the number and move the status by hand at any time. On the `sending` step auto-process uses the seller's number if set, else generates one.
+- **Auto-process off**: nothing moves until the seller acts; the server refuses `sending` without a number (`TRACKING_REQUIRED`).
+- The same rules apply to Vendora's own shipments, handled by admins (`/admin/vendora/shipments`).
+- Generated format: `VX` + 10 digits (e.g. `VX4829103377`), carrier **Vendora Express**. It is fake (nothing ships, §1), but the UI treats it like a real one and never says it is simulated.
+- The seller can correct the number while the shipment is `sending` (`history` gets a `note`). Saving a number never changes the status or the auto-process timer.
+- The buyer sees it on the order page under that shipment from `sending` on: "Tracking number VX4829103377 · Vendora Express" with a copy button, and in the "On its way" notification.
+
+### 4.14 Discount codes
+
+- **Platform codes** (admin) and **seller codes** (seller panel, scoped automatically to their own store's offers). One code per order.
+- **Eligible items**: platform code → items matching its scope (categories incl. subcategories, brands, `platformOnly`); seller code → that store's items, further narrowed by its category/brand scope.
+- Amount: percent of the eligible subtotal (capped by `maxDiscount`) or fixed (capped at the eligible subtotal). Distributed across shipments proportionally to their eligible subtotals (rounding remainder to the largest).
+- **Who pays**: platform codes are funded by the **platform** (seller net is computed before the discount; `platformDiscount` entry); seller codes are funded by the **seller** (reduce `sellerDiscount` and so the commission base).
+- Validation errors (shown under the field): `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL` (with the missing amount), `CODE_NO_ELIGIBLE_ITEMS`.
+- `usedCount`/per-user checks are enforced again at payment time (atomic conditional update); if exhausted at that moment → the payment still succeeds without the code and the difference goes to the buyer's wallet (rare edge; logged).
+
+#### 4.14.1 Announce a code
+
+- A code's owner can **announce** it once, from the code form ("Announce to buyers" switch) or the code's ⋯ menu ("Announce to buyers", with a confirm dialog that says who gets it). Only active, unexpired codes; a paused code can't be announced.
+- **Who receives it** (a `promotions` notification, §4.19; users with `promotions` off get nothing):
+  - **seller code** → only users who have a **paid order with that store** (any status but cancelled-before-payment). Never all users: a store can't message people who never bought from it.
+  - **platform code** (admin) → every user with `promotions` on.
+- If the code starts later, the notification goes out at `startsAt` (QStash job), not before. The form and the confirm dialog show the audience size ("212 past buyers with promotions on"); the code row then shows "Announced Dec 2 to 198 buyers".
+- Notification: title "{Store}: {CODE}, {10% off / $25 off}", body with the min order and end date; tapping it opens the store page (seller code) or the home page (platform code). Sent in batches; one per user per code.
+- Category and brand scope pickers are searchable multi-selects whose options come from the server (`/seller/discount-codes/scope`, debounced search), limited to the store's own catalog; admins pick from the whole catalog.
+
+### 4.15 Reviews (feedback)
+
+- **Any signed-in user** can review a product (one per product, editable, deletable). Reviews by users with a delivered item of that product get a **Buyer** badge and record the store and variant they bought.
+- Written in the review dialog (§14.7). Each review shows its rating, title, the recommend line, pros (green +) and cons (red −), the body, the author with the Buyer badge, and like/dislike buttons with counts.
+- Product rating = average over visible reviews. **Store rating** = average over visible **buyer** reviews of items bought from that store.
+- Review list: sort by **Most helpful** (likes − dislikes, default), **Newest**, **Buyers first**; filter by stars; summary block with the average, star histogram and count. Like/dislike per review (§3.16).
+- Every review, question and answer is checked by an admin before anyone else sees it (§4.15.1).
+
+#### 4.15.1 Approval of reviews, questions and answers (approved 2026-12-15)
+
+- **New and edited** reviews, questions and answers start **In review** (`pending`). Only `approved` posts are public and count toward ratings, `answerCount`, store ratings and badges.
+- **The author sees their own pending post** on the product page, on top of its list: a card "Your review" / "Your question" with an outlined **In review** pill (amber dot), the post itself and the note "Only you can see this until Vendora checks it. We will notify you once it is published."; the review card has **Edit**. The toast after posting says "Thanks! Your review is in review. We will notify you once it is published." (same for questions and answers). Account → Reviews & questions shows **In review**, **Rejected** (with the admin's reason) and **Hidden** pills.
+- **Admins** approve or reject (with a reason: presets per type plus free text) in **Reviews & Q&A** (§12.8). An approved post can later be **hidden** (with a reason) and **shown** again.
+- **Auto-process** (§4.13) approves pending posts after `intervalSec`, like the other queues; buyers and sellers never see a timer.
+- **Sellers** (§12.7 Reviews & questions) see the approved reviews and questions of products their store sells. They **answer** questions (the answer gets the Seller badge and goes through approval like any answer) and **report** a post to the admins with a reason. They can't approve, hide or delete.
+- **Notifications**: the author when their post is approved, rejected (with the reason) or hidden; the question author when an answer is approved; the product's sellers when a question is approved; admins on each new report (and on new posts while auto-process is off).
+
+### 4.16 Questions and answers
+
+- Any signed-in user can ask; any signed-in user, seller or admin can answer. Flat thread of answers under each question (like image 3), newest question first; answers sorted by most helpful.
+- Answer badges: **Admin**, **Seller** (a store with an active offer on this product), **Buyer**.
+- Asked and answered in the question dialog (§14.7). **Like/dislike on questions and on answers**: thumb buttons with counts under each one; your own vote shows filled. Notifications: the question author on each new answer; the product's sellers on each new question.
+- Questions and answers go through the same approval as reviews (§4.15.1).
+
+### 4.17 Product list, filters and sorting
+
+All state lives in the URL (nuqs) so lists are shareable:
+
+- **Filters** work with or without a category: a buyer can open `/products` (or search) with nothing selected. Sections, in this order:
+  1. **Category** (tree, single category): with no category it lists the top categories (with their icons and counts); picking one drills down. Inside a category it shows "All categories" and each ancestor as back rows (start-side arrow, mirrored in RTL), the current category, then its children with counts; a leaf shows its siblings with itself highlighted (soft red). A chevron marks children that have children. The list fades/slides in on each change.
+  2. **Brand** (multi, with counts): a "Search N brands" field, the first 6 brands, then "Show all N brands" / "Show less"; the open list scrolls inside the section.
+  3. **Price**: range bar + two inputs joined by an arrow icon (mirrored in RTL). Each input is a 52px field with a 28px icon tile (dollar-circle for price, the attribute icon for number attributes) that turns soft red on focus, a small "From"/"To" label above the value (Plus Jakarta Sans 700, tabular) and the unit after it; focus = red border + 3px soft red ring. Bounds from the current result set. Number attributes use the same field.
+  4. **Attributes**: every filterable attribute of the **deepest category shared by the whole result set** (a category inherits its ancestors' attributes, §3.3). With no category and mixed results there are none; a search whose results all sit in one category gets that category's attributes. Order: the category's attribute order with Color third; the first 3 are open. The UI follows the attribute **type**: `select` (sizes, storage, RAM, fit, age…) → **chips** (36px, 10px radius; selected = red border + soft red; an option with 0 results is grey, struck through and disabled); `multiselect` → **checkbox list** with counts; `color` → **swatch pills** (22px dot + name); `number` → **From/To inputs with the unit** (`in`, `mAh`, `MP`, `W`, `ml`, `kg`, `h`, `mm`…); `boolean` → a **switch**. Every category has its own set (the demo seed defines these; admins can add more in the attribute builder):
+
+     | Category                     | Filters (besides the common ones)                                                                 |
+     | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+     | Cell Phones & Accessories    | Color (inherited by its children)                                                                 |
+     | › Cell Phones                | Storage, RAM, Screen size (in), Battery (mAh), Operating system, 5G                               |
+     | › Cases & Covers             | Fits phone, Material, MagSafe                                                                     |
+     | › Chargers & Cables          | Connector, Power (W), Cable length                                                                |
+     | Laptops                      | Screen size (in), Processor, Color, RAM, Storage, Touchscreen                                     |
+     | Headphones                   | Type (over-ear, on-ear, in-ear, earbuds), Connectivity, Color, Noise cancelling, Battery life (h) |
+     | Cameras                      | Camera type, Resolution (MP), Color, Sensor size                                                  |
+     | Wearables                    | Type, Case size (mm), Color, Works with (iPhone/Android), GPS, Waterproof                         |
+     | Clothing, Shoes & Jewelry    | Color (inherited)                                                                                 |
+     | › Men's / Women's › Clothing | **Size** (XS–3XL), Fit, Material                                                                  |
+     | › Men's › Shoes              | **Shoe size (US 7–14)**, Width, Shoe type, Waterproof                                             |
+     | › Women's › Shoes            | **Shoe size (US 5–11)**, Heel height, Width, Shoe type                                            |
+     | Home & Kitchen               | Room, Material, Color, Capacity (L), Dishwasher safe                                              |
+     | Beauty & Personal Care       | Skin type, Form, Volume (ml), Fragrance-free, Cruelty-free                                        |
+     | Sports & Outdoors            | Sport, Size, Color, Weight (kg)                                                                   |
+     | Toys & Games                 | Age, Toy type, Pieces, No batteries needed                                                        |
+     | Books                        | Format, Language, Genre, Pages                                                                    |
+
+  5. **Customer rating**: radio rows with 5 stars drawn (amber `#F5A524` filled, grey outline) + "& up": Any · 4 & up · 3 & up.
+  6. **Discount**: Any · On sale · 10% off or more · 25% off or more · 50% off or more (from `stats.maxDiscountPct`).
+  7. **Seller** (multi, with counts): **Vendora first with an "Official" badge**, then the seller stores.
+  8. **Availability & delivery** (switches): In stock only · Ships within 1 day (an in-stock offer with `shipsInDays ≤ 1`) · With warranty (`warranty.months > 0`).
+- Section look (desktop sidebar and phone sheet alike): one **collapsible accordion section per filter** that **opens and closes smoothly** (height via `grid-template-rows: 0fr → 1fr`, 0.32s, content fades in just after; the chevron rotates 180°; closed content is hidden from tab order): icon + name + a soft grey count pill of active values (`#EDEEF0` with dark text; filter state stays quiet, red is for actions and prices) (optically centered, §14.5) + chevron (like the owner's image 10). Custom **checkboxes** (20px, 6px radius, 1.5px grey border; hover darkens the border and tints the row `#F6F6F7`; checked: red fill with a soft red shadow and a white tick that **draws itself** (stroke-dashoffset, 0.28s); press squeezes the box to 88% with a springy return) and **radios** (round; checked: red fill and a white 8px center dot that springs in from 0). Unchecking runs the same transitions backwards. Counts end-aligned in small grey tabular numbers. **No scroll areas inside the filters**: the sidebar is not sticky and has no own scrollbar, and long lists ("Show all N brands") expand in place with the same smooth height animation. The sidebar header shows "Filters" + the total active count + "Clear all" (only when something is active). The desktop sidebar is sticky and scrolls on its own.
+- Facet counts next to options (computed with an aggregation over the current filters except the facet's own).
+- **Active filter chips** above the grid: **soft grey pills: no strong colors, never the primary red** (`#F6F6F7` fill, 1px `#E4E5E8` border, `#2A2D33` 13px text, grey `#8A8E96` × icon that darkens on hover, 30px tall, hover `#EDEEF0`, press scales to 96%; the row opens/closes with the height animation) with an × icon ("Apple", "Size: M", "Storage: 256 GB", "4 stars & up", "$300 – $1,499", "Ships within 1 day"), then "Clear all". Attribute values carry the attribute name; brands and colors don't. Changing the category keeps brand and seller and drops attribute filters the new category doesn't have.
+- **No results**: an empty-state box ("No products match these filters", "Clear all filters" button) replaces the grid.
+- **Sort**: Best selling (default) · Newest · Most viewed · Top rated · Lowest price · Highest price · Biggest discount; **Most relevant** is added first, and is the default, only when there is a search query. Desktop: a "Sort by" row under the title (sort icon + label, then the options as **pills**: 34px tall, grey text, hover fill `#F6F6F7`; selected = soft red fill, red text and a faint red border, same weight, no layout shift), `role="radiogroup"`; the result count sits next to the page title ("2,184 products"). Phone: a bottom sheet titled "Sort by" with one 52px row per option: a 36px round icon (Best selling: fire, Newest: sparkles, Most viewed: eye, Top rated: star, Lowest/Highest price: sort-up/down, Biggest discount: discount tag), the label and a red tick on the selected row (its icon circle turns soft red).
+- **Phone**: under the title bar, two equal buttons: **Filters** (with the red active-count pill) and **Sort** (shows the current sort). Below them a scrolling chip row: the active chips, then quick add chips (On sale, Ships within 1 day, In stock only). Filters opens a **full-screen sheet** (× close, "Filters", "Clear all"; the same sections with 44px rows; a sticky red "Show N products" button at the bottom).
+- Pagination: **automatic infinite scroll**, no "Load more" button: an `IntersectionObserver` sentinel ~600px before the end of the grid fetches the next cursor page (24 items) and shows a row of skeleton cards while it loads; "You've seen all N products" at the end; scroll position is restored on Back (TanStack `useInfiniteQuery` cache).
+- Attribute filters apply to `specs` and, for variant axes, to products having **an in-stock variant** with that value.
+
+### 4.18 Search
+
+- Header search box: live suggestions (debounced 250 ms, min 2 chars) grouped as **Products** (image, title, price), **Categories**, **Brands**; keyboard navigable. Empty box shows the user's **recent searches** (localStorage, last 8, removable) and **trending searches** (top `SearchTerm` of the last 7 days) as chips with a trend icon, plus one promo **banner** (admin `Banner` with `placement: search`). Desktop (owner's search screenshot): focusing the header field **morphs it into a panel**: a white 24px-radius panel (~600px wide) grows out of the field from its top-start corner (clip-path reveal, ~0.34s ease-out) with the search input at its top (autofocused, with a × close button), then recent searches, trending chips and the banner fade/slide in just after; the rest of the page dims (45% black, fade). Escape, ×, or a click on the dimmed page closes it with the reverse animation (~0.2s). Reduced motion: no animation. Phone: a full-screen search screen.
+- **Suggestions while typing** (approved 2026-12-15, boards `HeaderSearch`, `HeaderSearchNone`, `MobileHomeSearch`, `MobileHomeSearchNone`): **Products** rows (icon tile, title with the matched part in bold, price; the first row is highlighted for Enter), **Categories** rows ("headphones in Audio" with a chevron), **Brands** as chips, then "See all results for “q”". **No match**: "No matches for “q”" + one help line + the trending chips. Phones show the same inside the full-screen search.
+- Enter / "See all results" → `/products?q=…`.
+- Matching: each query token must prefix-match a token of `searchText` (normalized: lowercase, Arabic/Persian letter variants unified (ي/ی, ك/ک, ة/ه), diacritics and digits normalized to ASCII). Relevance = title match > brand/category match, then sales.
+- shortcut: token-prefix regex over `searchText`; fine for a demo catalog of a few thousand products; move to Atlas Search if the catalog grows.
+
+### 4.19 Notifications
+
+- **In-app**, plus the emails below (auth emails of §5 and the order email). Bell in the header with an unread badge and a dropdown (latest 10, "Mark all as read", "See all"); full page in Account → Notifications with tabs (All / Unread), filter by category, mark one/all read. New ones arrive live through Pusher with a toast.
+- **Categories** (each with an on/off toggle in Account → Notification settings; off ⇒ not created at all):
+
+| Category     | Examples                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orders`     | order paid, shipment checking/sending/delivered/cancelled, order expired                                                                                   |
+| `payments`   | wallet deposit succeeded/failed, refund to wallet                                                                                                          |
+| `requests`   | your seller/admin request approved/rejected                                                                                                                |
+| `qa`         | your question or answer was approved or rejected, new approved answer to your question, someone answered a question you answered |
+| `reviews`    | your review was approved, rejected (with the reason), hidden or shown again |
+| `seller`     | new shipment, shipment delivered (earnings released), product approved/rejected, withdrawal approved/rejected, new question on your product (sellers only) |
+| `admin`      | new request, new product submission, new edit suggestion, new withdrawal, new review/question/answer (only useful with auto-process off), new report (admins only) |
+| `promotions` | an announced discount code: platform codes (admin) or seller codes from stores you bought from (§4.14.1)                                                   |
+
+- **Emails** (approved 2026-12-15, boards `Email`, `EmailPasswordReset`, `EmailConfirmChange`, `EmailOrderShipped`, `MobileEmail…`): one layout on a light grey page: a 560px white card (16px radius, hairline), the logo row, a display title, one lead line, then the content; a grey security tip on auth emails ("Vendora will never ask for your password or code by email, phone or chat."); a footer saying why it was sent, "Notification settings" (order emails) and "Vendora is a practice marketplace. No real money is charged." Phones: the card goes edge to edge and buttons go full width. Types:
+  - **Sign-in code**: the 6 digits in boxes (3 + 3), "expires in 10 minutes and works once".
+  - **Reset password**: black "Set a new password" button, "works once, for 30 minutes", the plain link under it.
+  - **Confirm new email** (sent to the new address): "Confirm email" button, same link rules.
+  - **Order on the way** (when a shipment goes to `sending`; skipped when the `orders` category is off): a 4-step progress bar, the shipment's items, order total, "Track your order".
+  - Every link and the sender address come from `APP_URL` (never a hard-coded domain, §13.3). Persian emails use the friendly tone (§4.20).
+
+### 4.20 Languages and content translation
+
+- UI locales: **en** (default), **fa** (Persian), **ar** (Arabic), **ckb** (Central Kurdish / Sorani, Iraqi Kurdistan). fa, ar, ckb are **RTL**.
+- UI strings live in the client's message files, **short** translations with the same meaning.
+- **Persian tone is friendly** (owner rule 2026-12-15): `fa` text (UI, emails, notifications, toasts and the Gemini "Translate all" output) reads as warm, natural everyday Persian, never stiff, bureaucratic or a word-for-word copy of the English. Respectful «شما», no slang. The Gemini prompt for `fa` asks for this tone.
+- **Language switcher**: header (desktop) shows the current language's flag + code; it opens a small menu, and a bottom sheet on phones, listing each language by its own name with a flag: English (US), فارسی (Iran), العربية (Iraq), کوردی (Kurdistan Region). The current one has a red tick. Flags are the **real flag images**, never redrawn: four SVG files in `client/public/flags/` (`us`, `ir`, `iq` from `flag-icons`, MIT; Kurdistan from Wikimedia Commons, public domain), shown 22×16 with 3px corners and `object-fit: cover`.
+- **Catalog content** (product title/description, category, brand, attribute names/options, store description, banners) is `L10n`. Forms show the **English fields only** by default, plus a **"Translate all"** button: the server calls **Gemini** (free tier) once with every English field and returns fa/ar/ckb; the form then shows the translations in locale tabs for review and editing before saving.
+- Missing locales fall back to English everywhere.
+- Gemini quota exhausted or error → `503 TRANSLATION_UNAVAILABLE`; the form says "Translation is busy, try later" and the fields stay editable by hand. Rate limit: 20 translations / hour per user.
+- User-generated text (reviews, Q&A, notes) is shown as written.
+
+### 4.21 Home page and storefront features
+
+> **Status (2026-12-12): the home page design, desktop and phone, is approved by the owner** (design canvas `Main` and `Phone · Home`). It is the reference for the remaining page redesigns.
+
+- **Home** (top to bottom, kept short so it never feels crowded): hero banner carousel with its two side cards (below), then right under the hero two strips (owner's brands/categories screenshot):
+  - Both strips are **sliders** with the same title row: `[Title ............ ‹ • ━ • › | See all ›]`: the title on the start side; on the end side a compact control (rounded chevrons, Hugeicons ArrowLeft01/ArrowRight01 at 18px in a 32px hit area, greyed at the ends; one dot per position, the current one a dark pill, dots clickable), a short divider and "See all ›". The track slides smoothly (~0.5s ease-out, instant with reduced motion). Phones: sideways snap rows, no control.
+  - **Featured brands**: plain, no card, border or shadow, just the row of names on the white page; 8 brand names visible at a time out of up to 16, muted until hover (slight lift). Names in the display font, no logos (§18.3); admin picks and orders them (`Brand.featuredOrder`).
+  - **Shop by category**: 6 visible top categories, each a low outlined box (64px, 16px radius) with the category's transparent photo standing in it and rising above its top edge; under it a small dot + the name, and a light-red chip "N products". Hover/focus (smooth, ~0.3–0.4s ease-out, off with reduced motion): the box border turns red with a faint red tint and soft shadow, the photo lifts ~10px and grows 6% with a soft drop shadow, the dot stretches into a red dash, the name turns red and the count chip fills solid red.
+  - **The hero's side cards**: stacked beside it, together as tall as the hero (§14.6): a red **Wallet** card (icon tile, title + one line, live balance in big tabular digits, white "Top up" button; signed out: "Sign in to use your wallet" + "Sign in" button) and a white **Shipping** card (icon tile, "Free shipping over $X" + one line, a progress bar of the cart total toward the free-shipping threshold with "$N to go", and an "Add items under $N" link; when reached or the cart is empty it shows "Free shipping unlocked" / "Start shopping") · **Flash deals** band (offers with an active sale ending within 7 days, sorted by discount, each with a live countdown to `saleEndsAt`). Layout (owner's screenshot): a **full-width** red band (edge to edge) whose **top and bottom edges both curve downward**: the top edge sags down in the middle and the bottom edge dips down in the middle, sides higher (one SVG path with smooth cubic curves, ~44px curve depth, stretched to the width; the band is ~400px tall and the content has ~76px space above it inside the band and ~32px below the cards); the content inside keeps the page width; on the start side a title column (no illustration; the band stays plain red) with "Flash deals" in the display font (white, large), the **countdown in days/hours/minutes/seconds** under it (4 white 38px boxes with bold red tabular digits, a tiny label under each: days, hrs, min, sec; colons between; `role="timer"`; when under a day the days box shows 00), and a white pill "See all ›" → `/deals` (hover: light-red fill and a 1px lift, **never an underline**); on the end side one white strip of **4 joined product cards** (hairline dividers, 16px radius, soft shadow) that sits on the band and **overhangs its bottom edge**, so the lower part of the cards rests on the white page; phones: a horizontal scroller on the same full-width curved band · then **category cards** ("Shop by department", placed after Flash deals) (Amazon-style: each top category is a card with its name, "Explore ›" on the end side of its title row, then a 2×2 grid of exactly 4 popular subcategories, each tile showing the **transparent photo of the newest in-stock product in that subcategory** (not an icon; §14.8) on white, with the subcategory's short label under it; 4 cards visible at a time, all the same height, §14.6; when there are more than 4 departments the section is a **slider** with the same title row as the brands/categories sliders (`Shop by department ... ‹ • ━ • › | See all ›`); on phones a horizontal scroller of the same department cards, ~270px wide, product photos in the tiles) · "Recently viewed" (signed in) · Best sellers · **Popular stores** (approved 2026-12-14): a slider of 5 store cards (§12.10) with the same title row and "See all ›" → `/stores`.
+  - **Phone home uses the same sections, in the same order and style** (§14.4): dark hero · Wallet + Shipping cards side by side (2 columns, compact) · Featured brands (horizontal scroller of names, display font, muted) · Shop by category (scroller of 88px tiles: outlined box with the photo rising above it, dot + name, red "N products" chip) · Flash deals (the same full-width curved red band scaled to the phone; **one header line**: title · a simplified timer, one translucent-white pill with a clock icon and `2d 04:12:37` · white "See all ›" pill on the end side; then a scroller of joined cards that overhangs the band) · Shop by department (scroller of ~272px cards, so the next card peeks in) · Best sellers (2-column grid sharing one hairline) · Popular stores (scroller of 252px store cards, before the footer). Section title rows on phones: title + "See all ›" (no arrows or dots; swipe instead).
+- **Mega menu** (like image 1): top-level categories on the side, hovering shows subcategory columns, brands of that category and an "All products in X" link.
+- **Stores**: the index `/stores` and the public store page `/stores/[slug]`, §12.10.
+- **Compare** (approved 2026-12-14, §12.12): the "Compare" toggle on cards and the product page's action rail adds to a compare tray (localStorage, **same leaf category**; adding another category asks to replace). At most **4 products on desktop, 3 on phones (2 under 360px wide)**; the limit is never explained in the UI (no "up to N" notes), the add control just disappears when full. `/compare?ids=…` shows the products, a row per attribute grouped like the spec table, an "Only show differences" switch, **Best** marks and a closing buyer verdict.
+- **Brands** (approved 2026-12-14, §12.13): `/brands` lists **only brands with at least one live product** (an active offer), never a world list; `/brands/[slug]` is the brand page.
+- **Price history**: product page tab/chart of the daily lowest price for the selected variant over 30/90/180 days.
+
+### 4.22 Addresses and map picker
+
+- Account → Addresses: list cards, add/edit dialog with a **Leaflet + OpenStreetMap** map (worldwide). The user drags a pin or searches a place (Nominatim search); reverse-geocoding fills country/city/line1, which stay editable. "Use my location" via the browser Geolocation API.
+- Nominatim usage policy: max 1 request/s, a descriptive `User-Agent`/`Referer`. The client calls Nominatim **through the server** (`GET /geo/search`, `GET /geo/reverse`) so we control rate limits and caching (Mongo TTL cache, 1 day).
+
+### 4.23 Requests page (become seller / admin)
+
+- Account → Requests: two cards.
+  - **Become a seller**: a form in a dialog (full-screen sheet on phones): store name, description, business type (Individual / Company), contact email/phone, country/city/address, logo → `pending`. There is **no store-link field**: the slug is made from the store name (lowercase, non-alphanumerics → `-`) and shown live under the name as "Your store link: vendora.app/store/<slug>"; the server makes it unique.
+  - **Become an admin**: one button (confirm dialog) → `pending`.
+- Each card shows its current state live (Pusher): pending ("An admin is reviewing it. We will notify you either way.", no countdown, §4.13), approved (with "Open seller panel" / "Open admin panel"), rejected with reason and "Request again". The user can cancel a pending request.
+- On approval: seller → Store created (`active`), `User.storeId` set; admin → `role: admin`. The client refetches `me`, so the new panel appears in the menu without a reload. A notification is created either way.
+- Sellers see only the admin card; admins see the page with both done.
+
+### 4.24 Seller withdrawals
+
+- Seller panel → Earnings: pending, available, lifetime net, commission paid; ledger list; **Withdraw** dialog (amount ≤ available, min $10; bank holder + IBAN, remembered). Creates a Withdrawal (`pending`) and moves the amount out of `available` immediately (reserved); reject → returned (`withdrawal_reversed`). Approve → done (nothing leaves the system: simulated).
+
+### 4.25 Admin finance
+
+- Dashboard and Finance pages show: GMV, platform revenue (commissions + Vendora sales + shipping − platform discounts), commissions by store, pending seller balances, withdrawals, wallet deposits. Charts by day/week/month.
+- `admin_adjustment` ledger entries: an admin can credit/debit a user wallet or store balance with a required note (audit logged).
+
+---
+
+## 5. Authentication
+
+**Port inventory-app's auth as-is** (its PRD §5 and `server/src/modules/auth`, client `modules/auth`). Summary and the differences:
+
+- Cookie auth: short JWT access token (15 min, HttpOnly), opaque refresh token with **rotation + reuse detection** (7 d sliding, 30 d absolute), signed double-submit **CSRF** token, sessions per device (ADR 0004 of inventory-app).
+- **Email + password** sign-in is two steps: password, then a **6-digit Sign-in code** emailed (10 min, 5 tries, resend after 60 s, max 3). Sign-up also confirms with a code; no User exists until the code is confirmed; no email enumeration.
+- **Google** (Authorization Code + PKCE, server-side, redirect URI on the client domain through the `/api` rewrite). New Google users are created with role `user`. No code step.
+- **Telegram** (Login Widget opened from our own button, HMAC data check, `auth_date` ≤ 5 min). Works only for accounts that connected Telegram in Profile. No code step.
+- **Forgot / reset password** (30-min single-use link, revokes all sessions), **email change** with verification link, **sessions list**, sign out / sign out everywhere, rate limits (Mongo fixed window) — all as in inventory-app.
+- **Differences**:
+  - No invites (no `invited` status, no invite endpoints). Roles come from Requests (§4.23) or an admin changing a role.
+  - No supplier checks; instead `authenticate` loads `storeId` and the store status for seller routes.
+  - JWT `iss` = `vendora-api`, `aud` = `vendora-app`.
+  - Post-login default redirect: `returnTo` or `/` (storefront), not a dashboard.
+  - Auth pages are localized and RTL-aware.
+  - Seed admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` with the same production refusal for defaults.
+
+## 6. Security
+
+Inventory-app §6 checklist applies (helmet, strict Zod validation on every input with unknown keys rejected, Origin + CSRF on state changes, rate limits, argon2id, no secrets in logs, image re-encoding to WebP with metadata stripped, upload limits 5 MB × 10, CSP). Additions:
+
+- **Webhooks** (`POST /api/v1/webhooks/mockgateway`): verify the signature as the Stripe template defines it (header and algorithm confirmed during the payments step, §19.4); reject unsigned/invalid (`400`); store the event id in `WebhookEvent` and ignore repeats; re-read the PaymentIntent from MockGateway before applying (never trust amounts from the body); the amount must equal the order total / deposit amount.
+- **QStash callbacks** (`POST /api/v1/internal/jobs/*`): verify the `Upstash-Signature` JWT with the current/next signing keys; no cookies, no CSRF; reject otherwise (`401`).
+- **Pusher auth** (`POST /api/v1/realtime/auth`): signed-in only; a user may subscribe only to `private-user-<ownId>`, `private-store-<ownStoreId>`, and `private-admins` when admin (§8.1).
+- **Money**: every balance/stock change runs in a MongoDB transaction with conditional updates; idempotency keys on `POST /checkout`, `POST /wallet/deposits`, `POST /seller/withdrawals` (`Idempotency-Key` header, as in inventory-app §4.4).
+- **Seller scoping** enforced in services, not only routes (§2.3). Admin-only routes behind `requireAdmin`.
+- **User-generated text** is rendered as text (no HTML). Product descriptions use a tiny Markdown subset rendered with a sanitizer.
+- **Gemini** key server-side only; translate endpoint requires a signed-in seller or admin and is rate-limited.
+- **Nominatim** calls proxied and cached server-side (§4.22).
+
+---
+
+## 7. API contract
+
+### 7.1 Conventions
+
+Same as inventory-app §7.1:
+
+- Base path **`/api/v1`**, JSON (image uploads: `multipart/form-data`).
+- Success `{ data }`; lists `{ data: [...], meta: { page, limit, total, totalPages } }` or cursor lists `{ data, meta: { nextCursor } }` for infinite scroll.
+- Error `{ error: { code, message, details?, requestId } }`; validation `422 VALIDATION_ERROR` with `details.fields`.
+- `?page&limit` (max 100) or `?cursor&limit`; `?sort=` against an allowlist. **Panel tables** (account, seller, admin lists shown as tables, §14.6) use `?page&limit` (default 20) so the client can show page numbers; their endpoints accept `page` next to `cursor` (additive). Infinite-scroll storefront lists keep `cursor`.
+- Money integer cents, dates ISO 8601 UTC.
+- **Locale**: the client sends `Accept-Language: <locale>`. Public catalog endpoints return `L10n` fields **already resolved** to that locale (with `en` fallback) as plain strings. Edit endpoints (seller/admin forms) return and accept the full `L10n` objects.
+- Additive-only changes to `/api/v1` (inventory-app §7.5).
+
+### 7.2 Error codes (non-exhaustive)
+
+Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`.
+
+### 7.3 Endpoints
+
+The detailed request/response shapes are written into this section **step by step** as each phase is built (the step's PR updates §7 first). The surface:
+
+**Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `PATCH /me/password`, `POST|DELETE /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`, `POST /me/avatar`.
+
+**Catalog (public)**
+
+- `GET /categories/tree` (menu + filters), `GET /categories/:slug` (with inherited attributes, brands)
+- `GET /brands?category&q` → only brands with at least one active offer: `{ name, slug, productCount, storeCount, categories, hasDeals }` (§12.13); `GET /brands/:slug` (same fields + description)
+- `GET /products?q&category&brand[]&price_min&price_max&attr.<key>=v1,v2&attr.<key>_min/_max&seller[]&rating&discount_min&in_stock&ships_within&warranty&sort&cursor` (`discount_min`: 1 = on sale, or 10/25/50; `ships_within=1`; `warranty=1`; Vendora only = `seller[]=vendora`; `meta.facets` also returns the category tree level and the attribute list for the shared category) → cards + `meta.facets` (when `facets=1`)
+- `GET /products/:idOrSlug` → product, variants, offers per variant (with store summary), resolved specs grouped, breadcrumbs. Merged → `308` with the new slug.
+- `GET /products/:id/price-history?variantId&days=30|90|180`
+- `GET /products/compare?ids=a,b,c` (2–4 ids, same leaf category, else `422 VALIDATION`) → per product: card fields, `stats.ratingAvg/ratingCount/sales30d`, specs, and the review-summary pros/cons (§12.12); plus the shared attribute groups with each attribute's `better`
+- `GET /search/suggest?q`, `GET /search/trending`
+- `GET /home` (banners, flash deals, best sellers, rows, top brands, top stores — one call, cached 60 s)
+- `GET /deals?cursor`
+- `GET /stores?cat&country&rating&type&deals&fast1d&q&sort&cursor` (sort: `popular` (sales, default) · `liked` · `rating` · `products` · `newest`; facet counts per filter like §4.17)
+- `GET /stores/:slug` (includes `likes` and, signed in, `liked`), `GET /stores/:slug/products?…` (same filters as `/products`, plus `q`)
+- `GET /stores/:slug/reviews?cursor` (buyer reviews of items bought from this store, §4.15), `GET /stores/:slug/reviewable` (signed in: your delivered items from this store, each with `reviewed`)
+- `PUT /stores/:slug/like`, `DELETE /stores/:slug/like` (idempotent; returns `{ likes, liked }`)
+
+**Reviews & Q&A**
+
+- New or edited reviews, questions and answers return `status: "pending"` (§4.15.1); the public lists return approved posts only, plus the caller's own pending posts as `mine`.
+- `GET /products/:id/reviews?sort&stars&cursor` (+ summary), `PUT /products/:id/reviews/me { rating, recommend, title, pros, cons, body }`, `DELETE /products/:id/reviews/me`
+- `GET /products/:id/questions?cursor` (each question embeds its first 2 answers + `answerCount`), `POST /products/:id/questions`, `GET /questions/:id/answers?cursor`, `POST /questions/:id/answers`, `PUT|DELETE /votes/:targetType/:targetId { value }` (review, question, answer), `DELETE /questions/:id`, `DELETE /answers/:id` (own)
+- `PUT /votes { targetType, targetId, value }`
+
+**Shopping**
+
+- `GET /cart`, `POST /cart/items { offerId, qty }`, `PATCH /cart/items/:offerId { qty }`, `DELETE /cart/items/:offerId`, `POST /cart/merge`, `POST /cart/discount { code }` (preview), `DELETE /cart/discount`
+- `POST /checkout` (Idempotency-Key) → `{ order, paymentUrl? }`
+- `GET /orders?status&cursor`, `GET /orders/:id`, `POST /orders/:id/payment/retry`, `POST /orders/:id/payment/verify`, `POST /orders/:id/cancel` (unpaid), `POST /shipments/:id/cancel { reason }`
+
+**Wallet**: `GET /wallet` (balance), `GET /wallet/transactions?kind&from&to&cursor`, `POST /wallet/deposits { amount }` (Idempotency-Key) → `{ paymentUrl }`, `POST /wallet/deposits/:intentId/verify`
+
+**Account**
+
+- Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items?cursor`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`, `GET /lists/contains/:productId` (which lists hold it)
+- Visits: `GET /visits`, `DELETE /visits`, `DELETE /visits/:productId` (recording happens in `GET /products/:idOrSlug` when signed in)
+- Addresses: `GET|POST /addresses`, `PATCH|DELETE /addresses/:id`, `POST /addresses/:id/default`; `GET /geo/search?q`, `GET /geo/reverse?lat&lng`
+- Notifications: `GET /notifications?unread&category&cursor`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET|PUT /notifications/settings`
+- Requests: `GET /requests/me`, `POST /requests { type, payload }`, `POST /requests/:id/cancel`
+- Reviews/questions by me: `GET /me/reviews`, `GET /me/questions`
+
+**Seller** (`/seller/*`, requires a store)
+
+- `GET /seller/dashboard` (KPIs + chart)
+- Catalog search for "sell this": `GET /seller/catalog?q&category`
+- Products: `GET /seller/products` (submitted by my store, with status), `POST /seller/products` (new product + variants + offers; returns `meta.possibleDuplicates` when `dryRun=1`), `PATCH /seller/products/:id` (only while `pending`/`rejected`), `POST /seller/products/:id/suggestions`, `GET /seller/suggestions`
+- Variants: `POST /seller/products/:id/variants { attrs }`
+- Offers: `GET /seller/offers?…`, `POST /seller/offers`, `PATCH /seller/offers/:id`, `DELETE /seller/offers/:id`, `POST /seller/offers/bulk` (price/stock/pause for many)
+- Shipments: `GET /seller/shipments?status&cursor`, `GET /seller/shipments/:id`, `POST /seller/shipments/:id/status { status, trackingNumber? }` (next status only; `sending` needs `trackingNumber` or one saved earlier, else `422 TRACKING_REQUIRED`), `PATCH /seller/shipments/:id/tracking { trackingNumber }` (while `paid`/`checking`/`sending`), `POST /seller/shipments/:id/cancel { reason }` (`paid`/`checking`), `GET /seller/tracking-number` (a generated number to prefill)
+- Earnings: `GET /seller/earnings`, `GET /seller/earnings/ledger?cursor`, `GET|POST /seller/withdrawals`
+- Codes: `GET|POST /seller/discount-codes` (`POST`/`PATCH` accept `announce: true`), `PATCH|DELETE /seller/discount-codes/:id`, `POST /seller/discount-codes/:id/announce` (once per code, `409 ALREADY_ANNOUNCED`), `GET /seller/discount-codes/audience` (`{ count }`), `GET /seller/discount-codes/scope?kind=category|brand&q` (categories or brands of the store's own offers: `{ items: [{ id, name, productCount }] }`)
+- Store: `GET|PATCH /seller/store` (includes `returnDays`), `POST /seller/store/logo`
+- Reviews & questions (§12.7): `GET /seller/reviews?product&stars=5|low&q&page`, `GET /seller/questions?product&filter=unanswered|answered|all&q&page` (approved posts on products the store sells; the store's own pending answers included), answering via `POST /questions/:id/answers`, `POST /seller/reports { targetType, targetId, reason, note? }`
+- Images: `POST /uploads/images?kind=product|banner|logo|avatar` (seller/admin; `avatar` for any user) → `{ url }`. `kind=product` must have a transparent background (§14.8), else `422 IMAGE_NOT_TRANSPARENT`.
+- Translate: `POST /translate { fields: { [key]: enText } }` → `{ fa: {…}, ar: {…}, ckb: {…} }`
+
+**Admin** (`/admin/*`)
+
+- `GET /admin/dashboard`
+- Catalog: categories CRUD + reorder + attribute builder (`/admin/categories`), brands CRUD, products (`GET /admin/products?status`, `POST`, `PATCH`, `POST /:id/approve|reject|hide|unhide`, `POST /:id/merge { intoId }`), suggestions (`GET /admin/suggestions`, `POST /:id/approve|reject`), Vendora offers (`/admin/offers` = seller offer endpoints for the platform store)
+- Orders: `GET /admin/orders?…`, `GET /admin/orders/:id` (read-only for other stores' shipments); Vendora shipments use the seller shipment endpoints under `/admin/vendora/shipments`
+- Requests: `GET /admin/requests?type&status`, `POST /admin/requests/:id/approve|reject`
+- Users: `GET /admin/users?q&role&status`, `PATCH /admin/users/:id { role?, status? }`
+- Stores: `GET /admin/stores`, `PATCH /admin/stores/:id { status }`
+- Discount codes: `/admin/discount-codes` CRUD (+ `POST /:id/announce`)
+- Reviews & Q&A: `GET /admin/moderation/:type?status=pending|approved|rejected|hidden&q&page` (`type` = review | question | answer; each item embeds its product, author, open reports and `autoAt`), `POST /admin/moderation/:type/:id/approve`, `/reject { reason }`, `/hide { reason }`, `/show`
+- Finance: `GET /admin/finance/summary?from&to&groupBy`, `GET /admin/finance/ledger?account&kind&cursor`, `GET /admin/withdrawals`, `POST /admin/withdrawals/:id/approve|reject`, `POST /admin/adjustments`
+- Content: `/admin/banners` CRUD + reorder
+- Settings: `GET|PATCH /admin/settings`; Vendora's own store settings (`returnDays`, §3.5): `GET|PATCH /admin/vendora/store`
+- Audit: `GET /admin/audit-log?actor&action&from&to&cursor`
+- Demo: `POST /admin/demo/reset` (re-runs the demo seed; confirm phrase required)
+
+**Machine endpoints (server domain, no cookies)**: `POST /webhooks/mockgateway`, `POST /internal/jobs/advance`, `POST /internal/jobs/expire-order`, `POST /realtime/auth` (cookie-authenticated, called by pusher-js through the client rewrite), `GET /health`.
+
+---
+
+## 8. Realtime and background jobs
+
+### 8.1 Pusher Channels
+
+- Free **Sandbox** plan (limits checked at setup: about 200k messages/day and 100 concurrent connections). One Pusher app per environment (dev, production).
+- Server publishes with the `pusher` npm package **after** the DB transaction commits. Client uses `pusher-js` with `authEndpoint: /api/v1/realtime/auth` (same-origin, cookies + CSRF header).
+- **Channels**:
+  - `private-user-<userId>`: `notification.created`, `order.updated`, `shipment.updated`, `wallet.updated`, `request.updated`, `me.updated` (role/store changed).
+  - `private-store-<storeId>`: `shipment.created`, `shipment.updated`, `earnings.updated`, `product.updated` (submission decided), `withdrawal.updated`.
+  - `private-admins`: `queue.updated` (counts of waiting items), `request.created`, `order.created`, `settings.updated`.
+  - `public-product-<productId>` (subscribed only on the product page): `offers.updated` (price/stock changed), `qa.updated`.
+- **Payloads are small** (`{ id, status, autoAt }`); the client **invalidates the matching TanStack Query keys** rather than trusting payload data. This keeps one source of truth (the API).
+- Connection is opened only for signed-in users (plus the product channel) and closed on sign-out.
+
+### 8.2 Jobs (Upstash QStash)
+
+- Free plan (limits checked at setup; about 1,000 messages/day). The server publishes with `@upstash/qstash` `publishJSON({ url: <SERVER_URL>/api/v1/internal/jobs/…, delay })`.
+- Jobs: `advance` (§4.13), `expire-order` (§4.9). Both idempotent, both verify the signature (§6).
+- **Driver interface** `JobDriver: qstash | local`. `local` (dev and tests) uses an in-process `setTimeout` calling the same handler, so no tunnel is needed locally. Tests call handlers directly.
+- **Budget**: one order with 2 shipments costs ~1 expiry + 6 advance messages. 1,000/day ≈ 140 simulated orders/day. If the quota is hit, publish fails → the item keeps `autoAt = null`, the item simply stays in review (admins see "Waiting for an admin"), logged as a warning. An admin can always act.
+- Fallback sweep: any admin opening the admin dashboard triggers `POST /admin/jobs/sweep`, which advances overdue items (`autoAt < now − 30 s`) — covers lost messages without a cron.
+
+### 8.3 Other external services
+
+| Service     | Use                                             | Driver / fallback                                                       |
+| ----------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| MockGateway | card payments (Stripe template, PaymentIntents) | `PAYMENT_DRIVER=mockgateway \| fake` (`fake` in tests: instant success) |
+| Gmail SMTP  | auth emails only                                | `MAIL_DRIVER=smtp \| console` (as inventory-app)                        |
+| Vercel Blob | images                                          | `STORAGE_DRIVER=local \| vercel-blob` (as inventory-app)                |
+| Gemini      | "Translate all"                                 | `TRANSLATE_DRIVER=gemini \| fake` (`fake` prefixes `[fa] …`)            |
+| Nominatim   | geocoding                                       | server proxy + cache                                                    |
+| Pusher      | realtime                                        | `REALTIME_DRIVER=pusher \| noop` (`noop` in tests)                      |
+
+---
+
+## 9. Server
+
+### 9.1 Tech stack
+
+As inventory-app §8 (Node 26 locally, Express 5, TypeScript strict ESM, MongoDB 8 replica set + Mongoose, Zod, argon2, jose, Nodemailer, multer + sharp, pino, Vitest + Supertest + mongodb-memory-server), plus:
+
+| Concern     | Choice                                                        |
+| ----------- | ------------------------------------------------------------- |
+| Realtime    | `pusher` (server SDK)                                         |
+| Jobs        | `@upstash/qstash` (publish + `Receiver` for signature checks) |
+| Translation | `@google/genai` (Gemini, JSON output)                         |
+| Payments    | plain `fetch` to MockGateway (no SDK)                         |
+
+### 9.2 Architecture
+
+Same layering and folder layout as inventory-app §9: `routes → controller → service → model`, one folder per module under `src/modules/` (`auth`, `me`, `catalog` (categories, brands, attributes), `products`, `offers`, `search`, `cart`, `checkout`, `orders`, `payments`, `wallet` (accounts + ledger), `discounts`, `reviews`, `qa`, `votes`, `lists`, `visits`, `addresses`, `geo`, `notifications`, `requests`, `stores`, `withdrawals`, `simulation` (auto-process + jobs), `realtime`, `translate`, `settings`, `home`, `audit`, `admin`).
+
+- **Services own the rules**; admin actions and auto-process jobs call the **same** service functions (§4.13).
+- Side effects (Pusher publish, notifications, job scheduling) run **after commit** through a small `afterCommit()` helper; on Vercel they're handed to `waitUntil` like inventory-app's `after-response`.
+- `src/app.ts` exports the app; Vercel's Express support runs it (as inventory-app §16.2).
+
+---
+
+## 10. Client: tech stack
+
+As inventory-app §10 (Next.js App Router, React, TypeScript strict, Tailwind CSS v4, shadcn/ui primitives, TanStack Query, react-hook-form + Zod, nuqs, Vitest + Testing Library, Playwright for a few e2e smoke tests), plus:
+
+| Concern  | Choice                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| i18n     | **next-intl** (App Router, `[locale]` segment, `localePrefix: "as-needed"`: `/` = en, `/fa`, `/ar`, `/ckb`)                         |
+| Realtime | `pusher-js`                                                                                                                         |
+| Maps     | `leaflet` + `react-leaflet` (client-only, dynamic import)                                                                           |
+| Charts   | Recharts (through shadcn's chart wrapper)                                                                                           |
+| Carousel | Embla (shadcn carousel), RTL-aware                                                                                                  |
+| Motion   | `motion` (as inventory-app §14)                                                                                                     |
+| Fonts    | `next/font/local`: **Yekan Bakh** (RTL locales, files from `~/Desktop/yekan` → `client/app/fonts/`), `next/font/google`: Geist (en) |
+
+## 11. Client: project structure
+
+No `/src`. Alias `~/*` → `./*`. Folders required by the owner: `~/app`, `~/components`, `~/lib`, `~/modules`, `~/ui`, `~/widgets`, `~/views` (plus `hooks/`, `providers/`, `config/`, `messages/` as in inventory-app).
+
+```
+client/
+├── proxy.ts                       # next-intl locale routing + optimistic auth redirects
+├── i18n/                          # next-intl request config, routing (locales, default en)
+├── messages/                      # en.json, fa.json, ar.json, ckb.json (short strings)
+├── app/
+│   ├── fonts/                     # YekanBakh-*.woff2 (converted from the owner's .ttf)
+│   └── [locale]/
+│       ├── layout.tsx             # <html lang dir>, fonts, Providers
+│       ├── (store)/               # storefront shell: header, mega menu, footer
+│       │   ├── page.tsx                    # home
+│       │   ├── products/page.tsx           # list + filters (+ ?q search)
+│       │   ├── categories/[slug]/page.tsx  # list scoped to a category
+│       │   ├── brands/page.tsx             # brands index (§12.13)
+│       │   ├── brands/[slug]/page.tsx
+│       │   ├── categories/page.tsx         # phone Categories tab (§12.14)
+│       │   ├── p/[id]/[slug]/page.tsx      # product detail
+│       │   ├── deals/page.tsx
+│       │   ├── stores/page.tsx             # stores index
+│       │   ├── stores/[slug]/page.tsx
+│       │   ├── compare/page.tsx
+│       │   ├── cart/page.tsx
+│       │   ├── checkout/{page,result/page}.tsx
+│       │   ├── not-found.tsx               # 404 (§12.15)
+│       │   └── error.tsx                   # error page with retry (§12.15)
+│       ├── (auth)/                # login, signup, sign-in-code, forgot/reset password, verify-email
+│       ├── account/               # user panel (sidebar shell, §12.5)
+│       ├── seller/                # seller panel (§12.6)
+│       └── admin/                 # admin panel (§12.7)
+├── views/                         # one per page
+├── widgets/                       # site-header, mega-menu, search-box, panel-sidebar, product-card-grid, filters-panel, buy-box, review-section, qa-section, checkout-steps…
+├── modules/                       # feature domains: api.ts, queries.ts, schemas.ts, types.ts, components/
+│   ├── auth/ catalog/ products/ offers/ search/ cart/ checkout/ orders/ wallet/ discounts/
+│   ├── reviews/ qa/ lists/ visits/ addresses/ notifications/ requests/ stores/ seller/ admin/
+│   └── realtime/                  # Pusher client, useChannel(), event → query invalidation map
+├── components/                    # shared: page-header, data-table, empty-state, money, price-tag, countdown, rating-stars, l10n-field (EN + Translate all + locale tabs), image-uploader, map-picker, locale-switcher…
+├── ui/                            # shadcn primitives (restyled, §14)
+├── lib/                           # api-client, query-client, money, dates, numbers (locale digits), env, utils
+├── hooks/ providers/ config/      # config/nav.ts: storefront menu, account/seller/admin sidebars
+└── public/
+```
+
+Dependency rule as inventory-app §11.1: `app → views → widgets → modules → components → ui → lib`.
+
+## 12. Client: pages
+
+Every page has loading (skeleton), empty and error states, works in all 4 locales, and is responsive and **app-like on phones** (§14.4: bottom tab bar, top app bar, full-screen flows, bottom sheets, sticky action bars).
+
+### 12.0 Design canvas: the approved UI (source of truth for looks)
+
+Every approved screen, desktop and phone, lives on one **claude.ai design canvas artifact** (owner-approved 2026-12-14 as the design the app is built from):
+
+- Link: https://claude.ai/artifact/4t7LcPEmqJ5taLALvQPDyF · slug `1f6e4116-3d97-43e4-9785-39f591fc2eae`. Files: `project/<Name>.dc.html` (one prototype per screen or state) and `project/canvas.json` (board titles and positions).
+- **Every UI task opens the boards for its page first** (claude-artifacts tools: `list_files`, then `read_file` with the path; if the tools aren't available, ask the owner for an export) and builds the screen to match them: layout, sizes, spacing, copy, states and motion. The `.dc.html` files are **prototypes** (an HTML template + a small logic class with demo data): re-implement them with the app's stack and components (§10, §14), never copy their markup, class names or demo data.
+- **Conflicts**: this PRD wins on behavior, data and API; the canvas wins on looks. If they disagree, ask the owner and fix the loser in the same PR.
+- Board files per page (`Mobile…` = phone; `…Empty` = empty state):
+
+| Page / area | Canvas files |
+| --- | --- |
+| Shell, card | `Header`, `ProductCard`, `Brand` (logo) |
+| Home §4.21 | `Main`, `MobileHome` |
+| Product list §12.3 | `Products`, `ProductsClothing`, `MobileProducts`, `MobileProductsFilters` |
+| Product §12.4 | `Product`, `MobileProduct`, `ProductCompareTray` |
+| Review / question dialogs §14.7 | `ProductReview`, `ProductReviewEdit`, `ProductReviewDelete`, `ProductPosted`, `ProductQuestion`, `StoreReview`, `StoreReviewNone` + their `Mobile…` |
+| Auth §12.9 | `Auth`, `AuthSignup`, `AuthCode`, `MobileAuth`, `MobileAuthCode` |
+| Cart, checkout, result §12.5 | `Cart`, `CartEmpty`, `Checkout`, `CheckoutShipping`, `CheckoutPayment`, `CheckoutWallet`, `CheckoutChanged`, `CheckoutNewAddress`, `CheckoutSuccess`, `CheckoutPending`, `CheckoutFailed`, `CheckoutExpired` + their `Mobile…` |
+| User panel §12.6 | `Account` (component) and `Account*` boards + `Mobile…`, `…Empty` |
+| Seller panel §12.7 | `Seller` (component) and `Seller*` boards + `Mobile…`, `…Empty` |
+| Admin panel §12.8 | `Admin` (component) and `Admin*` boards + `Mobile…`, `…Empty` |
+| Stores §12.10 | `Stores`, `Store`, `MobileStores`, `MobileStoresFilters`, `MobileStore` |
+| Flash deals §12.11 | `Deals`, `MobileDeals` |
+| Compare §12.12 | `Compare`, `MobileCompare` |
+| Brands §12.13 | `Brands`, `BrandPage`, `MobileBrands`, `MobileBrandPage` |
+| Categories tab §12.14 | `MobileCategories` |
+| Not found / error §12.15 | `NotFound`, `ServerError`, `MobileNotFound`, `MobileServerError` |
+| Header states §12.1 | `HeaderGuest`, `HeaderSearch`, `HeaderSearchNone`, `HeaderMegaMenu`, `HeaderNotifications`, `HeaderNotificationsEmpty`, `HeaderMiniCart`, `HeaderMiniCartEmpty`, `HeaderAddress`, `HeaderAddressGuest`, `HeaderLanguage` |
+| Phone home states §14.4 | `MobileHomeSearch`, `MobileHomeSearchNone`, `MobileHomeAddress`, `MobileHomeAddressGuest`, `MobileHomeLanguage`, `MobileAccountGuest` |
+| Auth link pages §12.9 | `AuthReset`, `AuthResetDone`, `AuthEmailChanged`, `AuthLinkExpired`, `MobileAuthReset`, `MobileAuthEmailChanged`, `MobileAuthLinkExpired` |
+| Reviews & Q&A approval §4.15.1 | `ProductReviewInReview`, `ProductQuestionInReview`, `SellerReviews`, `SellerReviewsTab`, `SellerAnswer`, `SellerReviewsEmpty`, `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, `AdminModerationEmpty`, `AccountQuestions` + their `Mobile…` |
+| Emails §4.19 | `Email` (sign-in code), `EmailPasswordReset`, `EmailConfirmChange`, `EmailOrderShipped`, `MobileEmailSignInCode`, `MobileEmailOrderShipped` |
+| Toasts §14.9 | `Toasts` (all scenarios + rules), `MobileToasts`, `MobileToastsBar`, `MobileToastsUndo` |
+
+- **Status (2026-12-15)**: every screen in this table is approved by the owner, including the 2026-12-15 round (header states, search, guest states, empty popovers, auth link pages, review/Q&A approval, emails, toasts).
+- **Screens with no board** (any small state a board doesn't show) are built **following the canvas patterns**: the closest boards' layout, components, type, spacing, states and motion, on desktop and phone (owner decision 2026-12-15). No separate design round.
+- Design changes happen on the canvas first; once the owner approves them they are written into this PRD (and `client/CLAUDE.md` for lessons) before or with the code.
+
+### 12.1 Storefront shell
+
+- **Header** (desktop, owner's header screenshots; white, one hairline under it, two rows, max width 1320px):
+  - **Row 1 (64px)**: logo on the start side · search field right next to it (about 450px wide, pill-shaped, grey fill `#F6F6F7`, no border, search icon + "Search" placeholder; focus opens the §4.18 popover over it) · empty space · on the end side, icon buttons in this order:
+    - **Signed in**: **language button** (the flag + the current locale code, `EN` / `FA` / `AR` / `KU`, §4.20; opens a small menu listing English, فارسی, العربية, کوردی, each with its flag and a check on the current one; picking one switches the URL locale and direction, and saves it to the profile when signed in) · bell (red dot when unread) · account button (person icon + a small rounded chevron-down, Hugeicons ArrowDown01, the same chevron family as the sliders, opens the account menu) · cart icon, in the same group with no divider between them (count badge only when the cart isn't empty; hover opens the mini-cart).
+    - **Signed out** (approved 2026-12-15, board `HeaderGuest`): language button (same as above) · a black **Sign in** button (`#0F1012`, white 14px/600 label, 40px tall, 10px radius, a login icon whose arrow slides 2px on hover, press scale 0.97, `aria-label` "Sign in or create an account") → `/login`, instead of the bell and the account button · cart icon (same group, no divider).
+  - **Row 2 (44px)**: "☰ Categories" (bold, opens the mega menu, §4.21) · a short divider · quick links, each with a small line icon before its label, in grey: Flash deals (`/deals`, §12.11), Best sellers, Brands (`/brands`, §12.13), Stores (`/stores`, §12.10) · a divider · "Sell on Vendora!" (no icon) · on the end side the delivery place:
+    - **Signed in**: pin icon + "Deliver to {city}" in grey (opens the address sheet).
+    - **Signed out**: an orange pill button, pin icon + "Choose address" (light orange fill `#FFF4E5`, orange text `#C2610C`).
+  - **Header popovers** (approved 2026-12-15; each animates in and out, closes on Esc and outside click; phones use the same content as bottom sheets):
+    - **Mega menu** (`HeaderMegaMenu`): opens from "Categories", aligned with the header content; top-level categories on the start side, the hovered one's sub-categories in columns.
+    - **Notifications** (`HeaderNotifications`): latest 10, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
+    - **Mini-cart** (`HeaderMiniCart`): the lines, subtotal, "View cart" and "Checkout"; empty (`HeaderMiniCartEmpty`): "Your cart is empty", "Find something you like and it shows up here.", "Start shopping".
+    - **Deliver to** (`HeaderAddress`): signed in, the saved addresses as radio rows + "Add address"; signed out (`HeaderAddressGuest`): "Pick your city to see prices and delivery times.", a city search, a compact city list and "Sign in to use your saved addresses ›".
+    - **Language** (`HeaderLanguage`): the plain flag list of §4.20.
+    - **Search**: the §4.18 panel with suggestions.
+  - No theme button in the header. The language button is in Row 1 (above); the footer also lists the languages. On phones the language and location buttons sit beside the bell in the home top bar (§14.4) and open bottom sheets.
+  - Phones keep the §14.4 top bar + bottom tab bar instead.
+  - Canvas reference: the "Shared header" board (signed-in state). Search focus **morphs the field into the §4.18 panel** and dims the page. "Categories" uses `--font-display`. The language button is 44px tall. Every icon button has a 44px hit area and an `aria-label`. The account, language and category menus work with the keyboard. In RTL (fa/ar/ckb) the header mirrors: logo and search on the right, icons on the left.
+  - Acceptance: at 1440px the header matches the screenshots in both states, in English and Persian (RTL), and switching sign-in state swaps only the account button and the delivery place.
+- **Footer** (white, hairline on top, max width 1320px). **Only real features and existing routes**: no Terms/Privacy/Help/FAQ/contact pages, no newsletter, no language picker (it's in the header).
+  - **Trust row**: 4 equal items, each a 44px soft-red icon tile + bold title + one grey line, all backed by real features: Live order tracking (every shipment step by step, §4.13) · Refunds to your wallet (cancel any time before it ships, §4.12) · Reviewed listings (every new product is approved, §4.23) · Wallet or card (simulated, no real money, §4.10). Hairline under it.
+  - **Main row** (4 columns): brand block (logo + wordmark, one-line pitch, **3 social icon buttons: GitHub, LinkedIn, Telegram**, outlined 36px, red on hover; URLs from `config/site.ts`, pointing to the owner's real profiles, since this is a portfolio project) · **Shop**: Flash deals `/deals`, All products `/products`, Best sellers `/products?sort=best-selling`, New arrivals `/products?sort=newest`, Compare `/compare` · **Your account**: Orders, Wallet, Lists, Addresses, Recent visits (`/account/...`; signed-out → sign in, then back) · **Sell on Vendora**: Become a seller (`/account/requests`, §4.23), Seller panel `/seller` (no commission note in the footer). Column titles in the display font; links grey, red on hover, never underlined.
+  - **Bottom bar**: "© year Vendora · a portfolio demo: payments and shipping are simulated" · a "Back to top" pill on the end side.
+  - **Phones**: the trust items as a swipe row of small cards, the three link columns as **accordions** (52px rows, chevron rotates), then the pitch and the 3 social buttons (44px), then the bottom note; 32px above the footer, 24px between its blocks, the 16px page edge.
+
+### 12.2 Home `/`
+
+§4.21. Hero carousel, category cards, flash deals with countdowns, recently viewed, rows, brands, stores.
+
+### 12.3 Product list `/products`, `/categories/[slug]`, `/brands/[slug]`, `/deals`
+
+Status (2026-12-13): the product list design, desktop and phone, is **approved by the owner** (canvas boards "Products list · no category", "Products list · in Men's Clothing", "Phone · Products", "Phone · Filters sheet"); with the home page it is the reference for the remaining pages. Owner decisions made on the way: categories stay a **single-category drill-down** (a multi-select checkbox tree was tried and rejected); every category has its own filter set (§4.17 table); state indicators such as active-filter chips and counts are **soft grey**, never bold or red; nothing inside the filters scrolls on its own.
+
+Breadcrumbs (§14.5), title + result count, sort tabs, filters sidebar (sheet on mobile) per §4.17, active chips, product card grid (§14.5).
+
+### 12.4 Product detail `/p/[id]/[slug]`
+
+Status (2026-12-13): the product page design, desktop and phone, is **approved by the owner** (canvas boards "Product" and "Phone · Product"); with the home page and the product list it is the reference for the remaining pages. Owner decisions made on the way: the title sits in its own full-width row; the action rail lives inside the photo box; variant pickers are minimal one-line swatches/pills with no layout shift; seller choice happens only in the buy box (sellers list = radio rows with store icons) and Add to cart only there, turning into a 4px-inset square-button stepper; a Continue button next to the phone stepper was tried and rejected; specs are one table; reviews/questions page from the server with skeletons (never "Loading…"), answers hang off questions as a visible tree; like = green, dislike = red, both animated like the heart; on phones nothing scrolls sideways except the photo slider; desktop gets a sticky summary buy box and a sticky reviews summary from Description down.
+
+- Layout like the owner's image 9: gallery with a **vertical action rail** (wishlist, share, price alert, price history, compare, add to list) and a thumbnails row · title + the English subtitle when the UI is RTL · review/question chips · title, brand, category, rating + review/question counts (scroll links) · **variant pickers** · key specs as grey **spec tiles** (label + value, first 6) · **buy box**: price, discount, countdown, seller name + rating, warranty, ships-in, "Add to cart" (becomes the stepper; no separate qty field). Details below.
+- **Desktop title row:** brand · category and the title (h1, 30px) sit in their own full-width row under the breadcrumb, above the gallery, details and buy box, so long titles never squeeze the details column.
+- **Wishlist heart** (rail on desktop, title line on phone) uses the same Favorites flow and animation as the product card (§4.6).
+- **Desktop hero spacing:** the action rail (wishlist, share, price alert, price history, compare, save to list; 40px icon buttons) sits **inside the photo box** at its top-start corner, and the "Flash deal" badge at its top-end, so the rail takes no column of its own. Gallery column ≤360px (the photo box is kept small so the details get the room), thumbnails are fixed 56px squares in one row, details column flexes, buy box 312px.
+- **Rating row** (desktop and phone): **one line on desktop**; on phones it **wraps** (no sideways scrolling): `★ 4.7 (5,128)` as plain text 12.5px (Plus Jakarta, grey count, `aria-label` "5,128 ratings"), then soft grey pill links `3,412 reviews ›` and `418 questions ›` (26px tall, 12px text, 13px icons, 6px gaps, `#F3F3F5`, hover `#E9EAED`, chevron slides 2px), and a lavender **"Review summary"** pill with the Hugeicons **AiMagic** icon (the AI icon everywhere AI content appears) (`#F1EEFD` / `#3F35A3`) that opens the AI review summary (§4.15).
+- **Color picker:** round swatches only (28px button, 22px color dot, 4px white gap, 1px grey ring; selected = 2px red ring); the name shows in the label `Color: Desert Titanium ●` and as the swatch's `aria-label`/tooltip. The tick is always in the DOM and fades/scales in and draws (`stroke-dashoffset`), dark on light colors; `role="radiogroup"` + `role="radio"`. Nothing changes size when the selection moves.
+- **Option controls stay minimal** (color, size, storage and every other variant unit): one line, the value only (storage pill 30px tall, 12px side padding, 12.5px/500, 8px radius, 8px gaps; group labels 13px/600; no price or second line; the price lives in the buy box). Border stays 1px; selected adds a red `inset` box-shadow ring, so the selection never shifts layout. Out of stock = disabled, grey fill, struck value, reason in the tooltip.
+- **Key features:** minimal `<dl>`: heading row "Key features" with an "All specifications ⌄" link on the right; then a **3-column** grid (8px gaps) of soft `#F6F6F7` tiles (10px radius, 10×12px padding, no border), each a flex column: label (12px grey) over value (13px/600). Values use short forms; the specs table below holds the full wording.
+- **Cart control sizes:** Add to cart / stepper are **44px** tall in the main buy box and on the phone's sticky bar, **40px** in the desktop sticky summary box; button text 14.5px/600 (14px in the summary box); stepper width 108px desktop, 100px summary box, 136px phone; quantity 15px/800.
+- **Add to cart → quantity stepper:** the buy box (and the phone's sticky bar) shows only a full-width "Add to cart" button, with no quantity field next to it. Once added, the button is replaced in place (same height, both layers stacked and cross-faded with a slight scale, nothing moves) by a row: a compact stepper (sizes below) `[🗑/− qty +]` (white, 1px `#E4E5E8` border, 12px radius, **ink** icon buttons (8px radius) with a soft grey hover that are **square and inset exactly 4px on all four sides** (the stepper has a fixed height and 4px padding; buttons stretch to its height with `aspect-ratio: 1`), so the gap to the top, bottom and side borders is identical; only the trash at qty 1 is red with a soft red hover; the number in Plus Jakarta 800) and, beside it, **"✓ In your cart"** (a small green check circle) with the **"View cart ›"** link under it, pushed to the **end of the row** (stepper at the start, text block at the end, both right-aligned text in LTR). At quantity 1 the minus is a **trash icon** (Delete02, `aria-label="Remove from cart"`) that swaps with a spin/scale; pressing it removes the line and brings the button back. `+` stops at the offer's stock or per-order limit (`aria-disabled`, tooltip "Only N left from this seller"). The number slides up a little on each change. Cart lines are per offer (seller × variant), so switching seller or variant shows that offer's own state. API as §7: `POST /cart/items { offerId, qty }`, `PATCH /cart/items/:offerId { qty }`, `DELETE /cart/items/:offerId`.
+- **Seller choice happens in the buy box; adding to cart happens only there.** The buy box shows the selected offer (default: the buy-box winner, §4.3): seller logo (Vendora's logo; third-party sellers without a logo get a grey tile with the Hugeicons **Store02** icon, never initials), name, Official badge, performance, warranty, shipping, returns, discount, price and stock. Its header link "N other sellers ›" and the "Other sellers from $X ›" row jump to the sellers table. The **sellers table has no add-to-cart buttons**: each row starts with a **radio button**, then the store avatar (36px: the seller's logo, or the grey Store02 tile) (same 20px radio as the filters: red fill and a white dot that springs in; native `<input type="radio" name="offer">` inside the row label, so arrow keys move between sellers), and the whole row is clickable (hover fill `#FAFAFB`, pointer). Each seller's meta line ends with a red **"View store ›"** link to `/stores/[slug]` (phone: its own line under the warranty). Selecting a row swaps the buy box content with a short fade/slide and scrolls the buy box into view. URL keeps the choice (`?offer=<id>`). On phones the seller row opens the full-screen sellers list, and choosing one returns to the product with that seller in the sticky bar.
+- **Specifications** are **one table** (desktop and phone): a 1px `#EBEBED` border with a 12px radius; each spec group (Display, Performance, Camera, Battery…) is a `<tbody>` that starts with a grey `#F6F6F7` header row (`th colspan=2 scope=colgroup`, 13px/600); then rows of label (`th scope=row`, grey 500, 240px wide on desktop, 40% on phones) and value (ink); 1px `#F0F1F3` row lines; rows get a soft hover fill. Groups and rows come from the category's attributes (§4.17).
+- **Stars** are always icons (Hugeicons Star, filled; on `#F5A524`, off `#E4E5E8`, 14px, 2px apart, `role="img"` with "N out of 5 stars"), never ★/☆ text. The review summary shows the score (Plus Jakarta 800) beside the stars and "5,128 ratings · 3,412 reviews".
+- **Recommendation line** on every review (desktop and phone) is always colored, with its icon: "I recommend this product" green `#0F7A4B`, "I'm not sure" orange `#C2620A`, "I don't recommend this product" red `#C21B34`; 13px/500 (12.5px on phones).
+- **Like / dislike** on reviews, questions and answers animate like the heart (§4.6): the thumb pops 1→.78→1.22→1 with a slight tilt, 6 small particles (3px, currentColor) burst out, and the count slides up; press scales .85. Liked = green `#0F7A4B`, disliked = red `#C21B34` (icon, particles and count). Undoing a vote doesn't animate; reduced motion = color only.
+- **Your own posts in review** (§4.15.1, boards `ProductReviewInReview`, `ProductQuestionInReview` + `Mobile…`): a bordered card (12px radius) on top of the reviews or questions list: "Your review" + In review pill + Edit (end side), stars, title, text, and the grey note box. Only the author sees it.
+- **Questions & answers:** the heading and its one-line description sit 4px apart, with "Ask a question" on the same row. **Answers hang off their question as a tree**: a clearly visible 1.5px `#C4C7CD` rail runs down from under the question icon, and each answer joins it with a rounded elbow (10px radius, `border-inline-start` + `border-bottom`, so RTL mirrors), ending 8px before the answer (name, role badge, date, votes, then the text). After the shown answers comes a quiet text button **"Show N more answers"** (grey, ink on hover) as a tree node, then the last node: **"Answer this question"**, a plain outline button (32px, 1px `#E4E5E8`, ink text with a pencil icon; never red), where the rail stops. No boxes or side borders around answers. **The rail is one continuous line** (owner rule 2026-12-15): it ends exactly where the last elbow starts, never per-row pieces and never past the last elbow; the last row (the Answer button) has a fixed height (44px desktop, 32px phone) with its elbow at the middle.
+- **Paging, never load everything:** reviews, questions and each question's answers come from the server in pages with a cursor (`GET /products/:id/reviews?sort&cursor`, `GET /products/:id/questions?cursor`, `GET /questions/:id/answers?cursor`; §7). First load: 3 reviews and 2 questions on desktop (2 and 2 on phones), each question with its first 2 answers (1 on phones). A **"Show more reviews" / "Show more questions"** outline button (text only, no icon) (40px, centered on desktop, full width on phones) and the answers' "Show N more answers" node fetch the next page; while loading, the button steps aside and **skeletons shaped like the coming items** (review: stars, title, 2 text lines, footer; question: icon + line, answer lines; answer: 2 lines as a tree node) shimmer in its place, with a visually hidden `role="status"` "Loading more …"; then the real items fade and slide up 8px in their place. The button disappears when the cursor is exhausted. TanStack `useInfiniteQuery` per list.
+- **Reviews summary column** (score, stars, histogram, Write a review) is **sticky** on desktop (64px from the top, under the section tabs) while the review list scrolls beside it.
+- **Desktop lower area:** below the sticky section tabs, Description, Price history, Specifications, Reviews and Questions sit in a main column, with a **296px sticky summary buy box** on the right (`position: sticky`, 64px from the top so it clears the tabs; Similar products stays full width below). The box: red "Flash deal · ends in …" line (when on a deal) · 56px product thumbnail + title (2 lines) + color dot and name · seller (logo or Store02 tile), warranty, shipping between hairlines · discount pill + old price + price (Plus Jakarta 24px/800) · the same Add to cart / stepper as the main buy box (44px, shared state, so both always agree). It follows the selected seller and variant and fades on change. Description and Price history are stacked, each full width of the main column. Phones don't get this box (their sticky bottom bar does the job).
+- **Other sellers** table for the selected variant (§4.3): one row per offer with a radio button, no add-to-cart (see "Seller choice" below).
+- **Other sellers** table for the selected variant (§4.3).
+- Tabs/sections: Description · **Specifications** (grouped table from attributes) · **Price history** chart · **Reviews** (summary + list + write) · **Questions** (ask + threads with answers, vote, "Answer") · similar products row.
+- **Updates approved 2026-12-14**:
+  - **Section tabs have icons** (desktop sticky tab bar): a 16px Hugeicons icon before each label, grey, red when the tab is active or hovered, like the store page tabs (§12.10).
+  - **Price history chart** is a **smooth curve** (monotone cubic, never overshoots the data) with a soft red gradient area under it. Above it a stats row: Today · Lowest (green, with its date) · Highest · Change ("−8.7% since Nov 15"); phones show 3 stats and a 150px chart. Y axis uses round steps ($1,000, $1,050…), grid lines are hairlines. Hover (tap on phones) shows a vertical line, a dot on the curve and a dark tooltip above it (date + price); today's point pulses. Changing 30/90/180 days redraws the line left to right (clip-path, ~0.6s; none with reduced motion).
+  - **Phone photo slider** is **4:3** (not square), so the title and price show sooner.
+  - **Compare tray** (desktop): "Add to compare" in the action rail turns red when on and opens a tray fixed at the bottom centre: "Compare · Cell Phones · N products", the picked products' thumbnails (each with a ×) and empty dashed slots, a **"Compare N"** button (→ `/compare`) and "Clear".
+  - **Review states** (§14.7): after posting, the review button reads **"Edit your review"**; edit and delete flows and the toasts are in §14.7.
+- **Phone layout** (owner's mobile product image): top bar with close, search, cart and a menu; a **full-width, edge-to-edge** 4:3 photo slider (one photo per screen, scroll-snap, no border or radius) with **slider dots under it** (6px grey dots, the current one stretches to an 18px ink pill with a .3s ease; they follow the swipe; the carousel has `aria-roledescription="carousel"` and each slide "n of N"); a red "Flash deal · N% left" strip when on sale; brand › category links with share and heart icons on the same line; the title (2 lines, expands) and the English subtitle; chip buttons `★ 4.5 (22)`, `21 reviews ›`, `9 questions ›`; the color picker as outline buttons (dot + name, a check on the selected one); "Specifications" as the same spec table as desktop (below), collapsed to its first rows with a fade and "See all ⌄" expanding it smoothly; the sticky bottom bar: **price block at the start** (discount pill + struck old price on a compact 18px line, 4px gap, then the price in Plus Jakarta 20px/800 with line-height 1; min 96px wide) and **"Add to cart" filling the rest at the end** (it becomes the quantity stepper in place; on phones the stepper alone sits at the end, without the "In your cart · View cart" text and without a "Continue" button (tried and rejected)); in RTL the sides mirror.
+- **Phone sections, in order** (each 16px padded, separated by 8px `#F6F6F7` bands; **nothing scrolls sideways except the photo slider**): photos + dots · title block + rating row · variant pickers · **selected seller row** (logo/Store02 tile, name, performance, warranty, "+N sellers ›" jumps to Sellers) · **Specifications** (the spec table, label column 40%, collapsed to ~236px with a fade; "See all ⌄" expands it smoothly) · **Sellers** (count pill; cards with radio + store avatar + name/Official + rating·sales + warranty·ships + price; selected card has a red 1px border; choosing one updates the seller row and the sticky bar's price, stock limit and cart state) · "Seen it cheaper?" note · **Description** (3 lines with a fade, "Read more ⌄" expands smoothly) · **Price history** (segmented 30/90/180 days control, white thumb on grey track; the chart redraws with a short fade) · **Reviews** (big score + 5 stars + ratings count beside a compact 5-row histogram; the lavender **AI review summary** card (AiMagic icon) with "Written by AI from N reviews"; 2 reviews clamped to 3 lines with like/dislike; "Write a review" outline button; "See all N ›") · **Questions** (2 questions with the first answer and "+N more answers ›", like/dislike; "Ask a question" outline button; "See all N ›") · **Similar products** (2-column card grid, same as home's Best sellers).
+- Live updates via `public-product-<id>`.
+
+### 12.5 Cart and checkout
+
+Status (2026-12-13): the cart, checkout and order-result designs, desktop and phone, are **approved by the owner** (canvas boards "Cart", "Cart · empty", "Checkout · address / shipping / payment / payment with wallet / cart changed at payment (409) / no address yet", "Order placed", "Confirming payment", "Payment failed", "Payment time ran out", and the matching "Phone ·" boards). Owner decisions made on the way: one step bar shows the whole flow on every page; line actions live in a ⋯ menu instead of a button row; the **discount code moved from the cart to the payment step** (Digikala logic); the price-change chips use trend icons; phone payment options put the radio at the end; text links "Change"/"View" are small with a chevron. 2026-12-14: on phones each store group's header shows the shipping pill ("Free shipping" / "$4.99 shipping") **right after the seller name** on the first line, and "Shipment N · Arrives …" uses the full width on the second line (never wraps); the cart's "No longer available · not counted in your total" note is a soft grey box that grows with its text.
+
+- **Step bar** (cart, checkout and result pages): 4 steps **Cart → Address → Shipping → Payment** with Hugeicons ShoppingCart01, Location01, DeliveryTruck01, CreditCard in 32px circles (28px on phones), joined by 2px lines. Current step: solid red circle with a white icon and a 4px `#FDECEE` ring, label 600. Done steps: `#FDECEE` circle with a red Tick02, red line before them; on desktop they are clickable (Cart links to `/cart`, the others go back to that step). Upcoming: grey circle and label. Desktop: centered, max 760px (620px in the checkout header). Phone: labels under the circles (11px), under the top bar, hairline below.
+- **Cart `/cart`** (header + step bar + "Your cart" title with an item-count pill):
+  - Orange note at the top when any line changed ("Some items changed since you added them. Prices are updated, and unavailable items aren't counted in your total.").
+  - One card per **store = shipment**: header with the store logo (Vendora logo, or the grey Store02 tile), "Sold by X" + Official badge, "Shipment N · arrival", and a fee pill ("Free shipping" green or "$4.99 shipping" grey).
+  - **Line card** grid: image (112px, 88px on phones) top start; body (2-line title linking to the product, color dot + variant, warranty, one status chip); a **⋯ menu button** top end (menu: "Save for later", red "Remove from cart"; closes on outside click or Escape); under the image the **qty stepper** (108×40, 88×36 on phones; trash icon at qty 1, "+" capped by stock/10 with a tooltip); price block bottom end (discount pill + old price, price 18px 800, "$X each" when qty > 1). Unavailable lines: grey image, struck price, a "Remove" button in the stepper's place.
+  - Status chips: **Price dropped from $X** (green, TradeDown icon), **Price went up from $X** (orange, TradeUp icon), **Only N left from this seller** (red text), **No longer available · not counted in your total** (grey).
+  - Saved for later: 4-column grid of small cards with "Move to cart" (phone: list rows); "All in Favorites ›". Remove/save/move show a dark toast with **Undo** (5 s).
+  - Summary (sticky 340px aside): Items (N), Item discounts (red), Shipping (N shipments), Total 24px 800, "You save $X", **Checkout →** (a link to `/checkout`), fine print "Have a discount code? You'll add it at payment. Items aren't reserved until you pay.", and "Payments are simulated…". **No code field in the cart.**
+  - Phone: top bar "Cart" + count pill; sections separated by 8px bands; a white bottom panel (total + "You save" + Checkout) above the floating tab bar, shown **only when the cart has items**.
+  - Empty cart: icon circle, "Your cart is empty", one line, "Browse flash deals" button, then "Recently viewed" product cards (5 desktop / 2-column phone). No bottom checkout panel on phones.
+- **Checkout `/checkout`** (one page, steps switch in place; minimal header: logo · step bar · "Secure checkout" with a lock icon; phone: top bar with back arrow + step title 20px, step bar, scrolling content, bottom bar with total + "You save" + one button; no tab bar):
+  - **Address**: "Where should we deliver?" + "N of 10 saved" pill; saved addresses as **radio cards** (radiogroup, arrow/Enter/Space; selected = red 1px border + ring): label + Default tag, address line, name · phone, "Edit" button. Dashed "Add a new address" button (hidden at 10). No addresses → empty block (Location icon, "No saved addresses yet", "Add an address") and the add form opens at once; "Continue" stays disabled with the tooltip "Add an address first".
+  - **Address form** (desktop dialog 640px; phone full-screen screen with back arrow): map (§4.22) with "Search a street or place" on top, a center pin, "Drag the map to place the pin", and "Use my location" (fills country/city/street/postal and shows "Pin set. We filled in the address below…"); Label chips Home/Work/Other; Recipient name, Phone, Country (select), City, Postal code (optional), Street address, Apartment/floor/unit (optional); "Use as my default address" checkbox (on for the first address). Required-field errors under each field. Save adds or updates the address and selects it; Escape/Cancel closes.
+  - **Shipping**: "Deliver to {label}" card with the address and a "Change ›" link; one card per shipment ("Shipment N of M", "Sold by X · N items", fee pill, green Calendar03 arrival line, 76px item thumbnails with a ×N badge and a name tooltip); a grey note for unavailable lines ("… is unavailable, so it isn't in this order. It stays in your cart.").
+  - **Payment**: "How would you like to pay?" with two radio cards: **Vendora wallet** (Wallet01; balance; when the balance is below the total the card is greyed and disabled, with "Your wallet is $X short. Top up wallet" under it) and **Bank card** (CreditCard; "You'll pay on the secure test payment page. No real money."). Desktop: radio · icon · text · balance; phone: icon · text · radio at the end, balance inside the subtitle, one-line copy. Then the **Discount code** card (input + Apply; errors "Enter a code", "This code doesn't exist or has expired", "None of your items qualify for this code"; applied state "WINTER10 applied · −$X" with its scope and a remove ×). Then a review card: "Deliver to … Change ›" and "N shipments · N items / Arriving … View ›".
+  - Sticky summary as in the cart plus the code row; button per step: "Continue to shipping", "Continue to payment", "Pay $X" / "Pay $X from wallet" (phone: "Continue" / "Pay $X"). Payment fine print: "After you pay, your items are held for 15 minutes. If payment doesn't finish in time, the order is cancelled and nothing is charged."
+  - **409 CART_CHANGED** (§4.9): an alert dialog "Some items changed" listing each change with a thumbnail ("Price went up from $99 to $109", "Only 1 left. Quantity changed from 2 to 1"), the **new total**, and "Back to cart" / "Continue" (Continue applies the changes and returns to payment).
+  - Guest at checkout: sign in first (§12.9), then back to `/checkout`; the cart is merged (§4.8).
+- **Result `/checkout/result`** (same minimal header; step bar all done on success, Payment current otherwise; centered column max 560px; phone: close × top end, actions in a bottom bar):
+  - **Order placed**: green tick circle (pop-in), "Thanks, your order is placed", receipt line; a card with Order number, Paid (amount · method), Deliver to; a card listing shipments with arrival and thumbnails; "Track your order" + "Continue shopping".
+  - **Confirming payment** (pending, verify call §4.9.7): spinner circle, "Confirming your payment", a 3-row checklist (order created ✓, payment sent ✓, confirming…); turns into Order placed by itself.
+  - **Payment failed**: red × circle, "Your payment didn't go through… nothing was charged"; orange timer box "Your items are held for 13:12" (counts down to `expiresAt`); "Try again" + "Change payment method"; underlined grey "Cancel this order" → "Order cancelled" state.
+  - **Payment time ran out** (expired): grey clock, explanation incl. "If money was taken after this, it goes back to your wallet"; "Back to cart" + "Continue shopping".
+
+### 12.6 User panel `/account` (approved design 2026-12-13)
+
+Desktop: a 272px start-side sidebar (avatar, name, email, edit button; a black wallet strip with balance + "Top up"; nav items with icon, label and red count badges or the wallet value; "Sign out" at the bottom) and the content column of white panels (title row + body). Phone: no sidebar; the **Account** tab opens the account home (below) and every page has the top app bar (back + title + one icon action). Panels and cards that sit in the same row have equal heights (§14.6).
+
+| Page                         | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account tab signed out (phone) | `MobileAccountGuest` (approved 2026-12-15): a card with a user icon, "Sign in to Vendora", "See your orders, wallet and lists, and check out faster." and a black "Sign in or sign up" button, then a **Settings** group with the Language row (opens the language sheet). No bell in the top bar. |
+| Account home (phone only)    | **iPhone-Settings style** on a light grey (`#F2F2F4`) page: a white rounded profile card (avatar, name, email, chevron → Profile), the black wallet card (balance, "Top up", "Transactions ›"), a card of 4 order tiles (In progress / Unpaid / Delivered / Cancelled with count badges), then grouped white cards (14px radius, 16px from the screen edges) with a small grey group title above: **Shopping** (Dashboard, Orders, Lists, Recent visits, Addresses, Reviews & questions) and **Account** (Notifications, Requests, Profile & security, Language with its value). Each row: 30px black rounded-square icon tile, label, red badge or grey value, light chevron; **full-width hairline dividers**. "Sign out" is its own card with centred red text.                                              |
+| Dashboard / Overview         | "Hi, {first name}" + "Member since"; desktop: wallet card + "My orders" tiles; **Active orders**: one block per order (number, "Placed {date} · N shipments", Details ›) with one row per shipment: thumbnail, first item name ("+N more"), "{store} · **{status}** since {time}", and a mini 4-icon stepper (28px icons joined by short lines: done = soft red, current = solid red, to do = grey); "Nothing on the way" empty state; Recently viewed (4 product cards); "Sell on Vendora" banner. On phones the same page opens from the Dashboard row (no duplicate wallet/tiles).                                                                                                                                                                                                                           |
+| Orders `/account/orders`     | tabs with counts: Active / Unpaid / Delivered / Cancelled; search by number. Order card: status pill, number, date, total, Details ›; one line per shipment ("Shipment 1 from Vendora: sending") + payment line; thumbnails (×qty); Unpaid: "Pay $X" + "Cancel order"; Delivered: "Write a review". Phone card header: status + Details on row 1, number + total on row 2, date under them.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Order `/account/orders/[id]` | per-shipment card "Shipment 1 of 2 · {store}" with a status pill and the 4-step **status stepper** (paid → checking → sending → delivered), each done step with its time on one line ("Dec 13, 08:30"); from `sending` on, a **tracking row** ("Tracking number VX4829103377 · Vendora Express" + Copy, §4.13.1); items; footer "You can cancel until it ships." + "Cancel shipment" (reason dialog) or "On its way, so it can no longer be cancelled."; delivery address; payment (card payments refund to the wallet); summary. **No "updates every Xs" notice** (§4.13). Unpaid orders: hold countdown, retry payment, cancel order.                                                                                                                                                                         |
+| Wallet                       | the black balance card (desktop: it grows so the left column — balance card + Last 30 days — is exactly as tall as the Top up panel; phone: full width; content: balance, "Pay for orders in one tap. Refunds land here.", "No withdrawals for buyers") with a **Last 30 days** card under it (Topped up / Spent / Refunded, from the ledger); "Top up" panel (Amount field with label, quick chips $10–$250, black button, test-payment note, $1–$10,000); Transactions: segmented filter (All / Top ups / Payments / Refunds) + period select; desktop table (description, date, amount, running balance), phone list.                                                                                                                                                                                        |
+| Lists                        | grid of list cards (2×2 product mosaic, name, "Default" pill, count, ⋯ menu: rename / delete); black "New list" button in the title row → list page: product grid with "Move" (to another list, sheet) and a trash button per item; empty cells are filled white so the grid has no grey gaps.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Recent visits                | product cards grouped by day (Today / Yesterday / date), a "Remove" strip under each card, "Clear all" (7 days, 20 max).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Addresses                    | minimal cards: label + "Default" pill + ⋯ menu (Edit / Set as default / Delete), the address line, "name · phone"; black "Add address" button in the title row; add/edit in a large dialog with the map (§4.22).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Reviews & questions          | tabs Reviews / Questions with counts; review cards (product, stars, date, Buyer badge, title, text, likes, Edit / Delete); each post shows its state pill: **In review**, **Rejected** (with the admin's reason) or **Hidden** (with the reason) (§4.15.1); questions with their answers (your pending answers marked In review).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Notifications                | tabs All / Unread / Settings; category chips (desktop) or select (phone); unread rows tinted with a red dot; "Mark all as read"; settings tab with category toggles.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Requests                     | full-width cards (icon, title, one line, action) with 3 check-mark points; state box per card (§4.23); the seller form opens in a dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Profile & security           | **full width**: Profile (avatar + "Change photo"; Full name and Language side by side), Email (full-width row: address, Verified, Change → confirmation link), Password (a row like Email: `••••••••••` + "Change password", which opens a `ResponsiveDialog` with Current / New / Repeat fields, placeholders "Your current password", "At least 8 characters", "Type the new password again", and "Update password"), Connected accounts (Google and Telegram cards side by side), Where you're signed in (sessions, "This device", Sign out, "Sign out everywhere else"). Each section is a panel with a title and one line. Phone: everything stacks, in the iPhone-Settings style (grey page, one white rounded card per section with its **title and line inside the card**, full-width dividers inside). |
+
+### 12.7 Seller panel `/seller` (approved design 2026-12-14)
+
+Status (2026-12-14): the seller panel, desktop and phone, is **approved by the owner** (canvas component `Seller.dc.html` with the "Seller ·" and "Phone · Seller" boards, plus the "Empty states · new store & new buyer" rows; the same round re-approved the user panel, cart and checkout fixes). The shell is the user panel's (§12.6): a 272px sidebar on desktop (store logo/initials, name, rating or "New store · no ratings yet", the black Available + Withdraw strip, nav with count badges, "Back to my account"); on phones an app-like menu page, every page full screen with a back arrow. Owner decisions made on the way:
+
+- **Phone full-screen flows** (new-product wizard, sell a product's offer form, every form) hide the tab bar and pin their actions to a **fixed bottom bar** (§14.6); nothing floats mid-page and no field hides under the bar.
+- **Dashboard**: 7 / 30 days segmented control; 5 KPI cards; sales bar chart with hover; low stock and latest shipments. A new store opens with the **"Get your store ready"** checklist (sell your first product, finish your store page, bring your first buyers) and honest zero states (§14.6 empty states).
+- **Sell a product**: idle search state with "Try" chips → hits (sellers count, "from" price, "You sell N of M") → pick variants and fill one offer per variant; "Not in the catalog yet" → **Create a product**: a 7-step wizard (Category, Details, Colors / Variants, Photos, Description with Translate all, Offers, Review + duplicate check). The category picker loads the whole admin tree (search, breadcrumbs, folders, leaf radios); sellers never create categories. Number specs show the unit and range and are validated; sizes are chips from the category's size chart; colors are free (name + hex, "Add a color"); variants = colors × sizes (§4.2). Photos use the multi-file uploader (§14.6, §14.8).
+- **My offers**: status tabs with counts, search, desktop table / phone rows; status pills (Paused…) sit on the row's text line, never alone.
+- **My products**: Submissions and Edit suggestions tabs, each with its own empty state.
+- **Shipments**: Active / Delivered / Cancelled tabs and a detail page with the next-step action; a tracking number is entered **before** "Mark as sending"; with Auto-process on, steps move by themselves (§4.13).
+- **Earnings**: black Available card with Withdraw, Pending / Lifetime net / Commission paid, withdrawals list, and the ledger with All / Available / Pending tabs (equal-width on phones).
+- **Discount codes**: list + form dialog; scope pickers are searchable multi-selects (shadcn `Popover` + `Command`); "Announce to buyers" sends it once to the store's past buyers with promotions on (§4.14.1).
+- **Store settings**: logo uploader, name, read-only store link with copy, business type, **Returns** (chips: No returns · 7 days · 14 days · 30 days, default 14; hint "Buyers can return a delivered item within this time. Shown on your store page and on every offer.", `Store.returnDays`), L10n description with Translate all, contact and address; "Save changes" sits **at the top** in the title row next to "View store page" on desktop (phones: the top bar's save action), enabled only when something changed.
+- **Updates approved with the admin panel (2026-12-14)**:
+  - **Withdraw is disabled at $0** available (button and sidebar strip), with the tooltip reason (§14.6).
+  - **Sell a product**: "Publish" sits **at the top** of the form (title row, desktop); phones keep the fixed bottom bar.
+  - **Add a color**: sellers can't type any color into the variant list. "Missing a color? **Add a color**" opens a dialog: chips of **colors already on Vendora** (from the database, minus those on the product), then "or add a new color": a name input + a color picker + a hex input, and the note "An admin checks new colors before buyers see them."
+  - **My offers rows never switch into an edit mode**. Price, sale and stock are edited in the offer **dialog** (opened from the row's ⋯ menu → Edit); only stock has an in-row shortcut: a **− / + stepper** (28px grey squares, − disabled at 0) that saves at once. Columns: Product · Price · Stock · **Stock status** (In stock / Low stock / Out of stock) · **Status** (Active / Paused) · ⋯.
+- **Reviews & questions** (approved 2026-12-15, boards `SellerReviews`, `SellerReviewsTab`, `SellerAnswer`, `SellerReviewsEmpty` + `Mobile…`, §4.15.1): tabs **Questions** / **Reviews** with counts and a search field.
+  - Questions: a segmented filter Unanswered / Answered / All and a product dropdown; each question with its product, asker, date and answers; **Answer** opens the answer dialog (§14.7); the store's own pending answers show the In review pill.
+  - Reviews: a segmented filter **All / 5 stars / 1–4 stars** and the product dropdown, **both 38px tall in one row** (40px on phones); a rating summary (average, stars, count, histogram); review cards: product line, name + Buyer badge with the date on the end side, stars + "Bought {variant}" (buyers only), title + text, footer "N found it helpful" + **Report**.
+  - **Report** opens a dialog with reasons ("Rude or abusive", "Spam or ads", "Not about this product", "Other" + note); the post stays up until an admin acts.
+- **Selects** everywhere are the shadcn dropdown (portal, never clipped by dialogs; bottom sheet on phones).
+
+| Page           | Content                                                                                                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard      | KPIs (sales, net earnings, pending, orders, rating), sales chart, low-stock offers, latest shipments                                                                                                                                                                                                          |
+| Sell a product | catalog search → pick product → pick/add variants → offer form per variant; or "Create a new product" wizard (category → specs (dynamic from attributes) → variants → images → EN text + Translate all → offers → duplicate check → submit)                                                                   |
+| My offers      | table: product, variant, price, sale, stock, stock status, status; edit in a dialog from the ⋯ menu, − / + stock stepper in the row; bulk actions; paginated                                                                                                                                                                                                                                |
+| My products    | submitted products with status (pending "In review", no countdown (§4.13), approved, rejected + reason, edit & resubmit), edit suggestions                                                                                                                                                                    |
+| Shipments      | table + detail (timeline, items, net/commission breakdown) with the **next-step action**: "Start checking", "Mark as sending" (tracking-number dialog, prefilled), "Mark as delivered"; edit the tracking number while sending; cancel while paid/checking. no auto-process hint (§4.13); changes arrive live |
+| Earnings       | balances, ledger, withdraw, withdrawals list                                                                                                                                                                                                                                                                  |
+| Discount codes | CRUD (scoped to own store)                                                                                                                                                                                                                                                                                    |
+| Store settings | name, logo, description (L10n), contact, address; link to the public store page                                                                                                                                                                                                                               |
+| Reviews & questions | approved reviews and questions on the store's products; answer, report (§4.15.1) |
+
+### 12.8 Admin panel `/admin` (approved design 2026-12-14)
+
+Status (2026-12-14): the admin panel, desktop and phone, is **approved by the owner** (canvas component `Admin.dc.html` with the "Admin ·", "Phone · Admin" and "Admin · empty" boards). The shell is the seller panel's (§12.7): the 272px sidebar (Admin panel + name, the black Auto-process strip with its interval and "Change", nav with count badges for the waiting queues) and white content panels; on phones an app-like menu page, every page full screen with a back arrow. Every page opens with a title and one line saying what it is for (e.g. Stores: "A suspended store's offers leave the store; its owner sees the seller panel read-only."; Finance: "Every number comes from the ledger."). Owner decisions and lessons from the review rounds:
+
+- **Dashboard**: KPI cards, "Sales across Vendora" (GMV per day) chart, **Waiting for you** (requests, submissions, suggestions, withdrawals with counts, each a link to its queue), Top stores and Commissions by store. With no data: KPIs say "No sales yet" / "No ratings", never fake zeros or "−0".
+- **Review queues** (Products in review, Edit suggestions): Now / Suggested side by side (suggested tinted green), Approve (black) + Reject (outline, asks for a reason); an amber **"Auto-approval in m:ss"** dot pill only while Auto-process is on (§4.13). Product review shows the duplicate check, specs, colors and description.
+- **Reviews & Q&A** (approved 2026-12-15, boards `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, `AdminModerationEmpty` + `Mobile…`, §4.15.1): tabs **Reviews / Questions / Answers** with pending counts, a status filter **Pending / Approved / Rejected / Hidden** and search. Each item: product, author (+ Buyer / Seller badge), date, the post (stars and title for reviews; the question for answers), open seller reports, and the amber "Auto-approval in m:ss" pill while auto-process is on. Pending: **Reject** (outline) + **Approve** (black), both 36px tall; Reject asks for a reason (presets per type + free text). Approved: **Hide** (asks for a reason); Hidden: **Show**; Rejected shows the reason.
+- **Clickable rows** (owner rule 2026-12-15): every table whose rows open a page ends with a grey chevron column (`#B9BBC1`; on row hover it turns black and slides 3px), so the row reads as clickable. Users can be given another role or deactivated on the user detail page.
+- **Settings**: the **"Save changes" button sits at the top** in the title row on desktop (with "Saved" / "Unsaved changes" text next to it); on phones it is the fixed bottom bar (§14.6). Enabled only when something changed. A **"Vendora store"** section ("Vendora sells like any other store; these are its store settings.") holds the same store settings sellers have, starting with the **Returns** chips (§12.7); approved 2026-12-14: **Vendora acts like any other seller**, so every store setting a seller has, admins set for Vendora.
+- **Home content**: banner rows with thumbnail, title, an on/off switch and a ⋯ menu; drag to reorder. On phones the row is thumbnail (92×56) + one-line title + switch (label visually hidden) + ⋯.
+- **Phone filters**: search and one select share **one row** (search grows, select 136px, both 44px tall).
+- **Empty states for every page** (§14.6): queues ("Nothing waiting"), orders, products, brands, categories ("Start the tree"), Vendora offers, codes, moderation, banners, audit log, withdrawals, ledger, top stores and commissions; a fresh install shows only the admin's own user and the Vendora store (with "No ratings").
+- Row selection, row ⋯ menus, the outlined dot badges, the Edit-in-menu rule, pagination and the panel width are the shared panel rules of §14.6.
+
+| Page                  | Content                                                                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard             | GMV, revenue, commissions, orders, new users, waiting queues (requests, submissions, suggestions, withdrawals) with counts, charts                        |
+| Orders                | orders and shipments tables, filters; detail read-only (status, timeline, tracking number); Vendora shipments have the seller actions (§12.7)             |
+| Catalog → Products    | all products, status tabs (Pending queue first), create/edit (same wizard), approve/reject, hide, **merge** dialog (pick target, preview mapping)         |
+| Catalog → Suggestions | diff view, approve/reject                                                                                                                                 |
+| Catalog → Categories  | tree with drag reorder; **attribute builder** (add attribute, type, options with color pickers, flags: required / filterable / variant / identity, group) |
+| Catalog → Brands      | CRUD                                                                                                                                                      |
+| Vendora offers        | the seller offers page for the platform store                                                                                                             |
+| Requests              | seller + admin requests, approve/reject with reason                                                                                                       |
+| Users                 | search, role, status, detail (orders, wallet, store)                                                                                                      |
+| Stores                | list, suspend/activate, detail                                                                                                                            |
+| Discount codes        | platform codes CRUD, usage stats, announce                                                                                                                |
+| Reviews & Q&A         | approve / reject (reason) pending reviews, questions and answers; hide / show approved ones; seller reports (§4.15.1) |
+| Finance               | summary + charts, ledger explorer, withdrawals queue, adjustments                                                                                         |
+| Home content          | banners                                                                                                                                                   |
+| Settings              | **Auto-process** switch + interval (seconds), commission rate, shipping fee, free-shipping threshold, payment timeout; "Reset demo data"                  |
+| Audit log             | filterable list                                                                                                                                           |
+
+### 12.9 Auth pages `/login`, `/signup`, `/sign-in-code`, `/forgot-password`
+
+Status (2026-12-13): the auth pages, desktop and phone, are **approved by the owner** (canvas boards "Sign in", "Sign up", "Sign-in code", "Phone · Sign in", "Phone · Sign-in code"). Flow and rules as §5.
+
+- **Desktop** is one screen tall and **never scrolls the page** (`height: 100vh`, `overflow: hidden`). Two equal halves:
+  - **Left: the store panel**, edge to edge (touching the top, bottom and start edges, no radius, no gap), `#D61F3A`. Its content sits **56px from the edges**: the **dark logo** (`#0F1012` tile with the white V and dot) + dark "vendora" wordmark at the top (48px from the top), and at the bottom the headline "Everything you love, from stores you trust." (display font 40px/1.05, 700, max 480px wide), one line "One cart for every store on Vendora. Follow each shipment live, and get refunds straight to your wallet." (15px, white at 88%, max 440px), and 3 white-on-16%-white pills (32px, 13px text, 16px icons): Live order tracking (DeliveryTruck01), Refunds to your wallet (Wallet01), Reviewed listings (CheckmarkBadge01).
+  - **The tile wall animation is fixed: keep it exactly as approved, with the same drawn product tiles and the same data. Never replace it with real product photos, store images or other data.** The wall is `aria-hidden`, positioned `top: -18%; bottom: -10%; left: 22%; right: -30%`, rotated `-12deg`, 3 equal columns with 16px gaps, masked `linear-gradient(#000 30%, transparent 72%)` so it fades out before the text. Each column holds 4 tiles repeated twice for a seamless loop and moves forever: column 1 up in 48s, column 2 down in 56s, column 3 up in 64s (`linear`, translate between `0` and `calc(-50% - 8px)`); no animation with reduced motion. A tile is white, `aspect-ratio: 5/6`, 22px radius, 12px padding, shadow `0 18px 40px -18px rgba(80,6,18,.55)`; it shows a line-drawn Hugeicons product (62% size, stroke `#2A2D33` 0.8, fill = the tile hue at 16%) and a price row (Plus Jakarta 15px/800) with an optional red discount pill. The 12 tiles, in order (column _c_ takes tiles 4*c* to 4*c*+3): SmartPhone01 `#C9A27E` $1,049 −13% · Headphones `#2C3E5A` $298 −25% · SmartWatch01 `#3C3F44` $329 −18% · Laptop `#2F3A4C` $899 −18% · Camera01 `#1E1F22` $679 −15% · GameController03 `#9E1B2A` $54 −27% · Speaker01 `#1D4ED8` $99 −23% · ShoppingBag02 `#D61F3A` $64 · Coffee01 `#7A4A2A` $39 −20% · Book02 `#2F5BD3` $18 · Sofa01 `#8A8D91` $549 −12% · TShirt `#E8891A` $24 −30%. The tile data is static, not loaded from the API.
+  - **Right: the form**, no card or border, 400px wide, centered in its half. Top row: "‹ Back to store" link at the start, the language button at the end. Titles 30px display font; on the code and forgot screens a back arrow sits above the title.
+- **Phone** (no store panel): top row with the logo on the start side and the language button on the end; then title, description and fields; then the "or" line and the social buttons in the content; the **primary button pinned at the bottom, full width**, with the "New to Vendora? Create an account" / "Already have an account? Sign in" line under it. The pinned bar is a normal flex item at the bottom of the screen (not absolutely positioned inside the form); the content above it scrolls.
+- **Fields**: 48px inputs with a leading icon, 10px radius, red focus ring, red error ring + message under the field with an alert icon; password show/hide eye button. Sign-up password: **4 strength bars spanning the full field width** (each a quarter, 6px gaps, 4px tall), with the strength word (Weak/Fair/Good/Strong in red/orange/green) on the end of the "Password" label row; hint "Use 8 or more characters with a mix of letters and numbers."
+- **Social sign-in**: "or" divider, then Google and Telegram side by side (sign-up: only "Sign up with Google", full width), 44px outline buttons using the **real brand logos** (the 4-color Google "G" and the blue Telegram circle; the one exception to the Hugeicons-only rule, §14.1). Telegram has a tooltip: "For accounts that connected Telegram in their profile".
+- **Sign-in code**: "Check your email" + masked address (`yo•••@example.com`) + "Change email" link; 6 separate digit boxes (58px tall, Plus Jakarta 22px/700; typing moves forward, Backspace goes back, arrows move, pasting fills all); "Resend code in m:ss" timer (60 s) that turns into a "Resend code" link; "Expires in 10 minutes"; "Verify and sign in" is `aria-disabled` with the tooltip "Enter all 6 digits" until complete; a wrong code shakes the boxes and says "That code is wrong. N tries left." Under the form a grey note: "Didn't get it? Check your spam or junk folder, or wait a minute and resend." (no demo text: real email delivery is used).
+- **Forgot password** never reveals whether the account exists ("If an account exists for …, a reset link is on its way. It works once, for 30 minutes."). Success screens use a green check (sign-in) or red mail tile (reset) that pops in.
+- **Link pages** (approved 2026-12-15, boards `AuthReset`, `AuthResetDone`, `AuthEmailChanged`, `AuthLinkExpired` + `Mobile…`): **Set a new password** (new + repeat, strength bars, "Update password"), **Password changed** (green check, "Sign in"), **Email changed** (the confirm link from §4.19, "Continue"), **Link expired** (used or older than 30 minutes, "Send a new link"). On phones their buttons sit in the bottom bar like the other auth screens.
+- Buttons show a spinner while waiting; steps change with a short fade/slide.
+
+### 12.10 Stores `/stores`, `/stores/[slug]` (approved design 2026-12-14)
+
+Status (2026-12-14): approved by the owner (canvas boards "Stores list", "Store page · Pixel Harbor", "Phone · Stores", "Phone · Stores filters sheet", "Phone · Store page", the home "Popular stores" section and the "Review & question dialogs" row).
+
+- **Store card** (home slider, stores index; one component): white card, hairline border, 16px radius, **start-aligned profile card** (no cover image, no product tiles, nothing centered):
+  - header row: 52px logo tile (the logo; without one a **grey `#F0F0F2` tile with ink initials**, never a random color: two words → first letters, a camelCase word → its capitals, else the first 2 letters; Vendora: red tile with the white V) · name (links to the store, ellipsis) + "Official" outlined dot pill for Vendora · under it a pin icon + city, country;
+  - bio, 2-line clamp, full width;
+  - stats row over a hairline: ★ rating + "N ratings" (k-format from 1,000) · Sales · Products;
+  - actions: "View profile ›" (dark, fills the row) and the **like button**: a plain heart icon + count, no box; liked = red filled heart with a small pop and particles (off with reduced motion). Signed out → sign in, then back.
+  - hover: border darkens + soft shadow, no lift or tilt.
+- **Stores index `/stores`**: the product-list layout (§12.3): title + "N stores" + a "Search stores by name" field; sidebar filters: **What they sell** (top categories, counted against the other filters), **Location** (countries, searchable, top 5 + "Show all"), **Store rating** (Any · 4.5 & up · 4 & up), **Store type** (Official · Company · Individual chips), **Deals & delivery** switches (Has deals now · Ships within 1 day); active-filter chips; sorts **Most popular** (default) · Most liked · Top rated · Most products · Newest; 3-column card grid with infinite scroll and "You've seen all N stores"; empty state "No stores match these filters". Phone: title row, search field, Filters/Sort buttons, quick chips (Has deals now · 4.5 stars & up · Ships within 1 day), one card per row, the filters full-screen sheet.
+- **Store page `/stores/[slug]`**: breadcrumb Home › Stores › name.
+  - **Header**: 112px logo tile (phone 72px), name (display font 34px) + business-type outlined dot pill ("Official" for Vendora), bio, meta line (pin + city, country · calendar + "Member since March 2020"); on the end side **Like** (outlined button "♡ Like 4,410"; liked = soft red "Liked") and Share.
+  - **Fact tiles** (replace the old About tab): 6 grey `#F6F6F7` tiles, each icon + label, a big display-font value and one grey line: **Rating** "4.7 / 5" with "Excellent · 3,860 ratings" (a button that opens Reviews) · **Sales** "21.3k, orders delivered" · **Products** "412, for sale now" · **Likes** (live) · **Shipping** "1 day, ships from {city}" (`stats.shipsInDays`) · **Returns** "14 days, to return a delivered item" from `Store.returnDays` ("No returns" when 0). Phone: a swipe row of 140px tiles (rating 176px).
+  - **Tabs with icons** (red underline; icon grey, red when active): **Products** (box icon, count) = the product list of this store's offers with the normal filters and sorts (no Seller filter) plus "Search in {store}"; **Reviews** (star icon, count) = sticky summary (average, stars, 5–1 bars, **"Write a review"**, the note "The store rating is the average of buyers' reviews of products they bought from {store}.") and the buyer reviews (stars + title, body, name + Buyer badge + date, "Bought: product · variant" on the end side), "Show more reviews". No About tab.
+  - Phone: top bar (back to Stores, store name), the header stacked, full-width Like + Share, the tile row, tabs; Filters/Sort and quick chips live inside the Products tab.
+
+### 12.11 Flash deals `/deals` (approved design 2026-12-14)
+
+The product-list page (§12.3) with a **plain red hero** on top (flat `#D61F3A`, 20px radius, no decorative circles or gradients): "Flash deals" (display font), one line, "N deals" and "Up to N% off" pills, and "Next deal ends in" with the day/hr/min/sec boxes of the home band (§4.21). The list holds only offers with an active sale; sorts **Biggest discount** (default) · **Ending soon** (Timer icon) · Best selling · Lowest price · Newest; cards show the sold bar (§14.5). Phone: the hero shrinks to a title + timer block, and the quick chip "On sale" becomes **"50% off or more"**.
+
+### 12.12 Compare `/compare` (approved design 2026-12-14)
+
+Products of one leaf category (§4.21 limits: 4 desktop, 3 phone, 2 under 360px; never explained in the UI). Title "Compare products" + "Cell Phones · N products"; **"Only show differences"** switch (off by default) and "Clear all".
+
+- **Desktop**: one table inside a **1px frame with a 16px radius**; the label column (200px) and one column per product, with **continuous 1px column lines** from the product header to the last row, including between the labels and the first product and through the group header rows (each group row has one cell per column so lines never break). Header cells: product card (photo, × remove, 2-line name, rating, price + old price, "Add to cart"); when there's room a dashed **"Add a cell phone · Same category"** slot that **stretches to the header's full height**. Group rows (Overview, Display, Performance, Camera, Battery, Build) come from the attribute groups (§3.3).
+- **Phone**: a full-screen flow (back arrow, no tab bar). A top section with the count, "+ Add" (hidden when full) and the switch; then a **pinned product strip** (photo, × remove, name, rating, price) whose columns share the **8px grid** of the values below. Each group is a white section split by the 8px grey band (product-page structure, §12.4). Values sit in **soft grey tiles** (`#F6F6F7`, 12px radius, 12px padding, min 48px, text **vertically centered**, start-aligned); tiles in a row stretch to the same height. **No table borders on phones** (tried and rejected twice).
+- **Best**: for `number` attributes with `better` set (§3.3), when values differ, the best value(s) get marked: desktop an inline outlined green "• Best" tag; phone a soft green tile with a thin green ring and a **20px green check badge on the tile's top corner** (pops in; a white 2px ring around it; the icon is the app's common check, **Hugeicons Tick02** (rounded stroke, the same check as the color swatches, step bar and "In your cart"), white, never a CSS-drawn tick) that never changes the tile's height; `aria-label="Best"`. Desktop's header label cell explains "Best marks the strongest value in a row."
+- **Same values**: on phones a row whose values are all equal shows **one full-width tile** with the value and a small "Same on all 3" chip. With "Only show differences" on, equal rows hide and each group ends with "✓ Same on all 3: Refresh rate, Storage".
+- **"Which one should you buy?"** (end of the page, desktop beside a title column, phone stacked cards after a band): one plain sentence per product ("iPhone 16 Pro is rated highest by buyers. Galaxy S25 costs the least and sells the most. Pixel 9 Pro wins the most specs."), "Based on verified buyer reviews and sales on Vendora.", and a card per product: outlined dot **badges** given to the real leader only, a product may hold several: **Best overall** (highest rating, red dot) · **Best price** (lowest price, green) · **Most bought** (`stats.sales30d`, blue) · **Best specs** (most Best rows, purple); thumbnail + short name; rating + review count; "N bought this month"; "Best in N specs"; two things buyers love (green ✓) and one complaint (grey −) from the review summary (§12.4 AI review summary); price + "Add to cart".
+- Empty (fewer than 2): "Add at least 2 products to compare" + "Browse {category}".
+
+### 12.13 Brands `/brands`, `/brands/[slug]` (approved design 2026-12-14)
+
+- **Index `/brands`**: only brands we sell (§4.21, §7.3); never a world list. Title "Brands" + "Find a brand, see what it sells, and shop all its products from every store in one place." + "Search brands".
+  - **Top brands** (8; phone: a snap scroller of 236px cards): name in the display font, one line of **what it sells** ("Phones, laptops and watches"), 3 grey icon tiles of its main product types, "N products · N stores" and "Shop ›".
+  - **All brands**: category chips with counts (All · Electronics · Fashion…, filter the list), an **A–Z jump bar with only the letters that have brands** (sticky), letter sections of brand cards (name, an "On sale" outlined dot pill when it has deals, "Categories · N products"); phone: list rows with a chevron. Empty search: "No brands match" + "Show all brands".
+  - Phone: white sections split by 8px grey bands; no header search icon (the page has its own search).
+- **Brand page `/brands/[slug]`**: the product list (§12.3) scoped to the brand: the name at 56px in the display font (no logos, §18.3), the about line, Share, 4 fact tiles (Products, Stores, Rating, On sale), category chips, then the list without the Brand filter ("All {brand} products").
+
+### 12.14 Categories tab `/categories` (phone, approved design 2026-12-14)
+
+The bottom tab bar's **Categories** opens this tab root (no back arrow; title "Categories"; desktop uses the mega menu instead): a "Search in Vendora" field; a 92px grey **start-side rail** of top categories (icon + short name; selected = white with a red bar and red icon, sticky); the content: category name + "All N ›", a **"Flash deals"** card for that category ("Up to 50% off shoes and clothing", → `/deals`), subcategory groups (title + "See all") of 3-column icon tiles (grey rounded square, short label, count), and **"Top brands in {category}"** as display-font pills (→ the brand page).
+
+### 12.15 Not found and error pages (approved design 2026-12-14)
+
+**Centered**, inside the normal shell (header and footer; phones keep the tab bar with no tab active). A big display-font code with a red dot ("404." / "500."), an outlined dot eyebrow, a title and one line:
+
+- **404** (`not-found.tsx`): "Page not found" · "We can't find this page" · search field ("Search products, brands and stores"; phone "Search Vendora") · "Go to home" (red) + "See flash deals" · "Popular categories" as 6 link cards (3 columns; phone a single list).
+- **Error** (`error.tsx`): "Something went wrong" · "This page didn't load" · "It's on our side, not yours, and your cart and orders are safe…" · **"Try again"** (calls `reset()`, spinner while retrying) + "Go to home" · a dashed "Reference ERR-…" box with **Copy** ("Copied").
+
+## 13. Client: data layer and i18n
+
+### 13.1 Data
+
+As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.ts` with CSRF + refresh retry + typed errors, RHF + Zod with server error mapping, nuqs for every list/filter state). Plus:
+
+- The API client sends `Accept-Language` from the current locale; query keys include the locale for catalog queries.
+- Storefront pages (home, list, product, store) **render on the server** (RSC fetching through `API_URL`) for SEO and first paint, then hydrate TanStack Query; panels are client-rendered.
+- `modules/realtime` maps Pusher events to `queryClient.invalidateQueries` keys (§8.1).
+
+### 13.2 Routing and guards
+
+`proxy.ts` composes next-intl's middleware with the optimistic auth redirect of inventory-app (`/account`, `/seller`, `/admin`, `/checkout` need a session cookie). Real checks happen on the server; the panels also gate on `me.role` / `me.storeId` (`/seller` without a store → Requests page; `/admin` without admin → 403 page).
+
+### 13.3 i18n details
+
+- **Never hard-code the site's domain** (owner rule 2026-12-15): links shown in the UI (e.g. the store link `{host}/store/{slug}`) use `NEXT_PUBLIC_APP_URL`; links the server builds (emails, §4.19) use `APP_URL`.
+
+- `<html lang dir>` from the locale; Tailwind **logical properties** only (`ms-`, `pe-`, `start-`, `end-`); directional icons (chevrons, arrows) flip in RTL; carousels and sliders RTL-aware.
+- Numbers, prices and dates via `Intl` with the locale (`fa` → Persian digits and the **Solar Hijri** calendar for dates, `ar` → Arabic-Indic digits, `ckb` → Arabic-Indic digits; dates Gregorian for ar/ckb). Inputs accept any digit set and normalize to ASCII.
+- Messages are ICU (plurals). A CI-free script `pnpm i18n:check` (client) fails when a key is missing in any locale; it runs in the client `test` script.
+- Locale switcher keeps the current path and query.
+
+## 14. Client: UX and design system
+
+### 14.1 Direction
+
+- **Serious, clean, modern, never crowded.** A store people trust with money. Reference: the owner's Digikala screenshots (desktop list, product page, search popover, cards with color dots, phone product page) for the _patterns_ and spacing, never a copy of the look. Not playful (no pastel washes, bubbly shapes, decorative gradients or emoji) and **not** "shadcn-looking": shadcn is only the accessible base; every primitive is restyled.
+- **Fewer things per screen.** Each section has one job and a clear title; whitespace between sections, not boxes inside boxes. If a row needs a second line of small text to make sense, cut the text.
+- **Color**: two brand colors, **red** (`#D61F3A`, white text on it passes AA) and **black** (`#0F1012`, the ink color and dark logo). **Primary action buttons are black** (approved 2026-12-13): every filled main button (Sign in / Continue / Verify, Checkout, Continue, Pay, Save address, result-page actions, Add to cart, the phone filter sheet's "Show results"); hover `#2A2C31`, disabled grey `#B9BBC1`, focus ring black. **Red is the accent**, used sparingly: discount pills, count badges, "Only N left", active states (step markers, checkboxes, toggles, slider), text links, the stepper icons, the auth store panel and the deals band. Everything else is neutral: **white page** (`#FFFFFF`), hairline borders (`#EBEBED`), light grey (`#F6F6F7`) only as a fill for inputs, spec tiles and disabled buttons. **Product photos have a **transparent background** (§14.8) and always sit on white**, never on a grey fill. Near-black text, grey secondary text. Green only for "positive" marks (pros, "Excellent" seller rating).
+- **Shape**: cards 12px, inputs and buttons 10px, dialogs 16px, chips full pill; hairline borders, no drop shadows except one soft shadow on floating layers (menus, popovers, dialogs, sticky bars). **Icon buttons are never fully round** (approved 2026-12-13): back, bell, ⋯ and other icon buttons keep a 44px hit area and show a 36px rounded-square (10px radius) hover fill and focus ring. Joined tiles (e.g. the order tiles) hover as plain squares; only the outer corners follow the card.
+- **Type**: **Bricolage Grotesque** (700, `next/font/google`, OFL) for bold titles only: page and section headings, card titles of department/category cards, the "Categories" menu label, dialog titles. **Plus Jakarta Sans** (500/600/700/800, `next/font/google`, OFL; `--font-price`) for **price numbers only**: current and old prices and the discount pill, everywhere a price is shown (cards, product page buy box, cart, checkout, panels), with tabular lining numbers; the current price is 800 weight. **Geist** for everything else (body, buttons, product titles, counts, timers). RTL uses Yekan Bakh for all three (Persian digits). 14–15px body, tabular numbers for prices, counts and timers. The wordmark stays Geist.
+- **Icons**: smooth, soft and rounded, from one set only: **Hugeicons, free "stroke rounded" style** (`@hugeicons/react` + `@hugeicons/core-free-icons`, MIT, ~4,600 icons). 24px grid, rounded caps and joins, stroke 1.75 (the owner's icon reference). Sizes: 20px in headers and buttons, 16px inline with text, 22px in the phone tab bar. Never mix in another set, hand-drawn SVGs or emoji; if an icon is missing, pick the nearest Hugeicons one. **Exception: third-party sign-in buttons use the real brand logos** (Google's 4-color "G", Telegram's blue circle), §12.9. Filled only for "on" states (saved heart, active tab, your vote).
+- **Equal heights** (§14.6): cards and tiles in the same row are always the same height, and the same parts sit at the same line in every card.
+- **Logo**: a rounded red square with a white "V" whose two strokes meet like an open shopping bag, and a small dot above it like a price-tag hole; wordmark lowercase **vendora** in Geist 700 next to it. Drawn as SVG; the square alone is the app icon and favicon.
+- **Panels**: start-side sidebar with icon + label items, collapsible groups, user card at the top; content in white cards.
+- **Storefront**: white header with a big search (§4.18 popover: recent searches, trending chips, one banner), a category mega menu, product rows in joined card strips (§14.5), a red full-width band behind the flash-deals row, countdown chips.
+- **Cart**: item cards on the start side with image, title, seller, discount pill + old price, price, qty stepper and a trash icon; a sticky "Payment summary" card on the end side with the discount-code field, subtotal, discount (red, negative), shipping, payable total and one full-width primary button.
+- **Smooth everywhere, no jumps (owner rule)**: the whole site must look good, feel smooth and be animated; user experience comes first. Nothing may jump or snap: wherever something can **change height, appear, disappear or move other elements**, it animates. Checklist for every screen:
+  - **Height changes** (accordions, "show more", filter chips rows, error messages, expanding cards, category drill-down): animate the height (`grid-template-rows: 0fr ↔ 1fr` or `motion` `layout` / `AnimatePresence` with `height: auto`), ~0.3s `cubic-bezier(.2,.8,.2,1)`, content fades in slightly after.
+  - **Overlays** (sheets, dialogs, menus, popovers, the search panel, toasts): animate **in and out**; keep them mounted until the exit finishes (never unmount on close). Sheets slide (0.36–0.42s, `cubic-bezier(.32,.72,0,1)`), backdrops fade.
+  - **State changes on controls** (checkboxes, radios, switches, chips, hearts, tabs, sort pills): color/scale transitions, never instant swaps; icons that toggle get a small pop.
+  - **Content swaps** (filter results, page of products, loading → data): crossfade/slide in (`Swap`), keep the old height until the new content is measured; skeletons match the final size so nothing shifts.
+  - **Every number animates** (owner rule 2026-12-15): prices, totals, balances, KPIs and stat tiles, chart values, ratings, counts, badges, timers, quantities, result counts, everywhere (storefront and all three panels).
+    - **Appears** → counts up from 0 to its value (~0.8s, ease-out), once, when it first scrolls into view.
+    - **Changes** → counts or rolls from the old value to the new one (cart total after a qty change, a price after a variant pick, a badge after a new item, a balance after a top-up); timers tick with a digit roll; count pills pop in.
+    - One shared `AnimatedNumber` component (`motion` `animate`/`useSpring`) does all of it and formats through `Intl` for the locale (Persian/Arabic digits, §13.3), so the animated digits match the final text. Width uses `tabular-nums` so nothing shifts while it counts.
+    - `prefers-reduced-motion` → shows the final value at once.
+  - **Reserve space** for things that load late (images with fixed aspect ratio, badges with fixed height) so nothing moves when they arrive.
+  - Presses scale slightly (0.9–0.97) with a spring release; hovers transition (0.2s).
+  - Lists animate enter/exit/reorder (as inventory-app §14).
+  - **Filters always animate** (owner rule 2026-12-14): applying or clearing any filter, tab, search or sort (storefront and all three panels) never swaps results instantly: rows/cards that leave fade and collapse, new ones fade and slide in, survivors glide to their new place (`motion` `layout` + `AnimatePresence`), the container animates its height, and counts roll. Same for pagination (§14.6).
+  - **Every element that enters, exits or moves animates** (owner rule, repeated 2026-12-14): rows added/removed/selected, toasts, bulk-action bars, badges that change, steppers' numbers, dropdowns, tooltips. If something can appear with a jump, it is a bug.
+  - Short and calm, never bouncy for its own sake; `prefers-reduced-motion` turns movement off and keeps color changes.
+- Accessibility: WCAG AA contrast, visible focus rings, keyboard navigable menus/search/variant pickers/dialogs, ARIA on custom controls, 44px touch targets.
+
+### 14.2 Tokens
+
+CSS variables for colors, radius, shadows and font families per direction (`--font-sans` = Geist and `--font-display` = Bricolage Grotesque and `--font-price` = Plus Jakarta Sans in LTR; all three Yekan Bakh in RTL). Defined once in `globals.css`; components use tokens only.
+
+### 14.3 Light theme only
+
+There is no dark mode and no theme toggle (D24, the owner's decision). Product photos are transparent (§14.8), but they are always shown on white surfaces; nothing is designed or tested for a dark background. Set `color-scheme: light` and `<meta name="theme-color" content="#FFFFFF">`.
+
+### 14.4 Mobile: app-like
+
+On phones (< 768px) the client must **feel like a native app**, not a shrunk website:
+
+- **Bottom tab bar** (storefront and account): Home, Categories, Cart (badge, always the center tab), Products (`/products`, all products), Account (the wishlist lives in Account → Wishlist, and the heart on cards still saves to it); a **floating glass bar** aligned to the page grid: **16px** from the side and bottom edges (bottom = `16px + env(safe-area-inset-bottom)`), 68px tall, 24px radius, white at 88% with `backdrop-filter: blur(20px) saturate(180%)`, a faint 6% hairline and a soft shadow (no hard top border). Each tab is a full-height tap target: a 56×32 icon slot (22px Hugeicons) 4px above an 11px label. Inactive: grey icon, light-grey label. **Active**: soft-red pill (`#FDECEE`) behind the icon, the icon in **fill mode** (solid red shape; inner details such as the cart's bars, the bag's tag line and the home's door cut out in white), since Hugeicons free has no solid set, the filled versions are drawn by filling each icon's outer shapes and adding the white detail strokes, red label (same weight as inactive, only the color changes); the pill grows in sideways (0.35s) on tab change; the icon slot shrinks to 90% while pressed. Cart badge: red count pill with a white ring on the icon's top end corner, optically centered (§14.5). **Always visible**: it stays in place while scrolling (never hides). Page content keeps 108px bottom padding so the last item clears the bar; full-screen flows and sheets cover it; visible focus ring inside each tab. No transitions with reduced motion. Panels (seller/admin) use a top bar + a drawer menu instead.
+- **Top app bar** per screen: back arrow (flips in RTL) + title + 1–2 icon actions; on the home screen: logo on the start side; on the end side three **tightly grouped** icon buttons (36px wide × 44px tall, no gap, the last flush with the screen padding), in order **location** (Hugeicons Location01, opens the delivery-address bottom sheet; signed out it opens "Choose address") · **language** (Hugeicons Globe02, icon only, opens the language bottom sheet: English, فارسی, العربية, کوردی with a check on the current one) · **bell**; search field below them. Tapping the search field plays the **same morph as desktop (§12.1)**, adapted to the phone: the field expands with a clip-path reveal (0.38s, `cubic-bezier(.2,.8,.2,1)`) from its own rounded rectangle into a full-screen search page (back arrow + autofocused input with a clear ×, then recent and trending searches fading in 0.1s later); back, Escape or the system back gesture play it in reverse (0.22s); none with reduced motion.
+- **Full-screen flows** for focused tasks: sign-in, sign-in code (big 6-digit boxes, resend timer), address picker, filters, checkout steps, variant picker. Each has its title at the top and **one full-width primary button pinned to the bottom** above the safe area.
+- **Bottom sheets** instead of dialogs and dropdowns: sort, "save to list", seller list, share, language, confirmations, and the question/review dialogs (§14.7) as tall sheets.
+- **Sticky bottom action bar** on the product page (price + "Add to cart") and the cart (total + "Checkout").
+- Horizontal scroll rows (snap) for categories, deals and product rows; 2-column product grid on lists, always **inset 16px from the screen edges in a 12px-radius frame** with hairline dividers (never edge to edge), so the card hover has room; filters open as a full-screen sheet with a sticky "Show N results" button.
+- **Settings-style lists** (account home, profile and similar menus): iPhone Settings look, as §12.6 "Account home".
+- Inputs at least 16px (no iOS zoom), 44px touch targets, no hover-only UI, press feedback on tappable items, skeletons shaped like the screen, swipe-down to close sheets.
+- **Phone spacing system** (keep it exact; mobile polish matters as much as desktop): 16px side padding everywhere; **28px between home sections** (brands and categories too); 12px from a section title row to its content; section titles 18px/700 display font with "See all ›" 13px/600 on the end side; cards and panels 16px inner padding and 16px radius; 12px gaps between cards in a row and between the two hero side cards (brand names 40px apart, category tiles 28px apart); horizontal scrollers keep a **16px space from both screen edges at both scroll ends** (done with `::before`/`::after` spacers of `16px - gap`, because end padding on scroll containers is unreliable) and snap at that edge (`scroll-padding-inline: 16px`), hide the scrollbar, and size items so the next one **peeks in** (a cue to swipe); the last section ends 24px above the tab bar; search field and icon buttons 44px tall.
+- **Phone type scale** (whole pixels only, never 12.5/13.5-style half sizes): 10px only for count badges (tab bar, filter counts); 11px for tab labels, checkout step labels and tiny pills (discount %, Official, Default); **12px is the smallest caption** (old price, "each", "Balance", "You save"); 13px secondary/meta lines and notes; 14px body and list text; 15px titles in lists and cards; 16px inputs and primary buttons; 17–18px section titles; 20px screen titles in the top bar; 24px+ only for hero headings and big prices. Shorten long phone copy (option descriptions, notes) to one line rather than shrinking it.
+- **Comparing values on phones** (lesson from compare, 2026-12-14): use soft grey tiles on a shared 8px grid, never table borders or column rules; markers such as "Best" sit on the tile's corner and never change its height; text in tiles is vertically centered.
+- PWA basics: web manifest, theme color, app icons from the logo, standalone display mode.
+- Desktop keeps the full layout (header + mega menu, sidebars, multi-column grids); tablets use the desktop layout with fewer columns.
+
+### 14.5 Product card
+
+One `ProductCard` everywhere a product appears in a grid or row. **Every card shows the same parts in the same places, whatever the product** (no size chips for clothes, no per-category extras):
+
+1. **Image**: square, the transparent photo (§14.8) `object-contain` on **white** (no grey fill, no frame), small inner padding.
+   - Top start corner: up to 4 small **color dots** stacked vertically (+ a tiny `+` when more), only colors with an in-stock offer; nothing when the product has no color axis.
+   - Top end corner: a plain **heart icon** (outline, 20px, no circle or background), filled red when saved. One tap toggles; signed out → sign-in.
+2. **Title**: 2 lines max, 14px/500, always taking 2 lines of height so the rows below line up.
+3. **Meta line** (always shown, same height on every card): on the start side the **score**, `★ 4.6 (3.4k)` = average rating (one decimal) + review count in grey (`★ New` when there are no reviews yet); on the end side the **brand badge**, a small grey pill (`#F6F6F7`, 11px, the brand name, links to `/brands/[slug]`).
+4. **Bottom block**, pinned to the bottom: **one price group on the left** (start side; mirrors to the right in RTL), left-aligned and tight (no gap between its two lines): line 1 = red discount pill (`25%`, the number and `%` only, **never a minus sign**) **right next to** the struck-through old price, 5px apart (the line keeps its height when there's no discount); line 2 = the price, 18px/800 in `--font-price`; on the other side the **quantity, always**: grey "N in stock" (the buy-box offer's stock, §4.3), red "Only N left" when stock ≤ 3. Out-of-stock cards show grey "Out of stock" and no price group. Flash deals add a thin "sold" progress bar below.
+
+- **Compact size** (card narrower than ~200px, i.e. phone rows and 2-column grids; a CSS container query on the card, not a separate component): 12px padding and 8px gaps, title 12.5px/18px (2 lines), meta 11px with an 11px star, brand badge 10px/16px tall, discount pill 10px/16px tall, old price 11px, price 15px/800, stock 10.5px, heart 18px, color dots 6px. Same parts, just tighter, so phones show more and stay clean.
+- **Breadcrumbs** (list, product and every nested page): an `<ol>` in `<nav aria-label="Breadcrumb">`. The first item is a **Home icon only** (Hugeicons Home01, 17px; 18px on phones) with `aria-label="Home"`; items are separated by **ArrowRight01 chevron icons** (14px, light grey `#B4B7BD`, mirrored in RTL), never `/` or `›` text. Links are 13px grey (12px on phones), 28px tall (32px on phones) with 6px side padding and an 8px radius; hover fills `#F6F6F7` and darkens the text (no underline). The last item is the current page: ink, 500 weight, `aria-current="page"`, not a link. The row is pulled back 6px so the home icon lines up with the content edge. Labels use the full category name (`Category.name`). On phones it's one line that scrolls sideways, with the icon at the 16px edge.
+- **Badges and pills are optically centered**: every pill, badge, chip and timer box (discount pill, brand badge, "N products" chip, timer, counts) is `inline-flex` + centered with a fixed height, `line-height: 1` and `text-box: trim-both cap alphabetic`, so the number sits exactly in the middle (no padding-based vertical centering).
+- The list API returns `colors: { options: [{ label, hex }], more }` per product (empty when the product has no color axis).
+- In rows (home, similar products) cards sit **joined in one strip**: a shared white container with hairline dividers between cards; in list grids they are separate cells divided by hairlines (like a table of cards). Cards **share one hairline** with their neighbors (grid `gap: 1px` over a `#EBEBED` background, plus `padding: 1px` for the outer frame), never a border per card. **Hover (desktop), the only hover effect**: the hovered card's full frame, all 4 sides, turns primary red (`#D61F3A`), drawn as a 1px `::after` at `inset: -1px` so it **covers the shared hairlines** instead of doubling them (neighbors are unaffected; the hovered card gets `z-index: 1`; outer-corner cards round the red frame to the strip's radius); hover only on devices that really hover (`@media (hover: hover)`), and for keyboard focus `:has(:focus-visible)`, never `:focus-within`, so clicking the heart (or tapping a card on a phone) does not leave the card lit. With the red frame comes a **soft red glow shadow** that sets the hovered card apart (6 layered, very low-opacity red shadows with **no offset**, so the glow surrounds all 4 sides and corners evenly with a very smooth falloff: `0 0 1px rgba(214,31,58,.08), 0 0 6px …,.06), 0 0 14px …,.06), 0 0 28px …,.07), 0 0 48px …,.07), 0 0 80px …,.06)`; fades in over 450ms with `cubic-bezier(.22,1,.36,1)`); strips therefore don't use `overflow: hidden` (corner cards round themselves) so the glow isn't clipped. No image scale, no lift; the border fades in 200ms; no transitions with reduced motion.
+
+### 14.6 Layout rules
+
+- **Short labels**: tiles, slider rows, menus and chips use short one- or two-word labels ("Beauty", not "Beauty & Personal Care"; "Phones", not "Cell Phones & Accessories"): `Category.shortName`, falling back to `name`. Full names stay for page titles and breadcrumbs.
+- **Equal heights**: grids use `align-items: stretch`; every card/tile is a flex column whose last part is pushed to the bottom (`mt-auto`), or with `justify-content: space-between` for short info cards (wallet, shipping): exactly two groups, the title row at the top and everything else (amounts, progress bar, action) grouped together at the bottom, so a stretched card never shows an empty band and its middle never spreads apart; text parts have fixed line clamps and reserved heights. Category cards in one row have the same number of tiles; side cards beside a hero match the hero's height.
+- One page = a few clear sections, each with a 20px/600 title and an optional "See all ›" link on the end side. 40–48px between sections on desktop, 24px on phones.
+- At most 5 cards per row on desktop (4 on list pages with a sidebar), 2 on phones.
+- **Every disabled option explains itself with a tooltip** (shadcn `Tooltip`, used generously): out-of-stock variants ("Out of stock in Desert"), the stepper's `+` at the limit ("Only 2 left in stock"), zero-result filter options ("No products match your other filters"), locked actions, unavailable delivery slots, and so on. Style: ink `#0F1012` bubble, white 12px/500 text, 6px radius, 6×10px padding, small arrow, max 220px wide, appears after ~120ms with a fade and a 4px slide (`TooltipProvider delayDuration={120}`), rendered in a portal so no container clips it. Use `aria-disabled="true"` (plus a guarded handler) instead of the native `disabled` attribute on buttons, so the control still receives hover and keyboard focus and the tooltip shows on focus too; the reason is also in the accessible name or `aria-describedby`. Native checkboxes keep `disabled` and the tooltip goes on their row. On touch, a tap on a disabled option shows the tooltip for ~2s.
+- **Loading is always a skeleton**, never "Loading…" text or a lone spinner: lists, cards, sections and "show more" pages render grey shimmering blocks shaped like the content (`#F0F1F3` → `#F8F8F9` sweep, 1.4s; 6px radius; static under reduced motion), sized so the real content replaces them without a jump, plus a visually hidden `role="status"` message. Skeletons are **detailed**: they repeat the item's real anatomy piece by piece at real sizes, e.g. a review skeleton has 5 star squares, a title bar, the recommendation icon + line, 3 body lines of uneven length, pros/cons bullets, and a footer with name, a pill for the badge, date and two vote pills; a question skeleton has the icon circle, title lines, the vote pills and a tree with an answer node (name, badge pill, date, 2 lines) and the answer-button block on the rail. Never generic grey bars.
+- **Text links never underline**, anywhere. An inline link (`.lk`) is red `#C21B34`, 500 weight, followed by a 14px chevron icon (ArrowRight01; ArrowDown01 for in-page jumps), mirrored in RTL. Hover darkens the color to `#9C1428` and slides the icon 3px forward (2px down for jumps) over .3s; focus shows a 2px red ring. Pill and card links use a fill change instead.
+- **Buttons** (one `Button` component, sizes 36/44px; a link rendered as a button or pill never underlines on hover, its hover is a fill change):
+  - **primary**: red fill, white text; disabled = grey fill (`#F6F6F7`) with grey text, not a faded red;
+  - **secondary**: white with a hairline border, near-black text;
+  - **ghost / link**: text only, used for "See all ›" and inline actions;
+  - **chip button**: pill with a hairline border, label + chevron `›` (e.g. `21 reviews ›`, `9 questions ›`), used to jump to a section or open a sheet;
+  - **option button**: outline, used for variant and choice pickers; selected = 2px near-black border + a check mark; out of stock = struck-through label, not clickable;
+  - **icon button**: a bare icon with a 40px hit area, no background (header icons, card heart, action rail).
+- **Selects** (approved 2026-12-14): every select is shadcn/ui, never a native `<select>` or a hand-made dropdown. One value → `Select`; searchable or many values (country, category, multi-select scopes) → `Popover` + `Command`. Their content renders in a **Radix portal**, so a dialog, a card with `overflow:hidden` or a sticky bar never clips it, and it flips up when there is no room below. On phones a select with more than ~6 options opens a `Drawer` (bottom sheet) instead.
+- **Page actions in panels** (approved 2026-12-14, all panels and any page with this kind of action): on desktop, a page's main action (Save changes, Publish…) sits **at the top**, in the title row across from the title, beside the page's other actions. **No floating or sticky save bars** at the bottom of a desktop page.
+- **Phone action bars**: the primary actions of a full-screen phone flow (wizard Back/Next, form Save, cart/checkout pay) sit in a bar **fixed to the bottom of the screen** (white, hairline on top, safe-area padding) and the bottom tab bar is hidden on that screen; the page gets bottom padding so nothing hides under the bar. The bar never floats mid-page.
+- **Image uploads** (one `ImageUpload` component everywhere: store logo, seller-request logo, profile photo, product photos): an empty field is a dashed **drop zone** ("Drop an image here or choose a file", "JPEG, PNG or WebP, up to 5 MB"; the whole zone is the file picker and accepts drag and drop). Once a file is picked it becomes a **file row**: 56px thumbnail (round for the profile photo), file name, "{size} · uploads when you save" ("· uploaded" once saved), and **Replace** / **Remove** buttons (icon-only on phones). Type and size are checked on pick (and again by the server): "Use a JPEG, PNG or WebP image." / "{name} is 6.2 MB. The limit is 5 MB." under the zone. Product photos use the same zone with `multiple` ("Drop photos here or choose files", "PNG or WebP with a transparent background, at least 800 × 800 px, up to 5 MB each", up to 10; other types: "Product photos need a transparent background (PNG or WebP)."), then a grid of only the real photos on a checkerboard (§14.8; cover badge on the first, "Make cover", remove ×, file name under each); no placeholder tiles.
+- **Segmented tabs on phones** share the full width equally, whatever the number of options; never a track with empty space after the last option.
+- **Status badges** (approved 2026-12-14, every page): an **outlined dot pill**: white fill, 1px `#E4E5E8` border, full radius, `#3A3D44` 600 text (12px; 11px/20px tall for small inline badges like Buyer, Official), and a 7px colored dot before the label. Only the dot carries the meaning: **green** `#16A34A` good/done (Active, In stock, Delivered, Approved, Buyer, Official, Free shipping), **blue** `#2563EB` in progress (Paid, Checking, Sending, In progress; the dot pulses softly on the live step), **amber** `#F59E0B` waiting or timed (Low stock, Pending, In review, countdowns), **red** `#DC2626` problem (Out of stock, Failed, Rejected, Suspended), **grey** `#9CA3AF` off (Paused, Cancelled, Hidden). Never filled colored pills. Not badges, so unchanged: count bubbles (tabs, nav, cart), the red discount pill, labels on product images, and notices with an icon.
+- **Panel layout** (user, seller, admin): the panel container is exactly as wide as the header's content (1320px inner, starts under the logo and ends under the cart icon); the sidebar stays 272px and all the extra width goes to the content.
+- **Panel tables and lists** (all three panels):
+  - **Row actions**: at most one visible control per row besides shortcuts like the stock stepper: a ⋯ menu holding **Edit** first, then the others, Delete last in red. Never a separate pencil next to the ⋯. The open menu sits above the rows below it.
+  - **Selection**: a checkbox column; a selected row gets a light grey fill (`#F7F8FA`), never red or black; the bulk bar is light grey (`#F6F7F8`) with white outline buttons ("N selected", actions, Clear), Delete neutral until its confirm dialog. Same on phones (row tint + the same bar).
+  - **Pagination** (approved 2026-12-14): every panel table **and every list that can grow** is paginated, **20 rows per page**: under the table "Showing 21–40 of 134" on the start side and Previous / page numbers (1, the current page ±1 and the last, with … gaps) / Next on the end side; the current page has a soft grey fill (`#F0F1F3`, bold), Previous/Next are outline buttons and grey out at the ends. **On phones there is no pagination bar** (approved 2026-12-15): the next 20 rows load when the user scrolls near the end (an `IntersectionObserver` sentinel, `useInfiniteQuery`), with a centered "Loading more…" row (small spinner) and skeleton rows; desktop keeps the bar, which sits inside the list's panel under a hairline, after the rows (cards lists too). The page lives in the URL (`?page=`, nuqs), resets to 1 when a tab, filter or search changes, and keeps the list height while the next page loads (skeleton rows), then crossfades (§14.1). **Hidden when there is only one page.** The API side is `?page&limit=20` with `meta.total` (§7.1).
+    - Paginated: user: orders, wallet transactions, reviews and questions, notifications. Seller: offers, shipments, ledger, withdrawals, discount codes, submissions, edit suggestions. Admin: orders, shipments, products, edit suggestions, Vendora offers, decided requests, users (and a user's orders), stores, brands, discount codes, moderation, withdrawals, ledger, audit log.
+    - Not paginated (always short or capped): addresses, saved lists, recent visits (20 max), home banners, the category tree, waiting request cards, dashboard widgets (top stores, low stock, latest shipments).
+- **Filter rows**: controls that share a row have one height (segmented control 38px = `sm` dropdown 38px = search; 40px on phones).
+- **Pills never wrap alone**: status pills (Paused, Free shipping, No longer available) stay on the line of the text they belong to and shrink with it; when space is short the text truncates, the pill keeps its line.
+- **Empty states** (approved 2026-12-14): every list, table and panel has one. Anatomy: an 88px rounded icon tile (white-to-grey gradient, hairline ring, soft shadow) with a dashed halo and a small red dot; a display title (18px/700) saying what is missing ("No withdrawals yet"); one line of help (14px, muted, max 360px) saying how it fills up; and **one** next-step button when the user can act ("Sell a product", "Add an address", "Start shopping"). Inside cards and tables use the small variant (64px tile, 16px title). Two cases are worded differently: **nothing yet** (invite the first action) and **nothing matches** (offer "Show all" / clear the filter). A new seller's dashboard opens with a **"Get your store ready"** 3-step checklist (first product, store page, first code); KPIs read "No sales yet" / "No ratings yet" instead of fake zeros or −100%, and the sales chart shows "No sales yet" over an empty grid. Empty lists show a heart cover with "Tap the heart on a product to save it". Sell a product opens on an idle search state ("Find the product you want to sell" with a few "Try" chips), and "Not in the catalog yet" offers "Create a product" (the separate create card hides then, so the action is never shown twice). The product list's "No products match these filters" uses the same anatomy with "Clear all filters".
+
+### 14.7 Dialogs and forms (feedback and questions)
+
+**Every dialog in the app is a `ResponsiveDialog`** (rule, approved 2026-12-13): a centered dialog on desktop (480px wide, 16px radius, soft shadow, dimmed backdrop) and a **drawer** (bottom sheet with a grab handle) on phones, from one component. Never use a desktop-only dialog or a phone-only sheet for a form or confirmation; only large flows (seller form, address with map) become full-screen sheets on phones. Same anatomy everywhere:
+
+- **Header**: title (16px/600) on the start side, close `×` icon button on the end side, a hairline under it.
+- **Body**: scrolls; labels above fields; required fields marked `*`; grey-filled inputs and textareas (`#F6F6F7`, no border until focus); a `0 / 500` counter under long text fields; errors in red under the field.
+- **Footer**: hairline above; one full-width **primary** button, disabled (grey) until the form is valid; a small muted note under it ("By posting you agree to the Vendora community rules", with the link).
+
+**Ask a question** (and **Answer**, same layout): title "Ask a question"; the line "Ask anything about this product"; one textarea with a counter; "Post question".
+
+**Write a review**:
+
+1. **Rating\***: a 5-step slider with the labels Very bad, Bad, OK, Good, Excellent under it; the chosen label shows next to the field name ("Rating: Good").
+2. **Would you recommend it?** Three option buttons with icons: Recommend (thumbs up), Not sure, Don't recommend (thumbs down).
+3. **Title\***: one-line input.
+4. **Pros** and **Cons**: an input with an add `+` button inside it; added items show as a list below with a green `+` / red `−` and a remove `×`; up to 5 each.
+5. **Your review\***: textarea with a counter.
+6. **Post review**. No photo or video upload.
+
+**From a store page** (approved 2026-12-14): "Write a review" first shows **"Pick a delivered product from {store}"**: radio cards of your delivered items from that store (thumbnail, name, variant, "Delivered Dec 2"; already reviewed ones greyed with "Reviewed"), then "Continue" opens the form above with that product (a "Change" link goes back). The store rating is built from these reviews (§4.15); there is no separate store review. With no delivered items the dialog shows the empty state below.
+
+On phones each dialog is a bottom sheet (grab handle, up to 92% tall, footer pinned); the recommend buttons stack icon over label.
+
+Editing your review opens the same dialog filled in (approved 2026-12-14): title **"Edit your review"**, the primary button reads **"Save changes"** and stays disabled until something changes, and a red ghost **"Delete review"** sits under it. Delete opens a confirm in the same dialog: "Delete your review?" · "Your rating and review are removed from this product and its average. You can write a new one later." · red "Delete review" + "Keep my review".
+
+**After posting** the dialog closes and a dark toast slides up for ~3 s: "Your review is posted. Thanks for sharing!" / "Your review is updated." / "Your review is deleted." / "Your question is posted. We'll notify you when someone answers." / "Your answer is posted.". The product page's review button then reads "Edit your review".
+
+**Store review with nothing to review**: "Nothing to review yet" · "You can review {store} after one of your orders from it is delivered." · "Browse {store}'s products" (closes the dialog and opens the Products tab).
+
+**Under each review, question and answer**: thumb-up and thumb-down icon buttons with counts (§3.16), your vote filled; "Answer" ghost button on questions; the answer count as a chip button that expands the thread.
+
+### 14.8 Product images
+
+- Every **product and variant photo has a transparent background** (cut-out product, no white or colored box behind it). Banners, store logos and avatars may be opaque.
+- Accepted uploads: PNG or WebP **with an alpha channel**, at least 800×800, at most 5 MB. The server re-encodes to WebP **keeping the alpha channel** (sharp, quality 82, max 1600px, metadata stripped) and stores one file per photo in Vercel Blob.
+- The server rejects a `kind=product` upload whose image has no alpha channel or whose four corners aren't transparent (`422 IMAGE_NOT_TRANSPARENT`, message: "Product photos need a transparent background (PNG or WebP)").
+- The uploader shows the photo on a checkerboard so the seller can see the transparency, then the preview on white as it will appear.
+- The photos are always displayed on white (light theme only, D24). Demo seed product images are transparent too.
+
+---
+
+### 14.9 Toasts (approved 2026-12-15)
+
+Boards `Toasts` (every scenario, playable, with the rules), `MobileToasts`, `MobileToastsBar`, `MobileToastsUndo`.
+
+- **Built on shadcn `sonner`** (`components/ui/sonner.tsx`), restyled completely: one `<Toaster>` in the root layout; looks come from `toastOptions.unstyled` + `classNames`, and **all behavior is Sonner's own** (stacking, hover pause, swipe to dismiss on touch, keyboard, live region). Never a hand-made toast.
+- **Toaster**: `position="bottom-center"`, `visibleToasts={3}`, `gap={10}`, `offset={24}`, `mobileOffset` from a `--toast-offset` CSS variable the layout sets (12px above the tab bar, 96px; above a sticky action bar, 92px; plus the safe area), `closeButton` (hidden on phones), `icons` = Hugeicons, `dir` from the locale.
+- **Calls**: `toast.success` · `toast.error` · `toast.warning` · `toast.info`; slow work uses `toast.loading()` then `toast.success(msg, { id })` to replace it in place (or `toast.promise`); at most one `action: { label, onClick }`.
+- **Look**: dark `#0F1012`, 14px radius, soft shadow; desktop 400px wide; phones full width minus 16px. 16px padding (10px before the ×); the icon, text, action and × share **one vertical center**, 12px gaps. Title 14/20 semibold, optional grey line 13/18. Action = small white button (32px). × = 28px ghost button.
+- **Icons**: plain 20px outline Hugeicons, tinted: CheckmarkCircle02 green (done), AlertCircle red (error), Alert02 amber (warning), InformationCircle grey (info), a ring spinner (loading). No filled badges.
+- **Durations**: 4 s; with an action 6 s; Undo 5 s with a 2px line draining along the bottom (CSS on top of Sonner, paused while the stack is spread); errors 8 s; loading until it resolves.
+- **Stack**: Sonner's: newest in front, the ones behind peek 10px, shrink 5% each, take the front toast's height and hide their content (lighter greys); hover (desktop) or tap (phone) spreads them; timers pause while spread.
+- **Scenarios**: Added to cart (+ View cart) · Changes saved · Undo (remove from cart, delete an address, move to Saved for later) · Sent for review (§4.15.1) · Error (+ Retry) · Warning (cart changed) · Realtime event (order shipped + Track) · Loading → done (pay, upload, translate) · Copied.
+- Errors use `role="alert"`; Alt+T focuses the toaster. Copy follows §4.20 (Persian friendly tone).
+
+## 15. Environment variables
+
+Each app documents every variable in its `.env.example`. Secrets live in `server/.env` and `client/.env.local` (git-ignored; Claude can't read or write them, as in inventory-app D45).
+
+### 15.1 Server (`server/.env`)
+
+| Variable                                                                                | Notes                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `PORT`, `APP_URL`, `SERVER_URL`                                             | `SERVER_URL` = public server origin (webhooks, QStash callbacks)                                                                                                                                                  |
+| `MONGODB_URI`                                                                           |                                                                                                                                                                                                                   |
+| `JWT_SECRET`, `CSRF_SECRET`, `OAUTH_COOKIE_SECRET`, `CODE_HMAC_SECRET`, `COOKIE_SECURE` | as inventory-app                                                                                                                                                                                                  |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                              |                                                                                                                                                                                                                   |
+| `TELEGRAM_BOT_TOKEN`                                                                    |                                                                                                                                                                                                                   |
+| `MAIL_DRIVER`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                    | Gmail app password                                                                                                                                                                                                |
+| `STORAGE_DRIVER`, `BLOB_READ_WRITE_TOKEN`                                               |                                                                                                                                                                                                                   |
+| `PAYMENT_DRIVER`, `MOCKGATEWAY_*`                                                       | **defined in the payments phase (07)**: Claude reads MockGateway's docs then, guides the owner through account + Stripe-template gateway + webhook setup, and adds the exact variables here and to `.env.example` |
+| `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`     |                                                                                                                                                                                                                   |
+| `JOB_DRIVER`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`   |                                                                                                                                                                                                                   |
+| `TRANSLATE_DRIVER`, `GEMINI_API_KEY`, `GEMINI_MODEL`                                    |                                                                                                                                                                                                                   |
+| `NOMINATIM_USER_AGENT`                                                                  | e.g. `Vendora-demo/1.0 (+<APP_URL>)`                                                                                                                                                                              |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`                                               |                                                                                                                                                                                                                   |
+
+### 15.2 Client (`client/.env.local`)
+
+`API_URL` (server-side rewrite target), `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_PUSHER_KEY`, `NEXT_PUBLIC_PUSHER_CLUSTER`, `NEXT_PUBLIC_TELEGRAM_BOT_ID`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`.
+
+### 15.3 Accounts and credentials the owner provides (asked for in the step that needs them)
+
+| Service        | When                    | What                                                                                                                   |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                                           |
+| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                                  |
+| Telegram       | Phase 1                 | bot from @BotFather, `/setdomain` (localhost via tunnel, later prod)                                                   |
+| Pusher         | Phase 2 (realtime base) | two Channels apps (dev, prod) on the Sandbox plan                                                                      |
+| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                                               |
+| MockGateway    | Phase 07 (money core)   | free account; Claude guides the setup step by step in that phase (gateway from the Stripe template, keys, webhook URL) |
+| Gemini         | Translation step        | Google AI Studio API key                                                                                               |
+| Vercel         | Deploy phase            | CLI login or scoped token                                                                                              |
+
+## 16. Environments and deployment
+
+### 16.1 Local
+
+`pnpm dev` starts local MongoDB (replica set), the server and the client (as inventory-app). Local drivers: `MAIL_DRIVER=console`, `STORAGE_DRIVER=local`, `JOB_DRIVER=local`, `PAYMENT_DRIVER=mockgateway` (webhooks reach localhost through the MockGateway CLI `listen --forward-to`), `REALTIME_DRIVER=pusher` (dev app), `TRANSLATE_DRIVER=gemini` or `fake`.
+
+### 16.2 Production ($0)
+
+| Piece    | Where                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------- |
+| server   | Vercel project `vendora-server` (root `server/`, Express support, as inventory-app)          |
+| client   | Vercel project `vendora-client` (root `client/`)                                             |
+| database | MongoDB Atlas **M0** added from Vercel dashboard → Storage (Marketplace) on `vendora-server` |
+| images   | **Vercel Blob** added from Storage on `vendora-server`                                       |
+| realtime | Pusher Sandbox (prod app)                                                                    |
+| jobs     | Upstash QStash free (Vercel Marketplace integration or direct)                               |
+| payments | MockGateway free, webhook → `https://<server>/api/v1/webhooks/mockgateway`                   |
+
+No Vercel cron needed (QStash + TTL indexes + the admin sweep).
+
+### 16.3 Deployment phase (last phase, 3 tasks)
+
+- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, register the webhook URL in MockGateway and the QStash keys.
+- **Task B — client**: create the Vercel project from `client/`, set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
+- **Task C — verify and owner handoff**: production Google redirect URI, Telegram `/setdomain` for the production domain, Gmail delivery tested (sign-up code arrives), Pusher prod keys live, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
+
+## 17. Repository, tooling and workflow
+
+As inventory-app §17, with the root named `store-app` (GitHub `store-app`, private):
+
+- Root: pnpm workspace for management only (`sharedWorkspaceLockfile: false`), Husky + lint-staged + commitlint (Conventional Commits with required scope), Prettier for root files, `scripts/doc.sh` (PRD section printer) and `scripts/check.sh`, `.claude/` settings and hooks (guardrails, env-file block, format-on-edit, typecheck-on-stop, start-step injection), Matt Pocock skills config in `docs/agents/`.
+- **`graphify-out/` is in `.gitignore`** (root and both apps), built locally with `graphify update .`.
+- Both apps: `typecheck`, `lint`, `format`, `format:check`, `build`, `test` scripts; each installs and builds standalone.
+- Workflow: **one step = one branch = one PR** (server + client vertical slice), owner approves every merge, squash-merge, never push to `main`, never rebase pushed work.
+- Ponytail and Graphify skills are used in every task (CLAUDE.md says so).
+
+### 17.1 CI (GitHub Actions)
+
+`.github/workflows/ci.yml` on PRs to `main` and pushes to `main`, hardened as inventory-app §17.3 (pinned actions, least privilege, concurrency, timeouts, path filter per app). **Three required checks**, each running for both apps (matrix `app: [client, server]`, skipped for an app that didn't change):
+
+1. **typecheck** — `pnpm typecheck`
+2. **format** — `pnpm format:check` (lint runs in the git hooks and in `scripts/check.sh`, not as a CI check, per the owner's 3-check list)
+3. **test** — `pnpm test` (server: Vitest + mongodb-memory-server; client: Vitest + `i18n:check`)
+
+Plus `pr-title` (commitlint) and the aggregate `ci-ok`. Vercel builds every PR (preview), so a broken build also shows on the PR.
+
+## 18. Testing and quality
+
+### 18.1 Server
+
+Vitest + Supertest against mongodb-memory-server (replica set). Every endpoint has integration tests for success, validation, permissions/scoping and its main errors. **Must-have** unit/integration tests for the money and state rules: checkout reservation and expiry, payment webhook idempotency, ledger balances (deposit, payment, commission, release, cancel/refund, withdrawal), discount distribution and funding, auto-process transitions (including "admin acted first" no-op and setting turned off), merge, variant/spec validation, search normalization.
+
+### 18.2 Client
+
+Vitest + Testing Library for components with logic (filters ↔ URL, variant picker, cart line warnings, l10n field, countdown, money/number formatting per locale). `i18n:check` for message keys. Playwright smoke tests (local, not in CI): browse → add to cart → wallet checkout → status advances; become seller → create offer.
+
+### 18.3 Demo seed
+
+`pnpm db:seed:demo` resets to deterministic demo data: **categories and brands modeled on Amazon.com's public department tree and real brand names** (e.g. Electronics → Cell Phones / Laptops / Headphones / Cameras / Wearables; Clothing, Shoes & Jewelry → Men / Women / Shoes; Home & Kitchen; Beauty; Sports & Outdoors; Toys & Games; Books), ~8 top categories / ~30 leaf categories with attributes, ~40 real brands (Apple, Samsung, Sony, Nike, Levi's, Canon, JBL, LEGO…; names only, no logos or copied product photos), ~300 products with variants and translations (all 4 locales for categories/brands and the top ~50 products), Vendora + 6 seller stores with offers and price history, sales windows (some ending soon), users with orders in every status, reviews, Q&A, lists, notifications, discount codes, banners. Demo logins printed by the seed and listed in the README (`admin@…`, `seller@example.com`, `user@example.com`, password `Password123!`).
+
+**When it's built** (owner decision 2026-12-15): the demo database exists from **Phase 0** (steps 0F–0G): users, stores, the category tree with attributes, brands, settings, ~300 products with variants, offers, price history, images and banners, written as plain data files from the §3 shapes and inserted before the models exist. Each later step that adds a model adds a test that loads the seeded documents through it. Activity data that must match the money rules (orders, ledger, reviews, Q&A, lists, notifications, codes) is added through the real services in the phase that builds each feature, and completed in Phase 17.
+
+## 19. Decisions, risks, open questions
+
+### 19.1 Decisions (PRD interview, 2026-12-12)
+
+| #   | Decision                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | One shared catalog Product + per-store Offers per Variant; no duplicate products (merge tool for admins).                                                                                                                                  |
+| D2  | Seller-created products and edit suggestions need admin approval; auto-process can approve them.                                                                                                                                           |
+| D3  | Sellers may set price, sale, stock, warranty, ships-in, note, and which variants they sell (may add a variant from allowed options). Identity attributes are locked; a different identity = a new product.                                 |
+| D4  | Variants per category (`isVariant` attributes); offers are per variant.                                                                                                                                                                    |
+| D5  | One order, one payment, one shipment per store, each with its own status, fee and commission.                                                                                                                                              |
+| D6  | Payments via **MockGateway, Stripe template** (PaymentIntents + webhooks); set up in its step.                                                                                                                                             |
+| D7  | Seller money is `pending` until delivered, then `available`; simulated withdrawals with approval.                                                                                                                                          |
+| D8  | Buyers can cancel a shipment before `sending`; refunds go to the wallet. Stores show a return window (`Store.returnDays`), but the return-request flow is not designed yet (§19.3).                                                                                                                                                       |
+| D9  | All admins are equal (except: not yourself, not the last admin).                                                                                                                                                                           |
+| D10 | Auto-process runs on **Upstash QStash** delayed messages (Vercel serverless has no background loop).                                                                                                                                       |
+| D11 | Catalog content is translatable (`L10n`, en required, fallback to en); "Translate all" uses **Gemini free tier**, reviewed before save.                                                                                                    |
+| D12 | Maps: Leaflet + OpenStreetMap + Nominatim (proxied by the server).                                                                                                                                                                         |
+| D13 | Discount codes: percent/fixed, limits, scope; platform codes (platform pays) and seller codes (seller pays).                                                                                                                               |
+| D14 | Shipping: one platform flat fee per shipment (optional free-over threshold), 100% platform.                                                                                                                                                |
+| D15 | Notifications in-app only (bell + page + Pusher), toggles per category.                                                                                                                                                                    |
+| D16 | Any signed-in user can review; buyers get a badge. Anyone signed in can ask/answer; badges for admin/seller/buyer.                                                                                                                         |
+| D17 | Latest visits: 7 days, newest 20.                                                                                                                                                                                                          |
+| D18 | Search suggests products, categories and brands, plus recent and trending searches.                                                                                                                                                        |
+| D19 | Storefront extras: flash deals with countdown, public store pages, compare, price history.                                                                                                                                                 |
+| D20 | Auth, repo layout, tooling, workflow and deploy pattern copied from inventory-app.                                                                                                                                                         |
+| D21 | Locales en (default, no URL prefix), fa, ar, ckb; RTL font Yekan Bakh; locale digits; Solar Hijri dates in fa.                                                                                                                             |
+| D22 | CI has three checks: typecheck, format, test (both apps).                                                                                                                                                                                  |
+| D23 | Commission rate default 5%, admin-configurable, snapshotted per shipment; Vendora sales have 0% (all platform).                                                                                                                            |
+| D24 | Light theme only: no dark mode. Product photos are transparent PNG/WebP (§14.8), shown on white.                                                                                                                                           |
+| D25 | Sellers own their shipments' status (admins only for Vendora); auto-process still advances them and the seller can act by hand at any time. `sending` carries a tracking number (generated, editable) shown to the buyer (§4.13, §4.13.1). |
+| D26 | Vendora acts like any other seller: every store setting a seller has (e.g. `returnDays`), admins set for Vendora (approved 2026-12-14). |
+
+### 19.2 Accepted risks
+
+- **R1** Anyone can become admin via auto-approval and change or wipe demo data. Mitigation: "Reset demo data" in admin settings + `db:seed:demo`.
+- **R2** Free-tier quotas (QStash, Pusher, MockGateway 500 payments/month, Gemini) can run out under heavy testing; each degrades gracefully (§8.2, §4.20) and admins can still act by hand.
+- **R3** Search is regex-based (§4.18); fine for the demo catalog size.
+- **R4** Nominatim public instance is rate-limited and best-effort.
+- **R5** Card refunds go to the wallet, not back to the card (simulation).
+
+### 19.3 Open questions (non-blocking, answered in the step that needs them)
+
+1. MockGateway webhook signature header/algorithm and return-URL query params (read its docs when building payments).
+2. Exact free-tier numbers for Pusher, QStash, Gemini and Vercel Blob at setup time.
+3. Demo product images: source and license (e.g. owner-provided set, or a curated free-license set committed under `server/seed/images/`).
+4. Final logo files (SVG + app icons) for "Vendora": direction approved in the UI demo canvas; exported in Phase 0.
+5. **Returns flow**: stores now set a return window (`Store.returnDays`, §3.5), but buyers have no "Request a return" flow yet (order page → reason → seller approves → refund to wallet). Design it, or keep the window informational.
+6. **AI review summary** storage and refresh (the product page pill, the compare verdict's pros/cons): not specified yet (Gemini, cached per product).
+7. **Price alert**: the product page action rail has a "Price alert" button (§12.4), but no behavior or data is defined (who is notified, when, where alerts are listed). Decided in step 15C.
+
+## 20. Roadmap
+
+Phases by page area, in build order (rewritten 2026-12-15 with the owner). Each **task** in `docs/tasks/` is one page (or one clear feature), desktop and phone together, server and client together, one PR. The result of every task is the approved canvas design (§12.0).
+
+| #   | Phase                    | Tasks (one page each)                                                                                                                                                                 |
+| --- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00  | Foundation               | repo + tooling, CI + Claude setup, server scaffold, client scaffold + i18n, design system (incl. Sonner toasts, `AnimatedNumber`), demo database (catalog tree; products, offers, images) |
+| 01  | Auth pages               | sign in + code, sign up, Google + Telegram, forgot + reset password (with the auth emails)                                                                                             |
+| 02  | Storefront shell         | header + phone bars + footer + language, live notifications + bell, deliver-to picker, mega menu + Categories tab, not found / error                                                  |
+| 03  | Home                     | top half (hero, categories, flash deals, product card), bottom half (rows, recently viewed, brands, stores)                                                                          |
+| 04  | Product lists and search | product list, filters, search, category + brand pages, flash deals                                                                                                                    |
+| 05  | Single product           | top + buy box, details + price history, reviews, questions + answers, save to lists, compare                                                                                          |
+| 06  | Stores                   | stores list, store page                                                                                                                                                                |
+| 07  | Cart and checkout        | cart + mini-cart, address step, shipping step + orders, payment (ledger, MockGateway, codes), result pages                                                                            |
+| 08  | User panel               | shell + phone home, dashboard, orders, order detail, wallet, lists, recent visits, addresses, reviews & questions, notifications, requests, profile & security                       |
+| 09  | Seller panel             | shell + dashboard, sell a product, create a product, my offers, my products, shipments, earnings, discount codes, reviews & questions, store settings                                |
+| 10  | Admin panel              | shell + dashboard, orders, products, edit suggestions, reviews & Q&A, categories, brands, Vendora offers, requests, users, stores, discount codes, finance, home content, settings, audit log |
+| 11  | Auto-process             | engine + admin timers, shipments, approvals                                                                                                                                            |
+| 12  | Demo data and polish     | full demo activity, translations pass, design / motion / a11y pass                                                                                                                     |
+| 13  | Deploy                   | server, client, verify + handoff (§16.3)                                                                                                                                               |
+
+Definition of done per task: as inventory-app §20.3 (server endpoints per §7 with tests; client pages per §12 with all states, all 4 locales; works end to end for every role it touches; checks green; demo seed updated; PRD updated if behavior changed; one PR approved by the owner).

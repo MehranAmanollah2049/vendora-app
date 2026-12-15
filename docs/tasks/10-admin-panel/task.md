@@ -1,0 +1,213 @@
+# Phase 10: Admin panel
+
+> **Goal:** every admin panel page (`/admin`), desktop and phone, as approved. One task per page.
+> **PRD:** §12.8, §14.6, §4.1, §4.13, §4.14, §4.15.1, §4.23, §4.25, §7.3 (Admin).
+> Shared panel rules as in phase 08, plus: **every table whose rows open a page ends with the chevron column**; queues show the amber "Auto-approval in m:ss" pill only while auto-process is on (the timer itself comes in 11A).
+
+---
+
+## Task 10A: Panel shell and dashboard
+
+Branch `feat/10a-admin-dashboard` · PR `feat(admin): panel shell and dashboard`
+
+Boards: `Admin`, `AdminDashboard`, `AdminDashboardEmpty`, `MobileAdmin`, `MobileAdminDashboard`, `MobileAdminDashboardEmpty`
+
+- [ ] **10A.1** `server`: Admin guard, `GET /admin/dashboard` (KPIs, GMV chart, waiting counts, top stores, commissions).
+- [ ] **10A.2** `client`: Admin sidebar (Auto-process strip, nav with queue counts), phone menu page, dashboard with "Waiting for you".
+
+**Done when:** the dashboard matches both boards with seeded data and on a fresh install.
+
+---
+
+## Task 10B: Orders and shipments
+
+Branch `feat/10b-admin-orders` · PR `feat(admin): orders and shipments`
+
+Boards: `AdminOrders`, `AdminOrdersEmpty`, `AdminOrder`, `MobileAdminOrders`, `MobileAdminOrdersEmpty`, `MobileAdminOrder`
+
+- [ ] **10B.1** `server`: `GET /admin/orders`, shipments, order detail; Vendora shipments through the 9F endpoints under `/admin/vendora/shipments`.
+- [ ] **10B.2** `client`: Orders / Shipments tabs, search, read-only detail; seller actions on Vendora's own shipments.
+
+**Done when:** an admin ships a Vendora shipment like a seller does.
+
+---
+
+## Task 10C: Products and review queue
+
+Branch `feat/10c-admin-products` · PR `feat(admin): products, review queue and merge`
+
+Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProducts`, `MobileAdminProductsEmpty`, `MobileAdminProduct`
+
+- [ ] **10C.1** `server`: Products by status, approve / reject (reason) / hide, admin create / edit with the 9C wizard, merge (§4.1).
+- [ ] **10C.2** `client`: Status tabs (In review first), product review page (duplicate check, specs, colors, description), Approve / Reject, merge dialog.
+
+**Done when:** a seller's submission from 9C is approved and goes live.
+
+---
+
+## Task 10D: Edit suggestions
+
+Branch `feat/10d-admin-suggestions` · PR `feat(admin): edit suggestions`
+
+Boards: `AdminSuggestions`, `AdminSuggestionsEmpty`, `MobileAdminSuggestions`, `MobileAdminSuggestionsEmpty`
+
+- [ ] **10D.1** `server`: Suggestions queue, approve / reject.
+- [ ] **10D.2** `client`: Now / Suggested side by side (suggested tinted green), Approve / Reject.
+
+**Done when:** an approved suggestion changes the live product.
+
+---
+
+## Task 10E: Reviews and Q&A
+
+Branch `feat/10e-admin-moderation` · PR `feat(admin): reviews and Q&A approval`
+
+Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, `AdminModerationEmpty`, `MobileAdminModeration`, `MobileAdminModerationEmpty`
+
+- [ ] **10E.1** `server`: `/admin/moderation/:type` list + approve / reject / hide / show, reports, notifications, rating and count updates (§4.15.1).
+- [ ] **10E.2** `client`: Reviews / Questions / Answers tabs with counts, Pending / Approved / Rejected / Hidden filter, item cards with reports, Reject (reason presets) + Approve, both 36px.
+
+**Done when:** approving a pending review makes it public and notifies its author; rejecting shows the reason in the author's account.
+
+---
+
+## Task 10F: Categories and attributes
+
+Branch `feat/10f-admin-categories` · PR `feat(admin): category tree and attribute builder`
+
+Boards: `AdminCategories`, `AdminCategoriesEmpty`, `MobileAdminCategories`, `MobileAdminCategoriesEmpty`
+
+- [ ] **10F.1** `server`: Categories CRUD + reorder, attribute builder (types, options, units, flags, groups), safe edits for categories in use.
+- [ ] **10F.2** `client`: Tree with drag reorder, attribute builder, "Start the tree" empty state.
+
+**Done when:** a new attribute appears in the 4B filters and the 9C wizard.
+
+---
+
+## Task 10G: Brands
+
+Branch `feat/10g-admin-brands` · PR `feat(admin): brands`
+
+Boards: `AdminBrands`, `AdminBrandsEmpty`, `MobileAdminBrands`, `MobileAdminBrandsEmpty`
+
+- [ ] **10G.1** `server`: Brands CRUD, featured order.
+- [ ] **10G.2** `client`: Brands table, form dialog with Translate all.
+
+**Done when:** a new brand shows in the brand index once it has live products.
+
+---
+
+## Task 10H: Vendora offers
+
+Branch `feat/10h-admin-vendora-offers` · PR `feat(admin): Vendora offers`
+
+Boards: `AdminVendoraOffers`, `AdminVendoraOffersEmpty`, `MobileAdminVendoraOffers`, `MobileAdminVendoraOffersEmpty`
+
+- [ ] **10H.1** `server`: The 9D offer endpoints for the platform store.
+- [ ] **10H.2** `client`: The 9D page in the admin shell.
+
+**Done when:** admins manage Vendora's offers like a seller.
+
+---
+
+## Task 10I: Requests
+
+Branch `feat/10i-admin-requests` · PR `feat(admin): seller and admin requests`
+
+Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdminRequestsEmpty`
+
+- [ ] **10I.1** `server`: Approve (creates the store or the admin role) / reject with reason, notifications.
+- [ ] **10I.2** `client`: Waiting request cards, decided list with chevrons.
+
+**Done when:** a request from 8K turns its user into a seller with a store.
+
+---
+
+## Task 10J: Users
+
+Branch `feat/10j-admin-users` · PR `feat(admin): users`
+
+Boards: `AdminUsers`, `AdminUser`, `MobileAdminUsers`, `MobileAdminUser`
+
+- [ ] **10J.1** `server`: `GET /admin/users`, `PATCH /admin/users/:id { role, status }` (never yourself), user detail (orders, wallet, store).
+- [ ] **10J.2** `client`: Users table with the chevron column, detail with role change and deactivate.
+
+**Done when:** a deactivated user can't sign in; role changes take effect at once.
+
+---
+
+## Task 10K: Stores
+
+Branch `feat/10k-admin-stores` · PR `feat(admin): stores`
+
+Boards: `AdminStores`, `MobileAdminStores`
+
+- [ ] **10K.1** `server`: Stores list, suspend / activate (hides their offers).
+- [ ] **10K.2** `client`: Stores table with chevrons, suspend dialog, store detail.
+
+**Done when:** suspending a store hides its offers from the storefront.
+
+---
+
+## Task 10L: Discount codes
+
+Branch `feat/10l-admin-codes` · PR `feat(admin): platform discount codes`
+
+Boards: `AdminCodes`, `AdminCodesEmpty`, `MobileAdminCodes`, `MobileAdminCodesEmpty`
+
+- [ ] **10L.1** `server`: Platform codes CRUD, usage stats, announce.
+- [ ] **10L.2** `client`: The 9H page for platform codes.
+
+**Done when:** a platform code works at checkout and can be announced.
+
+---
+
+## Task 10M: Finance
+
+Branch `feat/10m-admin-finance` · PR `feat(admin): finance`
+
+Boards: `AdminFinance`, `AdminFinanceEmpty`, `MobileAdminFinance`, `MobileAdminFinanceEmpty`
+
+- [ ] **10M.1** `server`: Summary + charts, ledger explorer, withdrawals approve / reject, adjustments (§4.25).
+- [ ] **10M.2** `client`: Summary cards and charts, ledger, withdrawals queue, adjustment dialog.
+
+**Done when:** a seller's withdrawal from 9G is approved and the ledger balances.
+
+---
+
+## Task 10N: Home content
+
+Branch `feat/10n-admin-home-content` · PR `feat(admin): home banners`
+
+Boards: `AdminHomeContent`, `AdminHomeContentEmpty`, `MobileAdminHomeContent`, `MobileAdminHomeContentEmpty`
+
+- [ ] **10N.1** `server`: Banners CRUD + reorder, placements (home, search).
+- [ ] **10N.2** `client`: Banner rows with switch, ⋯ and drag reorder; banner form with upload.
+
+**Done when:** banner changes show on the home page and in the search panel.
+
+---
+
+## Task 10O: Settings
+
+Branch `feat/10o-admin-settings` · PR `feat(admin): settings and Vendora store`
+
+Boards: `AdminSettings`, `MobileAdminSettings`
+
+- [ ] **10O.1** `server`: `GET|PATCH /admin/settings` (auto-process switch + interval saved, commission, shipping fee, free-shipping threshold, payment timeout), Vendora store settings, `POST /admin/demo/reset`.
+- [ ] **10O.2** `client`: Settings sections, Save changes at the top (bottom bar on phones), Reset demo data with the confirm phrase.
+
+**Done when:** fee changes apply at checkout; Reset demo data restores the seed.
+
+---
+
+## Task 10P: Audit log
+
+Branch `feat/10p-admin-audit` · PR `feat(admin): audit log`
+
+Boards: `AdminAudit`, `AdminAuditEmpty`, `MobileAdminAudit`, `MobileAdminAuditEmpty`
+
+- [ ] **10P.1** `server`: Audit entries for every admin action, filters.
+- [ ] **10P.2** `client`: Filterable list.
+
+**Done when:** every admin action of this phase appears in the log.

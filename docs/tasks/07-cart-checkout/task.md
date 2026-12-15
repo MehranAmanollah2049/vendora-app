@@ -1,0 +1,70 @@
+# Phase 07: Cart and checkout
+
+> **Goal:** a buyer can fill a cart, check out in 3 steps, pay from the wallet or by (mock) card and land on the result pages. This creates the orders that the panels work on.
+> **PRD:** §4.4, §4.8–4.12, §4.14, §4.22, §3.10–3.13, §12.5, §8.2. Payments go through MockGateway only.
+
+---
+
+## Task 7A: Cart and mini-cart
+
+Branch `feat/7a-cart` · PR `feat(cart): cart page, mini-cart and guest cart`
+
+Boards: `Cart`, `CartEmpty`, `MobileCart`, `MobileCartEmpty`, `HeaderMiniCart`, `HeaderMiniCartEmpty`, `MobileToastsUndo`
+
+- [ ] **7A.1** `server`: Cart (§3.10): add / change / remove, guest cart merge on sign-in, revalidation (price and stock changes), Saved for later (uses 5E lists).
+- [ ] **7A.2** `client`: Add to cart → quantity stepper in the buy box and sticky bar; `/cart` (lines by store, ⋯ menu, summary, Saved for later); header mini-cart + empty state; Undo toasts.
+
+**Done when:** a guest cart survives sign-in; every cart board matches.
+
+---
+
+## Task 7B: Checkout, address step
+
+Branch `feat/7b-checkout-address` · PR `feat(checkout): address step and map picker`
+
+Boards: `Checkout`, `CheckoutNewAddress`, `MobileCheckout`, `MobileCheckoutNewAddress`
+
+- [ ] **7B.1** `server`: Address create / edit with the map picker data (§4.22, Nominatim with our user agent).
+- [ ] **7B.2** `client`: Step bar, address radio cards, new address with the Leaflet map (full-screen sheet on phones), the shared `AddressForm` reused in 8H.
+
+**Done when:** a buyer adds an address on the map and continues.
+
+---
+
+## Task 7C: Checkout, shipping step and order creation
+
+Branch `feat/7c-checkout-shipping` · PR `feat(checkout): shipping step and order reservation`
+
+Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
+
+- [ ] **7C.1** `server`: Order + shipments per store (§3.11), shipping fee rules (§4.11), stock reservation with the payment timeout and the expiry job (§4.9).
+- [ ] **7C.2** `client`: Shipments per store with fees, the "cart changed" state, continue to payment.
+
+**Done when:** an unpaid order holds stock and expires on time.
+
+---
+
+## Task 7D: Checkout, payment step
+
+Branch `feat/7d-checkout-payment` · PR `feat(checkout): wallet and card payment`
+
+Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
+
+- [ ] **7D.1** `owner`: MockGateway keys (exact steps, §15.3).
+- [ ] **7D.2** `server`: Accounts + immutable ledger (§3.12), wallet payment, card payment through MockGateway (webhook + verify), discount code apply (§4.14).
+- [ ] **7D.3** `client`: Wallet and card radio cards (short wallet greyed with Top up), discount code row, "Pay $X".
+
+**Done when:** paying by wallet and by mock card marks the order paid and writes balanced ledger entries.
+
+---
+
+## Task 7E: Result pages
+
+Branch `feat/7e-checkout-results` · PR `feat(checkout): success, pending, failed and expired`
+
+Boards: `CheckoutSuccess`, `CheckoutPending`, `CheckoutFailed`, `CheckoutExpired`, `MobileCheckoutSuccess`, `MobileCheckoutFailed`
+
+- [ ] **7E.1** `server`: Order status endpoint for the result page; paid / failed / expired notifications.
+- [ ] **7E.2** `client`: The four result pages, live update from pending to paid.
+
+**Done when:** every result state can be reached and matches its board.

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/*
+
+# Logs
+*.log
+
+# Scratch space
+.scratch/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Env files: secrets stay local (each app also ignores its own)
+.env
+.env.*
+!.env.example
+
+# graphify knowledge graph: built locally (`graphify update .`), never committed
+graphify-out/

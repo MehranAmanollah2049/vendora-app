@@ -1,0 +1,162 @@
+# Phase 08: User panel
+
+> **Goal:** every user panel page (`/account`), desktop and phone, as approved. One task per page.
+> **PRD:** §12.6, §14.6 (panel rules: desktop pagination, phone load-more), §4.6–4.7, §4.10, §4.12, §4.19, §4.22–4.23, §5.
+> Shared panel rules for every task: white panels, outlined dot badges, ⋯ menus, desktop pagination (20, `?page=`), **phones load more on scroll** with "Loading more…", empty states, animated numbers.
+
+---
+
+## Task 8A: Panel shell and phone account home
+
+Branch `feat/8a-account-shell` · PR `feat(account): panel shell and phone account home`
+
+Boards: `Account`, `MobileAccount`, `MobileAccountGuest`
+
+- [ ] **8A.1** `server`: `GET /me/summary` (wallet balance, order tile counts, badge counts).
+- [ ] **8A.2** `client`: `account` layout: 272px sidebar (profile, black wallet strip, nav with badges, Sign out); phone account home (iPhone-Settings style groups) and the signed-out Account tab; guard.
+
+**Done when:** every nav item routes; the phone home matches `MobileAccount` and `MobileAccountGuest`.
+
+---
+
+## Task 8B: Dashboard
+
+Branch `feat/8b-account-dashboard` · PR `feat(account): dashboard`
+
+Boards: `AccountOverview`, `AccountOverviewEmpty`, `MobileAccountDashboard`, `MobileAccountOverviewEmpty`
+
+- [ ] **8B.1** `server`: Active orders with per-shipment status for the dashboard.
+- [ ] **8B.2** `client`: "Hi, name", wallet card + order tiles, Active orders with the mini stepper, Recently viewed, Sell on Vendora card; empty state.
+
+**Done when:** matches both boards with a buyer that has orders and a new buyer.
+
+---
+
+## Task 8C: Orders
+
+Branch `feat/8c-account-orders` · PR `feat(account): orders list`
+
+Boards: `AccountOrders`, `AccountOrdersEmpty`, `MobileAccountOrders`, `MobileAccountOrdersEmpty`
+
+- [ ] **8C.1** `server`: `GET /me/orders?tab&q&page` with counts per tab.
+- [ ] **8C.2** `server`: Unpaid orders: `POST /orders/:id/cancel`, `POST /orders/:id/payment/retry` (Pay $X).
+- [ ] **8C.3** `client`: Tabs with counts, search by number, order cards (shipment lines, thumbnails, Pay / Cancel for unpaid, Write a review for delivered).
+
+**Done when:** each tab lists the right orders; phone loads more on scroll.
+
+---
+
+## Task 8D: Order detail
+
+Branch `feat/8d-account-order` · PR `feat(account): order detail, tracking and cancel`
+
+Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
+
+- [ ] **8D.1** `server`: `GET /me/orders/:id`, cancel shipment (paid / checking) with refund to the wallet (§4.12), pay an unpaid order again.
+- [ ] **8D.2** `client`: Shipment cards with the 4-step stepper and times, tracking row with copy (from sending), cancel dialog with reason, address and payment blocks, live updates.
+
+**Done when:** cancelling refunds the wallet and updates the page live.
+
+---
+
+## Task 8E: Wallet
+
+Branch `feat/8e-account-wallet` · PR `feat(account): wallet and top up`
+
+Boards: `AccountWallet`, `AccountWalletEmpty`, `MobileAccountWallet`, `MobileAccountWalletEmpty`
+
+- [ ] **8E.1** `server`: Top up through MockGateway (deposit webhook), `GET /me/wallet` (balance, last 30 days), transactions.
+- [ ] **8E.2** `client`: Black balance card, Last 30 days, Top up panel (chips, limits), transactions with filters.
+
+**Done when:** a mock top-up raises the balance live; numbers animate.
+
+---
+
+## Task 8F: Lists
+
+Branch `feat/8f-account-lists` · PR `feat(account): saved lists`
+
+Boards: `AccountLists`, `AccountListsEmpty`, `AccountList`, `MobileAccountLists`, `MobileAccountListsEmpty`
+
+- [ ] **8F.1** `server`: Lists CRUD, move item between lists.
+- [ ] **8F.2** `client`: List cards (mosaic, Default pill, ⋯ rename / delete), New list, list page with Move and remove.
+
+**Done when:** items saved in 5E show up and can be moved and removed.
+
+---
+
+## Task 8G: Recent visits
+
+Branch `feat/8g-account-visits` · PR `feat(account): recent visits`
+
+Boards: `AccountVisits`, `AccountVisitsEmpty`, `MobileAccountVisits`, `MobileAccountVisitsEmpty`
+
+- [ ] **8G.1** `server`: Remove one, clear all (7 days, 20 max).
+- [ ] **8G.2** `client`: Cards grouped by day with Remove, Clear all.
+
+**Done when:** visits from product pages appear grouped by day.
+
+---
+
+## Task 8H: Addresses
+
+Branch `feat/8h-account-addresses` · PR `feat(account): addresses`
+
+Boards: `AccountAddresses`, `AccountAddressesEmpty`, `MobileAccountAddresses`, `MobileAccountAddressesEmpty`
+
+- [ ] **8H.1** `server`: Set default, delete (Undo toast).
+- [ ] **8H.2** `client`: Address cards with ⋯ (Edit / Set as default / Delete), Add address with the 7B `AddressForm` + map.
+
+**Done when:** the default address is the one "Deliver to" and checkout pick first.
+
+---
+
+## Task 8I: Reviews and questions
+
+Branch `feat/8i-account-reviews` · PR `feat(account): my reviews and questions`
+
+Boards: `AccountReviews`, `AccountReviewsEmpty`, `AccountQuestions`, `MobileAccountReviews`, `MobileAccountReviewsEmpty`, `MobileAccountQuestions`
+
+- [ ] **8I.1** `server`: `GET /me/reviews`, `GET /me/questions` with status and reason.
+- [ ] **8I.2** `client`: Tabs with counts, review cards with Edit / Delete and the **In review / Rejected / Hidden** pills with reasons, questions with their answers.
+
+**Done when:** each state from §4.15.1 shows with its pill and reason.
+
+---
+
+## Task 8J: Notifications
+
+Branch `feat/8j-account-notifications` · PR `feat(account): notifications and settings`
+
+Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificationSettings`, `MobileAccountNotifications`, `MobileAccountNotificationsEmpty`
+
+- [ ] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`…).
+- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles.
+
+**Done when:** turning a category off stops new notifications of that kind.
+
+---
+
+## Task 8K: Requests
+
+Branch `feat/8k-account-requests` · PR `feat(account): become a seller or admin`
+
+Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `MobileAccountSellerForm`
+
+- [ ] **8K.1** `server`: Request model (§3.14): seller request with the store form (slug from the name, logo), admin request (confirm), cancel, request again after a rejection; live state over Pusher.
+- [ ] **8K.2** `client`: The two request cards with their live state box (pending / approved with "Open seller panel" / rejected with reason and "Request again"), the seller form dialog (full screen on phones); after approval the new panel appears in the menu without a reload.
+
+**Done when:** a buyer sends a seller request and sees it waiting (admins decide in 10I).
+
+---
+
+## Task 8L: Profile and security
+
+Branch `feat/8l-account-profile` · PR `feat(account): profile, email, password and connected accounts`
+
+Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAuthEmailChanged`, `EmailConfirmChange`
+
+- [ ] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions.
+- [ ] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
+
+**Done when:** an email change completes through the console email and the confirm page.

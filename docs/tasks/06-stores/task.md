@@ -1,0 +1,30 @@
+# Phase 06: Stores
+
+> **Goal:** the stores list and each store's page, with store likes and store reviews.
+> **PRD:** §3.5, §3.23, §4.15, §12.10.
+
+---
+
+## Task 6A: Stores list
+
+Branch `feat/6a-stores-list` · PR `feat(stores): stores list`
+
+Boards: `Stores`, `MobileStores`, `MobileStoresFilters`
+
+- [ ] **6A.1** `server`: `GET /stores` (search, filters, sort, ratings, counts).
+- [ ] **6A.2** `client`: `/stores` with filters (sidebar / phone sheet), store cards (initials tile when no logo), infinite scroll.
+
+**Done when:** the list matches its boards with seeded stores.
+
+---
+
+## Task 6B: Store page
+
+Branch `feat/6b-store-page` · PR `feat(stores): store page, likes and reviews`
+
+Boards: `Store`, `MobileStore`, `StoreReview`, `StoreReviewNone`, `MobileStoreReview`, `MobileStoreReviewNone`
+
+- [ ] **6B.1** `server`: `GET /stores/:slug`, its products, `StoreLike`, `GET /stores/:slug/reviews` and `/reviewable` (§7.3).
+- [ ] **6B.2** `client`: `/stores/[slug]`: header, like button (social only), products list, about + returns, reviews list and the store review dialog (or "nothing to review").
+
+**Done when:** a store page matches the boards; likes never touch the user's lists.

@@ -1,0 +1,84 @@
+# Phase 05: Single product
+
+> **Goal:** the product page, desktop and phone, with buying, reviews, questions (with approval), lists and compare.
+> **PRD:** §4.1–4.7, §4.15, §4.15.1, §4.16, §12.4, §12.12, §14.7.
+
+---
+
+## Task 5A: Product page, top and buy box
+
+Branch `feat/5a-product-top` · PR `feat(product): gallery, variants and buy box`
+
+Boards: `Product`, `MobileProduct`
+
+- [ ] **5A.1** `server`: `GET /products/:idOrSlug` (localized, variants, offers per variant with the best offer first, stats, breadcrumbs; a merged product answers `308` to its new slug); records a `Visit`.
+- [ ] **5A.2** `server`: The cached product stats service (§4.5: `minPrice`, `maxDiscountPct`, `inStock`, `sellerCount`, rating, sales), called in the same transaction by every later change (offers 9B/9D, paid orders 7D, approved reviews 10E).
+- [ ] **5A.3** `client`: `/p/[id]/[slug]`: gallery, title + rating row, variant pickers (no layout shift), buy box with seller radio rows, "+N sellers", Add to cart placeholder (wired in 7A), phone sticky bar and section order.
+
+**Done when:** picking a variant or seller updates price, stock and URL; matches both boards.
+
+---
+
+## Task 5B: Details, specs, price history, similar
+
+Branch `feat/5b-product-details` · PR `feat(product): specs, description, price history and similar`
+
+Boards: `Product`, `MobileProduct`
+
+- [ ] **5B.1** `server`: Price history (`PricePoint`, ranges), similar products.
+- [ ] **5B.2** `client`: Sticky section tabs, Description, grouped Specifications, the price history chart (hover, ranges, animated numbers), Similar products row.
+
+**Done when:** the lower page matches both boards; the chart works with touch on phones.
+
+---
+
+## Task 5C: Reviews
+
+Branch `feat/5c-reviews` · PR `feat(reviews): reviews with approval`
+
+Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductReviewDelete`, `ProductPosted`, `ProductReviewInReview` + their `Mobile…`
+
+- [ ] **5C.1** `server`: Review model with `pending | approved | rejected | hidden` (§3.16, §4.15.1), list + summary (approved only, plus the caller's own as `mine`), `PUT/DELETE /reviews/me`, votes, Buyer badge rule, rating recalculation on approval.
+- [ ] **5C.2** `client`: Summary + histogram, sort and star filter, review list with votes, write / edit / delete dialogs (`ResponsiveDialog`), the posted toast, the **Your review · In review** card on top.
+
+**Done when:** a new review shows only to its author as In review; seeded approved reviews show to everyone.
+
+---
+
+## Task 5D: Questions and answers
+
+Branch `feat/5d-questions` · PR `feat(questions): questions and answers with approval`
+
+Boards: `Product` (questions), `ProductQuestion`, `ProductQuestionInReview` + their `Mobile…`
+
+- [ ] **5D.1** `server`: Question / Answer with the same states, embedded first 2 answers, more answers paging, votes, answer badges; notifications per §4.15.1.
+- [ ] **5D.2** `server`: Delete your own question or answer (`DELETE /questions/:id`, `/answers/:id`).
+- [ ] **5D.3** `client`: Delete in your own post's menu; ask and answer dialogs, the thread rail (**one continuous line ending at the last elbow**, §12.4), votes, "Show more answers", the **Your question · In review** card.
+
+**Done when:** the rail looks right at 3× zoom on both boards; new questions and answers stay In review for their author.
+
+---
+
+## Task 5E: Save to lists (heart)
+
+Branch `feat/5e-save-to-list` · PR `feat(lists): heart and save to list`
+
+Boards: `ProductCard`, `Product`, `MobileProduct`, `Toasts`
+
+- [ ] **5E.1** `server`: `FavoriteList` (Favorites default + custom lists), save / remove endpoints.
+- [ ] **5E.2** `client`: The heart on every card and on the product page (pop + burst after saving), "Save to list" sheet when custom lists exist, the "Saved to Favorites · Change" toast; signed out → sign in and back.
+
+**Done when:** saving works from cards and the product page; the list page itself comes in 8F.
+
+---
+
+## Task 5F: Compare
+
+Branch `feat/5f-compare` · PR `feat(compare): compare tray and page`
+
+Boards: `ProductCompareTray`, `Compare`, `MobileCompare`
+
+- [ ] **5F.1** `server`: `GET /products/compare?ids` (§7.3).
+- [ ] **5F.2** `client`: The Compare toggle on cards and the product page's action rail, the compare tray (localStorage, same leaf category, 4 desktop / 3 phone, replace prompt), `/compare` (framed table on desktop, grey tiles on phones, Best markers).
+
+**Done when:** 2–4 products of one leaf category compare like the boards; the add control hides when full.
