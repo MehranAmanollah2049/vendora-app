@@ -133,6 +133,23 @@
   font-weight: 400 !important;
 }
 
+/* Morabba (RTL titles and prices) a touch heavier without a weight: a thin
+   outline in the text color (owner, 2026-12-15). */
+[dir="rtl"] :is(h1, h2, h3, .font-display, .font-price) {
+  -webkit-text-stroke: 0.035em currentColor;
+}
+
+/* Struck prices in RTL: Persian fonts put their line-through off center,
+   and CSS can't move it. Draw it instead, halfway between the baseline and
+   the digits' top (the box is trimmed to cap height and baseline). */
+[dir="rtl"] :is(s, del) {
+  display: inline-block;
+  text-decoration: none;
+  text-box: trim-both cap alphabetic;
+  background: linear-gradient(currentColor, currentColor) 0 50% / 100%
+    max(1px, 0.08em) no-repeat;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
