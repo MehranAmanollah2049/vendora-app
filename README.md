@@ -35,7 +35,13 @@ Load the demo data:
 pnpm db:seed:demo       # resets the local database to deterministic demo data
 ```
 
-Demo logins: _added in task 0F._
+Demo logins (all on the sign-in page; the 6-digit Sign-in code is printed in the server terminal):
+
+| Role   | Email                                                         | Password              |
+| ------ | ------------------------------------------------------------- | --------------------- |
+| Admin  | `SEED_ADMIN_EMAIL` (`admin@admin.com` locally)                | `SEED_ADMIN_PASSWORD` |
+| Seller | `seller@example.com` (TechHub), `seller2…seller6@example.com` | `Password123!`        |
+| Buyer  | `user@example.com`, `user2…user10@example.com`                | `Password123!`        |
 
 ## Root commands
 

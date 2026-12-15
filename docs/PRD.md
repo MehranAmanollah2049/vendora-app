@@ -149,18 +149,18 @@ MongoDB with Mongoose, replica set (transactions are needed for money, stock and
 
 ### 3.3 Category
 
-| Field      | Type           | Rules                                                                    |
-| ---------- | -------------- | ------------------------------------------------------------------------ |
-| name       | L10n           | full name, e.g. "Beauty & Personal Care" (page titles, breadcrumbs)      |
-| shortName  | L10n?          | one or two words, e.g. "Beauty" (tiles, rows, menus); falls back to name |
-| slug       | string         | unique, kebab-case, English                                              |
-| parentId   | ObjectId?      | tree; max depth 3 (e.g. Mobile → Phones → Android phones)                |
-| ancestors  | ObjectId[]     | materialized path for subtree queries                                    |
-| icon       | string?        | icon name from the client's icon set (mega menu)                         |
-| image      | string?        | transparent image URL (category tiles and the home category row, §14.8)  |
-| attributes | AttributeDef[] | defined at any level; a category **inherits** its ancestors' attributes  |
-| order      | number         | sort among siblings                                                      |
-| isActive   | boolean        |                                                                          |
+| Field      | Type           | Rules                                                                                 |
+| ---------- | -------------- | ------------------------------------------------------------------------------------- |
+| name       | L10n           | full name, e.g. "Beauty & Personal Care" (page titles, breadcrumbs)                   |
+| shortName  | L10n?          | one or two words, e.g. "Beauty" (tiles, rows, menus); falls back to name              |
+| slug       | string         | unique, kebab-case, English                                                           |
+| parentId   | ObjectId?      | tree; max depth 3 (e.g. Mobile → Phones → Android phones)                             |
+| ancestors  | ObjectId[]     | materialized path for subtree queries                                                 |
+| icon       | string?        | Hugeicons export name from the client's icon set, e.g. `SmartPhone01Icon` (mega menu) |
+| image      | string?        | transparent image URL (category tiles and the home category row, §14.8)               |
+| attributes | AttributeDef[] | defined at any level; a category **inherits** its ancestors' attributes               |
+| order      | number         | sort among siblings                                                                   |
+| isActive   | boolean        |                                                                                       |
 
 Products can only be placed in a **leaf** category.
 
@@ -1538,7 +1538,7 @@ Vitest + Testing Library for components with logic (filters ↔ URL, variant pic
 
 ### 18.3 Demo seed
 
-`pnpm db:seed:demo` resets to deterministic demo data: **categories and brands modeled on Amazon.com's public department tree and real brand names** (e.g. Electronics → Cell Phones / Laptops / Headphones / Cameras / Wearables; Clothing, Shoes & Jewelry → Men / Women / Shoes; Home & Kitchen; Beauty; Sports & Outdoors; Toys & Games; Books), ~8 top categories / ~30 leaf categories with attributes, ~40 real brands (Apple, Samsung, Sony, Nike, Levi's, Canon, JBL, LEGO…; names only, no logos or copied product photos), ~300 products with variants and translations (all 4 locales for categories/brands and the top ~50 products), Vendora + 6 seller stores with offers and price history, sales windows (some ending soon), users with orders in every status, reviews, Q&A, lists, notifications, discount codes, banners. Demo logins printed by the seed and listed in the README (`admin@…`, `seller@example.com`, `user@example.com`, password `Password123!`).
+`pnpm db:seed:demo` resets to deterministic demo data: **categories and brands modeled on Amazon.com's public department tree and real brand names** (e.g. Electronics → Cell Phones / Laptops / Headphones / Cameras / Wearables; Clothing, Shoes & Jewelry → Men / Women / Shoes; Home & Kitchen; Beauty; Sports & Outdoors; Toys & Games; Books), ~8 top categories / ~30 leaf categories with attributes (built: the 7 top / 26 leaf tree of the canvas board `MobileCategories`), ~40 real brands (Apple, Samsung, Sony, Nike, Levi's, Canon, JBL, LEGO…; names only, no logos or copied product photos), ~300 products with variants and translations (all 4 locales for categories/brands and the top ~50 products), Vendora + 6 seller stores with offers and price history, sales windows (some ending soon), users with orders in every status, reviews, Q&A, lists, notifications, discount codes, banners. Demo logins printed by the seed and listed in the README (`admin@…`, `seller@example.com`, `user@example.com`, password `Password123!`).
 
 **When it's built** (owner decision 2026-12-15): the demo database exists from **Phase 0** (steps 0F–0G): users, stores, the category tree with attributes, brands, settings, ~300 products with variants, offers, price history, images and banners, written as plain data files from the §3 shapes and inserted before the models exist. Each later step that adds a model adds a test that loads the seeded documents through it. Activity data that must match the money rules (orders, ledger, reviews, Q&A, lists, notifications, codes) is added through the real services in the phase that builds each feature, and completed in Phase 17.
 
