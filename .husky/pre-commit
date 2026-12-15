@@ -1,0 +1,10 @@
+# Nobody commits on main (CLAUDE.md "Git and PRs"). Override only with --no-verify; CI is the backstop.
+branch=$(git symbolic-ref --short -q HEAD)
+if [ "$branch" = "main" ]; then
+  echo "✖ Commits on main are not allowed. Start a task branch:" >&2
+  echo "    git switch -c <type>/<task-id>-<short-name>" >&2
+  echo "  See 'Git and PRs' in CLAUDE.md." >&2
+  exit 1
+fi
+
+pnpm exec lint-staged

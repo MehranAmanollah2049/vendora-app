@@ -1,0 +1,10 @@
+# Root workspace: lets root scripts reach the apps with `pnpm --filter`.
+# Each app keeps its own lockfile and installs standalone (PRD §17.1).
+packages:
+  - client
+  - server
+sharedWorkspaceLockfile: false
+# A root `pnpm install` installs root tooling only. `postinstall` then installs
+# each app inside its own folder, so the app's own pnpm-workspace.yaml settings
+# (e.g. allowBuilds) apply, exactly as in CI and on Vercel.
+recursiveInstall: false

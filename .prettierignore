@@ -1,0 +1,4 @@
+# Each app formats itself with its own Prettier config.
+client/
+server/
+pnpm-lock.yaml
