@@ -44,6 +44,7 @@ const BRANDS: [string, string, string, string, string[]][] = [
       "cell-phones",
       "cases-covers",
       "laptops",
+      "tvs",
       "headphones",
       "wearables",
       "appliances",

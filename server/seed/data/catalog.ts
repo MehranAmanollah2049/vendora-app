@@ -122,6 +122,23 @@ const laptop = (
     { color: colors, ram, storage },
   );
 
+const tv = (
+  title: string,
+  price: number,
+  type: string,
+  hz: number,
+  sizes: string[],
+  resolution = "4k",
+) =>
+  entry(
+    "tvs",
+    "samsung",
+    title,
+    price,
+    { display_type: type, display_resolution: resolution, refresh_rate: hz },
+    { display_size: sizes },
+  );
+
 const audio = (
   brand: string,
   title: string,
@@ -920,6 +937,70 @@ export const CATALOG: CatalogEntry[] = [
     ["16_gb", "32_gb"],
     ["512_gb", "1_tb"],
     true,
+  ),
+
+  // TVs
+  tv("Samsung OLED S95H 4K Smart TV", 1899, "oled", 165, [
+    "55_in",
+    "65_in",
+    "77_in",
+    "83_in",
+  ]),
+  tv("Samsung OLED S90H 4K Smart TV", 1299, "oled", 165, [
+    "55_in",
+    "65_in",
+    "77_in",
+    "83_in",
+  ]),
+  tv("Samsung The Frame Pro 4K Smart TV", 1199, "neo_qled", 144, [
+    "55_in",
+    "65_in",
+    "75_in",
+    "85_in",
+  ]),
+  tv("Samsung Micro RGB R95H 4K Smart TV", 2599, "micro_rgb", 165, [
+    "65_in",
+    "75_in",
+    "85_in",
+  ]),
+  tv("Samsung Neo QLED QN90H 4K Smart TV", 1399, "neo_qled", 144, [
+    "65_in",
+    "75_in",
+    "85_in",
+  ]),
+  tv("Samsung OLED S85H 4K Smart TV", 919, "oled", 120, [
+    "55_in",
+    "65_in",
+    "77_in",
+    "83_in",
+  ]),
+  tv("Samsung Neo QLED QN80H 4K Smart TV", 849, "neo_qled", 144, [
+    "55_in",
+    "65_in",
+    "75_in",
+    "85_in",
+    "100_in",
+  ]),
+  tv("Samsung Micro RGB R85H 4K Smart TV", 969, "micro_rgb", 165, [
+    "55_in",
+    "65_in",
+    "75_in",
+    "85_in",
+    "100_in",
+  ]),
+  tv("Samsung Mini LED M80H 4K Smart TV", 429, "mini_led", 144, [
+    "55_in",
+    "65_in",
+    "75_in",
+    "85_in",
+  ]),
+  tv(
+    "Samsung Neo QLED QN990H 8K Smart TV",
+    7999,
+    "neo_qled",
+    240,
+    ["85_in"],
+    "8k",
   ),
 
   // Headphones

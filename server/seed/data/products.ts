@@ -89,6 +89,9 @@ export function basePrice(e: CatalogEntry, attrs: Record<string, string>) {
     }
     if (axis === "ram") usd += [0, 200, 600, 1000][i]!;
     if (axis === "cable_length") usd += i * 5;
+    // TVs: the price follows the screen's area.
+    if (axis === "display_size")
+      usd *= (parseInt(value) / parseInt(e.axes[axis]![0]!)) ** 2;
   }
   return Math.round(usd) * 100;
 }

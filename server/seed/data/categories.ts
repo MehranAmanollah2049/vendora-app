@@ -1,5 +1,5 @@
 // Category tree (PRD §3.3, §4.17, §18.3), as on the approved canvas board
-// `MobileCategories`: 7 top categories, 26 leaves, attributes defined at the
+// `MobileCategories`: 7 top categories, 26 leaves plus TVs, attributes defined at the
 // level that owns them and inherited below.
 import type { Types } from "mongoose";
 
@@ -76,6 +76,8 @@ const WORDS: Record<string, [string, string, string]> = {
   "Noise cancelling": ["حذف نویز", "إلغاء الضوضاء", "لابردنی دەنگەدەنگ"],
   "Battery life": ["عمر باتری", "عمر البطارية", "تەمەنی پاتری"],
   "Camera type": ["نوع دوربین", "نوع الكاميرا", "جۆری کامێرا"],
+  "Display type": ["نوع نمایشگر", "نوع الشاشة", "جۆری شاشە"],
+  "Refresh rate": ["نرخ نوسازی", "معدل التحديث", "ڕێژەی نوێکردنەوە"],
   Resolution: ["رزولوشن", "الدقة", "ڕەزەلوشن"],
   "Sensor size": ["اندازه سنسور", "حجم المستشعر", "قەبارەی هەستەوەر"],
   "Case size": ["اندازه بدنه", "حجم الهيكل", "قەبارەی قاپ"],
@@ -508,6 +510,42 @@ const TREE: Node[] = [
             isRequired: true,
           }),
           attr("touchscreen", "Touchscreen", "Display", "boolean"),
+        ],
+      },
+      {
+        slug: "tvs",
+        name: t("TVs", "تلویزیون", "تلفزيونات", "تەلەڤیزیۆن"),
+        icon: "Tv01Icon",
+        attributes: [
+          attr("display_size", "Screen size", "Display", "select", {
+            options: opts(
+              "55 in",
+              "65 in",
+              "75 in",
+              "77 in",
+              "83 in",
+              "85 in",
+              "100 in",
+            ),
+            isVariant: true,
+            isRequired: true,
+          }),
+          attr("display_type", "Display type", "Display", "select", {
+            options: opts("OLED", "Micro RGB", "Neo QLED", "Mini LED"),
+            isRequired: true,
+            isIdentity: true,
+          }),
+          attr("display_resolution", "Resolution", "Display", "select", {
+            options: opts("4K", "8K"),
+            isRequired: true,
+          }),
+          attr(
+            "refresh_rate",
+            "Refresh rate",
+            "Display",
+            "number",
+            num("Hz", 50, 240, { better: "higher" }),
+          ),
         ],
       },
       {

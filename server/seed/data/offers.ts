@@ -15,6 +15,7 @@ const STORE_LEAVES: Record<string, string[]> = {
     "cases-covers",
     "chargers-cables",
     "laptops",
+    "tvs",
     "wearables",
   ],
   "gadget-corner": [
@@ -43,6 +44,7 @@ const ELECTRONICS = new Set([
   "cases-covers",
   "chargers-cables",
   "laptops",
+  "tvs",
   "headphones",
   "cameras",
   "wearables",
