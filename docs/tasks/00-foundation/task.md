@@ -206,8 +206,8 @@ Local development keeps `JOB_DRIVER=local` (an in-process timer), because QStash
 ### Guide G: MockGateway (card payments, no real money)
 
 1. Sign up at <https://mockgateway.com/> (free: 500 test payments a month) and confirm the email. Skip the setup wizard.
-2. **Templates → Stripe → Use template**: name `vendora-dev`, currency `USD`.
-3. Open the gateway: `MOCKGATEWAY_SLUG` = the slug on **Overview**; `MOCKGATEWAY_API_KEY` = the `sk_test_…` key on **Integration**; `MOCKGATEWAY_WEBHOOK_SECRET` = the gateway's webhook secret (look on **Integration**, then **Settings**).
+2. **Templates → Stripe → Use template**: any name (the owner's is `Vendora`), currency `USD`.
+3. Open the gateway: `MOCKGATEWAY_SLUG` = the slug on **Overview**; `MOCKGATEWAY_API_KEY` = the `sk_test_…` key on **Integration**; `MOCKGATEWAY_WEBHOOK_SECRET` = the gateway's secret starting with `whsec_` (their docs don't say which tab: look on **Integration**, then **Settings**).
 
 The webhook itself and its localhost CLI (`mockgateway listen`) are set up in 7D, when there is an endpoint to receive it.
 
