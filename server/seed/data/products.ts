@@ -61,6 +61,12 @@ export const slugOf = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** File names (without .webp) of a product's images, the main one first. */
+export const imageNames = (e: CatalogEntry) =>
+  Array.from({ length: e.photos ?? 1 }, (_, i) =>
+    i ? `${slugOf(e.title)}-${i + 1}` : slugOf(e.title),
+  );
+
 /** Every combination of the axis options, in the catalog's order. */
 function combinations(axes: Record<string, string[]>) {
   return Object.entries(axes).reduce<Record<string, string>[]>(
@@ -154,7 +160,7 @@ export function buildProducts(
       categoryId: leaf._id,
       brandId: brand._id,
       description: { en: [intro, "", ...lines].join("\n") },
-      images: [{ url: imageUrl(slug), alt: e.title }],
+      images: imageNames(e).map((n) => ({ url: imageUrl(n), alt: e.title })),
       specs: e.specs,
       variantAxes: Object.keys(e.axes),
       status: "approved",
