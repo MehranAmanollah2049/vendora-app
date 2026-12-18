@@ -1,8 +1,8 @@
 // The demo catalog (PRD §18.3): ~300 real products, written as plain data.
 // Specs use the leaf's attribute keys and option values (checked by
 // seed/check.ts); `axes` lists the variant options each product comes in,
-// cheapest first. The main image is seed/images/<slug>.webp; a product with
-// `photos: 2` also has <slug>-2.webp.
+// cheapest first. Each product has two images: seed/images/<slug>.webp (the
+// cover) and <slug>--2.webp.
 export type Spec = string | number | boolean | string[];
 
 export type CatalogEntry = {
@@ -15,8 +15,6 @@ export type CatalogEntry = {
   axes: Record<string, string[]>;
   /** Books only: shown in the description. */
   author?: string;
-  /** Number of images, 1 when left out. */
-  photos?: number;
 };
 
 const entry = (
@@ -141,8 +139,6 @@ const tv = (
     { display_type: type, display_resolution: resolution, refresh_rate: hz },
     { display_size: sizes },
   ),
-  // The front view, then the angled one.
-  photos: 2,
 });
 
 const audio = (

@@ -165,8 +165,8 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
       if (seen.has(key)) problems.push(`${at}: duplicate variant ${key}`);
       seen.add(key);
     }
-    if (p.images.length < 1 || p.images.length > 10) {
-      problems.push(`${at} needs 1-10 images`);
+    if (p.images.length < 2 || p.images.length > 10) {
+      problems.push(`${at} needs 2-10 images`);
     }
   }
   return problems;

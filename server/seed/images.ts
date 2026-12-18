@@ -1,6 +1,7 @@
 // Demo product images (task 0G): transparent WebP files in seed/images/,
-// named after the product's slug (extra ones: <slug>-2). The runner copies them into local
-// storage under a fixed UUID key, so every run gives the same URLs.
+// named after the product's slug (the second one: <slug>--2). The runner copies
+// them into local storage under a fixed UUID key, so every run gives the same
+// URLs.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";

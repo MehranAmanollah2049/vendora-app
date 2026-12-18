@@ -61,11 +61,15 @@ export const slugOf = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** File names (without .webp) of a product's images, the main one first. */
-export const imageNames = (e: CatalogEntry) =>
-  Array.from({ length: e.photos ?? 1 }, (_, i) =>
-    i ? `${slugOf(e.title)}-${i + 1}` : slugOf(e.title),
-  );
+/**
+ * File names (without .webp) of a product's two images, the cover first. The
+ * double dash can't appear in a slug, so "AirPods Max" never takes the cover
+ * of "AirPods Max 2".
+ */
+export const imageNames = (e: CatalogEntry) => [
+  slugOf(e.title),
+  `${slugOf(e.title)}--2`,
+];
 
 /** Every combination of the axis options, in the catalog's order. */
 function combinations(axes: Record<string, string[]>) {
