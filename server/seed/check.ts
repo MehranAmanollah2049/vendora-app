@@ -109,7 +109,7 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
   const problems: string[] = [];
   const byId = new Map(categories.map((c) => [c._id.toHexString(), c]));
   const parents = new Set(categories.map((c) => c.parentId?.toHexString()));
-  const brandIds = new Set(brands.map((b) => b._id.toHexString()));
+  const brandById = new Map(brands.map((b) => [b._id.toHexString(), b]));
   const slugs = new Set<string>();
   for (const p of products) {
     const at = `product ${p.slug}`;
@@ -120,8 +120,10 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
       problems.push(`${at} is not in a leaf category`);
       continue;
     }
-    if (!brandIds.has(p.brandId.toHexString())) {
-      problems.push(`${at} points to a missing brand`);
+    const brand = brandById.get(p.brandId.toHexString());
+    if (!brand) problems.push(`${at} points to a missing brand`);
+    else if (!brand.categoryIds.some((c) => c.equals(leaf._id))) {
+      problems.push(`${at}: ${brand.slug} does not list ${leaf.slug}`);
     }
     const defs = [
       ...leaf.ancestors.map((a) => byId.get(a.toHexString())!),
