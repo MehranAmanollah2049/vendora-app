@@ -751,25 +751,8 @@ export const CATALOG: CatalogEntry[] = [
     ["space_gray", "silver", "blue"],
     ["bluetooth", "usb_c"],
   ),
-  audio("samsung", "Samsung Galaxy Buds4 Pro", 249, "earbuds", true, 7, [
-    "silver",
-    "white",
-  ]),
-  audio("samsung", "Samsung Galaxy Buds4", 179, "earbuds", true, 6, [
-    "silver",
-    "white",
-  ]),
-  audio("samsung", "Samsung Galaxy Buds3 FE", 99, "earbuds", true, 6, [
-    "black",
-    "white",
-  ]),
   audio("samsung", "Samsung Galaxy Buds On", 149, "in_ear", false, 8, [
     "black",
-  ]),
-  audio("google", "Google Pixel Buds Pro 2", 229, "earbuds", true, 8, [
-    "white",
-    "black",
-    "blue",
   ]),
   audio(
     "bose",
@@ -778,7 +761,7 @@ export const CATALOG: CatalogEntry[] = [
     "over_ear",
     true,
     24,
-    ["black", "white", "blue"],
+    ["blue", "black", "white"],
     ["bluetooth", "wired"],
   ),
   audio(
@@ -793,48 +776,53 @@ export const CATALOG: CatalogEntry[] = [
   ),
 
   // Cameras
-  camera("fujifilm", "Fujifilm GFX100 II", 7499, "mirrorless", 102, ["black"]),
-  camera("fujifilm", "Fujifilm GFX100S II", 4999, "mirrorless", 102, ["black"]),
-  camera("fujifilm", "Fujifilm GFX100RF", 4899, "compact", 102, [
-    "black",
-    "silver",
-  ]),
   camera(
-    "fujifilm",
-    "Fujifilm X-Pro3",
-    1799,
+    "panasonic",
+    "Panasonic Lumix S1II",
+    3199,
     "mirrorless",
-    26,
-    ["black", "silver"],
-    "aps_c",
+    24,
+    ["black"],
+    "full_frame",
   ),
   camera(
-    "fujifilm",
-    "Fujifilm X-T30 III",
-    999,
+    "panasonic",
+    "Panasonic Lumix S1RII",
+    3299,
     "mirrorless",
-    26,
-    ["silver", "black"],
-    "aps_c",
+    44,
+    ["black"],
+    "full_frame",
   ),
   camera(
-    "fujifilm",
-    "Fujifilm X100VI",
-    1599,
-    "compact",
-    40,
-    ["silver", "black"],
-    "aps_c",
+    "panasonic",
+    "Panasonic Lumix S9",
+    1499,
+    "mirrorless",
+    24,
+    ["gold", "black"],
+    "full_frame",
   ),
   camera(
-    "fujifilm",
-    "Fujifilm X half",
-    849,
+    "panasonic",
+    "Panasonic Lumix GH7",
+    2199,
+    "mirrorless",
+    25,
+    ["black"],
+    "micro_four_thirds",
+  ),
+  camera(
+    "panasonic",
+    "Panasonic Lumix ZS300",
+    899,
     "compact",
-    18,
-    ["black", "silver"],
+    20,
+    ["black"],
     "1_inch",
   ),
+  camera("ricoh", "Ricoh GR IV", 1499, "compact", 26, ["black"], "aps_c"),
+  camera("ricoh", "Ricoh GR IIIx", 1099, "compact", 24, ["black"], "aps_c"),
 
   // Wearables
   wearable("apple", "Apple Watch Series 12", 399, "smartwatch", 46, [
@@ -850,14 +838,9 @@ export const CATALOG: CatalogEntry[] = [
     "silver",
     "black",
   ]),
-  wearable("samsung", "Samsung Galaxy Watch9", 349, "smartwatch", 44, [
+  wearable("samsung", "Samsung Galaxy Watch8", 349, "smartwatch", 44, [
     "black",
     "silver",
-  ]),
-  wearable("samsung", "Samsung Galaxy Watch Ultra2", 649, "smartwatch", 47, [
-    "silver",
-    "black",
-    "blue",
   ]),
   wearable(
     "samsung",
@@ -870,11 +853,6 @@ export const CATALOG: CatalogEntry[] = [
   wearable("samsung", "Samsung Galaxy Watch8 Classic", 499, "smartwatch", 46, [
     "black",
     "white",
-  ]),
-  wearable("samsung", "Samsung Galaxy Watch7", 249, "smartwatch", 40, [
-    "white",
-    "gold",
-    "silver",
   ]),
   wearable(
     "reebok",
@@ -1309,11 +1287,11 @@ export const CATALOG: CatalogEntry[] = [
   home(
     "storage-organization",
     "simplehuman",
-    "simplehuman 40L Slim Steel Touch-Bar Can",
-    160,
+    "simplehuman 40L Slim Step Can",
+    60,
     ["kitchen"],
-    ["gray", "black"],
-    { material: ["stainless_steel"], capacity: 40 },
+    ["black", "gray"],
+    { capacity: 40 },
   ),
   home(
     "storage-organization",
@@ -1372,11 +1350,11 @@ export const CATALOG: CatalogEntry[] = [
   home(
     "storage-organization",
     "simplehuman",
-    "simplehuman Single Wall Mount Pump",
-    40,
+    "simplehuman Triple Wall Mount Pump",
+    80,
     ["bathroom"],
     ["gray"],
-    { material: ["stainless_steel"], capacity: 0.44 },
+    { material: ["stainless_steel"], capacity: 1.33 },
   ),
 
   // Lighting
@@ -1622,11 +1600,11 @@ export const CATALOG: CatalogEntry[] = [
   beauty(
     "skin-care",
     "olay",
-    "Olay Retinol 24 MAX Night Serum",
-    45,
+    "Olay Regenerist Retinol 24 Starter Lotion",
+    35,
     ["all_skin_types"],
-    "serum",
-    40,
+    "lotion",
+    50,
     { fragrance_free: true },
   ),
   beauty(

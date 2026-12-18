@@ -73,7 +73,7 @@ const BRANDS: [string, string, string, string, string[]][] = [
   ],
   ["Xiaomi", "شیائومی", "شاومي", "شاوومی", ["cell-phones"]],
   ["Bose", "بوز", "بوز", "بۆز", ["headphones"]],
-  ["Fujifilm", "فوجی‌فیلم", "فوجي فيلم", "فوجی فیلم", ["cameras"]],
+  ["Panasonic", "پاناسونیک", "باناسونيك", "پاناسۆنیک", ["cameras"]],
   ["Philips", "فیلیپس", "فيليبس", "فیلیپس", ["lighting"]],
   ["Bosch", "بوش", "بوش", "بۆش", ["appliances"]],
   [
@@ -106,7 +106,6 @@ const BRANDS: [string, string, string, string, string[]][] = [
     "ئۆڵبێردز",
     ["mens-shoes", "womens-shoes"],
   ],
-  ["Google", "گوگل", "جوجل", "گووگڵ", ["headphones"]],
   ["Cotopaxi", "کوتوپاکسی", "كوتوباكسي", "کۆتۆپاکسی", ["outdoor-recreation"]],
   ["Manduka", "ماندوکا", "ماندوكا", "ماندووکا", ["exercise-fitness"]],
   [
@@ -124,6 +123,7 @@ const BRANDS: [string, string, string, string, string[]][] = [
     ["skin-care", "natural-organic", "personal-care"],
   ],
   ["Penguin", "پنگوئن", "بنغوين", "پەنگوین", ["fiction", "non-fiction"]],
+  ["Ricoh", "ریکو", "ريكو", "ریکۆ", ["cameras"]],
 ];
 
 const slugOf = (name: string) =>

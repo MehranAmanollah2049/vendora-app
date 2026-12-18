@@ -108,7 +108,7 @@ Branch `feat/0g-demo-db-products` · PR `Demo products, offers and images`
 - [x] **0G.4** `seed`: Offers from Vendora and the 6 stores (prices, sales some ending soon, stock incl. low / out, warranty), 180 days of price history, cached stats (§4.5), home banners, approved reviews and Q&A for the top products.
 - [x] **0G.5** `server`: Self-check: specs and variants follow their category; totals match §18.3.
 
-- [x] **0G.6** `seed`: Download the brands' own product shots (274 products, each leaf covered), make them transparent 1000×1000 WebP and list every source in `LICENSES.md`. The catalog was rebuilt around the products whose photos could be fetched.
+- [x] **0G.6** `seed`: Download the brands' own product shots (268 products, each leaf covered), make them transparent 1000×1000 WebP and list every source in `LICENSES.md`. The catalog was rebuilt around the products whose photos could be fetched.
 - [ ] **0G.7** `owner`: Images for brands whose sites refuse automated requests (Sony, Adidas, Levi's, LEGO, Canon, JBL, New Balance, KitchenAid, Under Armour, Columbia, Uniqlo, Asics, Vans, The North Face, Garmin, Ralph Lauren, Dyson, Logitech, CeraVe…). They were taken out of the seed, which now has 22 brands, all with products; each comes back with its photos.
 
 **Done when:** the database holds ~300 products with variants, offers, price history, images, banners and some reviews; two runs give the same data.
