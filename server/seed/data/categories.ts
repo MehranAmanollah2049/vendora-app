@@ -420,7 +420,10 @@ const TREE: Node[] = [
               attr("fits_phone", "Fits phone", "General", "multiselect", {
                 options: opts(
                   "iPhone 18 Pro",
+                  "iPhone 18 Pro Max",
                   "iPhone Duo",
+                  "iPhone Air",
+                  "iPhone 17",
                   "Galaxy S26 FE",
                   "Galaxy Z Fold8",
                   "Galaxy Z Fold8 Ultra",
@@ -485,6 +488,7 @@ const TREE: Node[] = [
             options: opts(
               "Apple M5",
               "Apple M5 Pro",
+              "Apple A18 Pro",
               "Intel Core Ultra 5",
               "Intel Core Ultra 7",
               "AMD Ryzen 7",
