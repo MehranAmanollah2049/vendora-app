@@ -38,7 +38,7 @@ Branch `feat/9c-seller-new-product` · PR `New product wizard`
 
 Boards: `SellerNewProduct`, `MobileSellerNewProduct`
 
-- [ ] **9C.1** `owner`: Gemini key for Translate all (exact steps, §15.3).
+- [ ] **9C.1** `owner`: Gemini key for Translate all: done in 0H; set `TRANSLATE_DRIVER=gemini`.
 - [ ] **9C.2** `server`: `POST /seller/products` with variants and offers, attribute validation, duplicate check (`dryRun`), transparent photo check, `POST /translate`.
 - [ ] **9C.3** `client`: The 7-step wizard (category tree picker, details, colors / variants, photos, description with Translate all, offers, review + duplicates); `l10n-field` component.
 

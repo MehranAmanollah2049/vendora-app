@@ -39,8 +39,11 @@ Boards: `HeaderSearch`, `HeaderSearchNone`, `MobileHomeSearch`, `MobileHomeSearc
 
 - [ ] **4C.1** `server`: `GET /search/suggest?q` (products, categories, brands), `SearchTerm` counts + trending, the §4.18 matching (letter variants, digits).
 - [ ] **4C.2** `client`: Desktop field → panel morph with recent + trending, suggestions while typing (bold match, first row active, keyboard), no-match state; phone full-screen search; Enter → `/products?q=`.
+- [ ] **4C.3** `client`: **Voice search** (owner, 2026-12-19; PRD §4.18 "Voice search"): a microphone button in the desktop search field and the phone search screen. It listens in the site's current language and says so ("Speak in English"), shows the words as they are heard, then opens the results. All texts in the 4 locales. No board shows it yet: match the search boards and show the owner a screenshot.
+- [ ] **4C.4** `client`: Filler words ("I want", «می‌خوام») are dropped from what was heard before searching, per locale, with a test: §4.18 needs every word to match, so a whole sentence would find nothing.
+- [ ] **4C.5** `server`: Kurdish voice: check which browsers recognize `ckb-IQ`, then try a few recorded Sorani phrases on Gemini (key from 0H). Show the owner the result; until one works, the button is hidden in Kurdish.
 
-**Done when:** "sony" and a no-match query look like their boards on desktop and phone; Persian queries match.
+**Done when:** "sony" and a no-match query look like their boards on desktop and phone; Persian queries match; saying a product name in English, Persian and Arabic opens its results, and refusing the microphone shows a short message.
 
 ---
 

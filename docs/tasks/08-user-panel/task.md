@@ -131,17 +131,19 @@ Branch `feat/8j-account-notifications` · PR `Notifications and settings`
 Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificationSettings`, `MobileAccountNotifications`, `MobileAccountNotificationsEmpty`
 
 - [ ] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`…).
-- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles.
+- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles; the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
 
-**Done when:** turning a category off stops new notifications of that kind.
+**Done when:** turning a category off stops new notifications of that kind; a new one appears in the open list without a refresh.
 
 ---
 
-## Task 8K: Requests
+## Task 8K: Become a partner
 
-Branch `feat/8k-account-requests` · PR `Become a seller or admin`
+Branch `feat/8k-account-partner` · PR `Become a partner page`
 
 Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `MobileAccountSellerForm`
+
+> **Name (owner, 2026-12-19):** this page is called **Become a partner**, not "Requests": page title, sidebar item, phone account row, breadcrumb and browser title, in all 4 locales; route `/account/partner`. The boards still say "Requests"; the PRD wins on text. In the code, the API and the admin panel it is still a **Request** (GLOSSARY).
 
 - [ ] **8K.1** `server`: Request model (§3.14): seller request with the store form (slug from the name, logo), admin request (confirm), cancel, request again after a rejection; live state over Pusher.
 - [ ] **8K.2** `client`: The two request cards with their live state box (pending / approved with "Open seller panel" / rejected with reason and "Request again"), the seller form dialog (full screen on phones); after approval the new panel appears in the menu without a reload.

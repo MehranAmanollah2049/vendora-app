@@ -50,7 +50,7 @@ Branch `feat/7d-checkout-payment` · PR `Wallet and card payment`
 
 Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
 
-- [ ] **7D.1** `owner`: MockGateway keys (exact steps, §15.3).
+- [ ] **7D.1** `owner`: MockGateway: keys come from 0H; here only the CLI token and the webhook (exact steps from Claude).
 - [ ] **7D.2** `server`: Accounts + immutable ledger (§3.12), wallet payment, card payment through MockGateway (webhook + verify), discount code apply (§4.14).
 - [ ] **7D.3** `client`: Wallet and card radio cards (short wallet greyed with Top up), discount code row, "Pay $X".
 

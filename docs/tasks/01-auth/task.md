@@ -13,7 +13,7 @@ Branch `feat/1a-sign-in` · PR `Sign in with password and sign-in code`
 Boards: `Auth`, `AuthCode`, `MobileAuth`, `MobileAuthCode`, `Email`, `MobileEmailSignInCode`
 
 - [ ] **1A.1** `server`: Port the auth core: User + auth collections, sessions, JWT + refresh rotation, CSRF, rate limits, `POST /auth/login` → code challenge → `POST /auth/login/verify`, `GET /me`, sign out; seeded users can sign in.
-- [ ] **1A.2** `server`: Email layout + **sign-in code email** (§4.19, links and sender from `APP_URL`), console driver locally.
+- [ ] **1A.2** `server`: Email layout + **sign-in code email** (§4.19, links and sender from `APP_URL`), console driver locally, plus the Gmail `smtp` driver (keys from 0H).
 - [ ] **1A.3** `client`: `/login` and `/sign-in-code`: the desktop store panel with the fixed tile wall, the form side, the phone layout with the bottom bar; `useMe()`, `proxy.ts` redirects, `returnTo`.
 
 **Done when:** `user@example.com` signs in with the code printed in the server terminal and lands back where they started; wrong code shakes and counts down tries.
@@ -39,8 +39,8 @@ Branch `feat/1c-social-sign-in` · PR `Google and Telegram sign-in`
 
 Boards: `Auth`, `AuthSignup`, `MobileAuth`
 
-- [ ] **1C.1** `owner`: Google OAuth client and Telegram bot (exact steps given by Claude, §15.3).
-- [ ] **1C.2** `server`: Google (PKCE, server side) and Telegram (Login Widget check) as inventory-app.
+- [ ] **1C.1** `owner`: Google OAuth client and Telegram bot: keys come from 0H; only the HTTPS tunnel for Telegram is left if BotFather refused `localhost`.
+- [ ] **1C.2** `server`: Google (PKCE, server side) and Telegram (Login Widget check) as inventory-app. Check first: Telegram archived the widget docs as legacy; its current login library returns an ID token checked against the bot's Client ID. Use that one if the legacy popup no longer works, and update §5.
 - [ ] **1C.3** `client`: The real-logo buttons, Telegram tooltip, error states.
 
 **Done when:** both buttons sign in a seeded account that connected them; a new Google user gets role `user`.
