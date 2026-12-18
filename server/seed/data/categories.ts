@@ -1,5 +1,5 @@
 // Category tree (PRD §3.3, §4.17, §18.3), as on the approved canvas board
-// `MobileCategories`: 7 top categories, 26 leaves, attributes defined at the
+// `MobileCategories`: 7 top categories, 26 leaves plus TVs, attributes defined at the
 // level that owns them and inherited below.
 import type { Types } from "mongoose";
 
@@ -35,6 +35,8 @@ export type CategoryDoc = {
   parentId: Types.ObjectId | null;
   ancestors: Types.ObjectId[];
   icon: string;
+  /** A transparent product photo for tiles (§14.8); set by demo.ts. */
+  image?: string;
   attributes: AttributeDef[];
   order: number;
   isActive: boolean;
@@ -74,6 +76,8 @@ const WORDS: Record<string, [string, string, string]> = {
   "Noise cancelling": ["حذف نویز", "إلغاء الضوضاء", "لابردنی دەنگەدەنگ"],
   "Battery life": ["عمر باتری", "عمر البطارية", "تەمەنی پاتری"],
   "Camera type": ["نوع دوربین", "نوع الكاميرا", "جۆری کامێرا"],
+  "Display type": ["نوع نمایشگر", "نوع الشاشة", "جۆری شاشە"],
+  "Refresh rate": ["نرخ نوسازی", "معدل التحديث", "ڕێژەی نوێکردنەوە"],
   Resolution: ["رزولوشن", "الدقة", "ڕەزەلوشن"],
   "Sensor size": ["اندازه سنسور", "حجم المستشعر", "قەبارەی هەستەوەر"],
   "Case size": ["اندازه بدنه", "حجم الهيكل", "قەبارەی قاپ"],
@@ -417,11 +421,14 @@ const TREE: Node[] = [
             attributes: [
               attr("fits_phone", "Fits phone", "General", "multiselect", {
                 options: opts(
-                  "iPhone 16 Pro",
-                  "iPhone 16",
-                  "Galaxy S25 Ultra",
-                  "Galaxy S25",
-                  "Pixel 9 Pro",
+                  "iPhone 18 Pro",
+                  "iPhone 18 Pro Max",
+                  "iPhone Duo",
+                  "iPhone Air",
+                  "iPhone 17",
+                  "Galaxy S26 FE",
+                  "Galaxy Z Fold8",
+                  "Galaxy Z Fold8 Ultra",
                 ),
                 isRequired: true,
                 isIdentity: true,
@@ -481,10 +488,11 @@ const TREE: Node[] = [
           ),
           attr("processor", "Processor", "Performance", "multiselect", {
             options: opts(
-              "Apple M3",
-              "Intel Core i5",
-              "Intel Core i7",
-              "AMD Ryzen 5",
+              "Apple M5",
+              "Apple M5 Pro",
+              "Apple A18 Pro",
+              "Intel Core Ultra 5",
+              "Intel Core Ultra 7",
               "AMD Ryzen 7",
             ),
             isRequired: true,
@@ -502,6 +510,49 @@ const TREE: Node[] = [
             isRequired: true,
           }),
           attr("touchscreen", "Touchscreen", "Display", "boolean"),
+        ],
+      },
+      {
+        slug: "tvs",
+        name: t("TVs", "تلویزیون", "تلفزيونات", "تەلەڤیزیۆن"),
+        icon: "Tv01Icon",
+        attributes: [
+          attr("display_size", "Screen size", "Display", "select", {
+            options: opts(
+              "55 in",
+              "65 in",
+              "75 in",
+              "77 in",
+              "83 in",
+              "85 in",
+              "98 in",
+              "100 in",
+            ),
+            isVariant: true,
+            isRequired: true,
+          }),
+          attr("display_type", "Display type", "Display", "select", {
+            options: opts(
+              "OLED",
+              "Micro RGB",
+              "Neo QLED",
+              "Mini LED",
+              "Crystal UHD",
+            ),
+            isRequired: true,
+            isIdentity: true,
+          }),
+          attr("display_resolution", "Resolution", "Display", "select", {
+            options: opts("4K", "8K"),
+            isRequired: true,
+          }),
+          attr(
+            "refresh_rate",
+            "Refresh rate",
+            "Display",
+            "number",
+            num("Hz", 50, 240, { better: "higher" }),
+          ),
         ],
       },
       {

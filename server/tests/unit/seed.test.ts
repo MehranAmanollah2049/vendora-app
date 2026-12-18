@@ -20,8 +20,8 @@ describe("demo seed", () => {
     const parents = new Set(data.categories.map((c) => String(c.parentId)));
     const leaves = data.categories.filter((c) => !parents.has(String(c._id)));
     expect(data.categories.filter((c) => !c.parentId)).toHaveLength(7);
-    expect(leaves).toHaveLength(26);
-    expect(data.brands.length).toBeGreaterThanOrEqual(40);
+    expect(leaves).toHaveLength(27);
+    expect(data.brands.length).toBeGreaterThanOrEqual(20);
     expect(data.stores).toHaveLength(7);
     expect(data.users.map((u) => u.email)).toEqual(
       expect.arrayContaining([

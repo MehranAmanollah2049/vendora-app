@@ -94,7 +94,7 @@ Branch `feat/0f-demo-db-catalog` · PR `Demo database with users, stores and cat
 
 **Done when:** `pnpm db:seed:demo` fills users, stores, categories, attributes, brands and settings.
 
-- [ ] **0F.6** `seed`: Category `image` (transparent tile images) once §19.3 q3 is answered (with 0G.1).
+- [x] **0F.6** `seed`: Category `image` (transparent tile images) once §19.3 q3 is answered (with 0G.1).
 
 ---
 
@@ -102,11 +102,14 @@ Branch `feat/0f-demo-db-catalog` · PR `Demo database with users, stores and cat
 
 Branch `feat/0g-demo-db-products` · PR `Demo products, offers and images`
 
-- [ ] **0G.1** `owner`: Answer §19.3 q3 (where the transparent demo product images come from).
-- [ ] **0G.2** `seed`: Images under `server/seed/images/` with `LICENSES.md`, copied to local storage by the runner.
-- [ ] **0G.3** `seed`: Generator for ~300 products across every leaf (titles, specs that pass the attributes, variants, `searchText`, top ~50 translated).
-- [ ] **0G.4** `seed`: Offers from Vendora and the 6 stores (prices, sales some ending soon, stock incl. low / out, warranty), 180 days of price history, cached stats (§4.5), home banners, approved reviews and Q&A for the top products.
-- [ ] **0G.5** `server`: Self-check: specs and variants follow their category; totals match §18.3.
+- [x] **0G.1** `owner`: Answer §19.3 q3 (where the transparent demo product images come from).
+- [x] **0G.2** `seed`: Images under `server/seed/images/` with `LICENSES.md`, copied to local storage by the runner.
+- [x] **0G.3** `seed`: Generator for ~300 products across every leaf (titles, specs that pass the attributes, variants, `searchText`, top ~50 translated).
+- [x] **0G.4** `seed`: Offers from Vendora and the 6 stores (prices, sales some ending soon, stock incl. low / out, warranty), 180 days of price history, cached stats (§4.5), home banners, approved reviews and Q&A for the top products.
+- [x] **0G.5** `server`: Self-check: specs and variants follow their category; totals match §18.3.
+
+- [x] **0G.6** `seed`: Download the brands' own product shots (313 products, each leaf covered), make them transparent 1000×1000 WebP (two images per product: the cover and a second view or close-up) and list every source in `LICENSES.md`. The catalog was rebuilt around the products whose photos could be fetched.
+- [ ] **0G.7** `owner`: Images for brands whose sites refuse automated requests (Sony, Adidas, Levi's, LEGO, Canon, JBL, New Balance, KitchenAid, Under Armour, Columbia, Uniqlo, Asics, Vans, The North Face, Garmin, Ralph Lauren, Dyson, Logitech, CeraVe…). They were taken out of the seed, which now has 22 brands, all with products; each comes back with its photos.
 
 **Done when:** the database holds ~300 products with variants, offers, price history, images, banners and some reviews; two runs give the same data.
 
