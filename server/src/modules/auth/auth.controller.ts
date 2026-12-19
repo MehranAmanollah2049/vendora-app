@@ -4,6 +4,7 @@ import { NotFoundError, UnauthorizedError } from "../../lib/errors.js";
 import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
 import { toPublicUser } from "../users/user.model.js";
+import { updateUser } from "../users/user.service.js";
 import {
   clearAuthCookies,
   clearChallengeCookie,
@@ -21,6 +22,7 @@ import type {
   ResetPasswordBody,
   SignupBody,
   TelegramBody,
+  UpdateMeBody,
   VerifyCodeBody,
 } from "./auth.schemas.js";
 import { signIn, signUp } from "./auth.service.js";
@@ -175,4 +177,10 @@ export const logoutController: RequestHandler = async (req, res) => {
 /** `GET /me`. */
 export const meController: RequestHandler = (req, res) => {
   res.json({ data: { user: toPublicUser(authOf(req).user) } });
+};
+
+/** `PATCH /me`: answers with the saved user. */
+export const updateMeController: RequestHandler = async (req, res) => {
+  const user = await updateUser(authOf(req).user, req.body as UpdateMeBody);
+  res.json({ data: { user: toPublicUser(user) } });
 };
