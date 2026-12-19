@@ -5,6 +5,7 @@ import {
   FireIcon,
   ReturnRequestIcon,
   SecurityCheckIcon,
+  ShoppingBag02Icon,
   Store01Icon,
   Tag01Icon,
 } from "@hugeicons/core-free-icons";
@@ -17,6 +18,7 @@ const BEST_SELLERS = "/products?sort=best-selling";
 export const QUICK_LINKS = [
   { key: "deals", href: "/deals", icon: DiscountTag01Icon },
   { key: "bestSellers", href: BEST_SELLERS, icon: FireIcon },
+  { key: "products", href: "/products", icon: ShoppingBag02Icon },
   { key: "brands", href: "/brands", icon: Tag01Icon },
   { key: "stores", href: "/stores", icon: Store01Icon },
 ] as const;
