@@ -11,9 +11,9 @@ Branch `feat/3a-home-top` · PR `Hero, categories and flash deals`
 
 Boards: `Main`, `MobileHome`, `ProductCard`
 
-- [ ] **3A.1** `server`: `GET /home` (banners, featured categories, flash-deal offers with end times), cached per locale.
-- [ ] **3A.2** `client`: The one `ProductCard` (§14.5: photo, color dots, heart placeholder wired in 5E, score + brand, price group, stock line, hover frame).
-- [ ] **3A.3** `client`: Hero carousel + wallet/side cards, category cards, flash deals strip with live countdowns; phone versions (snap rows, 16px edges).
+- [x] **3A.1** `server`: `GET /home` (banners, featured categories, flash-deal offers with end times), cached per locale.
+- [x] **3A.2** `client`: The one `ProductCard` (§14.5: photo, color dots, heart placeholder wired in 5E, score + brand, price group, stock line, hover frame).
+- [x] **3A.3** `client`: Hero carousel + wallet/side cards, category cards, flash deals strip with live countdowns; phone versions (snap rows, 16px edges).
 
 **Done when:** the top half matches `Main` and `MobileHome`; countdowns tick; cards in a row have equal heights.
 
