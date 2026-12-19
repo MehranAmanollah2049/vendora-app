@@ -268,7 +268,7 @@ export type PageMeta = {
 };
 
 /** One page of a list endpoint. */
-export type Paginated<T> = { data: T[]; meta: PageMeta };
+export type Paginated<T, M = PageMeta> = { data: T[]; meta: M };
 
 async function send(
   method: Method,
@@ -381,8 +381,8 @@ export const api = {
   get: <T>(path: string, options?: Pick<Options, "signal">) =>
     request<T>("GET", path, options),
   /** A paginated list: `data` and `meta` together (PRD §7.1). */
-  list: <T>(path: string, options?: Pick<Options, "signal">) =>
-    request<Paginated<T>>("GET", path, { ...options, envelope: true }),
+  list: <T, M = PageMeta>(path: string, options?: Pick<Options, "signal">) =>
+    request<Paginated<T, M>>("GET", path, { ...options, envelope: true }),
   post: <T>(path: string, body?: unknown, options?: Pick<Options, "headers">) =>
     request<T>("POST", path, { ...options, body }),
   put: <T>(path: string, body?: unknown) => request<T>("PUT", path, { body }),

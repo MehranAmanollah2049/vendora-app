@@ -163,6 +163,29 @@
     "now": "نرخ",
     "sold": "<n></n> فرۆشراوە"
   },
+  "list": {
+    "results": "ئەنجامەکانی «{q}»",
+    "count": "{count, plural, other {<n></n> کاڵا}}",
+    "sortBy": "ڕیزکردن",
+    "sorts": {
+      "relevance": "پەیوەندیدارترین",
+      "best-selling": "پڕفرۆشترین",
+      "newest": "نوێترین",
+      "most-viewed": "پڕبینراوترین",
+      "top-rated": "باشترین هەڵسەنگاندن",
+      "lowest-price": "هەرزانترین",
+      "highest-price": "گرانترین",
+      "biggest-discount": "زۆرترین داشکاندن"
+    },
+    "loading": "کاڵاکان بار دەبن",
+    "seenAll": "{count, plural, other {هەموو <n></n> کاڵاکەت بینی}}",
+    "emptyTitle": "هێشتا کاڵا نییە",
+    "emptyText": "هەر کە زیاد کران، لێرە دەردەکەون.",
+    "noMatch": "هیچ کاڵایەک بۆ «{q}» نەدۆزرایەوە",
+    "noMatchText": "ڕێنووسەکەی ببینە یان وشەیەکی تر تاقی بکەوە.",
+    "loadFailed": "کاڵاکان بار نەبوون",
+    "moreFailed": "زیاتر بار نەبوو"
+  },
   "store": {
     "official": "فەرمی",
     "place": "{city}، {country}",

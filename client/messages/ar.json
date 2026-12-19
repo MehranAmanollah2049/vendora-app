@@ -163,6 +163,29 @@
     "now": "السعر",
     "sold": "بيع <n></n>"
   },
+  "list": {
+    "results": "نتائج «{q}»",
+    "count": "{count, plural, one {<n></n> منتج} two {<n></n> منتج} few {<n></n> منتجات} many {<n></n> منتجًا} other {<n></n> منتج}}",
+    "sortBy": "ترتيب حسب",
+    "sorts": {
+      "relevance": "الأكثر صلة",
+      "best-selling": "الأكثر مبيعًا",
+      "newest": "الأحدث",
+      "most-viewed": "الأكثر مشاهدة",
+      "top-rated": "الأعلى تقييمًا",
+      "lowest-price": "الأقل سعرًا",
+      "highest-price": "الأعلى سعرًا",
+      "biggest-discount": "الأكبر خصمًا"
+    },
+    "loading": "جارٍ تحميل المنتجات",
+    "seenAll": "{count, plural, other {شاهدت كل المنتجات (<n></n>)}}",
+    "emptyTitle": "لا منتجات بعد",
+    "emptyText": "ستظهر هنا فور إضافتها.",
+    "noMatch": "لا منتجات تطابق «{q}»",
+    "noMatchText": "تحقق من الإملاء أو جرّب كلمة أخرى.",
+    "loadFailed": "تعذر تحميل المنتجات",
+    "moreFailed": "تعذر تحميل المزيد"
+  },
   "store": {
     "official": "رسمي",
     "place": "{city}، {country}",

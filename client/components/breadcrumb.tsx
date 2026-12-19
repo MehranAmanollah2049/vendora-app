@@ -1,12 +1,14 @@
 import { ArrowRight01Icon, Home01Icon } from "@hugeicons/core-free-icons";
 
+import type { ReactNode } from "react";
+
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
 
 /** Home › the page the visitor is on.
  * shortcut: one level deep, add the levels between when a page has them (4D). */
-export function Breadcrumb({ page }: { page: string }) {
+export function Breadcrumb({ page }: { page: ReactNode }) {
   const t = useT("shell");
   return (
     <nav aria-label={t("breadcrumb")} className="-ms-1.5">
