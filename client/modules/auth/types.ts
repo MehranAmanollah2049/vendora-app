@@ -13,11 +13,12 @@ export type User = {
 };
 
 export type LoginInput = { email: string; password: string };
+export type SignupInput = LoginInput & { name: string };
 
-/** A pending Sign-in code: `POST /auth/login` answers `202 { challenge }`,
- * and `GET /auth/code` reads it back. */
+/** A pending Sign-in code: `POST /auth/login` and `POST /auth/signup` answer
+ * `202 { challenge }`, and `GET /auth/code` reads it back. */
 export type Challenge = {
-  purpose: "sign_in";
+  purpose: "sign_in" | "sign_up";
   email: string;
   codeExpiresAt: string;
   resendAvailableAt: string;

@@ -1,11 +1,17 @@
 import { api } from "~/lib/api-client";
 
-import type { Challenge, LoginInput, User } from "./types";
+import type { Challenge, LoginInput, SignupInput, User } from "./types";
 
 /** Step one: a correct password answers `202` with a challenge, and the code
  * is emailed. No Session yet. */
 export function login(input: LoginInput) {
   return api.post<{ challenge: Challenge }>("/auth/login", input);
+}
+
+/** Sign-up, step one: always a `202`, even when the email has an account. The
+ * User is created once the code is confirmed. */
+export function signup(input: SignupInput) {
+  return api.post<{ challenge: Challenge }>("/auth/signup", input);
 }
 
 /** The live challenge behind the `code_challenge` cookie; `404` when there

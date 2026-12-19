@@ -113,6 +113,43 @@ describe("SignInCodeView", () => {
     ).toHaveAttribute("href", "/login?returnTo=%2Fcart");
   });
 
+  it("welcomes a new account after a sign-up", async () => {
+    stubApi({
+      "GET /auth/code": () => [
+        200,
+        { data: { challenge: { ...challenge(60), purpose: "sign_up" } } },
+      ],
+      "POST /auth/code/verify": () => [
+        200,
+        { data: { user: { id: "1", name: "Alex", role: "user" } } },
+      ],
+    });
+    const user = renderView();
+    await user.click(await screen.findByLabelText("Digit 1 of 6"));
+    expect(screen.getByRole("link", { name: "Change email" })).toHaveAttribute(
+      "href",
+      "/signup?returnTo=%2Fcart",
+    );
+    await user.keyboard("111111{Enter}");
+    expect(await screen.findByText("Welcome to Vendora")).toBeInTheDocument();
+  });
+
+  it("sends an ended sign-up back to the sign-up page", async () => {
+    stubApi({
+      "GET /auth/code": () => [
+        200,
+        { data: { challenge: { ...challenge(60), purpose: "sign_up" } } },
+      ],
+      "POST /auth/code/verify": () => [401, failure("CODE_EXPIRED")],
+    });
+    const user = renderView();
+    await user.click(await screen.findByLabelText("Digit 1 of 6"));
+    await user.keyboard("111111{Enter}");
+    expect(
+      await screen.findByRole("link", { name: "Sign up again" }),
+    ).toHaveAttribute("href", "/signup?returnTo=%2Fcart");
+  });
+
   it("offers a resend once the wait is over", async () => {
     const fetchMock = stubApi({
       "GET /auth/code": () => [200, { data: { challenge: challenge(0) } }],

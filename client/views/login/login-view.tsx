@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  ArrowRight01Icon,
-  Mail01Icon,
-  SquareLock02Icon,
-} from "@hugeicons/core-free-icons";
+import { Mail01Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -18,12 +14,9 @@ import { loginSchema, type LoginValues } from "~/modules/auth/schemas";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { useReturnTo } from "~/modules/auth/use-return-to";
 import { Button } from "~/ui/button";
-import { Icon } from "~/ui/icon";
 import { AuthField } from "~/widgets/auth-shell/auth-field";
 import { AuthScreen } from "~/widgets/auth-shell/auth-screen";
-
-const linkClass =
-  "group text-link hover:text-link-hover focus-visible:ring-ring inline-flex items-center gap-0.5 rounded-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2";
+import { authLinkClass, AuthSwitch } from "~/widgets/auth-shell/auth-switch";
 
 /** `/login` (boards `Auth`, `MobileAuth`): email and password, then the
  * emailed code on `/sign-in-code`. */
@@ -74,21 +67,12 @@ export function LoginView() {
           <Button type="submit" size="lg" loading={busy} className="w-full">
             {t("signIn.submit")}
           </Button>
-          <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
-            {t("signIn.newHere")}
-            <Link
-              href={withReturnTo("/signup", returnTo)}
-              className={linkClass}
-            >
-              {t("signIn.signUp")}
-              <Icon
-                icon={ArrowRight01Icon}
-                size={14}
-                flip
-                className="transition-transform duration-300 group-hover:translate-x-[3px] rtl:group-hover:-translate-x-[3px]"
-              />
-            </Link>
-          </p>
+          <AuthSwitch
+            question={t("signIn.newHere")}
+            href={withReturnTo("/signup", returnTo)}
+          >
+            {t("signIn.signUp")}
+          </AuthSwitch>
         </>
       }
     >
@@ -105,7 +89,7 @@ export function LoginView() {
         <AuthField
           label={t("fields.password")}
           labelEnd={
-            <Link href="/forgot-password" className={linkClass}>
+            <Link href="/forgot-password" className={authLinkClass}>
               {t("signIn.forgot")}
             </Link>
           }

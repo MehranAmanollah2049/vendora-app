@@ -43,6 +43,9 @@
   --color-off: var(--off);
   --color-like: var(--like);
   --color-star: var(--star);
+  --color-fair: var(--fair);
+  --color-fair-text: var(--fair-text);
+  --color-good: var(--good);
   --color-toast-ok: #4ade80;
   --color-toast-error: #ff6b7d;
   --color-toast-warning: #fbbf24;
@@ -99,6 +102,9 @@
   --off: #9ca3af;
   --like: #0f7a4b;
   --star: #e8a317;
+  --fair: #e8891a;
+  --fair-text: #c2620a;
+  --good: #1e9e66;
   --skeleton: #f0f1f3;
   --skeleton-shine: #f8f8f9;
 

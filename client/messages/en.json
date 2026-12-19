@@ -36,7 +36,23 @@
       "emailInvalid": "Enter a valid email, like name@example.com",
       "passwordMissing": "Enter your password",
       "passwordLong": "Password is too long",
-      "wrong": "Wrong email or password"
+      "wrong": "Wrong email or password",
+      "name": "Full name",
+      "nameHint": "Your name",
+      "newPasswordHint": "Choose a password",
+      "nameMissing": "Enter your full name",
+      "nameLong": "Name is too long",
+      "passwordShort": "Use at least 8 characters",
+      "passwordMix": "Use both letters and numbers",
+      "passwordIsEmail": "Don't use your email as your password",
+      "passwordCommon": "This password is too common. Choose another",
+      "passwordRules": "Use 8 or more characters with a mix of letters and numbers.",
+      "strength": {
+        "1": "Weak",
+        "2": "Fair",
+        "3": "Good",
+        "4": "Strong"
+      }
     },
     "signIn": {
       "pageTitle": "Sign in · Vendora",
@@ -46,6 +62,14 @@
       "forgot": "Forgot password?",
       "newHere": "New to Vendora?",
       "signUp": "Create an account"
+    },
+    "signUp": {
+      "pageTitle": "Sign up · Vendora",
+      "title": "Create your account",
+      "lead": "It takes a minute. We'll email you a code to confirm it's you.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
     },
     "code": {
       "pageTitle": "Sign-in code · Vendora",
@@ -69,10 +93,13 @@
     "expired": {
       "title": "This code no longer works",
       "lead": "A code works for 10 minutes and 5 tries. Sign in again to get a new one.",
-      "again": "Sign in again"
+      "again": "Sign in again",
+      "signUpLead": "A code works for 10 minutes and 5 tries. Sign up again to get a new one.",
+      "signUpAgain": "Sign up again"
     },
     "done": {
       "title": "You're signed in",
+      "welcome": "Welcome to Vendora",
       "lead": "Taking you back to where you were.",
       "continue": "Continue shopping"
     },
