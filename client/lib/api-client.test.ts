@@ -32,7 +32,6 @@ beforeEach(() => {
     }),
   );
   vi.spyOn(session, "onSignedOut").mockImplementation(() => {});
-  vi.spyOn(session, "onSignOut").mockImplementation(() => {});
 });
 
 afterEach(() => {

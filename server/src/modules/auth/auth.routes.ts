@@ -16,6 +16,7 @@ import {
   resetPasswordController,
   signupController,
   telegramController,
+  updateMeController,
   verifyCodeController,
 } from "./auth.controller.js";
 import {
@@ -25,6 +26,7 @@ import {
   resetPasswordBody,
   signupBody,
   telegramBody,
+  updateMeBody,
   verifyCodeBody,
   type ForgotPasswordBody,
   type LoginBody,
@@ -172,3 +174,9 @@ authRoutes.get("/auth/csrf", authenticate, csrfController);
 authRoutes.post("/auth/logout", authenticate, logoutController);
 
 authRoutes.get("/me", authenticate, meController);
+authRoutes.patch(
+  "/me",
+  authenticate,
+  validate({ body: updateMeBody }),
+  updateMeController,
+);

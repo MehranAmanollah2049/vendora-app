@@ -10,6 +10,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Collapse } from "~/components/collapse";
 import { useT } from "~/i18n/use-t";
 import { Icon, type IconSvgElement } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 
 /** A red message with its alert icon; opens and closes smoothly. */
 export function FieldError({ id, message }: { id: string; message?: string }) {
@@ -80,8 +81,9 @@ export function AuthField({
             aria-label={t(shown ? "hidePassword" : "showPassword")}
             aria-pressed={shown}
             onClick={() => setShown(!shown)}
-            className="text-muted-foreground hover:bg-muted focus-visible:ring-ring grid size-9 shrink-0 place-items-center rounded-md transition-colors duration-200 outline-none focus-visible:ring-2"
+            className="text-muted-foreground hover:bg-muted focus-visible:ring-ring relative grid size-9 shrink-0 place-items-center rounded-md transition-colors duration-200 outline-none focus-visible:ring-2"
           >
+            <Ripple />
             <Icon icon={shown ? ViewOffSlashIcon : ViewIcon} size={18} />
           </button>
         )}

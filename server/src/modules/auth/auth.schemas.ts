@@ -103,3 +103,8 @@ export const telegramBody = z.strictObject({
 });
 
 export type TelegramBody = z.infer<typeof telegramBody>;
+
+/** `PATCH /me`. */
+export const updateMeBody = z.strictObject({ locale: z.enum(LOCALES) });
+
+export type UpdateMeBody = z.infer<typeof updateMeBody>;

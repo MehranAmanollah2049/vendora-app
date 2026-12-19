@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Button } from "./button";
+import { Button, buttonVariants } from "./button";
+import { Ripple } from "./ripple";
 
 describe("Button ripple", () => {
   it("spawns a ripple at the press point that reaches the far corner", () => {
@@ -21,6 +22,17 @@ describe("Button ripple", () => {
     expect(dot).not.toHaveClass("is-out");
     fireEvent.pointerUp(window);
     expect(dot).toHaveClass("is-out");
+  });
+
+  it("works on a link that looks like a button", () => {
+    render(
+      <a href="#x" className={buttonVariants()}>
+        <Ripple />
+        Go
+      </a>,
+    );
+    fireEvent.pointerDown(screen.getByRole("link"), { button: 0 });
+    expect(document.querySelector(".btn-ripple")).not.toBeNull();
   });
 
   it("does not ripple a disabled button", () => {

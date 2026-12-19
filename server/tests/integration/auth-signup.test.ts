@@ -63,6 +63,8 @@ function shapeOf(res: request.Response) {
     res.body as { data: { challenge: Record<string, unknown> } }
   ).data;
   const cookie = setCookies(res).code_challenge!;
+  // `expires` is `max-age` as a clock time: two answers can straddle a second.
+  const { expires: _expires, ...attributes } = cookie.attributes;
   return {
     status: res.status,
     cacheControl: res.headers["cache-control"],
@@ -70,7 +72,7 @@ function shapeOf(res: request.Response) {
     purpose: challenge.purpose,
     attemptsLeft: challenge.attemptsLeft,
     resendsLeft: challenge.resendsLeft,
-    cookie: { ...cookie.attributes, length: cookie.value.length },
+    cookie: { ...attributes, length: cookie.value.length },
   };
 }
 

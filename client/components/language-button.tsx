@@ -1,6 +1,10 @@
 "use client";
 
-import { Globe02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowRight01Icon,
+  Globe02Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
@@ -12,6 +16,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { Ripple } from "~/ui/ripple";
 
 import {
   ResponsiveDialog,
@@ -30,11 +35,39 @@ const LANGUAGES: Record<Locale, { name: string; code: string; flag: string }> =
     ckb: { name: "کوردی", code: "KU", flag: "kurdistan" },
   };
 
+function Flag({ of, className }: { of: Locale; className?: string }) {
+  return (
+    <Image
+      src={`/flags/${LANGUAGES[of].flag}.svg`}
+      alt=""
+      width={22}
+      height={16}
+      unoptimized
+      loading="eager"
+      className={cn(
+        "h-4 w-[22px] shrink-0 rounded-[3px] object-cover shadow-[0_0_0_1px_rgb(15_16_18/.1)]",
+        className,
+      )}
+    />
+  );
+}
+
 /**
- * Switches the language, keeping the path and query: a small menu on desktop
- * (`menu`), a bottom sheet on phones (`sheet`).
+ * Switches the language, keeping the path and query. A small menu on desktop,
+ * from a globe (`menu`) or the current flag (`header`); a bottom sheet on
+ * phones, from a globe (`sheet`) or a settings row (`row`).
  */
-export function LanguageButton({ as }: { as: "menu" | "sheet" }) {
+export function LanguageButton({
+  as,
+  className,
+  onPick,
+}: {
+  as: "menu" | "header" | "sheet" | "row";
+  className?: string;
+  /** Another language was picked, e.g. to save it on the profile. */
+  onPick?: (locale: Locale) => void;
+}) {
+  const sheet = as === "sheet" || as === "row";
   const t = useT("common");
   const locale = useLocale() as Locale;
   const pathname = usePathname();
@@ -51,40 +84,65 @@ export function LanguageButton({ as }: { as: "menu" | "sheet" }) {
       onClick={() => {
         setOpen(false);
         if (value !== locale) {
+          onPick?.(value);
           router.replace(pathname + window.location.search, { locale: value });
         }
       }}
       className={cn(
-        "group/row hover:bg-muted focus-visible:ring-ring flex w-full items-center rounded-lg text-start transition-colors duration-200 outline-none focus-visible:ring-2",
-        as === "sheet"
-          ? "h-12 gap-3 px-3 text-base"
-          : "h-9 gap-2.5 px-2 text-[13px]",
+        "group/row hover:bg-muted focus-visible:ring-ring relative flex w-full items-center rounded-lg text-start transition-colors duration-200 outline-none focus-visible:ring-2",
+        sheet ? "h-11 gap-3 px-3 text-sm" : "h-9 gap-2.5 px-2 text-[13px]",
       )}
     >
-      <Image
-        src={`/flags/${LANGUAGES[value].flag}.svg`}
-        alt=""
-        width={22}
-        height={16}
-        unoptimized
-        loading="eager"
-        className="h-4 w-[22px] shrink-0 rounded-[3px] object-cover shadow-[0_0_0_1px_rgb(15_16_18/.1)]"
-      />
+      <Ripple />
+      <Flag of={value} />
       <span className="flex-1">{LANGUAGES[value].name}</span>
       <Icon
         icon={Tick02Icon}
-        size={as === "sheet" ? 18 : 16}
+        size={16}
         className="text-brand opacity-0 group-aria-[current]/row:opacity-100"
       />
     </button>
   ));
 
-  if (as === "sheet") {
+  if (sheet) {
     return (
       <>
-        <Button variant="icon" aria-label={label} onClick={() => setOpen(true)}>
-          <Icon icon={Globe02Icon} />
-        </Button>
+        {as === "row" ? (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+            className={cn(
+              "bg-background hover:bg-muted focus-visible:ring-ring relative flex min-h-[50px] w-full items-center gap-3 px-3.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+              className,
+            )}
+          >
+            <Ripple />
+            <span className="bg-foreground text-background grid size-[30px] place-items-center rounded-md">
+              <Icon icon={Globe02Icon} size={18} />
+            </span>
+            <span className="flex-1">{t("language")}</span>
+            <span className="text-faint font-normal">
+              {LANGUAGES[locale].name}
+            </span>
+            <Icon
+              icon={ArrowRight01Icon}
+              size={18}
+              flip
+              className="text-faint"
+            />
+          </button>
+        ) : (
+          <Button
+            variant="icon"
+            aria-label={label}
+            aria-haspopup="dialog"
+            className={className}
+            onClick={() => setOpen(true)}
+          >
+            <Icon icon={Globe02Icon} />
+          </Button>
+        )}
         <ResponsiveDialog open={open} onOpenChange={setOpen}>
           <ResponsiveDialogContent>
             <ResponsiveDialogHeader title={t("language")} />
@@ -103,11 +161,22 @@ export function LanguageButton({ as }: { as: "menu" | "sheet" }) {
           <Button
             variant="ghost"
             aria-label={label}
-            className="gap-1.5 px-2.5 text-[13px] font-semibold"
+            className={cn(
+              "aria-expanded:bg-muted text-[13px] font-semibold",
+              as === "header"
+                ? // 36px like the icon buttons' fill, 44px to the touch.
+                  "h-9 gap-[5px] px-2 before:absolute before:inset-x-0 before:-inset-y-1"
+                : "gap-1.5 px-2.5",
+              className,
+            )}
           />
         }
       >
-        <Icon icon={Globe02Icon} />
+        {as === "header" ? (
+          <Flag of={locale} className="h-3.5 w-5" />
+        ) : (
+          <Icon icon={Globe02Icon} />
+        )}
         {LANGUAGES[locale].code}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-38 gap-0 p-1">

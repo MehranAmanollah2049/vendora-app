@@ -84,7 +84,7 @@ export function ResponsiveDialogContent({
   );
 }
 
-/** Title (16px/600) on the start side, the close × on the end side. */
+/** Title (16px/600, 15px on phones) on the start side, the close × on the end side. */
 export function ResponsiveDialogHeader({
   title,
   description,
@@ -100,7 +100,12 @@ export function ResponsiveDialogHeader({
   return (
     <div className="border-border flex shrink-0 items-center gap-3 border-b py-2 ps-5 pe-2 max-sm:pt-0">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-        <Title className="font-display text-foreground text-base font-semibold">
+        <Title
+          className={cn(
+            "font-display text-foreground font-semibold",
+            phone ? "text-[15px]" : "text-base",
+          )}
+        >
           {title}
         </Title>
         {description && (

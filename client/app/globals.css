@@ -31,6 +31,11 @@
   --color-ring: var(--ring);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-grouped: var(--grouped);
+  --color-place: var(--place);
+  --color-place-hover: var(--place-hover);
+  --color-place-foreground: var(--place-foreground);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
   --color-ink-hover: var(--primary-hover);
@@ -83,6 +88,13 @@
   --primary-disabled: #b9bbc1;
   --brand: #d61f3a;
   --brand-foreground: #ffffff;
+  --brand-soft: #fdecee;
+  /* The grey page behind iPhone-Settings style groups (§12.6). */
+  --grouped: #f2f2f4;
+  /* "Choose address" for guests (§12.1). */
+  --place: #fff4e5;
+  --place-hover: #ffe9cc;
+  --place-foreground: #c2610c;
   --link: #c21b34;
   --link-hover: #9c1428;
   --muted: #f6f6f7;
@@ -134,9 +146,13 @@
 }
 
 /* A Persian, Arabic or Kurdish name on an English page (the language menu):
- * Geist has no such letters and its Arial fallback would draw them. */
-[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]) {
+ * Geist has no such letters and its Arial fallback would draw them. No
+ * weights here either, whatever the text around it has. */
+[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]),
+[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]) * {
   font-family: var(--font-yekan), system-ui, sans-serif;
+  font-weight: 400 !important;
+  font-synthesis: none;
 }
 
 /* RTL text has no weights at all (owner, 2026-12-15): everything is Yekan
@@ -233,7 +249,21 @@
   }
 }
 
-/* Button ripple (ui/button.tsx): grows from the press point and holds
+/* …and the storefront's tab bar (§14.9). */
+@media (width < 768px) {
+  :root:has([data-tab-bar]) {
+    --toast-offset: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Before React runs, the static HTML holds both the guest and the signed-in
+   version (modules/auth/components/by-viewer.tsx); show the right one. */
+:root[data-session] [data-viewer="guest"],
+:root:not([data-session]) [data-viewer="member"] {
+  display: none;
+}
+
+/* Button ripple (ui/ripple.tsx): grows from the press point and holds
    while pressed; `.is-out` (release) fades it while the growth finishes. */
 @keyframes ripple-grow {
   from {
