@@ -13,6 +13,8 @@ type Shelf = {
   _id: { category: Types.ObjectId; brand: Types.ObjectId | null };
   products: number;
   maxDiscount: number;
+  /** Its newest product with a photo. */
+  newest: { _id: Types.ObjectId; createdAt: Date; image?: string | null };
 };
 
 /** Approved products with an active offer, counted per leaf and brand, with
@@ -60,15 +62,38 @@ function liveShelves(): Promise<Shelf[]> {
       { $unwind: "$product" },
       { $match: { "product.status": "approved" } },
       {
+        $set: { hasImage: { $gt: [{ $first: "$product.images.url" }, null] } },
+      },
+      {
         $group: {
           _id: { category: "$product.categoryId", brand: "$product.brandId" },
           products: { $sum: 1 },
           maxDiscount: { $max: "$maxDiscount" },
+          newest: {
+            $top: {
+              sortBy: { hasImage: -1, "product.createdAt": -1, _id: 1 },
+              output: {
+                _id: "$_id",
+                createdAt: "$product.createdAt",
+                image: { $first: "$product.images.url" },
+              },
+            },
+          },
         },
       },
     ])
     .toArray();
 }
+
+const newestImage = (shelves: Shelf[]) =>
+  shelves
+    .map((s) => s.newest)
+    .filter((n) => n.image)
+    .sort(
+      (a, b) =>
+        b.createdAt.getTime() - a.createdAt.getTime() ||
+        String(a._id).localeCompare(String(b._id)),
+    )[0]?.image ?? null;
 
 /** The whole tree in menu order. A switched-off category hides its subtree. */
 export async function categoryTree(
@@ -76,7 +101,7 @@ export async function categoryTree(
 ): Promise<PublicTopCategory[]> {
   const [categories, brands, shelves] = await Promise.all([
     Category.find({ isActive: true })
-      .select("name shortName slug parentId icon")
+      .select("name shortName slug parentId icon image")
       .sort({ order: 1, _id: 1 })
       .lean(),
     Brand.find({ isActive: true }).select("name slug").lean(),
@@ -100,6 +125,7 @@ export async function categoryTree(
         name: localize(c.name, locale),
         shortName: localize(c.shortName ?? c.name, locale),
         icon: c.icon ?? null,
+        image: c.image ?? newestImage(all),
         productCount: all.reduce((sum, s) => sum + s.products, 0),
         children: children.map((child) => child.category),
       },

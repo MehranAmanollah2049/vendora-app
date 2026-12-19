@@ -65,6 +65,8 @@ export type PublicCategory = {
   name: string;
   shortName: string;
   icon: string | null;
+  /** Its own photo, or its newest product's. */
+  image: string | null;
   /** Approved products with an active offer, here and below. */
   productCount: number;
   children: PublicCategory[];
