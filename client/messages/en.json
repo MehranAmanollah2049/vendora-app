@@ -52,7 +52,12 @@
         "2": "Fair",
         "3": "Good",
         "4": "Strong"
-      }
+      },
+      "newPassword": "New password",
+      "confirm": "Confirm new password",
+      "confirmHint": "Type it again",
+      "confirmMissing": "Type the new password again",
+      "confirmMismatch": "The passwords don't match"
     },
     "signIn": {
       "pageTitle": "Sign in · Vendora",
@@ -107,6 +112,32 @@
       "welcome": "Welcome to Vendora",
       "lead": "Taking you back to where you were.",
       "continue": "Continue shopping"
+    },
+    "forgot": {
+      "pageTitle": "Reset your password · Vendora",
+      "title": "Reset your password",
+      "lead": "Enter your account email. If it matches an account, we'll send a link to set a new password.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentLead": "If an account exists for <email></email>, a reset link is on its way. It works once, for 30 minutes.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "pageTitle": "Set a new password · Vendora",
+      "title": "Set a new password",
+      "lead": "For <email></email>. Pick one you don't use on other sites.",
+      "submit": "Save new password",
+      "note": "Saving signs you out on your other devices.",
+      "loadFailed": "Couldn't check your link"
+    },
+    "resetDone": {
+      "title": "Password changed",
+      "lead": "We signed you out on your other devices. Sign in with your new password."
+    },
+    "linkExpired": {
+      "title": "This link has expired",
+      "lead": "Email links work once, for 30 minutes. Ask for a new one and use the latest email.",
+      "again": "Send a new reset link"
     },
     "errors": {
       "rateLimited": "Too many tries. Wait {minutes, plural, one {# minute} other {# minutes}}.",

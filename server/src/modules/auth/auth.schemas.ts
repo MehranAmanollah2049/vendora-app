@@ -45,6 +45,29 @@ export const signupBody = z
 
 export type SignupBody = z.infer<typeof signupBody>;
 
+/** `POST /auth/forgot-password`. */
+export const forgotPasswordBody = z.strictObject({
+  email: loginBody.shape.email,
+});
+
+export type ForgotPasswordBody = z.infer<typeof forgotPasswordBody>;
+
+/** `POST /auth/reset-password/check`: the token of an emailed link. Any
+ * string, so a mangled link answers like an expired one. */
+export const resetLinkBody = z.strictObject({
+  token: z.string().max(256),
+});
+
+export type ResetLinkBody = z.infer<typeof resetLinkBody>;
+
+/** `POST /auth/reset-password`. The service applies the password policy,
+ * which needs the account's email. */
+export const resetPasswordBody = resetLinkBody.extend({
+  password: z.string("Enter a password").max(128, "Use at most 128 characters"),
+});
+
+export type ResetPasswordBody = z.infer<typeof resetPasswordBody>;
+
 /** `POST /auth/code/verify`: exactly 6 digits. */
 export const verifyCodeBody = z.strictObject({
   code: z

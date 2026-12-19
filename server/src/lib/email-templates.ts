@@ -193,6 +193,51 @@ const ACCOUNT_EXISTS: Copy = {
   },
 };
 
+const PASSWORD_RESET: Copy = {
+  en: {
+    subject: "Reset your Vendora password",
+    title: "Reset your password",
+    lead: "We got a request to reset the password for your Vendora account. Tap the button to set a new one.",
+    fine: "The link works once, for 30 minutes. Didn't ask for this? Ignore this email; your password stays the same.",
+    why: "You get this email because a password reset was asked for this address.",
+  },
+  fa: {
+    subject: "رمز Vendora را عوض کنید",
+    title: "رمزتان را عوض کنید",
+    lead: "درخواستی برای عوض کردن رمز حسابتان در Vendora گرفتیم. برای گذاشتن رمز تازه، دکمه را بزنید.",
+    fine: "این لینک تا ۳۰ دقیقه اعتبار دارد و فقط یک‌بار کار می‌کند. شما نبودید؟ این ایمیل را نادیده بگیرید؛ رمزتان عوض نمی‌شود.",
+    why: "این ایمیل را گرفتید چون کسی برای این نشانی درخواست رمز تازه داد.",
+  },
+  ar: {
+    subject: "غيّر كلمة مرورك في Vendora",
+    title: "غيّر كلمة المرور",
+    lead: "وصلنا طلب لتغيير كلمة مرور حسابك في Vendora. اضغط الزر لتعيين كلمة جديدة.",
+    fine: "يعمل الرابط مرة واحدة خلال ۳۰ دقيقة. لم تطلب ذلك؟ تجاهل هذه الرسالة، فلن تتغير كلمة مرورك.",
+    why: "وصلتك هذه الرسالة لأن أحدًا طلب تغيير كلمة المرور لهذا البريد.",
+  },
+  ckb: {
+    subject: "وشەی نهێنیت لە Vendora بگۆڕە",
+    title: "وشەی نهێنیت بگۆڕە",
+    lead: "داواکارییەکمان پێگەیشت بۆ گۆڕینی وشەی نهێنی هەژمارەکەت لە Vendora. دوگمەکە دابگرە بۆ دانانی وشەیەکی نوێ.",
+    fine: "بەستەرەکە یەک جار و بۆ ۳۰ خولەک کار دەکات. تۆ داوات نەکرد؟ ئەم ئیمەیڵە پشتگوێ بخە؛ وشەی نهێنیت ناگۆڕێت.",
+    why: "ئەم ئیمەیڵەت بۆ هات چونکە داوای گۆڕینی وشەی نهێنی بۆ ئەم ناونیشانە کرا.",
+  },
+};
+
+const SET_PASSWORD: Record<Locale, string> = {
+  en: "Set a new password",
+  fa: "گذاشتن رمز تازه",
+  ar: "تعيين كلمة مرور جديدة",
+  ckb: "دانانی وشەی نهێنی نوێ",
+};
+
+const PASTE_LINK: Record<Locale, string> = {
+  en: "Button not working? Paste this link into your browser:",
+  fa: "دکمه کار نمی‌کند؟ این لینک را در مرورگرتان باز کنید:",
+  ar: "الزر لا يعمل؟ الصق هذا الرابط في متصفحك:",
+  ckb: "دوگمەکە کار ناکات؟ ئەم بەستەرە لە وێبگەڕەکەت دابنێ:",
+};
+
 const SIGN_IN: Record<Locale, string> = {
   en: "Sign in",
   fa: "ورود",
@@ -208,6 +253,24 @@ export const signInCodeEmail = (code: string, locale: Locale) =>
 export const signUpCodeEmail = (code: string, locale: Locale) =>
   codeEmail(SIGN_UP_CODE[locale], code, locale);
 
+/** The black main button. */
+const button = (label: string, url: string) =>
+  `<p style="margin:0 0 16px"><a class="em-btn" href="${escapeHtml(url)}" style="display:inline-block;padding:0 24px;background:#0F1012;color:#FFFFFF;font-size:15px;line-height:48px;font-weight:600;border-radius:10px;text-decoration:none">${escapeHtml(label)}</a></p>`;
+
+/** The link that sets a new password (PRD §5, board `EmailPasswordReset`). */
+export function passwordResetEmail(url: string, locale: Locale): Email {
+  const { fine, ...copy } = PASSWORD_RESET[locale];
+  const link = escapeHtml(url);
+  return render({
+    ...copy,
+    locale,
+    html: `${button(SET_PASSWORD[locale], url)}
+<p style="${SMALL};margin-bottom:16px">${escapeHtml(fine)}</p>
+<p style="${SMALL}">${escapeHtml(PASTE_LINK[locale])}<br><a href="${link}" dir="ltr" style="color:#C21B34;text-decoration:none;word-break:break-all">${link}</a></p>`,
+    text: `${SET_PASSWORD[locale]}: ${url}\n\n${fine}`,
+  });
+}
+
 /** Sent instead of a code when someone signs up with a taken email (PRD §5). */
 export function accountExistsEmail(locale: Locale): Email {
   const { fine, ...copy } = ACCOUNT_EXISTS[locale];
@@ -216,7 +279,7 @@ export function accountExistsEmail(locale: Locale): Email {
   return render({
     ...copy,
     locale,
-    html: `<p style="margin:0 0 16px"><a class="em-btn" href="${escapeHtml(url)}" style="display:inline-block;padding:0 24px;background:#0F1012;color:#FFFFFF;font-size:15px;line-height:48px;font-weight:600;border-radius:10px;text-decoration:none">${escapeHtml(SIGN_IN[locale])}</a></p>
+    html: `${button(SIGN_IN[locale], url)}
 <p style="${SMALL}">${escapeHtml(fine)}</p>`,
     text: `${SIGN_IN[locale]}: ${url}\n\n${fine}`,
   });

@@ -2,7 +2,11 @@ import { model, Schema, type HydratedDocument, type Types } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
 
-export const REVOKED_REASONS = ["logout", "reuse_detected"] as const;
+export const REVOKED_REASONS = [
+  "logout",
+  "reuse_detected",
+  "password_changed",
+] as const;
 export type RevokedReason = (typeof REVOKED_REASONS)[number];
 
 export type SessionFields = {

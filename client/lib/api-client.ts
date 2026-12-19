@@ -20,6 +20,7 @@ const CSRF_EXEMPT = new Set([
   "/auth/refresh",
   "/auth/forgot-password",
   "/auth/reset-password",
+  "/auth/reset-password/check",
   "/auth/verify-email",
 ]);
 

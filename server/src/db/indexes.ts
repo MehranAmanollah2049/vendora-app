@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import "../lib/rate-limit.js";
 import "../modules/auth/code-challenge.model.js";
+import "../modules/auth/one-time-token.model.js";
 import "../modules/auth/session.model.js";
 import "../modules/users/user.model.js";
 

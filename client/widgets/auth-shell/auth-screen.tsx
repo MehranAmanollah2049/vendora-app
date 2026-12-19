@@ -3,8 +3,46 @@ import type { ReactNode, SubmitEventHandler } from "react";
 
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { cn } from "~/lib/utils";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
+
+export function AuthTitle({
+  title,
+  lead,
+}: {
+  title: ReactNode;
+  lead: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[30px] rtl:leading-[1.4] rtl:tracking-normal">
+        {title}
+      </h1>
+      <p className="text-muted-foreground text-sm leading-[1.55]">{lead}</p>
+    </div>
+  );
+}
+
+/** The buttons: a bar at the bottom on phones, in the column on desktop. */
+export function AuthActions({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "bg-background flex shrink-0 flex-col gap-3.5 px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:gap-6 lg:p-0",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * One step of an auth flow: title and content, then the primary button and
@@ -49,17 +87,10 @@ export function AuthScreen({
             <Icon icon={ArrowLeft02Icon} flip />
           </Link>
         )}
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[30px] rtl:leading-[1.4] rtl:tracking-normal">
-            {title}
-          </h1>
-          <p className="text-muted-foreground text-sm leading-[1.55]">{lead}</p>
-        </div>
+        <AuthTitle title={title} lead={lead} />
         {children}
       </div>
-      <div className="bg-background flex shrink-0 flex-col gap-3.5 px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:gap-6 lg:p-0">
-        {actions}
-      </div>
+      <AuthActions>{actions}</AuthActions>
     </form>
   );
 }

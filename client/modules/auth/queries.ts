@@ -1,13 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import { ApiError, readCookie, session } from "~/lib/api-client";
 
 import {
+  checkResetLink,
   fetchMe,
+  forgotPassword,
   getChallenge,
   login,
   logout,
   resendCode,
+  resetPassword,
   signup,
   telegramSignIn,
   verifyCode,
@@ -18,6 +27,7 @@ export const authKeys = {
   all: ["auth"] as const,
   me: () => [...authKeys.all, "me"] as const,
   challenge: () => [...authKeys.all, "challenge"] as const,
+  resetLink: (token: string) => [...authKeys.all, "reset-link", token] as const,
 };
 
 /** The signed-in user, or `null` for a guest (PRD §13.2): fresh until a
@@ -74,17 +84,20 @@ export function useCodeChallenge() {
   });
 }
 
-/** A call that signs in: drops what was cached as a guest. */
+/** Another person from here on (or nobody): drops what was cached before. */
+function switchUser(queryClient: QueryClient, user: User | null) {
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== authKeys.all[0],
+  });
+  queryClient.setQueryData(authKeys.me(), user);
+}
+
+/** A call that signs in. */
 function useSignIn(mutationFn: (input: string) => Promise<{ user: User }>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: ({ user }) => {
-      queryClient.removeQueries({
-        predicate: ({ queryKey }) => queryKey[0] !== authKeys.all[0],
-      });
-      queryClient.setQueryData(authKeys.me(), user);
-    },
+    onSuccess: ({ user }) => switchUser(queryClient, user),
   });
 }
 
@@ -99,6 +112,30 @@ export function useResendCode() {
     mutationFn: resendCode,
     onSuccess: ({ challenge }) =>
       queryClient.setQueryData(authKeys.challenge(), challenge),
+  });
+}
+
+export const useForgotPassword = () =>
+  useMutation({ mutationFn: forgotPassword });
+
+/** The email a reset link belongs to; checked once per page load. */
+export function useResetLink(token: string | null | undefined) {
+  return useQuery({
+    queryKey: authKeys.resetLink(token ?? ""),
+    queryFn: token
+      ? async () => (await checkResetLink(token)).email
+      : skipToken,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+/** The server also signs this browser out. */
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: resetPassword,
+    onSuccess: () => switchUser(queryClient, null),
   });
 }
 

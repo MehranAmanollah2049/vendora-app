@@ -1,5 +1,5 @@
 // Creates sessions and the tokens that belong to them (PRD §3.2).
-import { Types } from "mongoose";
+import { Types, type ClientSession } from "mongoose";
 
 import { authSettings } from "../../config/auth.js";
 import { deviceLabel } from "../../lib/device-label.js";
@@ -197,5 +197,19 @@ export async function revokeSession(
   await Session.updateOne(
     { _id: id, revokedAt: null },
     { $set: { revokedAt: now, revokedReason: reason } },
+  );
+}
+
+/** Ends every Session of a user, inside the caller's transaction. */
+export async function revokeUserSessions(
+  userId: Types.ObjectId,
+  reason: RevokedReason,
+  dbSession: ClientSession,
+  now = new Date(),
+): Promise<void> {
+  await Session.updateMany(
+    { userId, revokedAt: null },
+    { $set: { revokedAt: now, revokedReason: reason } },
+    { session: dbSession },
   );
 }
