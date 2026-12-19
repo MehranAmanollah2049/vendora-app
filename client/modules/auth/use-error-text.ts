@@ -12,6 +12,7 @@ export function useErrorText() {
         return t("rateLimited", { minutes });
       }
       if (error.code === "EMAIL_FAILED") return t("emailFailed");
+      if (error.code === "TELEGRAM_NOT_LINKED") return t("telegramNotLinked");
       if (error.status === 0) return t("network");
     }
     return t("generic");

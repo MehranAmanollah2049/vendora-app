@@ -69,7 +69,12 @@
       "lead": "It takes a minute. We'll email you a code to confirm it's you.",
       "submit": "Create account",
       "haveAccount": "Already have an account?",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "google": "Sign up with Google"
+    },
+    "social": {
+      "or": "or",
+      "telegramHint": "For accounts that connected Telegram in their profile"
     },
     "code": {
       "pageTitle": "Sign-in code · Vendora",
@@ -107,7 +112,10 @@
       "rateLimited": "Too many tries. Wait {minutes, plural, one {# minute} other {# minutes}}.",
       "emailFailed": "Couldn't send the code. Try again in a moment.",
       "network": "Can't connect. Check your internet and try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "googleFailed": "Google sign-in didn't work. Try again.",
+      "telegramNotLinked": "No account uses this Telegram yet. Sign in another way, then connect it in your profile.",
+      "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again."
     }
   }
 }

@@ -26,6 +26,12 @@ export function verifyCode(code: string) {
   return api.post<{ user: User }>("/auth/code/verify", { code });
 }
 
+/** Telegram's ID token signs in the account that connected it. `401
+ * TELEGRAM_NOT_LINKED` when none did, `401 TELEGRAM_AUTH_FAILED` otherwise. */
+export function telegramSignIn(idToken: string) {
+  return api.post<{ user: User }>("/auth/telegram", { idToken });
+}
+
 /** A new code; the old one stops working. `429` before `resendAvailableAt`. */
 export function resendCode() {
   return api.post<{ challenge: Challenge }>("/auth/code/resend");
