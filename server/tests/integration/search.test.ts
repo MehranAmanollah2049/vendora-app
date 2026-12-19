@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
+import { getEnv } from "../../src/config/env.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { SearchTerm } from "../../src/modules/search/search-term.model.js";
 import type {
@@ -11,6 +12,7 @@ import type {
   PublicTrending,
 } from "../../src/modules/search/search.types.js";
 import { useTestDb } from "../helpers/db.js";
+import { APP_ORIGIN } from "../setup.js";
 
 useTestDb();
 const app = createApp();
@@ -115,5 +117,64 @@ describe("GET /search/trending", () => {
     expect((await trending()).terms).toEqual(["nike", "apple"]);
     expect((await SearchTerm.findOne({ term: "nike" }))!.count).toBe(2);
     expect((await SearchTerm.findOne({ term: "apple" }))!.count).toBe(1);
+  });
+});
+
+describe("POST /search/voice", () => {
+  const say = (type = "audio/webm;codecs=opus", origin = APP_ORIGIN) =>
+    request(app)
+      .post("/api/v1/search/voice")
+      .set("Origin", origin)
+      .set("Content-Type", type)
+      .send(Buffer.from("sound"));
+  const gemini = vi.fn<typeof fetch>();
+  const key = getEnv().GEMINI_API_KEY;
+  beforeEach(() => {
+    vi.stubGlobal("fetch", gemini.mockReset());
+    getEnv().GEMINI_API_KEY = "test-key";
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    getEnv().GEMINI_API_KEY = key;
+  });
+
+  it("writes down the recording", async () => {
+    gemini.mockResolvedValue(
+      Response.json({
+        candidates: [{ content: { parts: [{ text: " iPhone\n ڕەش " }] } }],
+      }),
+    );
+    const res = await say().expect(200);
+    expect(res.body).toEqual({ data: { text: "iPhone ڕەش" } });
+    expect(gemini.mock.calls[0]![1]!.body).toContain(
+      JSON.stringify({
+        mimeType: "audio/webm",
+        data: Buffer.from("sound").toString("base64"),
+      }),
+    );
+  });
+
+  it("answers no words when nothing was said", async () => {
+    gemini.mockResolvedValue(Response.json({ candidates: [{}] }));
+    const res = await say().expect(200);
+    expect(res.body).toEqual({ data: { text: "" } });
+  });
+
+  it("is unavailable without quota, a connection or a key", async () => {
+    gemini.mockResolvedValueOnce(new Response("{}", { status: 429 }));
+    gemini.mockRejectedValueOnce(new TypeError("fetch failed"));
+    for (const reason of ["quota", "connection", "key"]) {
+      if (reason === "key") getEnv().GEMINI_API_KEY = undefined;
+      const res = await say().expect(503);
+      expect(res.body).toMatchObject({ error: { code: "VOICE_UNAVAILABLE" } });
+    }
+  });
+
+  it("takes only recordings, from its own site, 20 an hour", async () => {
+    await say("text/plain").expect(415);
+    await say("audio/webm", "https://evil.example").expect(403);
+    gemini.mockImplementation(() => Promise.resolve(Response.json({})));
+    for (let i = 1; i < 20; i++) await say().expect(200);
+    await say().expect(429);
   });
 });
