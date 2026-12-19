@@ -819,9 +819,14 @@ Built in 2C (Deliver to):
 - `GET /addresses` → `{ data: Address[] }`, the caller's own: the default first, then the oldest. Not paged (at most 10). The other address endpoints join in 7B and 8H.
 - `GET /geo/cities` (public) → `{ data: { id, name, country }[] }`, the cities a guest can pick, most likely first, with both names in the page's language (`Accept-Language`). `id` is the English slug (`erbil`).
 
+Built in 2D (categories):
+
+- `Category` = `{ slug, name, shortName, icon, productCount, children: Category[] }`, in the page's language; `shortName` falls back to `name`, `icon` is a Hugeicons name or `null`. `productCount` counts the approved products with an active offer, here and below.
+- `GET /categories` (public) → `{ data: Category[] }`, the top categories in menu order, each also with `maxDiscount` (percent off in its biggest sale running now, `0` without one) and `brands: { slug, name }[]` (those with live products there, most products first, at most 8). Inactive categories are left out with everything below them. Cached by the CDN for 60 seconds per language.
+
 **Catalog (public)**
 
-- `GET /categories/tree` (menu + filters), `GET /categories/:slug` (with inherited attributes, brands)
+- `GET /categories` (the whole tree: menu + filters, see 2D above), `GET /categories/:slug` (with inherited attributes, brands)
 - `GET /brands?category&q` → only brands with at least one active offer: `{ name, slug, productCount, storeCount, categories, hasDeals }` (§12.13); `GET /brands/:slug` (same fields + description)
 - `GET /products?q&category&brand[]&price_min&price_max&attr.<key>=v1,v2&attr.<key>_min/_max&seller[]&rating&discount_min&in_stock&ships_within&warranty&sort&cursor` (`discount_min`: 1 = on sale, or 10/25/50; `ships_within=1`; `warranty=1`; Vendora only = `seller[]=vendora`; `meta.facets` also returns the category tree level and the attribute list for the shared category) → cards + `meta.facets` (when `facets=1`)
 - `GET /products/:idOrSlug` → product, variants, offers per variant (with store summary), resolved specs grouped, breadcrumbs. Merged → `308` with the new slug.
@@ -1066,7 +1071,7 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
     - **Signed in**: pin icon + "Deliver to {city}" in grey (opens the address sheet).
     - **Signed out**: an orange pill button, pin icon + "Choose address" (light orange fill `#FFF4E5`, orange text `#C2610C`).
   - **Header popovers** (approved 2026-12-15; each animates in and out, closes on Esc and outside click; phones use the same content as bottom sheets):
-    - **Mega menu** (`HeaderMegaMenu`): opens from "Categories", aligned with the header content; top-level categories on the start side, the hovered one's sub-categories in columns.
+    - **Mega menu** (`HeaderMegaMenu`): opens from "Categories", aligned with the header content; top-level categories on the start side, the hovered one's sub-categories in columns. "All products in X" is above them and "Top brands in X" pills below. It opens on hover or click, and closes on Esc, on an outside click, on following a link or when the mouse rests on the dimmed page. The categories are tabs: the arrow keys move between them and Tab goes into the links.
     - **Notifications** (`HeaderNotifications`): latest 5, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
     - **Mini-cart** (`HeaderMiniCart`): the lines, subtotal, "View cart" and "Checkout"; empty (`HeaderMiniCartEmpty`): "Your cart is empty", "Find something you like and it shows up here.", "Start shopping".
     - **Deliver to** (`HeaderAddress`): signed in, the saved addresses as radio rows + "Add address"; signed out (`HeaderAddressGuest`): "Pick your city to see prices and delivery times.", a city search, a compact city list and "Sign in to use your saved addresses ›". The list shows 6 cities (the chosen one always among them); the search covers all of them, by city or country, and shows at most 6, so the dialog never changes size. Opened before its list arrives, the dialog shows skeleton rows, then the list, the empty state or the error with "Try again"; the note about prices shows only above saved addresses.
@@ -1305,7 +1310,7 @@ Products of one leaf category (§4.21 limits: 4 desktop, 3 phone, 2 under 360px;
 
 ### 12.14 Categories tab `/categories` (phone, approved design 2026-12-14)
 
-The bottom tab bar's **Categories** opens this tab root (no back arrow; title "Categories"; desktop uses the mega menu instead): a "Search in Vendora" field; a 92px grey **start-side rail** of top categories (icon + short name; selected = white with a red bar and red icon, sticky); the content: category name + "All N ›", a **"Flash deals"** card for that category ("Up to 50% off shoes and clothing", → `/deals`), subcategory groups (title + "See all") of 3-column icon tiles (grey rounded square, short label, count), and **"Top brands in {category}"** as display-font pills (→ the brand page).
+The bottom tab bar's **Categories** opens this tab root (no back arrow; title "Categories"; desktop uses the mega menu instead): a "Search in Vendora" field; a 92px grey **start-side rail** of top categories (icon + short name; selected = white with a red bar and red icon, sticky); the content: category name + "All N ›", a **"Flash deals"** card for that category ("Up to 50% off shoes and clothing", → `/deals`), subcategory groups (title + "See all") of 3-column icon tiles (grey rounded square, short label, count), and **"Top brands in {category}"** as display-font pills (→ the brand page). Subcategories that have none of their own share one group, "More in {category}" (or the category's name when it is the only group). The deals card reads "Up to N% off in {category}" from the running sales and is hidden without one. The chosen category is in the URL (`?category=`), so Back returns to it.
 
 ### 12.15 Not found and error pages (approved design 2026-12-14)
 
