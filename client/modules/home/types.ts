@@ -1,5 +1,6 @@
 // Written from PRD §7.3, already in the page's language.
 import type { ProductCardData } from "~/modules/products/types";
+import type { StoreCardData } from "~/modules/stores/types";
 
 export type Banner = {
   id: string;
@@ -25,11 +26,23 @@ export type Deal = ProductCardData & {
   soldPct: number;
 };
 
+export type FeaturedBrand = { slug: string; name: string };
+
+export type BestSellers = {
+  /** `null`: the whole shop. */
+  category: { slug: string; name: string } | null;
+  /** Always 5. */
+  products: ProductCardData[];
+};
+
 export type Home = {
   banners: Banner[];
   categories: FeaturedCategory[];
   departments: Department[];
   deals: Deal[];
+  brands: FeaturedBrand[];
+  bestSellers: BestSellers[];
+  stores: StoreCardData[];
   /** Cents; `null` when shipping is never free. */
   freeShippingOver: number | null;
 };

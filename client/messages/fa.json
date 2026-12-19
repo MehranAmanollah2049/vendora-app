@@ -141,7 +141,11 @@
     "shortDays": "{n} روز",
     "emptyTitle": "هنوز چیزی اینجا نیست",
     "emptyText": "کالاها و پیشنهادها که اضافه شوند، اینجا می‌بینیدشان.",
-    "loadFailed": "صفحه اصلی باز نشد"
+    "loadFailed": "صفحه اصلی باز نشد",
+    "brands": "برندهای برگزیده",
+    "recent": "دیده‌شده‌های اخیر",
+    "all": "همه",
+    "stores": "فروشگاه‌های محبوب"
   },
   "product": {
     "new": "جدید",
@@ -154,6 +158,17 @@
     "was": "قیمت قبلی",
     "now": "قیمت",
     "sold": "<n></n> فروش رفته"
+  },
+  "store": {
+    "official": "رسمی",
+    "place": "{city}، {country}",
+    "ratings": "{count, plural, other {<n></n> امتیاز}}",
+    "noRatings": "بدون امتیاز",
+    "new": "جدید",
+    "sales": "فروش",
+    "products": "کالا",
+    "view": "دیدن فروشگاه",
+    "like": "پسندیدن {name}، {count, plural, other {# پسند}}"
   },
   "notifications": {
     "withUnread": "اعلان‌ها، {count} خوانده‌نشده",

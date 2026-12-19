@@ -141,7 +141,11 @@
     "shortDays": "{n} ڕۆژ",
     "emptyTitle": "هێشتا هیچ لێرە نییە",
     "emptyText": "کاڵا و پێشنیازەکان هەر کە زیاد کران، لێرە دەردەکەون.",
-    "loadFailed": "پەڕەی سەرەکی بار نەبوو"
+    "loadFailed": "پەڕەی سەرەکی بار نەبوو",
+    "brands": "براندە دیارەکان",
+    "recent": "دواین بینراوەکان",
+    "all": "هەموو",
+    "stores": "فرۆشگا بەناوبانگەکان"
   },
   "product": {
     "new": "نوێ",
@@ -154,6 +158,17 @@
     "was": "نرخی پێشوو",
     "now": "نرخ",
     "sold": "<n></n> فرۆشراوە"
+  },
+  "store": {
+    "official": "فەرمی",
+    "place": "{city}، {country}",
+    "ratings": "{count, plural, other {<n></n> هەڵسەنگاندن}}",
+    "noRatings": "بێ هەڵسەنگاندن",
+    "new": "نوێ",
+    "sales": "فرۆش",
+    "products": "کاڵا",
+    "view": "بینینی فرۆشگا",
+    "like": "بەدڵبوونی {name}، {count, plural, other {# بەدڵبوون}}"
   },
   "notifications": {
     "withUnread": "ئاگادارکردنەوەکان، {count} نەخوێندراوە",

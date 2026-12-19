@@ -141,7 +141,11 @@
     "shortDays": "{n}d",
     "emptyTitle": "Nothing here yet",
     "emptyText": "Products and offers show up here as soon as they are added.",
-    "loadFailed": "Couldn't load the home page"
+    "loadFailed": "Couldn't load the home page",
+    "brands": "Featured brands",
+    "recent": "Recently viewed",
+    "all": "All",
+    "stores": "Popular stores"
   },
   "product": {
     "new": "New",
@@ -154,6 +158,17 @@
     "was": "Was",
     "now": "Now",
     "sold": "<n></n> sold"
+  },
+  "store": {
+    "official": "Official",
+    "place": "{city}, {country}",
+    "ratings": "{count, plural, one {<n></n> rating} other {<n></n> ratings}}",
+    "noRatings": "No ratings",
+    "new": "New",
+    "sales": "Sales",
+    "products": "Products",
+    "view": "View profile",
+    "like": "Like {name}, {count, plural, one {# like} other {# likes}}"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",

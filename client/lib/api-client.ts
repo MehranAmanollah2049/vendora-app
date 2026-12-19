@@ -48,6 +48,7 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/auth/logout-all",
   "/notifications/unread-count",
   "/addresses",
+  "/visits",
   "/realtime/auth",
 ]);
 
