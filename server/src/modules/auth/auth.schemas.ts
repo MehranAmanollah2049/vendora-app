@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LOCALES } from "../../lib/locale.js";
 import { passwordProblem } from "../../lib/password-policy.js";
 
 /**
@@ -53,3 +54,29 @@ export const verifyCodeBody = z.strictObject({
 });
 
 export type VerifyCodeBody = z.infer<typeof verifyCodeBody>;
+
+/** `GET /auth/google`, a page navigation: a bad or repeated parameter falls
+ * back instead of answering an error, and strays are ignored. `returnTo` is
+ * checked by `safeReturnTo`. */
+export const googleStartQuery = z.object({
+  returnTo: z.unknown().optional(),
+  locale: z.enum(LOCALES).catch("en"),
+});
+
+/** `GET /auth/google/callback`: Google adds parameters of its own (`scope`,
+ * `authuser`…), so unknown keys are ignored. Repeated keys (arrays) fail the
+ * parse and end the flow. */
+export const googleCallbackQuery = z.object({
+  code: z.string().min(1).max(2048).optional(),
+  state: z.string().min(1).max(256).optional(),
+  error: z.string().max(256).optional(),
+});
+
+export type GoogleCallbackQuery = z.infer<typeof googleCallbackQuery>;
+
+/** `POST /auth/telegram`: the ID token Telegram's popup gave the page. */
+export const telegramBody = z.strictObject({
+  idToken: z.string().min(1).max(4096),
+});
+
+export type TelegramBody = z.infer<typeof telegramBody>;

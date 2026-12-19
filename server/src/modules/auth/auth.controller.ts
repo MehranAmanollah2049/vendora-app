@@ -14,7 +14,12 @@ import {
   setCsrfCookie,
   setSessionCookies,
 } from "./auth.cookies.js";
-import type { LoginBody, SignupBody, VerifyCodeBody } from "./auth.schemas.js";
+import type {
+  LoginBody,
+  SignupBody,
+  TelegramBody,
+  VerifyCodeBody,
+} from "./auth.schemas.js";
 import { signIn, signUp } from "./auth.service.js";
 import { CODE_RULES } from "./code-challenge.model.js";
 import {
@@ -29,8 +34,9 @@ import {
   revokeSession,
   type ClientInfo,
 } from "./session.service.js";
+import { signInWithTelegram } from "./telegram.service.js";
 
-function clientInfoOf(req: Request): ClientInfo {
+export function clientInfoOf(req: Request): ClientInfo {
   return { userAgent: req.get("user-agent") ?? "", ip: req.ip ?? "" };
 }
 
@@ -83,6 +89,17 @@ export const verifyCodeController: RequestHandler = async (req, res) => {
       clearChallengeCookie(res);
     throw error;
   }
+};
+
+/** `POST /auth/telegram`: a Session straight away, no Sign-in code. */
+export const telegramController: RequestHandler = async (req, res) => {
+  const { user, tokens } = await signInWithTelegram(
+    (req.body as TelegramBody).idToken,
+    clientInfoOf(req),
+    requestLocale(req),
+  );
+  setAuthCookies(res, tokens);
+  res.json({ data: { user: toPublicUser(user) } });
 };
 
 export const resendCodeController: RequestHandler = async (req, res) => {

@@ -15,6 +15,13 @@ export function requestLocale(req: Request): Locale {
   return (req.acceptsLanguages(...LOCALES) || "en") as Locale;
 }
 
+/** A client path in `locale`: "/login" → "/fa/login"; English, the default,
+ * has no prefix (PRD §10). */
+export function localePath(locale: Locale, path: string): string {
+  if (locale === "en") return path;
+  return path === "/" ? `/${locale}` : `/${locale}${path}`;
+}
+
 /** ASCII digits → Persian in every RTL locale (owner rule, PRD §13.3). */
 export function localizeDigits(text: string, locale: Locale): string {
   if (!isRtl(locale)) return text;
