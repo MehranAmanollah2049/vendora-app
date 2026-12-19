@@ -999,6 +999,7 @@ client/
 │       │   ├── cart/page.tsx
 │       │   ├── checkout/{page,result/page}.tsx
 │       │   ├── account/                    # user panel (sidebar shell, §12.6); inside the storefront frame
+│       │   ├── [...rest]/page.tsx          # every unknown URL → not-found.tsx
 │       │   ├── not-found.tsx               # 404 (§12.15)
 │       │   └── error.tsx                   # error page with retry (§12.15)
 │       ├── (auth)/                # login, signup, sign-in-code, forgot/reset password, verify-email
@@ -1317,7 +1318,8 @@ The bottom tab bar's **Categories** opens this tab root (no back arrow; title "C
 **Centered**, inside the normal shell (header and footer; phones keep the tab bar with no tab active). A big display-font code with a red dot ("404." / "500."), an outlined dot eyebrow, a title and one line:
 
 - **404** (`not-found.tsx`): "Page not found" · "We can't find this page" · search field ("Search products, brands and stores"; phone "Search Vendora") · "Go to home" (red) + "See flash deals" · "Popular categories" as 6 link cards (3 columns; phone a single list).
-- **Error** (`error.tsx`): "Something went wrong" · "This page didn't load" · "It's on our side, not yours, and your cart and orders are safe…" · **"Try again"** (calls `reset()`, spinner while retrying) + "Go to home" · a dashed "Reference ERR-…" box with **Copy** ("Copied").
+- **Error** (`error.tsx`): "Something went wrong" · "This page didn't load" · "It's on our side, not yours, and your cart and orders are safe…" · **"Try again"** (calls Next's `retry()`, which also fetches the page again, unlike `reset()`; spinner while retrying) + "Go to home" · a dashed "Reference ERR-…" box with **Copy** ("Copied"). The reference is what finds the error in a server log (Next's digest or the API's `requestId`); an error born in the browser has none, so the box and the line about it are left out.
+- Unknown URLs reach the 404 through the catch-all `(store)/[...rest]/page.tsx`, so it shows in the storefront frame with a real 404 status. `app/[locale]/error.tsx` shows the same error page for what fails outside the storefront (the auth pages).
 
 ## 13. Client: data layer and i18n
 
