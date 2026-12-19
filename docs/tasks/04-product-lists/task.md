@@ -28,7 +28,7 @@ Boards: `Products`, `ProductsClothing`, `MobileProductsFilters`
 - [x] **4B.2** `client`: Desktop filter sidebar and phone full-screen filter sheet (same section markup), category drill-down, active chips (soft grey), clear all; state in the URL (`nuqs`).
 - [x] **4B.3** `client`: The chosen category is an active chip too: removable, and cleared by "Clear all" (owner, 2026-12-19).
 - [x] **4B.4** `client`: Progress bar (NProgress) for every wait without a skeleton or spinner: first visit, navigations, filters and sort, sign out, mark all read (owner, 2026-12-19).
-- [x] **4B.5** `client`: Category clicks in the filters no longer stutter (owner, 2026-12-19).
+- [x] **4B.5** `client`: Category clicks in the filters no longer stutter: no opacity animations, less to draw, a category loads when pointed at (owner, 2026-12-19).
 
 **Done when:** filters for phones and for clothes match their boards; the URL restores them.
 
