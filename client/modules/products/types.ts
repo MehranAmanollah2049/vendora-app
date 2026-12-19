@@ -20,4 +20,54 @@ export type ProductListMeta = {
   /** `null` on the last page. */
   nextCursor: string | null;
   total: number;
+  /** On the first page. */
+  facets?: Facets;
 };
+
+/** Every count follows all the filters except the facet's own. */
+export type Facets = {
+  category: {
+    /** From the top down to the level shown; empty at the top. */
+    path: { slug: string; name: string; count: number }[];
+    /** On a leaf: itself and its siblings. */
+    options: CategoryOption[];
+  };
+  brands: { slug: string; name: string; count: number }[];
+  /** Cents; `null` when nothing is in stock. */
+  price: { min: number; max: number } | null;
+  attributes: AttributeFacet[];
+  /** Products per step. */
+  rating: Record<string, number>;
+  discount: Record<string, number>;
+  sellers: {
+    slug: string;
+    name: string;
+    isPlatform: boolean;
+    count: number;
+  }[];
+  inStock: number;
+  shipsWithin: number;
+  warranty: number;
+};
+
+export type CategoryOption = {
+  slug: string;
+  name: string;
+  icon: string | null;
+  count: number;
+  hasChildren: boolean;
+};
+
+export type AttributeFacet = { key: string; name: string } & (
+  | {
+      type: "select" | "multiselect" | "color";
+      options: {
+        value: string;
+        label: string;
+        hex: string | null;
+        count: number;
+      }[];
+    }
+  | { type: "number"; unit: string | null; min: number; max: number }
+  | { type: "boolean"; count: number }
+);

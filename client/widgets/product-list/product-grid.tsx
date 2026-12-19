@@ -10,39 +10,39 @@ import type { ProductCardData } from "~/modules/products/types";
 import { cn } from "~/lib/utils";
 
 const GRID =
-  "bg-border grid grid-cols-2 gap-px rounded-xl p-px md:grid-cols-3 lg:grid-cols-4";
+  "bg-border grid grid-cols-2 gap-px rounded-xl p-px lg:grid-cols-3 xl:grid-cols-4";
 
 /** Per number of columns: how a cell is shown only there, and the grid's
  * outer corners there (top start, top end, bottom start, bottom end). */
 const LAYOUTS = [
   {
     columns: 2,
-    show: "max-md:block",
+    show: "max-lg:block",
     corners: [
-      "max-md:rounded-ss-[11px]",
-      "max-md:rounded-se-[11px]",
-      "max-md:rounded-es-[11px]",
-      "max-md:rounded-ee-[11px]",
+      "max-lg:rounded-ss-[11px]",
+      "max-lg:rounded-se-[11px]",
+      "max-lg:rounded-es-[11px]",
+      "max-lg:rounded-ee-[11px]",
     ],
   },
   {
     columns: 3,
-    show: "md:max-lg:block",
+    show: "lg:max-xl:block",
     corners: [
-      "md:max-lg:rounded-ss-[11px]",
-      "md:max-lg:rounded-se-[11px]",
-      "md:max-lg:rounded-es-[11px]",
-      "md:max-lg:rounded-ee-[11px]",
+      "lg:max-xl:rounded-ss-[11px]",
+      "lg:max-xl:rounded-se-[11px]",
+      "lg:max-xl:rounded-es-[11px]",
+      "lg:max-xl:rounded-ee-[11px]",
     ],
   },
   {
     columns: 4,
-    show: "lg:block",
+    show: "xl:block",
     corners: [
-      "lg:rounded-ss-[11px]",
-      "lg:rounded-se-[11px]",
-      "lg:rounded-es-[11px]",
-      "lg:rounded-ee-[11px]",
+      "xl:rounded-ss-[11px]",
+      "xl:rounded-se-[11px]",
+      "xl:rounded-es-[11px]",
+      "xl:rounded-ee-[11px]",
     ],
   },
 ] as const;

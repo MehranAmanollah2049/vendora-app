@@ -6,9 +6,14 @@ import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
 
-/** Home › the page the visitor is on.
- * shortcut: one level deep, add the levels between when a page has them (4D). */
-export function Breadcrumb({ page }: { page: ReactNode }) {
+/** Home › the levels between › the page the visitor is on. */
+export function Breadcrumb({
+  parents = [],
+  page,
+}: {
+  parents?: { href: string; name: string }[];
+  page: ReactNode;
+}) {
   const t = useT("shell");
   return (
     <nav aria-label={t("breadcrumb")} className="-ms-1.5">
@@ -22,6 +27,22 @@ export function Breadcrumb({ page }: { page: ReactNode }) {
             <Icon icon={Home01Icon} size={17} />
           </Link>
         </li>
+        {parents.map(({ href, name }) => (
+          <li key={href} className="flex items-center gap-0.5">
+            <Icon
+              icon={ArrowRight01Icon}
+              size={14}
+              flip
+              className="text-faint"
+            />
+            <Link
+              href={href}
+              className="hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-7 items-center rounded-lg px-1.5 transition-colors duration-200 outline-none focus-visible:ring-2"
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
         <li className="flex items-center gap-0.5">
           <Icon icon={ArrowRight01Icon} size={14} flip className="text-faint" />
           <span

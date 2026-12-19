@@ -6,10 +6,23 @@ export const productKeys = {
     ["products", "list", locale, list] as const,
 };
 
-/** One page of a list, the first without a cursor. */
-export function productsPath({ q, sort }: ProductList, cursor: string | null) {
+/** One page of a list. The first, without a cursor, brings the facets. */
+export function productsPath(
+  { q, sort, filters }: ProductList,
+  cursor: string | null,
+) {
   const query = new URLSearchParams({ sort });
+  const { attrs, ...rest } = filters;
+  for (const [key, value] of Object.entries(rest)) {
+    // `null`, `false` and an empty list are no filter; a price can be 0.
+    const text = value === true ? "1" : String(value || (value === 0 ? 0 : ""));
+    if (text) query.set(key, text);
+  }
+  for (const [key, value] of Object.entries(attrs)) {
+    query.set(`attr.${key}`, value);
+  }
   if (q) query.set("q", q);
   if (cursor) query.set("cursor", cursor);
+  else query.set("facets", "1");
   return `/products?${query}`;
 }

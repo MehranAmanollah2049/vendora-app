@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import type { Facets } from "~/modules/products/types";
 import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
 
@@ -31,8 +32,54 @@ const card = (id: string) => ({
   discountPct: 0,
   stock: 5,
 });
+const FACETS: Facets = {
+  category: {
+    path: [{ slug: "men", name: "Men's", count: 9 }],
+    options: [
+      {
+        slug: "shirts",
+        name: "Shirts",
+        icon: null,
+        count: 5,
+        hasChildren: false,
+      },
+      {
+        slug: "shoes",
+        name: "Shoes",
+        icon: null,
+        count: 4,
+        hasChildren: false,
+      },
+    ],
+  },
+  brands: [
+    { slug: "nike", name: "Nike", count: 3 },
+    { slug: "puma", name: "Puma", count: 0 },
+  ],
+  price: { min: 1050, max: 99_999 },
+  attributes: [
+    {
+      key: "size",
+      name: "Size",
+      type: "select",
+      options: [
+        { value: "m", label: "M", hex: null, count: 2 },
+        { value: "3xl", label: "3XL", hex: null, count: 0 },
+      ],
+    },
+  ],
+  rating: { 4: 1, 3: 2 },
+  discount: { 1: 2, 10: 1, 25: 0, 50: 0 },
+  sellers: [{ slug: "vendora", name: "Vendora", isPlatform: true, count: 4 }],
+  inStock: 5,
+  shipsWithin: 2,
+  warranty: 0,
+};
 const page = (ids: string[], nextCursor: string | null, total: number) =>
-  Response.json({ data: ids.map(card), meta: { nextCursor, total } });
+  Response.json({
+    data: ids.map(card),
+    meta: { nextCursor, total, facets: FACETS },
+  });
 
 /** The sentinel under the grid comes into view. */
 let reachEnd: () => void;
@@ -166,4 +213,78 @@ it("retries a page that failed without losing the list", async () => {
   down = false;
   act(() => screen.getByRole("button", { name: "Try again" }).click());
   await screen.findByText("Product b");
+});
+
+const sidebar = () => within(screen.getByRole("complementary"));
+const url = () => onUrlUpdate.mock.lastCall![0].searchParams;
+const click = (name: string | RegExp, role = "button") =>
+  act(() => sidebar().getByRole(role, { name }).click());
+
+it("restores the filters from the URL, and clears them", async () => {
+  const fetch = show(
+    "?category=shirts&brand=nike&attrs=size:m&price_min=2000",
+    () => page(["a"], null, 1),
+  );
+  await screen.findByText("Product a");
+  expect(screen.getAllByRole("heading", { name: "Shirts" })).not.toHaveLength(
+    0,
+  );
+  expect(sidebar().getByRole("checkbox", { name: /Nike/ })).toBeChecked();
+  expect(sidebar().getByRole("button", { name: "M" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(sidebar().getByRole("textbox", { name: "Price From" })).toHaveValue(
+    "20",
+  );
+  for (const chip of ["Shirts", "Nike", "Size: M", "$20 – $1,000"]) {
+    expect(
+      screen.getAllByRole("button", { name: `Remove ${chip}` }),
+    ).not.toHaveLength(0);
+  }
+  expect(fetch.mock.calls[0]![0]).toContain("category=shirts&brand=nike");
+
+  // One at a time, or all of them with the category.
+  act(() =>
+    screen.getAllByRole("button", { name: "Remove Shirts" })[0]!.click(),
+  );
+  await waitFor(() => expect(url().has("category")).toBe(false));
+  expect(url().get("brand")).toBe("nike");
+  click("Clear all");
+  await waitFor(() => expect(url().toString()).toBe(""));
+});
+
+it("adds filters, but none that would leave nothing", async () => {
+  show("?category=shirts", () => page(["a"], null, 1));
+  await screen.findByText("Product a");
+  click(/Puma/, "checkbox");
+  click("3XL");
+  click("With warranty", "switch");
+  expect(onUrlUpdate).not.toHaveBeenCalled();
+
+  click(/Nike/, "checkbox");
+  await waitFor(() => expect(url().get("brand")).toBe("nike"));
+  click("M");
+  await waitFor(() => expect(url().get("attrs")).toBe("size:m"));
+  // Another category keeps the brand.
+  click(/^Shoes/);
+  await waitFor(() => expect(url().get("category")).toBe("shoes"));
+  expect(url().get("brand")).toBe("nike");
+});
+
+it("takes attributes the category doesn't have out of the URL", async () => {
+  show("?category=shirts&brand=nike&attrs=size:m;ram:8_gb", () =>
+    page(["a"], null, 1),
+  );
+  await waitFor(() => expect(url().get("attrs")).toBe("size:m"));
+  expect(url().get("brand")).toBe("nike");
+});
+
+it("says when the filters leave nothing", async () => {
+  show("?category=shirts&rating=4", () => page([], null, 0));
+  expect(
+    await screen.findByText("No products match these filters"),
+  ).toBeVisible();
+  act(() => screen.getByRole("button", { name: "Clear all filters" }).click());
+  await waitFor(() => expect(url().has("rating")).toBe(false));
 });

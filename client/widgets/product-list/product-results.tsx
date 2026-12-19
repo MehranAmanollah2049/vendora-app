@@ -24,9 +24,14 @@ import { ProductGrid, ProductGridSkeleton } from "./product-grid";
  * the next page before its end is reached (PRD §4.17). */
 export function ProductResults({
   q,
+  filtered,
+  onClear,
   query,
 }: {
   q: string;
+  /** Some filter is on. */
+  filtered: boolean;
+  onClear: () => void;
   query: ReturnType<typeof useProducts>;
 }) {
   const t = useT();
@@ -45,7 +50,7 @@ export function ProductResults({
       <Swap
         id={
           first
-            ? first.map((p) => p.id).join() || `none:${q}`
+            ? first.map((p) => p.id).join() || `none:${filtered}:${q}`
             : isError
               ? "error"
               : "loading"
@@ -53,6 +58,15 @@ export function ProductResults({
       >
         {first && first.length > 0 ? (
           <Loaded query={query} />
+        ) : first && filtered ? (
+          <EmptyState
+            icon={PackageSearchIcon}
+            title={t("filters.emptyTitle")}
+            description={t("filters.emptyText")}
+            action={
+              <Button onClick={onClear}>{t("filters.clearFilters")}</Button>
+            }
+          />
         ) : first ? (
           <EmptyState
             icon={PackageSearchIcon}
