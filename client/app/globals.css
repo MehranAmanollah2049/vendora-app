@@ -434,44 +434,6 @@
 [data-sonner-toast].toast-undo[data-expanded="true"] {
   animation-play-state: paused;
 }
-/* The one spinner (ui/spinner.tsx): the ring turns while the arc stretches
- * and shrinks. The arc's lengths are percent of the circle (pathLength). */
-.spinner {
-  animation: spinner-turn 1.4s linear infinite;
-}
-.spinner-arc {
-  stroke-dasharray: 25 100;
-  animation: spinner-arc 1.4s ease-in-out infinite;
-}
-.spinner.is-idle,
-.spinner.is-idle .spinner-arc {
-  animation-play-state: paused;
-}
-@keyframes spinner-turn {
-  to {
-    rotate: 360deg;
-  }
-}
-@keyframes spinner-arc {
-  0% {
-    stroke-dasharray: 8 100;
-    stroke-dashoffset: 0;
-  }
-  50% {
-    stroke-dasharray: 65 100;
-    stroke-dashoffset: -20;
-  }
-  100% {
-    stroke-dasharray: 8 100;
-    stroke-dashoffset: -100;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner,
-  .spinner-arc {
-    animation: none;
-  }
-}
 @keyframes toast-icon-pop {
   from {
     transform: scale(0.6);

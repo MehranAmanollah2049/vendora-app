@@ -16,7 +16,7 @@ import { Spinner } from "./spinner";
 const buttonVariants = cva(
   [
     "group/button relative inline-flex shrink-0 items-center justify-center gap-2 font-medium whitespace-nowrap outline-none select-none",
-    "transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(.2,.8,.2,1)]",
+    "transition-[background-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(.2,.8,.2,1)]",
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     "data-disabled:cursor-not-allowed [&_svg]:pointer-events-none",
   ],
@@ -126,7 +126,7 @@ function Button({
   // Always mounted, so it fades out as smoothly as it fades in.
   const spinner = (
     <Spinner
-      size={icon ? 18 : 20}
+      size={icon ? 16 : 20}
       idle={!loading}
       className={cn(SWAP, !loading && SWAP_OUT)}
     />
@@ -136,7 +136,10 @@ function Button({
       data-slot="button"
       focusableWhenDisabled={focusableWhenDisabled}
       aria-busy={loading || undefined}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        icon && loading && "pointer-events-none opacity-70",
+      )}
       // Base UI skips this on a disabled button, so those never ripple.
       onPointerDown={(event) => {
         onPointerDown?.(event);
