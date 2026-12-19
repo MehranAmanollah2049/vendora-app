@@ -20,7 +20,7 @@ export function CategoryStrip({
   return (
     <SliderSection
       title={t("categories")}
-      seeAll="/categories"
+      seeAll="/products"
       perView={6}
       total={categories.length}
       className="md:gap-2"

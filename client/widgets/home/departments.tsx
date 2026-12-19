@@ -13,7 +13,7 @@ export function Departments({ departments }: { departments: Department[] }) {
   return (
     <SliderSection
       title={t("departments")}
-      seeAll="/categories"
+      seeAll="/products"
       perView={4}
       total={departments.length}
       trackClassName="gap-3 md:gap-4"

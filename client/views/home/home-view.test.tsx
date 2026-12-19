@@ -148,6 +148,17 @@ it("shows a card's price, stock, colors and rating", () => {
   expect(c).not.toHaveTextContent("7500");
 });
 
+it("opens the product list from See all", () => {
+  show(HOME);
+  for (const name of ["Shop by category", "Shop by department"]) {
+    const section = within(screen.getByRole("region", { name }));
+    expect(section.getByRole("link", { name: /^See all/ })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+  }
+});
+
 it("names the tile that stands for the whole department", () => {
   show(HOME);
   expect(screen.getByRole("link", { name: "All Beauty" })).toHaveAttribute(

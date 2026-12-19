@@ -2,11 +2,12 @@
 
 import { ArrowRight01Icon, FlashIcon } from "@hugeicons/core-free-icons";
 import { useQueryState } from "nuqs";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Swap } from "~/components/swap";
-import { Link } from "~/i18n/navigation";
+import { useMediaQuery } from "~/hooks/use-media-query";
+import { Link, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
 import { CategoryTree } from "~/modules/categories/components/category-tree";
@@ -21,20 +22,25 @@ import { SearchForm } from "~/widgets/site-header/search-form";
 // On phones the rail and the content run down behind the floating tab bar,
 // so they take back the room the store layout leaves for it.
 const FRAME =
-  "flex items-stretch max-md:-mb-[calc(108px+env(safe-area-inset-bottom))]";
+  "flex items-stretch -mb-[calc(108px+env(safe-area-inset-bottom))]";
 const RAIL =
-  "bg-muted flex w-[92px] shrink-0 flex-col self-start overflow-hidden rounded-ss-[14px] max-md:sticky max-md:top-[calc(57px+env(safe-area-inset-top))] max-md:h-[calc(100dvh-57px-env(safe-area-inset-top))] max-md:overflow-y-auto max-md:pb-24 max-md:[scrollbar-width:none] md:rounded-[14px]";
+  "bg-muted flex w-[92px] shrink-0 flex-col self-start overflow-hidden rounded-ss-[14px] sticky top-[calc(57px+env(safe-area-inset-top))] h-[calc(100dvh-57px-env(safe-area-inset-top))] overflow-y-auto pb-24 [scrollbar-width:none]";
 const PANEL =
-  "min-w-0 flex-1 px-4 pt-1 max-md:pb-[calc(108px+env(safe-area-inset-bottom))]";
+  "min-w-0 flex-1 px-4 pt-1 pb-[calc(108px+env(safe-area-inset-bottom))]";
 const TILES = "grid grid-cols-3 gap-x-2 gap-y-3";
 
-/** The phone Categories tab (PRD §12.14, board `MobileCategories`). Desktop
- * has the mega menu instead; the page still works there. */
+/** The phone Categories tab (PRD §12.14, board `MobileCategories`). Wider
+ * screens have the mega menu instead, so there it opens the product list. */
 export function CategoriesView() {
   const t = useT("shell");
+  const router = useRouter();
+  const wide = useMediaQuery("(min-width: 768px)");
+  useEffect(() => {
+    if (wide) router.replace("/products");
+  }, [wide, router]);
   return (
-    <div className="flex flex-1 flex-col md:mx-auto md:w-full md:max-w-[640px] md:py-10">
-      <div className="bg-background border-border sticky top-0 z-30 border-b px-4 pt-[env(safe-area-inset-top)] md:static md:z-auto md:border-0">
+    <div className="flex flex-1 flex-col md:hidden">
+      <div className="bg-background border-border sticky top-0 z-30 border-b px-4 pt-[env(safe-area-inset-top)]">
         <h1 className="flex h-14 items-center text-xl font-bold">
           {t("categories")}
         </h1>
