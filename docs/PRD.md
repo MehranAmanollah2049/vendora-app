@@ -768,7 +768,7 @@ The detailed request/response shapes are written into this section **step by ste
 
 **Health**: `GET /health` → `{ data: { api: "up", db: "up" | "down", apiVersion, commit } }`; `200` when `db` is up, `503` when down; `Cache-Control: no-store`; `commit` is `VERCEL_GIT_COMMIT_SHA` or `"local"`.
 
-**Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `PATCH /me/password`, `POST|DELETE /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`, `POST /me/avatar`.
+**Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|reset-password/check|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `PATCH /me/password`, `POST|DELETE /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`, `POST /me/avatar`.
 
 Built in 1A (password sign-in):
 
@@ -792,6 +792,13 @@ Built in 1C (Google and Telegram):
 - `GET /auth/google?returnTo&locale` → `302` to Google. A page navigation, not a fetch; sets the signed HttpOnly `oauth_google` cookie (10 minutes).
 - `GET /auth/google/callback` → the session cookies and `302` to `returnTo` in that `locale`, which is saved on the user. Every failure, the rate limit included, is a `302` to `/login?error=oauth_failed` (with `returnTo`). Limit: 20 per 15 minutes per IP, both routes together.
 - `POST /auth/telegram { idToken }` → `{ data: { user } }` and the session cookies; saves the page's language on the user. `401 TELEGRAM_NOT_LINKED` when no account connected this Telegram; `401 TELEGRAM_AUTH_FAILED` for a bad or old token or an inactive account. Counts towards the login limit per IP.
+
+Built in 1D (forgot and reset password):
+
+- `POST /auth/forgot-password { email }` → always `202`, with no body: the lookup and the email happen after the answer, so neither it nor its timing shows whether the account exists. An active account gets a link to `/reset-password?token=…` in the page's language; a newer link replaces the older one. Limits: 3 an hour per email, 10 an hour per IP.
+- `POST /auth/reset-password/check { token }` → `{ data: { email } }`, whose password the link sets, so the page can show **Link expired** on arrival. Checking doesn't use the link up.
+- `POST /auth/reset-password { token, password }` → `204`: sets the password, marks the email verified, revokes every Session and clears this browser's cookies. `422 VALIDATION_ERROR` for a password the policy refuses (the link stays usable).
+- Both answer `404 TOKEN_INVALID_OR_EXPIRED` alike for an unknown, used, replaced or expired link, or an account that can't sign in. Limit: 20 per 15 minutes per IP, both together.
 
 **Catalog (public)**
 
@@ -1233,7 +1240,7 @@ Status (2026-12-13): the auth pages, desktop and phone, are **approved by the ow
 - **Social sign-in**: "or" divider, then Google and Telegram side by side (sign-up: only "Sign up with Google", full width), 44px outline buttons using the **real brand logos** (the 4-color Google "G" and the blue Telegram circle; the one exception to the Hugeicons-only rule, §14.1). Telegram has a tooltip: "For accounts that connected Telegram in their profile".
 - **Sign-in code**: "Check your email" + masked address (`yo•••@example.com`) + "Change email" link; 6 separate digit boxes (58px tall, Plus Jakarta 22px/700; typing moves forward, Backspace goes back, arrows move, pasting fills all); "Resend code in m:ss" timer (60 s) that turns into a "Resend code" link; "Expires in 10 minutes"; "Verify and sign in" is `aria-disabled` with the tooltip "Enter all 6 digits" until complete; a wrong code shakes the boxes and says "That code is wrong. N tries left." Under the form a grey note: "Didn't get it? Check your spam or junk folder, or wait a minute and resend." (no demo text: real email delivery is used).
 - **Forgot password** never reveals whether the account exists ("If an account exists for …, a reset link is on its way. It works once, for 30 minutes."). Success screens use a green check (sign-in) or red mail tile (reset) that pops in.
-- **Link pages** (approved 2026-12-15, boards `AuthReset`, `AuthResetDone`, `AuthEmailChanged`, `AuthLinkExpired` + `Mobile…`): **Set a new password** (new + repeat, strength bars, "Update password"), **Password changed** (green check, "Sign in"), **Email changed** (the confirm link from §4.19, "Continue"), **Link expired** (used or older than 30 minutes, "Send a new link"). On phones their buttons sit in the bottom bar like the other auth screens.
+- **Link pages** (approved 2026-12-15, boards `AuthReset`, `AuthResetDone`, `AuthEmailChanged`, `AuthLinkExpired` + `Mobile…`): **Set a new password** (whose account it is with a masked email, new + repeat, strength bars, "Save new password"), **Password changed** (green check, "Sign in"), **Email changed** (the confirm link from §4.19, "Continue"), **Link expired** (used, replaced or older than 30 minutes; "Send a new reset link"; shown as soon as the link is opened). On phones their buttons sit in the bottom bar like the other auth screens. Signed-in people can open `/forgot-password` too (the other auth pages send them away), so "Send a new reset link" always works.
 - Buttons show the spinner while waiting (§14.1); in the Google and Telegram buttons it takes the logo's place and the name stays; steps change with a short fade/slide.
 
 ### 12.10 Stores `/stores`, `/stores/[slug]` (approved design 2026-12-14)

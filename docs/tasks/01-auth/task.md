@@ -53,7 +53,7 @@ Branch `feat/1d-reset-password` · PR `Forgot and reset password`
 
 Boards: `Auth` (forgot step), `AuthReset`, `AuthResetDone`, `AuthLinkExpired`, `MobileAuthReset`, `MobileAuthLinkExpired`, `EmailPasswordReset`
 
-- [ ] **1D.1** `server`: Forgot (never reveals the account), 30-minute single-use link, reset revokes all sessions; the **reset email** (§4.19).
-- [ ] **1D.2** `client`: `/forgot-password`, **Set a new password**, **Password changed**, **Link expired** ("Send a new link"); phone buttons in the bottom bar.
+- [x] **1D.1** `server`: Forgot (never reveals the account), 30-minute single-use link, reset revokes all sessions; the **reset email** (§4.19).
+- [x] **1D.2** `client`: `/forgot-password`, **Set a new password**, **Password changed**, **Link expired** ("Send a new link"); phone buttons in the bottom bar.
 
 **Done when:** the full reset loop works from the console email; an old or used link shows Link expired.
