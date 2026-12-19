@@ -1478,16 +1478,16 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 
 All keys for local development are collected once in **task 0H**, with a click-by-click guide per service (`bash scripts/doc.sh task 0H`). "When" is the phase that first uses them.
 
-| Service        | When                    | What                                                                                                     |
-| -------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                             |
-| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                    |
-| Telegram       | Phase 1                 | bot from @BotFather with its Login Widget allowed URLs (localhost, or a tunnel if refused; later prod)   |
-| Pusher         | Phase 2 (realtime base) | two Channels apps (dev, prod) on the Sandbox plan                                                        |
-| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                                 |
-| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret); the webhook URL is set in 7D |
-| Gemini         | Translation step        | Google AI Studio API key                                                                                 |
-| Vercel         | Deploy phase            | CLI login or scoped token                                                                                |
+| Service        | When                    | What                                                                                                   |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                           |
+| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                  |
+| Telegram       | Phase 1                 | bot from @BotFather with its Login Widget allowed URLs (localhost, or a tunnel if refused; later prod) |
+| Pusher         | Phase 2 (realtime base) | two Channels apps (dev, prod) on the Sandbox plan                                                      |
+| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                               |
+| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook)  |
+| Gemini         | Translation step        | Google AI Studio API key                                                                               |
+| Vercel         | Deploy phase            | CLI login or scoped token                                                                              |
 
 ## 16. Environments and deployment
 

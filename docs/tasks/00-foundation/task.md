@@ -209,7 +209,14 @@ Local development keeps `JOB_DRIVER=local` (an in-process timer), because QStash
 2. **Templates → Stripe → Use template**: any name (the owner's is `Vendora`), currency `USD`.
 3. Open the gateway: `MOCKGATEWAY_SLUG` = the slug on **Overview**; `MOCKGATEWAY_API_KEY` = the `sk_test_…` key on **Integration**; `MOCKGATEWAY_WEBHOOK_SECRET` = the gateway's secret starting with `whsec_` (their docs don't say which tab: look on **Integration**, then **Settings**).
 
-The webhook itself and its localhost CLI (`mockgateway listen`) are set up in 7D, when there is an endpoint to receive it.
+4. **Settings** → redirect URL: `http://localhost:3000/checkout/result` (the buyer's browser opens it, so localhost works).
+5. Webhook, through MockGateway's CLI (its servers can't reach localhost):
+   - `npm install -g mockgateway-cli`
+   - **Webhooks → CLI → Create a CLI token** (shown once), then `mockgateway login --token '<token>'` with the quotes.
+   - `mockgateway listen --forward-to http://localhost:4000/api/v1/webhooks/mockgateway --label vendora` and copy the URL it prints. It stays the same across restarts (released after 30 days unused).
+   - **Webhooks → Configurations** → new webhook: `Vendora`, `POST`, that URL, No Authentication → save, then choose it in the gateway's **Settings**.
+
+The endpoint is built in 7D, so until then deliveries show as failed. Production replaces both URLs in 13A: `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
 
 ### Guide H: Gemini ("Translate all")
 
