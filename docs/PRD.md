@@ -800,6 +800,10 @@ Built in 1D (forgot and reset password):
 - `POST /auth/reset-password { token, password }` → `204`: sets the password, marks the email verified, revokes every Session and clears this browser's cookies. `422 VALIDATION_ERROR` for a password the policy refuses (the link stays usable).
 - Both answer `404 TOKEN_INVALID_OR_EXPIRED` alike for an unknown, used, replaced or expired link, or an account that can't sign in. Limit: 20 per 15 minutes per IP, both together.
 
+Built in 2A (language on the profile):
+
+- `PATCH /me { locale }` → `{ data: { user } }`: saves the interface language (`en`, `fa`, `ar` or `ckb`). `422 VALIDATION_ERROR` for anything else. The other profile fields join it in 8L.
+
 **Catalog (public)**
 
 - `GET /categories/tree` (menu + filters), `GET /categories/:slug` (with inherited attributes, brands)
@@ -974,10 +978,10 @@ client/
 │       │   ├── compare/page.tsx
 │       │   ├── cart/page.tsx
 │       │   ├── checkout/{page,result/page}.tsx
+│       │   ├── account/                    # user panel (sidebar shell, §12.6); inside the storefront frame
 │       │   ├── not-found.tsx               # 404 (§12.15)
 │       │   └── error.tsx                   # error page with retry (§12.15)
 │       ├── (auth)/                # login, signup, sign-in-code, forgot/reset password, verify-email
-│       ├── account/               # user panel (sidebar shell, §12.5)
 │       ├── seller/                # seller panel (§12.6)
 │       └── admin/                 # admin panel (§12.7)
 ├── views/                         # one per page
@@ -1059,7 +1063,7 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
   - Acceptance: at 1440px the header matches the screenshots in both states, in English and Persian (RTL), and switching sign-in state swaps only the account button and the delivery place.
 - **Footer** (white, hairline on top, max width 1320px). **Only real features and existing routes**: no Terms/Privacy/Help/FAQ/contact pages, no newsletter, no language picker (it's in the header).
   - **Trust row**: 4 equal items, each a 44px soft-red icon tile + bold title + one grey line, all backed by real features: Live order tracking (every shipment step by step, §4.13) · Refunds to your wallet (cancel any time before it ships, §4.12) · Reviewed listings (every new product is approved, §4.23) · Wallet or card (simulated, no real money, §4.10). Hairline under it.
-  - **Main row** (4 columns): brand block (logo + wordmark, one-line pitch, **3 social icon buttons: GitHub, LinkedIn, Telegram**, outlined 36px, red on hover; URLs from `config/site.ts`, pointing to the owner's real profiles, since this is a portfolio project) · **Shop**: Flash deals `/deals`, All products `/products`, Best sellers `/products?sort=best-selling`, New arrivals `/products?sort=newest`, Compare `/compare` · **Your account**: Orders, Wallet, Lists, Addresses, Recent visits (`/account/...`; signed-out → sign in, then back) · **Sell on Vendora**: Become a seller (`/account/requests`, §4.23), Seller panel `/seller` (no commission note in the footer). Column titles in the display font; links grey, red on hover, never underlined.
+  - **Main row** (4 columns): brand block (logo + wordmark, one-line pitch, **3 social icon buttons: GitHub, LinkedIn, Telegram**, outlined 36px, red on hover; URLs from `config/site.ts`, pointing to the owner's real profiles, since this is a portfolio project) · **Shop**: Flash deals `/deals`, All products `/products`, Best sellers `/products?sort=best-selling`, New arrivals `/products?sort=newest`, Compare `/compare` · **Your account**: Orders, Wallet, Lists, Addresses, Recent visits (`/account/...`; signed-out → sign in, then back) · **Sell on Vendora**: Become a seller (`/account/partner`, §4.23), Seller panel `/seller` (no commission note in the footer). Column titles in the display font; links grey, red on hover, never underlined.
   - **Bottom bar**: "© year Vendora · a portfolio demo: payments and shipping are simulated" · a "Back to top" pill on the end side.
   - **Phones**: the trust items as a swipe row of small cards, the three link columns as **accordions** (52px rows, chevron rotates), then the pitch and the 3 social buttons (44px), then the bottom note; 32px above the footer, 24px between its blocks, the 16px page edge.
 
@@ -1306,7 +1310,7 @@ As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.
 
 ### 13.2 Routing and guards
 
-`proxy.ts` composes next-intl's middleware with the optimistic auth redirect of inventory-app (`/account`, `/seller`, `/admin`, `/checkout` need a session cookie). Real checks happen on the server; the panels also gate on `me.role` / `me.storeId` (`/seller` without a store → Become a partner page; `/admin` without admin → 403 page).
+`proxy.ts` composes next-intl's middleware with the optimistic auth redirect of inventory-app (everything under `/account/`, plus `/seller`, `/admin` and `/checkout`, needs a session cookie; `/account` itself is open and shows guests the sign-in card, §14.4). Real checks happen on the server; the panels also gate on `me.role` / `me.storeId` (`/seller` without a store → Become a partner page; `/admin` without admin → 403 page).
 
 ### 13.3 i18n details
 

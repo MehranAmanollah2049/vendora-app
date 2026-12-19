@@ -11,10 +11,11 @@ Branch `feat/2a-shell` · PR `Header, phone bars, footer and language`
 
 Boards: `Header`, `HeaderGuest`, `HeaderLanguage`, `Main` (header + footer), `MobileHome` (top bar + tab bar), `MobileHomeLanguage`, `MobileAccountGuest`
 
-- [ ] **2A.1** `client`: Desktop header rows 1 and 2, signed-in (account menu) and signed-out (black **Sign in** button, no bell) states; RTL mirror.
-- [ ] **2A.2** `client`: Language switcher: flag + code button, plain flag list popover (desktop) and bottom sheet (phone), switches locale and direction; real flag images in `client/public/flags/` (§4.20). The list, sheet and flags are done (1C, `components/language-button.tsx`); left: the header's flag + code button.
-- [ ] **2A.3** `server`: `PATCH /me { locale }` saves the choice when signed in.
-- [ ] **2A.4** `client`: Phone top bar and floating glass tab bar (Home, Categories, Cart, Products, Account; Account tab signed out shows the guest card), footer desktop + phone accordions.
+- [x] **2A.1** `client`: Desktop header rows 1 and 2, signed-in (account menu) and signed-out (black **Sign in** button, no bell) states; RTL mirror.
+- [x] **2A.2** `client`: Language switcher: flag + code button, plain flag list popover (desktop) and bottom sheet (phone), switches locale and direction; real flag images in `client/public/flags/` (§4.20). The list, sheet and flags are done (1C, `components/language-button.tsx`); left: the header's flag + code button.
+- [x] **2A.3** `server`: `PATCH /me { locale }` saves the choice when signed in.
+- [x] **2A.4** `client`: Phone top bar and floating glass tab bar (Home, Categories, Cart, Products, Account; Account tab signed out shows the guest card), footer desktop + phone accordions.
+- [ ] **2A.5** `owner`: Send the LinkedIn and Telegram profile links; they go in `client/config/site.ts` (the footer shows only GitHub until then).
 
 **Done when:** the header matches `Header` / `HeaderGuest` in en and fa; switching language keeps the page and saves to the profile.
 
