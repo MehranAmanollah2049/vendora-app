@@ -5,6 +5,14 @@ import type { Request } from "express";
 export const LOCALES = ["en", "fa", "ar", "ckb"] as const;
 export type Locale = (typeof LOCALES)[number];
 
+/** Localized text as stored (PRD §7.1). */
+export type L10n = { en: string } & Partial<Record<Locale, string>>;
+
+/** The text in `locale`, or in English while it isn't translated. */
+export function localize(text: L10n, locale: Locale): string {
+  return text[locale] || text.en;
+}
+
 export function isRtl(locale: Locale): boolean {
   return locale !== "en";
 }

@@ -55,8 +55,8 @@ Branch `feat/2d-categories-nav` · PR `Mega menu and categories tab`
 
 Boards: `HeaderMegaMenu`, `MobileCategories`
 
-- [ ] **2D.1** `server`: `GET /categories` (tree, localized, cached).
-- [ ] **2D.2** `client`: Desktop mega menu from "Categories" (top-level list, subcategory columns, that category's brands, "All products in X") and the phone Categories tab, all linking to category and brand pages (built in 4D).
+- [x] **2D.1** `server`: `GET /categories` (tree, localized, cached).
+- [x] **2D.2** `client`: Desktop mega menu from "Categories" (top-level list, subcategory columns, that category's brands, "All products in X") and the phone Categories tab, all linking to category and brand pages (built in 4D).
 
 **Done when:** every seeded category is reachable from both menus.
 

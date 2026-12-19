@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
@@ -62,11 +63,13 @@ export default async function LocaleLayout({
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
           <QueryProvider>
-            <TooltipProvider>
-              {children}
-              <LiveNotifications />
-              <Toaster dir={dir} closeLabel={t("close")} />
-            </TooltipProvider>
+            <NuqsAdapter>
+              <TooltipProvider>
+                {children}
+                <LiveNotifications />
+                <Toaster dir={dir} closeLabel={t("close")} />
+              </TooltipProvider>
+            </NuqsAdapter>
           </QueryProvider>
         </NextIntlClientProvider>
       </body>

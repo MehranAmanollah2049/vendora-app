@@ -101,6 +101,17 @@
     "noCityText": "تحقق من الكتابة أو جرّب مدينة قريبة.",
     "loadFailed": "تعذر تحميل القائمة"
   },
+  "categories": {
+    "all": "الكل (<n></n>)",
+    "allIn": "كل منتجات {name}",
+    "more": "المزيد في {name}",
+    "brands": "أبرز علامات {name}",
+    "seeAll": "الكل",
+    "deal": "خصم حتى <n></n>٪ في {name}",
+    "emptyTitle": "لا فئات بعد",
+    "emptyText": "ستظهر هنا فور إضافتها.",
+    "loadFailed": "تعذر تحميل الفئات"
+  },
   "notifications": {
     "withUnread": "الإشعارات، {count} غير مقروءة",
     "unread": "غير مقروء",
