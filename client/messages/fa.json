@@ -9,7 +9,13 @@
   "common": {
     "close": "بستن",
     "back": "برگشت",
-    "language": "زبان"
+    "language": "زبان",
+    "time": {
+      "now": "همین حالا",
+      "minutes": "{n} دقیقه",
+      "hours": "{n} ساعت",
+      "yesterday": "دیروز"
+    }
   },
   "shell": {
     "homeLabel": "صفحه اصلی Vendora",
@@ -75,6 +81,44 @@
       "title": "وارد Vendora شوید",
       "lead": "سفارش‌ها، کیف پول و لیست‌هایتان را ببینید و سریع‌تر خرید کنید.",
       "action": "ورود یا ثبت‌نام"
+    }
+  },
+  "notifications": {
+    "withUnread": "اعلان‌ها، {count} خوانده‌نشده",
+    "unread": "خوانده‌نشده",
+    "markAll": "همه را خواندم",
+    "settings": "تنظیم اعلان‌ها",
+    "seeAll": "همهٔ اعلان‌ها",
+    "view": "دیدن",
+    "emptyTitle": "هنوز اعلانی ندارید",
+    "emptyText": "خبر سفارش‌ها، جواب سؤال‌ها و تخفیف‌ها را اینجا می‌بینید.",
+    "loadFailed": "اعلان‌ها باز نشد",
+    "other": "اعلان تازه",
+    "types": {
+      "review": {
+        "approved": {
+          "title": "نظرتان منتشر شد",
+          "body": "نظرتان دربارهٔ {product} حالا در صفحهٔ کالاست."
+        }
+      },
+      "answer": {
+        "created": {
+          "title": "سؤالتان جواب تازه دارد",
+          "body": "{author} به سؤالتان دربارهٔ {product} جواب داد."
+        }
+      },
+      "session": {
+        "created": {
+          "title": "ورود تازه با {method, select, google {Google} telegram {تلگرام} other {رمز}}",
+          "body": "{device}. شما نبودید؟ رمزتان را عوض کنید."
+        }
+      },
+      "password": {
+        "reset": {
+          "title": "رمزتان عوض شد",
+          "body": "از همهٔ دستگاه‌ها خارج شدید. شما نبودید؟ دوباره رمز را عوض کنید."
+        }
+      }
     }
   },
   "auth": {

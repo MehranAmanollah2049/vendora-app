@@ -7,6 +7,7 @@ import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
 import { cn } from "~/lib/utils";
 import { SessionScript } from "~/modules/auth/components/session-script";
+import { LiveNotifications } from "~/modules/notifications/components/live-notifications";
 import { QueryProvider } from "~/providers/query-provider";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -63,6 +64,7 @@ export default async function LocaleLayout({
           <QueryProvider>
             <TooltipProvider>
               {children}
+              <LiveNotifications />
               <Toaster dir={dir} closeLabel={t("close")} />
             </TooltipProvider>
           </QueryProvider>

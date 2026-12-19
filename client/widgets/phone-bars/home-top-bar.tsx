@@ -1,6 +1,6 @@
 "use client";
 
-import { Location01Icon, Notification01Icon } from "@hugeicons/core-free-icons";
+import { Location01Icon } from "@hugeicons/core-free-icons";
 
 import { LanguageButton } from "~/components/language-button";
 import { Logo } from "~/components/logo";
@@ -13,6 +13,7 @@ import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
+import { NotificationsMenu } from "~/widgets/site-header/notifications-menu";
 import { SearchForm } from "~/widgets/site-header/search-form";
 
 /** 36px wide, so the three sit tightly together (PRD §14.4). */
@@ -46,16 +47,7 @@ export function HomeTopBar() {
                 <Skeleton className="size-8 rounded-lg" />
               </span>
             }
-            member={() => (
-              <Link
-                href="/account/notifications"
-                aria-label={t("notifications")}
-                className={ICON_LINK}
-              >
-                <Ripple />
-                <Icon icon={Notification01Icon} />
-              </Link>
-            )}
+            member={() => <NotificationsMenu as="sheet" className={NARROW} />}
           />
         </div>
       </div>

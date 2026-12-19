@@ -9,7 +9,13 @@
   "common": {
     "close": "Close",
     "back": "Back",
-    "language": "Language"
+    "language": "Language",
+    "time": {
+      "now": "Now",
+      "minutes": "{n} min",
+      "hours": "{n} h",
+      "yesterday": "Yesterday"
+    }
   },
   "shell": {
     "homeLabel": "Vendora home",
@@ -75,6 +81,44 @@
       "title": "Sign in to Vendora",
       "lead": "See your orders, wallet and lists, and check out faster.",
       "action": "Sign in or sign up"
+    }
+  },
+  "notifications": {
+    "withUnread": "Notifications, {count} unread",
+    "unread": "Unread",
+    "markAll": "Mark all as read",
+    "settings": "Notification settings",
+    "seeAll": "See all notifications",
+    "view": "View",
+    "emptyTitle": "No notifications yet",
+    "emptyText": "Order updates, answers to your questions and offers show up here.",
+    "loadFailed": "Couldn't load notifications",
+    "other": "New notification",
+    "types": {
+      "review": {
+        "approved": {
+          "title": "Your review is published",
+          "body": "Your review of {product} is now on the product page."
+        }
+      },
+      "answer": {
+        "created": {
+          "title": "New answer to your question",
+          "body": "{author} answered your question about {product}."
+        }
+      },
+      "session": {
+        "created": {
+          "title": "New sign-in with {method, select, google {Google} telegram {Telegram} other {your password}}",
+          "body": "{device}. Not you? Change your password."
+        }
+      },
+      "password": {
+        "reset": {
+          "title": "Your password was changed",
+          "body": "You were signed out on every device. Not you? Reset it again."
+        }
+      }
     }
   },
   "auth": {

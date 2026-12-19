@@ -2,7 +2,6 @@
 
 import {
   LoginCircle01Icon,
-  Notification01Icon,
   ShoppingCart01Icon,
 } from "@hugeicons/core-free-icons";
 
@@ -19,6 +18,7 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 
 import { AccountMenu } from "./account-menu";
+import { NotificationsMenu } from "./notifications-menu";
 
 /** The end side of row 1. The skeleton has the exact size of the bell and the
  * account button, so nothing moves when they arrive. */
@@ -58,15 +58,7 @@ export function HeaderActions() {
         }
         member={(user) => (
           <>
-            {/* Opens the notifications popover once it exists (task 2B). */}
-            <Link
-              href="/account/notifications"
-              aria-label={t("notifications")}
-              className={buttonVariants({ variant: "icon" })}
-            >
-              <Ripple />
-              <Icon icon={Notification01Icon} />
-            </Link>
+            <NotificationsMenu as="popover" />
             <AccountMenu user={user} />
           </>
         )}

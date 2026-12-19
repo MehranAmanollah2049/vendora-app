@@ -1,4 +1,5 @@
-// The sign-in buttons' real brand marks (board `Auth`): the one exception to
+// The real brand marks of the sign-in buttons (board `Auth`) and of sign-in
+// notifications (§4.19): the one exception to
 // the Hugeicons-only rule (PRD §12.9, §14.1).
 
 export function GoogleIcon() {

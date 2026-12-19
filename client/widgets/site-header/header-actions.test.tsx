@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "~/messages/en.json";
 import { authKeys } from "~/modules/auth/queries";
 import type { User } from "~/modules/auth/types";
+import { notificationKeys } from "~/modules/notifications/keys";
 
 import { HeaderActions } from "./header-actions";
 
@@ -33,6 +34,8 @@ const USER: User = {
 function renderActions(me: User | null | undefined) {
   const client = new QueryClient();
   client.setQueryData(authKeys.me(), me);
+  // The bell's own requests are tested in notifications-menu.test.tsx.
+  client.setQueryDefaults(notificationKeys.all, { enabled: false });
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -66,7 +69,7 @@ describe("HeaderActions", () => {
     expect(
       screen.getByRole("link", { name: "Sign in or create an account" }),
     ).toHaveAttribute("href", "/login?returnTo=%2Fdeals");
-    expect(screen.queryByRole("link", { name: "Notifications" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Notifications" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   });
 

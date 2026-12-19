@@ -33,8 +33,8 @@ const SIGNED_OUT_CODES = new Set([
 
 /** Calls whose 401 never sends the user to /login with a returnTo: "who am
  * I?" (a guest may browse the store), a wrong password or code, a refused
- * Telegram sign-in, the refresh itself, and signing out (which stays on the
- * page). */
+ * Telegram sign-in, the refresh itself, signing out (which stays on the
+ * page), and what runs in the background, without a click. */
 const NO_SIGNED_OUT_HANDOVER = new Set([
   "/me",
   "/auth/login",
@@ -46,6 +46,8 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/auth/refresh",
   "/auth/logout",
   "/auth/logout-all",
+  "/notifications/unread-count",
+  "/realtime/auth",
 ]);
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
