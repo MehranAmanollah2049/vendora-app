@@ -329,7 +329,7 @@ describe("refresh on TOKEN_EXPIRED", () => {
 
   it("signs out with a returnTo when the refresh fails", async () => {
     responses.push(expired(), revoked());
-    await expect(api.get("/me")).rejects.toMatchObject({
+    await expect(api.get("/orders")).rejects.toMatchObject({
       code: "TOKEN_EXPIRED",
     });
     expect(session.onSignedOut).toHaveBeenCalledTimes(1);
@@ -338,7 +338,7 @@ describe("refresh on TOKEN_EXPIRED", () => {
 
   it("gives up after one retry", async () => {
     responses.push(expired(), noContent(), expired());
-    await expect(api.get("/me")).rejects.toMatchObject({
+    await expect(api.get("/orders")).rejects.toMatchObject({
       code: "TOKEN_EXPIRED",
     });
     expect(urls()).toHaveLength(3);
@@ -347,7 +347,7 @@ describe("refresh on TOKEN_EXPIRED", () => {
 
   it("keeps the session when the refresh hits a network error", async () => {
     responses.push(expired(), new TypeError("Failed to fetch"));
-    await expect(api.get("/me")).rejects.toMatchObject({
+    await expect(api.get("/orders")).rejects.toMatchObject({
       code: "NETWORK_ERROR",
     });
     expect(session.onSignedOut).not.toHaveBeenCalled();
@@ -367,11 +367,19 @@ describe("signed out", () => {
     "hands over to onSignedOut on 401 %s, without a refresh",
     async (code) => {
       responses.push(json(401, { error: { code, message: "x" } }));
-      await expect(api.get("/me")).rejects.toMatchObject({ code });
+      await expect(api.get("/orders")).rejects.toMatchObject({ code });
       expect(session.onSignedOut).toHaveBeenCalledTimes(1);
-      expect(urls()).toEqual(["/api/v1/me"]);
+      expect(urls()).toEqual(["/api/v1/orders"]);
     },
   );
+
+  it("doesn't when asking who is signed in: guests may browse", async () => {
+    responses.push(
+      json(401, { error: { code: "UNAUTHENTICATED", message: "x" } }),
+    );
+    await expect(api.get("/me")).rejects.toBeInstanceOf(ApiError);
+    expect(session.onSignedOut).not.toHaveBeenCalled();
+  });
 
   it("doesn't on a failed sign-in", async () => {
     responses.push(

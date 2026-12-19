@@ -1,0 +1,58 @@
+import { UnauthorizedError } from "../../lib/errors.js";
+import type { Locale } from "../../lib/locale.js";
+import {
+  hashPassword,
+  needsRehash,
+  verifyDummyPassword,
+  verifyPassword,
+} from "../../lib/password.js";
+import { User, type UserDocument } from "../users/user.model.js";
+import type { LoginBody } from "./auth.schemas.js";
+import {
+  startSignInChallenge,
+  type PublicChallenge,
+} from "./code-challenge.service.js";
+
+/**
+ * Email + password sign-in, step one (PRD §5). Unknown email, wrong
+ * password, Google-only and deactivated accounts all get the same error
+ * after the same amount of argon2 work, so nobody learns which emails
+ * exist. A correct password creates no Session: it starts a Sign-in code
+ * challenge, finished by `verifyCode`.
+ */
+export async function signIn(
+  input: LoginBody,
+  locale: Locale,
+): Promise<{ challengeId: string; challenge: PublicChallenge }> {
+  const user = await checkCredentials(input);
+  if (!user) {
+    throw new UnauthorizedError(
+      "INVALID_CREDENTIALS",
+      "Invalid email or password",
+    );
+  }
+
+  // Keep hashes on today's parameters. Only this step knows the password,
+  // so it happens before the code.
+  if (user.passwordHash && needsRehash(user.passwordHash)) {
+    user.passwordHash = await hashPassword(input.password);
+    await user.save();
+  }
+
+  return startSignInChallenge(user, locale);
+}
+
+/** The user, if the password is right and the account may sign in. */
+async function checkCredentials(
+  input: LoginBody,
+): Promise<UserDocument | undefined> {
+  const user = await User.findOne({ email: input.email });
+  if (!user?.passwordHash) {
+    await verifyDummyPassword(input.password);
+    return undefined;
+  }
+  if (!(await verifyPassword(user.passwordHash, input.password))) {
+    return undefined;
+  }
+  return user.status === "active" ? user : undefined;
+}

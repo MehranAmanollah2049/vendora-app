@@ -7,103 +7,80 @@
     "status": "API: {api} · DB: {db}"
   },
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "language": "Language"
   },
-  "devUi": {
-    "title": "Design system",
-    "lead": "Every base component and toast, for checking against the canvas.",
-    "brand": "Logo",
-    "type": "Type",
-    "typeTitle": "Bold titles use the display font",
-    "typeBody": "Body text, buttons and product titles use the body font.",
-    "buttons": "Buttons",
-    "primary": "Add to cart",
-    "secondary": "Save to list",
-    "ghost": "See all",
-    "danger": "Delete review",
-    "chip": "{count} reviews",
-    "disabled": "Out of stock",
-    "disabledWhy": "Out of stock in Desert",
-    "favorite": "Save",
-    "share": "Share",
-    "options": "Option buttons",
-    "badges": "Status badges",
-    "badge": {
-      "ok": "Delivered",
-      "progress": "Sending",
-      "wait": "In review",
-      "danger": "Out of stock",
-      "off": "Paused",
-      "official": "Official"
+  "home": {
+    "signIn": "Sign in",
+    "signedIn": "Signed in as {name}",
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "backToStore": "Back to store",
+    "panel": {
+      "home": "Vendora home",
+      "title": "Everything you love, from stores you trust.",
+      "lead": "One cart for every store on Vendora. Follow each shipment live, and get refunds straight to your wallet.",
+      "tracking": "Live order tracking",
+      "refunds": "Refunds to your wallet",
+      "reviewed": "Reviewed listings"
     },
-    "numbers": "Numbers",
-    "numbersHint": "Counts up when it first shows, then counts to each new value.",
-    "change": "Change",
-    "selects": "Selects",
-    "sortBy": "Sort by",
-    "sort": {
-      "popular": "Most popular",
-      "newest": "Newest",
-      "cheap": "Lowest price",
-      "expensive": "Highest price"
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "Your password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "emailMissing": "Enter your email",
+      "emailInvalid": "Enter a valid email, like name@example.com",
+      "passwordMissing": "Enter your password",
+      "passwordLong": "Password is too long",
+      "wrong": "Wrong email or password"
     },
-    "country": "Countries",
-    "countryPick": "{count, plural, =0 {Pick countries} other {# picked}}",
-    "search": "Search",
-    "noMatch": "Nothing matches",
-    "skeleton": "Skeleton",
-    "loading": "Loading",
-    "dialog": "Dialog",
-    "ask": "Ask a question",
-    "askLead": "Ask anything about this product",
-    "question": "Your question",
-    "post": "Post question",
-    "rules": "By posting you agree to the Vendora community rules",
-    "empty": "Empty states",
-    "emptyTitle": "No orders yet",
-    "emptyHelp": "Your orders show up here once you buy something.",
-    "emptyAction": "Start shopping",
-    "noMatchTitle": "No products match these filters",
-    "noMatchHelp": "Try removing a filter or two.",
-    "clearFilters": "Clear all filters",
-    "toasts": "Toasts",
-    "toast": {
-      "added": "Added to cart",
-      "addedDesc": "Sony WH-1000XM5 · Black",
-      "viewCart": "View cart",
-      "saved": "Changes saved",
-      "removed": "Removed from your cart",
-      "undo": "Undo",
-      "restored": "Back in your cart",
-      "review": "Your review is in review",
-      "reviewDesc": "We will notify you once it is published.",
-      "error": "Couldn’t save your changes",
-      "errorDesc": "Check your connection and try again.",
-      "retry": "Retry",
-      "warning": "Your cart changed",
-      "warningDesc": "Only 2 left of Studio Cable, so we lowered the quantity.",
-      "shipped": "Order VD-1213-0118 shipped",
-      "shippedDesc": "Morgan Audio sent 2 items.",
-      "track": "Track",
-      "paying": "Paying from your wallet…",
-      "paid": "Payment received",
-      "paidDesc": "Order VD-1213-0122 is placed.",
-      "copied": "Link copied"
+    "signIn": {
+      "pageTitle": "Sign in · Vendora",
+      "title": "Sign in",
+      "lead": "Welcome back. Use your email and password; we'll then email you a sign-in code.",
+      "submit": "Continue",
+      "forgot": "Forgot password?",
+      "newHere": "New to Vendora?",
+      "signUp": "Create an account"
     },
-    "scenario": {
-      "added": "Added to cart",
-      "saved": "Saved",
-      "undo": "Undo",
-      "review": "Sent for review",
-      "error": "Error",
-      "warning": "Warning",
-      "realtime": "Realtime",
-      "loading": "Loading → done",
-      "copied": "Copied"
+    "code": {
+      "pageTitle": "Sign-in code · Vendora",
+      "title": "Check your email",
+      "lead": "Enter the 6-digit code we sent to <email></email>.",
+      "changeEmail": "Change email",
+      "label": "6-digit code",
+      "digit": "Digit {n} of {total}",
+      "submit": "Verify and sign in",
+      "incomplete": "Enter all 6 digits",
+      "wrong": "That code is wrong. {left, plural, one {# try} other {# tries}} left.",
+      "resendIn": "Resend code in",
+      "resend": "Resend code",
+      "resent": "New code sent",
+      "noResends": "No more resends",
+      "expiresIn": "Expires in 10 minutes",
+      "spam": "Didn't get it? Check your spam or junk folder, or wait a minute and resend.",
+      "loadFailed": "Couldn't load your code",
+      "retry": "Try again"
     },
-    "locales": "Language",
-    "shoeSize": "Shoe size",
-    "like": "Like",
-    "dislike": "Dislike"
+    "expired": {
+      "title": "This code no longer works",
+      "lead": "A code works for 10 minutes and 5 tries. Sign in again to get a new one.",
+      "again": "Sign in again"
+    },
+    "done": {
+      "title": "You're signed in",
+      "lead": "Taking you back to where you were.",
+      "continue": "Continue shopping"
+    },
+    "errors": {
+      "rateLimited": "Too many tries. Wait {minutes, plural, one {# minute} other {# minutes}}.",
+      "emailFailed": "Couldn't send the code. Try again in a moment.",
+      "network": "Can't connect. Check your internet and try again.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

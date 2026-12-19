@@ -17,5 +17,16 @@ export function dirOf(locale: Locale): "rtl" | "ltr" {
 
 /** A path in `locale`: "/login" → "/fa/login"; English has no prefix. */
 export function localePath(locale: Locale, path: string): string {
-  return locale === routing.defaultLocale ? path : `/${locale}${path}`;
+  if (locale === routing.defaultLocale) return path;
+  return path === "/" ? `/${locale}` : `/${locale}${path}`;
+}
+
+/** The reverse: "/fa/login?x=1" → "/login?x=1"; "/fa" → "/". */
+export function stripLocale(path: string): string {
+  const prefix = routing.locales.find((locale) =>
+    new RegExp(`^/${locale}(?=[/?#]|$)`).test(path),
+  );
+  if (!prefix) return path;
+  const rest = path.slice(prefix.length + 1);
+  return rest.startsWith("/") ? rest : `/${rest}`;
 }

@@ -1,5 +1,8 @@
 // Email (PRD §8.3): `MAIL_DRIVER=console` prints each email to the server
-// terminal. The SMTP driver joins with auth (phase 01).
+// terminal; `smtp` sends it through Gmail.
+import nodemailer from "nodemailer";
+
+import { getEnv } from "../../config/env.js";
 import { logger } from "../logger.js";
 
 /** One email, ready to send: both an HTML and a plain-text body. */
@@ -29,6 +32,35 @@ const consoleDriver: MailDriver = {
   },
 };
 
+/** Gmail with an app password, over implicit TLS. Timeouts fail fast instead
+ * of holding the request open. */
+function createSmtpDriver(env: {
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  MAIL_FROM?: string;
+}): MailDriver {
+  const transport = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+  return {
+    async send(message) {
+      await transport.sendMail({ from: env.MAIL_FROM, ...message });
+    },
+  };
+}
+
+let driver: MailDriver | undefined;
+
 export function sendMail(message: MailMessage): Promise<void> {
-  return consoleDriver.send(message);
+  if (!driver) {
+    const env = getEnv();
+    driver = env.MAIL_DRIVER === "smtp" ? createSmtpDriver(env) : consoleDriver;
+  }
+  return driver.send(message);
 }

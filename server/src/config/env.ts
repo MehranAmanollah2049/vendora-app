@@ -1,8 +1,8 @@
 // The only place the server reads configuration (PRD §15.1).
 // Every variable is validated at boot; the process exits with a clear list of
 // what is missing or invalid instead of failing later at first use.
-// Variables the server doesn't read yet (auth, OAuth, Pusher, QStash, Gemini,
-// MockGateway, seed) join this schema in the task that first uses them.
+// Variables the server doesn't read yet (OAuth, Pusher, QStash, Gemini,
+// MockGateway) join this schema in the task that first uses them.
 import { z } from "zod";
 
 const LOG_LEVELS = [
@@ -15,35 +15,72 @@ const LOG_LEVELS = [
   "silent",
 ] as const;
 
-const schema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  MONGODB_URI: z
-    .string()
-    .regex(/^mongodb(\+srv)?:\/\//, "Must be a mongodb:// URI"),
-  APP_URL: z.url(),
-  // Exact proxy hop count, never `true` (PRD §6).
-  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
+/** At least 32 random bytes, written as base64 (PRD §6). */
+const secret = z
+  .string()
+  .refine(
+    (v) => Buffer.from(v, "base64").length >= 32,
+    "Must be at least 32 random bytes, base64-encoded",
+  );
 
-  // Drivers (PRD §8.3). Each lists only the drivers built so far: the real
-  // ones are added by the phase that needs them.
-  MAIL_DRIVER: z.enum(["console"]),
-  STORAGE_DRIVER: z.enum(["local"]),
-  UPLOAD_DIR: z.string().default("./uploads"),
-  JOB_DRIVER: z.enum(["local"]),
-  REALTIME_DRIVER: z.enum(["noop"]),
-  PAYMENT_DRIVER: z.enum(["fake"]),
-  TRANSLATE_DRIVER: z.enum(["fake"]),
+const schema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    MONGODB_URI: z
+      .string()
+      .regex(/^mongodb(\+srv)?:\/\//, "Must be a mongodb:// URI"),
+    APP_URL: z.url(),
+    // Exact proxy hop count, never `true` (PRD §6).
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
 
-  LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
+    // Auth (PRD §5).
+    JWT_SECRET: secret,
+    CSRF_SECRET: secret,
+    CODE_HMAC_SECRET: secret,
+    COOKIE_SECURE: z.enum(["true", "false"]).transform((v) => v === "true"),
 
-  // Only the seed reads these; it fails with a clear message when unset.
-  SEED_ADMIN_EMAIL: z.email().optional(),
-  SEED_ADMIN_PASSWORD: z.string().min(1).optional(),
+    // Drivers (PRD §8.3). Each lists only the drivers built so far: the real
+    // ones are added by the phase that needs them.
+    MAIL_DRIVER: z.enum(["console", "smtp"]),
+    // Gmail address and app password, for the smtp driver only.
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    MAIL_FROM: z.string().optional(),
+    STORAGE_DRIVER: z.enum(["local"]),
+    UPLOAD_DIR: z.string().default("./uploads"),
+    JOB_DRIVER: z.enum(["local"]),
+    REALTIME_DRIVER: z.enum(["noop"]),
+    PAYMENT_DRIVER: z.enum(["fake"]),
+    TRANSLATE_DRIVER: z.enum(["fake"]),
 
-  // Set by Vercel on deployments; reported by GET /health.
-  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
-});
+    LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
+
+    // Only the seed reads these; it fails with a clear message when unset.
+    SEED_ADMIN_EMAIL: z.email().optional(),
+    SEED_ADMIN_PASSWORD: z.string().min(1).optional(),
+
+    // Set by Vercel on deployments; reported by GET /health.
+    VERCEL_GIT_COMMIT_SHA: z.string().optional(),
+  })
+  .superRefine((env, ctx) => {
+    const problem = (key: keyof typeof env, message: string) =>
+      ctx.addIssue({ code: "custom", path: [key], message });
+    if (env.MAIL_DRIVER === "smtp") {
+      for (const key of ["SMTP_USER", "SMTP_PASS", "MAIL_FROM"] as const) {
+        if (!env[key]) problem(key, "Required when MAIL_DRIVER=smtp");
+      }
+    }
+    if (env.NODE_ENV === "production") {
+      // The console driver prints sign-in codes: never into production logs.
+      if (env.MAIL_DRIVER === "console") {
+        problem("MAIL_DRIVER", "Must be smtp in production");
+      }
+      if (!env.COOKIE_SECURE) {
+        problem("COOKIE_SECURE", "Must be true in production");
+      }
+    }
+  });
 
 export type Env = z.infer<typeof schema>;
 

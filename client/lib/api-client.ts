@@ -20,7 +20,6 @@ const CSRF_EXEMPT = new Set([
   "/auth/refresh",
   "/auth/forgot-password",
   "/auth/reset-password",
-  "/auth/invitations/accept",
   "/auth/verify-email",
 ]);
 
@@ -31,10 +30,12 @@ const SIGNED_OUT_CODES = new Set([
   "SESSION_REVOKED",
 ]);
 
-/** Calls whose 401 never sends the user to /login with a returnTo: a wrong
- * password or code, a refused Telegram sign-in, the refresh itself, and
- * signing out (which goes to /login on its own, whatever the answer). */
+/** Calls whose 401 never sends the user to /login with a returnTo: "who am
+ * I?" (a guest may browse the store), a wrong password or code, a refused
+ * Telegram sign-in, the refresh itself, and signing out (which goes to
+ * /login on its own, whatever the answer). */
 const NO_SIGNED_OUT_HANDOVER = new Set([
+  "/me",
   "/auth/login",
   "/auth/signup",
   "/auth/telegram",

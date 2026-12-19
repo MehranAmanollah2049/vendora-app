@@ -72,7 +72,7 @@ Boards: `Brand`, `ProductCard`, `Toasts`, `MobileToasts`, `MobileToastsBar`, `Mo
 - [x] **0E.2** `client`: Hugeicons + one `Icon` wrapper (stroke 1.75, RTL flip); logo and app icons from `Brand`; PWA manifest.
 - [x] **0E.3** `client`: shadcn init, restyled: `Button` variants (§14.6), `Tooltip`, `Skeleton`, outlined dot `StatusBadge`, `EmptyState`, `ResponsiveDialog` (dialog ↔ drawer, §14.7), `Select` / `Popover` + `Command`.
 - [x] **0E.4** `client`: `Toaster` = shadcn `sonner` restyled exactly as §14.9 (unstyled + classNames, Hugeicons `icons`, `--toast-offset`, Undo line); `AnimatedNumber` (count up on view, roll on change, reduced motion, §14.1).
-- [x] **0E.5** `client`: A dev-only `/dev/ui` page with every base component and every toast scenario, in en and fa.
+- [x] **0E.5** `client`: A dev-only `/dev/ui` page with every base component and every toast scenario, in en and fa. Removed in 1A: the real pages show the components now (owner, 2026-12-19).
 
 - [x] **0E.6** `client`: Selects with more than ~6 options open a `Drawer` on phones (§14.6).
 - [ ] **0E.7** `client`: Yekan Bakh Regular and Bold and Rokh Bold as `.woff2` (§11); the app ships the owner's `.ttf`/`.otf` files for now (RTL uses no other weight).

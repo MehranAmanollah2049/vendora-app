@@ -1,0 +1,381 @@
+"use client";
+
+import {
+  ArrowRight01Icon,
+  Clock01Icon,
+  InformationCircleIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { motion } from "motion/react";
+import { useLocale } from "next-intl";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { CODE_LENGTH, CodeInput } from "~/components/code-input";
+import { RollingText } from "~/components/rolling-text";
+import { Link, useRouter } from "~/i18n/navigation";
+import type { Locale } from "~/i18n/routing";
+import { useT } from "~/i18n/use-t";
+import { ApiError } from "~/lib/api-client";
+import { localizeDigits } from "~/lib/numbers";
+import { maskEmail } from "~/modules/auth/mask-email";
+import {
+  useCodeChallenge,
+  useResendCode,
+  useVerifyCode,
+} from "~/modules/auth/queries";
+import { withReturnTo } from "~/modules/auth/return-to";
+import type { Challenge } from "~/modules/auth/types";
+import { useErrorText } from "~/modules/auth/use-error-text";
+import { useReturnTo } from "~/modules/auth/use-return-to";
+import { Button, buttonVariants } from "~/ui/button";
+import { Icon } from "~/ui/icon";
+import { Skeleton } from "~/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
+import { FieldError } from "~/widgets/auth-shell/auth-field";
+import { AuthScreen } from "~/widgets/auth-shell/auth-screen";
+
+const linkClass =
+  "text-link hover:text-link-hover focus-visible:ring-ring rounded-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2";
+
+/** How long the success check shows before the person is taken back. */
+const DONE_MS = 1400;
+
+const secondsUntil = (iso: string) =>
+  Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 1000));
+
+/** Whole seconds until `iso`, ticking down to 0. */
+function useSecondsUntil(iso: string): number {
+  const [seconds, setSeconds] = useState(() => secondsUntil(iso));
+  // A new time (after a resend) shows at once, not a tick later.
+  const [shownFor, setShownFor] = useState(iso);
+  if (shownFor !== iso) {
+    setShownFor(iso);
+    setSeconds(secondsUntil(iso));
+  }
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const next = secondsUntil(iso);
+      setSeconds(next);
+      if (next === 0) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [iso]);
+  return seconds;
+}
+
+function ResendCode({
+  challenge,
+  onResent,
+  onExpired,
+}: {
+  challenge: Challenge;
+  onResent: () => void;
+  onExpired: () => void;
+}) {
+  const t = useT("auth.code");
+  const locale = useLocale() as Locale;
+  const errorText = useErrorText();
+  const resend = useResendCode();
+  const wait = useSecondsUntil(challenge.resendAvailableAt);
+
+  if (challenge.resendsLeft === 0) return <span>{t("noResends")}</span>;
+  if (wait > 0) {
+    const time = `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`;
+    return (
+      <span className="flex items-center gap-1.5">
+        <Icon icon={Clock01Icon} size={15} />
+        {t("resendIn")}
+        <RollingText
+          text={localizeDigits(time, locale)}
+          className="font-price text-foreground font-bold"
+        />
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-busy={resend.isPending || undefined}
+      onClick={() => {
+        if (resend.isPending) return;
+        resend.mutate(undefined, {
+          onSuccess: () => {
+            onResent();
+            toast.success(t("resent"));
+          },
+          onError: (error) => {
+            if (error instanceof ApiError && error.code === "CODE_EXPIRED") {
+              onExpired();
+            } else {
+              toast.error(errorText(error));
+            }
+          },
+        });
+      }}
+      className={`${linkClass} animate-in fade-in duration-300 aria-busy:opacity-60`}
+    >
+      {t("resend")}
+    </button>
+  );
+}
+
+function CodeStep({
+  challenge,
+  loginHref,
+  onDone,
+  onExpired,
+}: {
+  challenge: Challenge;
+  loginHref: string;
+  onDone: () => void;
+  onExpired: () => void;
+}) {
+  const t = useT("auth.code");
+  const errorText = useErrorText();
+  const verify = useVerifyCode();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string>();
+  const [wrongCodes, setWrongCodes] = useState(0);
+  const complete = code.length === CODE_LENGTH;
+
+  const submit = () => {
+    if (!complete || verify.isPending) return;
+    verify.mutate(code, {
+      onSuccess: onDone,
+      onError: (err) => {
+        const errorCode = err instanceof ApiError ? err.code : undefined;
+        if (errorCode === "CODE_INVALID") {
+          const left = Number((err as ApiError).details?.attemptsLeft ?? 0);
+          setCode("");
+          setWrongCodes((n) => n + 1);
+          setError(t("wrong", { left }));
+        } else if (
+          errorCode === "CODE_EXPIRED" ||
+          // The account was deactivated between the two steps.
+          errorCode === "INVALID_CREDENTIALS"
+        ) {
+          onExpired();
+        } else {
+          toast.error(errorText(err));
+        }
+      },
+    });
+  };
+
+  return (
+    <AuthScreen
+      backHref={loginHref}
+      title={t("title")}
+      lead={
+        <>
+          {t.rich("lead", {
+            email: () => (
+              <bdi dir="ltr" className="text-foreground font-semibold">
+                {maskEmail(challenge.email)}
+              </bdi>
+            ),
+          })}{" "}
+          <Link href={loginHref} className={linkClass}>
+            {t("changeEmail")}
+          </Link>
+        </>
+      }
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+      actions={
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="submit"
+                size="lg"
+                loading={verify.isPending}
+                disabled={!complete}
+                className="w-full"
+              />
+            }
+          >
+            {t("submit")}
+          </TooltipTrigger>
+          {!complete && <TooltipContent>{t("incomplete")}</TooltipContent>}
+        </Tooltip>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div>
+          <CodeInput
+            label={t("label")}
+            value={code}
+            onChange={(next) => {
+              setCode(next);
+              setError(undefined);
+            }}
+            readOnly={verify.isPending}
+            invalid={!!error}
+            shake={wrongCodes}
+            describedBy={error ? "code-error" : undefined}
+          />
+          <FieldError id="code-error" message={error} />
+        </div>
+        <div className="text-muted-foreground flex min-h-5 items-center justify-between gap-2 text-[13px]">
+          <ResendCode
+            challenge={challenge}
+            onResent={() => {
+              setCode("");
+              setError(undefined);
+            }}
+            onExpired={onExpired}
+          />
+          <span className="text-faint">{t("expiresIn")}</span>
+        </div>
+      </div>
+      <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-xl px-3.5 py-3 text-[13px] leading-[1.45]">
+        <Icon
+          icon={InformationCircleIcon}
+          size={15}
+          className="text-faint mt-px"
+        />
+        {t("spam")}
+      </p>
+    </AuthScreen>
+  );
+}
+
+/** Signed in: the green check, then back to where they were. */
+function DoneStep({ returnTo }: { returnTo: string }) {
+  const t = useT("auth.done");
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setTimeout(() => router.replace(returnTo), DONE_MS);
+    return () => clearTimeout(timer);
+  }, [router, returnTo]);
+
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-4 px-4 pt-4 pb-2 text-center max-lg:my-auto"
+    >
+      <motion.span
+        initial={{ scale: 0.4, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", bounce: 0.45, duration: 0.5 }}
+        className="bg-like/10 text-like grid size-16 place-items-center rounded-full"
+      >
+        <Icon icon={Tick02Icon} size={30} />
+      </motion.span>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[30px] rtl:leading-[1.4] rtl:tracking-normal">
+          {t("title")}
+        </h1>
+        <p className="text-muted-foreground text-sm leading-[1.55]">
+          {t("lead")}
+        </p>
+      </div>
+      <Link
+        href={returnTo}
+        className={`${linkClass} inline-flex items-center gap-0.5 text-sm`}
+      >
+        {t("continue")}
+        <Icon icon={ArrowRight01Icon} size={14} flip />
+      </Link>
+    </div>
+  );
+}
+
+/** The code screen's shape while the challenge loads. */
+function CodeSkeleton() {
+  return (
+    <div className="flex flex-1 flex-col gap-6 max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] max-lg:px-4 max-lg:pt-2">
+      <Skeleton className="size-9 rounded-lg" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-4 w-full" />
+      </div>
+      <div className="grid grid-cols-6 gap-2">
+        {Array.from({ length: CODE_LENGTH }, (_, i) => (
+          <Skeleton key={i} className="h-[58px] rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-[62px] w-full rounded-xl" />
+      <Skeleton className="h-12 w-full rounded-lg max-lg:mt-auto max-lg:mb-4" />
+    </div>
+  );
+}
+
+/**
+ * `/sign-in-code` (boards `AuthCode`, `MobileAuthCode`): the second step of a
+ * password sign-in. Reads the challenge behind the cookie, so a reload keeps
+ * it; without one, back to `/login`.
+ */
+export function SignInCodeView() {
+  const t = useT("auth");
+  const errorText = useErrorText();
+  const router = useRouter();
+  const returnTo = useReturnTo();
+  const loginHref = withReturnTo("/login", returnTo);
+  const challenge = useCodeChallenge();
+  const [outcome, setOutcome] = useState<"done" | "expired">();
+
+  const missing =
+    challenge.error instanceof ApiError && challenge.error.status === 404;
+  useEffect(() => {
+    if (missing && !outcome) router.replace(loginHref);
+  }, [missing, outcome, loginHref, router]);
+
+  if (outcome === "done") return <DoneStep returnTo={returnTo} />;
+  if (outcome === "expired") {
+    return (
+      <AuthScreen
+        backHref={loginHref}
+        title={t("expired.title")}
+        lead={t("expired.lead")}
+        actions={
+          <Link
+            href={loginHref}
+            className={buttonVariants({ size: "lg", className: "w-full" })}
+          >
+            {t("expired.again")}
+          </Link>
+        }
+      />
+    );
+  }
+  if (challenge.data && !missing) {
+    return (
+      <CodeStep
+        challenge={challenge.data}
+        loginHref={loginHref}
+        onDone={() => setOutcome("done")}
+        onExpired={() => setOutcome("expired")}
+      />
+    );
+  }
+  if (challenge.error && !missing) {
+    return (
+      <AuthScreen
+        backHref={loginHref}
+        title={t("code.loadFailed")}
+        lead={errorText(challenge.error)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void challenge.refetch();
+        }}
+        actions={
+          <Button
+            type="submit"
+            size="lg"
+            loading={challenge.isFetching}
+            className="w-full"
+          >
+            {t("code.retry")}
+          </Button>
+        }
+      />
+    );
+  }
+  return <CodeSkeleton />;
+}

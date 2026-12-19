@@ -35,6 +35,24 @@ describe("parseEnv", () => {
     );
   });
 
+  it("wants the Gmail keys for smtp, and real mail and cookies in production", () => {
+    expect(problemsFor({ ...TEST_ENV, MAIL_DRIVER: "smtp" })).toEqual([
+      expect.stringMatching(/^SMTP_USER:/),
+      expect.stringMatching(/^SMTP_PASS:/),
+      expect.stringMatching(/^MAIL_FROM:/),
+    ]);
+    expect(problemsFor({ ...TEST_ENV, NODE_ENV: "production" })).toEqual([
+      expect.stringMatching(/^MAIL_DRIVER:/),
+      expect.stringMatching(/^COOKIE_SECURE:/),
+    ]);
+  });
+
+  it("refuses a secret shorter than 32 bytes", () => {
+    expect(problemsFor({ ...TEST_ENV, JWT_SECRET: "c2hvcnQ=" })).toEqual([
+      expect.stringMatching(/^JWT_SECRET:/),
+    ]);
+  });
+
   it("refuses a driver that isn't built yet", () => {
     expect(problemsFor({ ...TEST_ENV, PAYMENT_DRIVER: "mockgateway" })).toEqual(
       [expect.stringMatching(/^PAYMENT_DRIVER:/)],
