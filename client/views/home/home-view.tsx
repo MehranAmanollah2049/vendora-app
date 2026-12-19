@@ -63,7 +63,8 @@ export function HomeView() {
 function Sections({ home }: { home: Home }) {
   const t = useT("home");
   const { banners, categories, departments, deals, freeShippingOver } = home;
-  const { brands, bestSellers, stores } = home;
+  // A response cached before these fields existed lacks them.
+  const { brands = [], bestSellers = [], stores = [] } = home;
   return (
     <div className={SECTIONS}>
       <div className={TOP}>

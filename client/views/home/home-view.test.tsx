@@ -127,6 +127,15 @@ it("counts down to the first deal to end, then shows the next one", async () => 
   );
 });
 
+it("still opens with a cached answer from before the rows existed", () => {
+  const { brands, bestSellers, stores, ...old } = HOME;
+  expect([brands, bestSellers, stores]).toEqual([[], [], []]);
+  show(old as Home);
+  expect(
+    screen.getByRole("region", { name: "Shop by department" }),
+  ).toBeInTheDocument();
+});
+
 it("drops the band without deals", () => {
   show({ ...HOME, deals: [deal("a", -5)] });
   expect(screen.queryByRole("region", { name: "Flash deals" })).toBeNull();
