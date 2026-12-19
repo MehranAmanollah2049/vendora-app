@@ -28,7 +28,7 @@ Branch `chore/0b-ci-claude` · PR `CI, PR template and Claude setup`
 - [x] **0B.2** `repo`: PR template (summary, task id, backend notes in plain words, screenshots desktop + phone, preview links).
 - [x] **0B.3** `repo`: `.claude/` settings and hooks ported (guardrails, env-file block, format-on-edit, typecheck-on-stop).
 - [x] **0B.4** `docs`: `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/GLOSSARY.md`, `docs/adr/0001-record-decisions.md`.
-- [ ] **0B.5** `owner`: Branch protection on `main` (required check `ci-ok`, no force push).
+- [x] **0B.5** `owner`: Branch protection on `main` (required check `ci-ok`, no force push).
 
 **Done when:** a test PR shows the checks and `ci-ok`; pushing to `main` directly is refused.
 
@@ -143,14 +143,13 @@ The owner collects every key once, so no later task stops to ask. Type the value
 - [x] **0H.4** `owner`: Telegram bot (guide D).
 - [x] **0H.5** `owner`: Pusher app (guide E).
 - [x] **0H.6** `owner`: QStash keys (guide F).
-- [ ] **0H.7** `owner`: MockGateway gateway from the Stripe template (guide G).
+- [x] **0H.7** `owner`: MockGateway gateway from the Stripe template (guide G). The webhook is tried out in 7D, once there is code to receive it.
 - [x] **0H.8** `owner`: Gemini key (guide H).
 - [x] **0H.9** `owner`: `NOMINATIM_USER_AGENT="Vendora-demo/1.0 (+http://localhost:3000)"`.
-- [ ] **0H.10** `server`: `pnpm env:check`: one small script that reads `server/.env`, makes one harmless call per service (SMTP login, Telegram `getMe`, Pusher channel list, QStash signing keys, MockGateway verify of an unknown payment, Gemini model info, Google token endpoint with a fake code, where `invalid_grant` means the client is fine) and prints `ok` / `missing` / `failed: <reason>` per service, never a value. The webhook password can only be checked for presence.
 
 Not collected here: Vercel login, MongoDB Atlas, and the Blob token, which need the deployed projects. What each key here needs for production is listed in 13A and 13B.
 
-**Done when:** `pnpm env:check` prints `ok` for every service.
+**Done when:** every service accepts its key. Checked by hand on 2026-12-19 with one real call each; the owner chose not to keep a script for it.
 
 ### Guide A: own secrets
 
