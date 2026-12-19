@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -66,6 +73,9 @@ const HOME: Home = {
     },
   ],
   deals: [],
+  brands: [],
+  bestSellers: [],
+  stores: [],
   freeShippingOver: 5000,
 };
 
@@ -117,6 +127,15 @@ it("counts down to the first deal to end, then shows the next one", async () => 
   );
 });
 
+it("still opens with a cached answer from before the rows existed", () => {
+  const { brands, bestSellers, stores, ...old } = HOME;
+  expect([brands, bestSellers, stores]).toEqual([[], [], []]);
+  show(old as Home);
+  expect(
+    screen.getByRole("region", { name: "Shop by department" }),
+  ).toBeInTheDocument();
+});
+
 it("drops the band without deals", () => {
   show({ ...HOME, deals: [deal("a", -5)] });
   expect(screen.queryByRole("region", { name: "Flash deals" })).toBeNull();
@@ -146,6 +165,107 @@ it("shows a card's price, stock, colors and rating", () => {
   expect(b!.querySelector("s")).toBeNull();
   expect(c).toHaveTextContent("Out of stock");
   expect(c).not.toHaveTextContent("7500");
+});
+
+const product = (id: string) => deal(id, 0, { title: `Product ${id}` });
+const five = (prefix: string) =>
+  [1, 2, 3, 4, 5].map((n) => product(`${prefix}${n}`));
+
+it("switches the best sellers to one category, See all included", async () => {
+  show({
+    ...HOME,
+    bestSellers: [
+      { category: null, products: five("all") },
+      {
+        category: { slug: "fashion", name: "Fashion" },
+        products: five("fashion"),
+      },
+    ],
+  });
+  const row = within(screen.getByRole("region", { name: "Best sellers" }));
+  const seeAll = row.getByRole("link", { name: /^See all/ });
+  expect(seeAll).toHaveAttribute("href", "/products?sort=best-selling");
+  expect(row.getByRole("button", { name: "All" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  act(() => row.getByRole("button", { name: "Fashion" }).click());
+  expect(row.getByRole("link", { name: "Product fashion1" })).toBeVisible();
+  expect(seeAll).toHaveAttribute(
+    "href",
+    "/categories/fashion?sort=best-selling",
+  );
+  await waitFor(() =>
+    expect(row.queryByRole("link", { name: "Product all1" })).toBeNull(),
+  );
+});
+
+it("shows what a signed-in person viewed, and nothing to guests", async () => {
+  const fetch = vi.fn((url: string) =>
+    Promise.resolve(
+      url.endsWith("/visits")
+        ? Response.json({ data: [product("seen")] })
+        : url.endsWith("/me")
+          ? Response.json({ data: { user: { id: "u", name: "Sam" } } })
+          : Response.json({ error: { code: "NOT_FOUND" } }, { status: 404 }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  show(HOME);
+  expect(fetch).not.toHaveBeenCalledWith(
+    expect.stringContaining("/visits"),
+    expect.anything(),
+  );
+  expect(screen.queryByRole("region", { name: "Recently viewed" })).toBeNull();
+  cleanup();
+
+  document.cookie = "csrf_token=token";
+  show(HOME);
+  const row = within(
+    await screen.findByRole("region", { name: "Recently viewed" }),
+  );
+  expect(row.getByRole("link", { name: "Product seen" })).toBeInTheDocument();
+  document.cookie = "csrf_token=; max-age=0";
+});
+
+it("shows a store's numbers, or that nobody rated it yet", () => {
+  const store = {
+    slug: "techhub",
+    name: "TechHub",
+    isPlatform: false,
+    logo: null,
+    description: "Phones and laptops.",
+    city: "Dubai",
+    country: "United Arab Emirates",
+    rating: { avg: 4.7, count: 3860 },
+    salesCount: 21300,
+    productCount: 412,
+    likes: 7,
+  };
+  show({
+    ...HOME,
+    stores: [
+      store,
+      {
+        ...store,
+        slug: "vendora",
+        name: "Vendora",
+        isPlatform: true,
+        rating: { avg: 0, count: 0 },
+      },
+    ],
+  });
+  const [seller, vendora] = within(
+    screen.getByRole("region", { name: "Popular stores" }),
+  ).getAllByRole("article");
+  expect(seller).toHaveTextContent("Dubai, United Arab Emirates");
+  expect(seller).toHaveTextContent("3860 ratings");
+  expect(seller).not.toHaveTextContent("Official");
+  expect(
+    within(seller!).getByRole("link", { name: /^View profile/ }),
+  ).toHaveAttribute("href", "/stores/techhub");
+  expect(vendora).toHaveTextContent("Official");
+  expect(vendora).toHaveTextContent("No ratings");
 });
 
 it("opens the product list from See all", () => {

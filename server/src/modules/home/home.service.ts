@@ -1,11 +1,13 @@
-import type { Types } from "mongoose";
+import { trusted, type Types } from "mongoose";
 
 import { localize, type L10n, type Locale } from "../../lib/locale.js";
+import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { categoryTree } from "../catalog/category.service.js";
 import type { PublicCategory } from "../catalog/category.types.js";
-import { productCards } from "../catalog/product-card.service.js";
+import { cardOffers, productCards } from "../catalog/product-card.service.js";
 import type { CardOffer } from "../catalog/product-card.types.js";
+import { popularStores } from "../stores/store-card.service.js";
 import type {
   PublicBanner,
   PublicCategoryTile,
@@ -15,6 +17,11 @@ import type {
 const DEPARTMENT_TILES = 4;
 /** Twice what the strip shows, so it stays full while deals run out. */
 const DEALS = 8;
+const FEATURED_BRANDS = 16;
+const BEST_SELLERS = 5;
+/** Next to "All" in the best sellers' title row. */
+const BEST_SELLER_TABS = 4;
+const POPULAR_STORES = 10;
 const DEAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 // shortcut: raw collections here, until banners, settings, products and
@@ -130,9 +137,17 @@ async function flashDeals(now: Date) {
     .toArray();
 }
 
-/** Each category's photos by slug: its own (set by admins), then those of its
- * newest in-stock products, anywhere below it. */
-async function categoryPhotos() {
+type LiveProduct = {
+  _id: Types.ObjectId;
+  categoryId: Types.ObjectId;
+  brandId?: Types.ObjectId | null;
+  images: { url: string }[];
+  stats: { salesCount: number };
+};
+
+/** The products in stock, the newest first, and each category by slug with
+ * its own photo (set by admins) and its products, anywhere below it. */
+async function inStockProducts() {
   const [categories, products] = await Promise.all([
     Category.find().select("slug ancestors image").lean(),
     collection("products")
@@ -142,22 +157,70 @@ async function categoryPhotos() {
         "images.0": { $exists: true },
       })
       .sort({ createdAt: -1, _id: 1 })
-      .project<{ categoryId: Types.ObjectId; images: { url: string }[] }>({
+      .project<LiveProduct>({
         categoryId: 1,
+        brandId: 1,
         images: { $slice: 1 },
+        "stats.salesCount": 1,
       })
       .toArray(),
   ]);
   const byId = new Map(
-    categories.map((c) => [String(c._id), { ...c, newest: [] as string[] }]),
+    categories.map((c) => [
+      String(c._id),
+      { ...c, products: [] as LiveProduct[] },
+    ]),
   );
   for (const p of products) {
     const leaf = byId.get(String(p.categoryId));
     for (const id of leaf ? [leaf._id, ...leaf.ancestors] : []) {
-      byId.get(String(id))?.newest.push(p.images[0]!.url);
+      byId.get(String(id))?.products.push(p);
     }
   }
-  return new Map([...byId.values()].map((c) => [c.slug, c]));
+  return {
+    products,
+    bySlug: new Map([...byId.values()].map((c) => [c.slug, c])),
+  };
+}
+
+/** The brands admins feature, in their order, that sell something now. */
+async function featuredBrands(products: LiveProduct[], locale: Locale) {
+  const live = new Set(products.map((p) => String(p.brandId)));
+  const brands = await Brand.find({
+    isActive: true,
+    featuredOrder: trusted({ $gt: 0 }),
+  })
+    .select("name slug")
+    .sort({ featuredOrder: 1, _id: 1 })
+    .lean();
+  return brands
+    .filter((b) => live.has(String(b._id)))
+    .slice(0, FEATURED_BRANDS)
+    .map((b) => ({ slug: b.slug, name: localize(b.name, locale) }));
+}
+
+/** The most sold of each list; a list too short for a full row is dropped. */
+async function bestSellers<T>(
+  lists: { category: T; products: LiveProduct[] }[],
+  locale: Locale,
+) {
+  const rows = lists
+    .map(({ category, products }) => ({
+      category,
+      ids: products
+        .toSorted((a, b) => b.stats.salesCount - a.stats.salesCount)
+        .slice(0, BEST_SELLERS)
+        .map((p) => p._id),
+    }))
+    .filter((row) => row.ids.length === BEST_SELLERS);
+  // A product can be in two rows; it needs one card.
+  const ids = new Map(rows.flatMap((r) => r.ids).map((id) => [String(id), id]));
+  const cards = await productCards(await cardOffers([...ids.values()]), locale);
+  const cardOf = new Map(cards.map((card) => [card.id, card]));
+  return rows.map((row) => ({
+    category: row.category,
+    products: row.ids.flatMap((id) => cardOf.get(String(id)) ?? []),
+  }));
 }
 
 /** A department card's 4 tiles (every card has the same number, PRD §14.6):
@@ -192,16 +255,33 @@ function departmentTiles(
 
 /** The home page's data in one answer (PRD §4.21). */
 export async function homePage(locale: Locale): Promise<PublicHome> {
-  const [banners, tree, photos, deals, settings] = await Promise.all([
+  const [banners, tree, live, deals, stores, settings] = await Promise.all([
     homeBanners(locale),
     categoryTree(locale),
-    categoryPhotos(),
+    inStockProducts(),
     flashDeals(new Date()),
+    popularStores(POPULAR_STORES, locale),
     collection<{ freeShippingOver: number | null }>("settings").findOne(),
   ]);
-  const cards = await productCards(deals, locale);
+  const productsOf = (c: PublicCategory) =>
+    live.bySlug.get(c.slug)?.products ?? [];
+  const [cards, brands, best] = await Promise.all([
+    productCards(deals, locale),
+    featuredBrands(live.products, locale),
+    bestSellers(
+      [
+        { category: null, products: live.products },
+        ...tree.map((top) => ({
+          category: { slug: top.slug, name: top.shortName },
+          products: productsOf(top),
+        })),
+      ],
+      locale,
+    ),
+  ]);
 
-  const newest = (c: PublicCategory) => photos.get(c.slug)?.newest ?? [];
+  const newest = (c: PublicCategory) =>
+    productsOf(c).map((p) => p.images[0]!.url);
   const inStock = (list: PublicCategory[]) =>
     list
       .filter((c) => newest(c).length > 0)
@@ -215,7 +295,7 @@ export async function homePage(locale: Locale): Promise<PublicHome> {
       .map((c) => ({
         slug: c.slug,
         name: c.shortName,
-        image: photos.get(c.slug)?.image ?? newest(c)[0]!,
+        image: live.bySlug.get(c.slug)?.image ?? newest(c)[0]!,
         productCount: c.productCount,
       })),
     departments: tree.flatMap((top) => {
@@ -230,6 +310,9 @@ export async function homePage(locale: Locale): Promise<PublicHome> {
         saleEndsAt: deal.saleEndsAt.toISOString(),
       };
     }),
+    brands,
+    bestSellers: best.slice(0, 1 + BEST_SELLER_TABS),
+    stores,
     freeShippingOver: settings?.freeShippingOver ?? null,
   };
 }

@@ -16,6 +16,7 @@ import { buildSettings } from "./data/settings.js";
 import { fillStats } from "./data/stats.js";
 import { buildStores } from "./data/stores.js";
 import { buildUsers } from "./data/users.js";
+import { buildVisits } from "./data/visits.js";
 
 /** Collection names, as Mongoose will name the models' collections. */
 export const DEMO_COLLECTIONS = {
@@ -34,6 +35,7 @@ export const DEMO_COLLECTIONS = {
   answers: "answers",
   notifications: "notifications",
   banners: "banners",
+  visits: "visits",
 } as const;
 
 export function buildDemoData(ctx: SeedContext) {
@@ -85,6 +87,7 @@ export function buildDemoData(ctx: SeedContext) {
       answers,
     }),
     banners: buildBanners(ctx, products),
+    visits: buildVisits(ctx, users, products),
   };
 }
 

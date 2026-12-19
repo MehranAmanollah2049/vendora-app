@@ -24,7 +24,7 @@ Branch `feat/6b-store-page` · PR `Store page, likes and reviews`
 
 Boards: `Store`, `MobileStore`, `StoreReview`, `StoreReviewNone`, `MobileStoreReview`, `MobileStoreReviewNone`
 
-- [ ] **6B.1** `server`: `GET /stores/:slug`, its products, `StoreLike`, `GET /stores/:slug/reviews` and `/reviewable` (§7.3).
+- [ ] **6B.1** `server`: `GET /stores/:slug`, its products, `StoreLike` (then turn on the like button of the store card, 3B), `GET /stores/:slug/reviews` and `/reviewable` (§7.3).
 - [ ] **6B.2** `client`: `/stores/[slug]`: header, like button (social only), products list, about + returns, reviews list and the store review dialog (or "nothing to review").
 
 **Done when:** a store page matches the boards; likes never touch the user's lists.

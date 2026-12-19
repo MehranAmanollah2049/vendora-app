@@ -10,6 +10,7 @@ import "../modules/catalog/brand.model.js";
 import "../modules/catalog/category.model.js";
 import "../modules/notifications/notification.model.js";
 import "../modules/users/user.model.js";
+import "../modules/visits/visit.model.js";
 
 /** Builds every model's indexes (TTLs, uniques). The demo seed drops the
  * database, which drops the indexes a running server built, so it calls this. */

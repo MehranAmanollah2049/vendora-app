@@ -1,4 +1,5 @@
 import type { PublicProductCard } from "../catalog/product-card.types.js";
+import type { PublicStoreCard } from "../stores/store-card.types.js";
 
 export type PublicBanner = {
   id: string;
@@ -27,6 +28,14 @@ export type PublicHome = {
   }[];
   /** `soldPct`: how much of the sale's stock is gone, 0–99. */
   deals: (PublicProductCard & { saleEndsAt: string; soldPct: number })[];
+  brands: { slug: string; name: string }[];
+  /** The whole shop (`category: null`), then the first main categories;
+   * always 5 products each. */
+  bestSellers: {
+    category: { slug: string; name: string } | null;
+    products: PublicProductCard[];
+  }[];
+  stores: PublicStoreCard[];
   /** Cents; `null` when shipping is never free (PRD §3.22). */
   freeShippingOver: number | null;
 };

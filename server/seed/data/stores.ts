@@ -16,6 +16,7 @@ export type StoreDoc = {
   isPlatform: boolean;
   description: L10n;
   contact: { email: string; phone: string };
+  /** `country` is ISO-2, `city` in English. */
   address: { country: string; city: string; line1: string };
   businessType: "individual" | "company";
   status: "active" | "suspended";
@@ -39,7 +40,7 @@ export const SELLER_STORES = [
     name: "TechHub",
     owner: ["Sam Carter", "seller@example.com"],
     businessType: "company",
-    city: ["United Arab Emirates", "Dubai", "Al Quoz Industrial Area 3"],
+    city: ["AE", "Dubai", "Al Quoz Industrial Area 3"],
     phone: "+971 4 555 0101",
     description: t(
       "Phones, laptops and accessories from the brands you trust.",
@@ -53,7 +54,7 @@ export const SELLER_STORES = [
     name: "Gadget Corner",
     owner: ["Lina Haddad", "seller2@example.com"],
     businessType: "individual",
-    city: ["Iraq", "Erbil", "Gulan Street 42"],
+    city: ["IQ", "Erbil", "Gulan Street 42"],
     phone: "+964 750 555 0102",
     description: t(
       "Headphones, cameras and smart gadgets, shipped fast.",
@@ -67,7 +68,7 @@ export const SELLER_STORES = [
     name: "Urban Threads",
     owner: ["Omid Rahimi", "seller3@example.com"],
     businessType: "company",
-    city: ["Iran", "Tehran", "Valiasr Street 1180"],
+    city: ["IR", "Tehran", "Valiasr Street 1180"],
     phone: "+98 21 5550 0103",
     description: t(
       "Everyday clothing for men and women.",
@@ -81,7 +82,7 @@ export const SELLER_STORES = [
     name: "Sole Society",
     owner: ["Sara Ahmed", "seller4@example.com"],
     businessType: "individual",
-    city: ["Iraq", "Sulaymaniyah", "Salim Street 7"],
+    city: ["IQ", "Sulaymaniyah", "Salim Street 7"],
     phone: "+964 770 555 0104",
     description: t(
       "Running, walking and casual shoes in every size.",
@@ -95,7 +96,7 @@ export const SELLER_STORES = [
     name: "Home Nest",
     owner: ["Daniel Brooks", "seller5@example.com"],
     businessType: "company",
-    city: ["United States", "Austin", "1200 Barton Springs Rd"],
+    city: ["US", "Austin", "1200 Barton Springs Rd"],
     phone: "+1 512 555 0105",
     description: t(
       "Kitchen, décor and home essentials.",
@@ -109,7 +110,7 @@ export const SELLER_STORES = [
     name: "Peak Outfitters",
     owner: ["Rojin Karim", "seller6@example.com"],
     businessType: "individual",
-    city: ["Iraq", "Duhok", "Nawroz Street 15"],
+    city: ["IQ", "Duhok", "Nawroz Street 15"],
     phone: "+964 751 555 0106",
     description: t(
       "Gear for sports, hiking and the outdoors.",
@@ -167,11 +168,7 @@ export function buildStores(ctx: SeedContext): StoreDoc[] {
       name: "Vendora",
       ownerId: null,
       businessType: "company",
-      city: [
-        "United Arab Emirates",
-        "Dubai",
-        "Dubai Internet City, Building 4",
-      ],
+      city: ["AE", "Dubai", "Dubai Internet City, Building 4"],
       phone: "+971 4 555 0100",
       email: "store@vendora.example",
       returnDays: 30,

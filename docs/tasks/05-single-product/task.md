@@ -11,9 +11,9 @@ Branch `feat/5a-product-top` · PR `Gallery, variants and buy box`
 
 Boards: `Product`, `MobileProduct`
 
-- [ ] **5A.1** `server`: `GET /products/:idOrSlug` (localized, variants, offers per variant with the best offer first, stats, breadcrumbs; a merged product answers `308` to its new slug); records a `Visit`.
+- [ ] **5A.1** `server`: `GET /products/:idOrSlug` (localized, variants, offers per variant with the best offer first, stats, breadcrumbs; a merged product answers `308` to its new slug).
 - [ ] **5A.2** `server`: The cached product stats service (§4.5: `minPrice`, `maxDiscountPct`, `inStock`, `sellerCount`, rating, sales), called in the same transaction by every later change (offers 9B/9D, paid orders 7D, approved reviews 10E).
-- [ ] **5A.3** `client`: `/p/[id]/[slug]`: gallery, title + rating row, variant pickers (no layout shift), buy box with seller radio rows, "+N sellers", Add to cart placeholder (wired in 7A), phone sticky bar and section order.
+- [ ] **5A.3** `client`: Records the visit when signed in (`POST /visits`, 3B), then refreshes "Recently viewed". `/p/[id]/[slug]`: gallery, title + rating row, variant pickers (no layout shift), buy box with seller radio rows, "+N sellers", Add to cart placeholder (wired in 7A), phone sticky bar and section order.
 
 **Done when:** picking a variant or seller updates price, stock and URL; matches both boards.
 

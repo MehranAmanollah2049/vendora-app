@@ -141,7 +141,11 @@
     "shortDays": "{n} يوم",
     "emptyTitle": "لا شيء هنا بعد",
     "emptyText": "ستظهر المنتجات والعروض هنا فور إضافتها.",
-    "loadFailed": "تعذر تحميل الصفحة الرئيسية"
+    "loadFailed": "تعذر تحميل الصفحة الرئيسية",
+    "brands": "علامات مميزة",
+    "recent": "شاهدتها مؤخرًا",
+    "all": "الكل",
+    "stores": "متاجر رائجة"
   },
   "product": {
     "new": "جديد",
@@ -154,6 +158,17 @@
     "was": "السعر السابق",
     "now": "السعر",
     "sold": "بيع <n></n>"
+  },
+  "store": {
+    "official": "رسمي",
+    "place": "{city}، {country}",
+    "ratings": "{count, plural, one {تقييم واحد} two {تقييمان} few {<n></n> تقييمات} many {<n></n> تقييمًا} other {<n></n> تقييم}}",
+    "noRatings": "بلا تقييم",
+    "new": "جديد",
+    "sales": "المبيعات",
+    "products": "المنتجات",
+    "view": "عرض المتجر",
+    "like": "إعجاب بـ {name}، عدد الإعجابات {count}"
   },
   "notifications": {
     "withUnread": "الإشعارات، {count} غير مقروءة",

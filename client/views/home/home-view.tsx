@@ -9,10 +9,14 @@ import { useHome } from "~/modules/home/queries";
 import type { Home } from "~/modules/home/types";
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
+import { BestSellers } from "~/widgets/home/best-sellers";
+import { BrandStrip } from "~/widgets/home/brand-strip";
 import { CategoryStrip } from "~/widgets/home/category-strip";
 import { Departments } from "~/widgets/home/departments";
 import { FlashDeals } from "~/widgets/home/flash-deals";
 import { Hero } from "~/widgets/home/hero";
+import { PopularStores } from "~/widgets/home/popular-stores";
+import { RecentlyViewed } from "~/widgets/home/recently-viewed";
 import { ShippingCard, WalletCard } from "~/widgets/home/side-cards";
 import { HomeTopBar } from "~/widgets/phone-bars/home-top-bar";
 import { PhoneFooter } from "~/widgets/site-footer/site-footer";
@@ -59,6 +63,8 @@ export function HomeView() {
 function Sections({ home }: { home: Home }) {
   const t = useT("home");
   const { banners, categories, departments, deals, freeShippingOver } = home;
+  // A response cached before these fields existed lacks them.
+  const { brands = [], bestSellers = [], stores = [] } = home;
   return (
     <div className={SECTIONS}>
       <div className={TOP}>
@@ -68,6 +74,7 @@ function Sections({ home }: { home: Home }) {
           <ShippingCard over={freeShippingOver} />
         </div>
       </div>
+      {brands.length > 0 && <BrandStrip brands={brands} />}
       {categories.length > 0 ? (
         <CategoryStrip categories={categories} />
       ) : (
@@ -79,6 +86,11 @@ function Sections({ home }: { home: Home }) {
       )}
       <FlashDeals deals={deals} />
       {departments.length > 0 && <Departments departments={departments} />}
+      <div>
+        <RecentlyViewed />
+        <BestSellers rows={bestSellers} />
+      </div>
+      {stores.length > 0 && <PopularStores stores={stores} />}
     </div>
   );
 }
@@ -91,6 +103,14 @@ function HomeSkeleton() {
         <div className={SIDE}>
           <Skeleton className="h-[150px] rounded-2xl lg:h-auto" />
           <Skeleton className="h-[150px] rounded-2xl lg:h-auto" />
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-1 overflow-hidden px-4 md:gap-4 md:px-6">
+        <Skeleton className="h-6 w-40" />
+        <div className="flex h-11 items-center gap-10 md:h-13">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-5 w-20 shrink-0 md:flex-1" />
+          ))}
         </div>
       </div>
       <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-3 overflow-hidden px-4 md:px-6">

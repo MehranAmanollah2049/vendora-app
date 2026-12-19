@@ -17,6 +17,79 @@ type ProductRow = {
   stats: { ratingAvg: number; ratingCount: number };
 };
 
+type OfferRow = {
+  productId: Types.ObjectId;
+  storeId: Types.ObjectId;
+  price: number;
+  salePrice?: number;
+  saleStartsAt?: Date;
+  saleEndsAt?: Date;
+  stock: number;
+};
+
+/** The buy-box offer of each product, in the given order (PRD §4.3): the
+ * lowest price now, then the better rated store, then Vendora.
+ * shortcut: raw collections, until offers and stores have models (4A, 6A). */
+export async function cardOffers(
+  productIds: Types.ObjectId[],
+): Promise<CardOffer[]> {
+  const db = Category.db;
+  const now = new Date();
+  const [offers, stores] = await Promise.all([
+    db
+      .collection<OfferRow>("offers")
+      .find({
+        productId: { $in: productIds },
+        status: "active",
+        stock: { $gt: 0 },
+      })
+      .sort({ _id: 1 })
+      .toArray(),
+    db
+      .collection<{
+        _id: Types.ObjectId;
+        isPlatform: boolean;
+        rating: { avg: number };
+      }>("stores")
+      .find()
+      .project<{
+        _id: Types.ObjectId;
+        isPlatform: boolean;
+        rating: { avg: number };
+      }>({ isPlatform: 1, "rating.avg": 1 })
+      .toArray(),
+  ]);
+  const storeOf = new Map(stores.map((s) => [String(s._id), s]));
+  const priceNow = (o: OfferRow) =>
+    o.salePrice && o.saleStartsAt! <= now && now < o.saleEndsAt!
+      ? o.salePrice
+      : o.price;
+  const better = (a: OfferRow, b: OfferRow) => {
+    const [x, y] = [a, b].map((o) => storeOf.get(String(o.storeId)));
+    return (
+      priceNow(a) - priceNow(b) ||
+      (y?.rating.avg ?? 0) - (x?.rating.avg ?? 0) ||
+      Number(y?.isPlatform ?? false) - Number(x?.isPlatform ?? false)
+    );
+  };
+  const byProduct = Map.groupBy(offers, (o) => String(o.productId));
+  return productIds.map((productId) => {
+    const best = byProduct.get(String(productId))?.sort(better)[0];
+    if (!best) {
+      return { productId, price: 0, oldPrice: null, discountPct: 0, stock: 0 };
+    }
+    const price = priceNow(best);
+    const onSale = price < best.price;
+    return {
+      productId,
+      price,
+      oldPrice: onSale ? best.price : null,
+      discountPct: Math.round(((best.price - price) / best.price) * 100),
+      stock: best.stock,
+    };
+  });
+}
+
 /** One card per offer, in the given order. Products that aren't approved are
  * left out.
  * shortcut: raw collections, until products and offers have models (4A). */

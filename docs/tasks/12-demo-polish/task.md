@@ -36,3 +36,32 @@ Branch `feat/12c-polish` · PR `Design, motion and a11y pass`
 - [ ] **12C.3** `client`: Keyboard and screen reader pass, Playwright smoke tests (§18.2), Lighthouse on home, list and product.
 
 **Done when:** the checklist is clean and the smoke tests pass.
+
+---
+
+## Task 12D: Digikala catalog as the demo seed
+
+Branch `feat/12d-digikala-seed` · PR `Replace the demo catalog with Digikala's categories and products`
+
+Owner request, 2026-12-19. **Seed data only: no change to logic, models, API or UI.** Everything comes from **digikala.com** (categories, products, specs, prices, photos); brand sites don't need checking. Do it before 12A if both are open, so the activity is built on the new products.
+
+Top categories, in this order:
+
+|  #  | Persian (as on Digikala) | English                  |
+| :-: | ------------------------ | ------------------------ |
+|  1  | موبایل                   | Mobile                   |
+|  2  | لپ تاپ                   | Laptop                   |
+|  3  | کالای دیجیتال            | Digital goods            |
+|  4  | لوازم خانگی برقی         | Electric home appliances |
+|  5  | خانه و آشپزخانه          | Home & kitchen           |
+|  6  | آرایشی بهداشتی           | Beauty & personal care   |
+|  7  | مد و پوشاک               | Fashion & clothing       |
+|  8  | طلا و نقره               | Gold & silver            |
+
+- [ ] **12D.1** `seed`: The category tree: the 8 top categories above with Digikala's subcategories, names in all 4 locales, icons (add missing ones to the client's `CategoryIcon` list) and each category's attributes (§3.3).
+- [ ] **12D.2** `seed`: Brands and products exported from Digikala, about as many as today (313) and spread over every leaf category: title, brand, variants, specs, and prices converted to the seed's currency; translations as §18.3 asks.
+- [ ] **12D.3** `seed`: Photos from the Digikala product pages, under today's rules (§14.8, §18.3): two per product (`<slug>.webp` cover, `<slug>--2.webp` second view or close-up), 1000×1000 WebP, clean transparent cut-out, high quality. Made with the same image tool as the current ones (`~/vendora-img-work`, on the owner's machine), every cut-out checked by eye; sources in `server/seed/images/LICENSES.md`.
+- [ ] **12D.4** `seed`: Everything that points at the old catalog: offers, price history, sales, stores, banners, community data, visits. Remove the old products and their images.
+- [ ] **12D.5** `docs`: Update the seed checks and the tests that name old products or counts, PRD §18.3 and §19.3 q3 (photo source), and the README.
+
+**Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only Digikala products, with no missing or badly cut photo; both apps' checks pass.
