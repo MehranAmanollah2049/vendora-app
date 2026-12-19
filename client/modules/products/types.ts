@@ -14,3 +14,10 @@ export type ProductCardData = {
   discountPct: number;
   stock: number;
 };
+
+/** `meta` of `GET /products`. */
+export type ProductListMeta = {
+  /** `null` on the last page. */
+  nextCursor: string | null;
+  total: number;
+};

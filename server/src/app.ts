@@ -16,6 +16,7 @@ import { requestId } from "./middleware/request-id.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { categoryRoutes } from "./modules/catalog/category.routes.js";
+import { productRoutes } from "./modules/catalog/product.routes.js";
 import { geoRoutes } from "./modules/geo/geo.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { homeRoutes } from "./modules/home/home.routes.js";
@@ -75,6 +76,7 @@ export function createApp() {
   api.use(addressRoutes);
   api.use(geoRoutes);
   api.use(categoryRoutes);
+  api.use(productRoutes);
   api.use(homeRoutes);
   api.use(visitRoutes);
   app.use(API_BASE_PATH, api);

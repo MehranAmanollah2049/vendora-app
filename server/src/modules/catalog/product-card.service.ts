@@ -1,51 +1,37 @@
 import { trusted, type Types } from "mongoose";
 
-import { localize, type L10n, type Locale } from "../../lib/locale.js";
+import { localize, type Locale } from "../../lib/locale.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
+import { Offer, type OfferFields } from "./offer.model.js";
 import type { CardOffer, PublicProductCard } from "./product-card.types.js";
+import { Product } from "./product.model.js";
+import { Variant } from "./variant.model.js";
 
 const MAX_DOTS = 4;
 
-type ProductRow = {
-  _id: Types.ObjectId;
-  title: L10n;
-  slug: string;
-  categoryId: Types.ObjectId;
-  brandId?: Types.ObjectId | null;
-  images: { url: string }[];
-  stats: { ratingAvg: number; ratingCount: number };
-};
-
-type OfferRow = {
-  productId: Types.ObjectId;
-  storeId: Types.ObjectId;
-  price: number;
-  salePrice?: number;
-  saleStartsAt?: Date;
-  saleEndsAt?: Date;
-  stock: number;
-};
+type PricedOffer = Pick<
+  OfferFields,
+  "storeId" | "price" | "salePrice" | "saleStartsAt" | "saleEndsAt"
+>;
 
 /** The buy-box offer of each product, in the given order (PRD §4.3): the
  * lowest price now, then the better rated store, then Vendora.
- * shortcut: raw collections, until offers and stores have models (4A, 6A). */
+ * shortcut: a raw stores collection, until stores have a model (6A). */
 export async function cardOffers(
   productIds: Types.ObjectId[],
 ): Promise<CardOffer[]> {
-  const db = Category.db;
   const now = new Date();
   const [offers, stores] = await Promise.all([
-    db
-      .collection<OfferRow>("offers")
-      .find({
-        productId: { $in: productIds },
-        status: "active",
-        stock: { $gt: 0 },
-      })
+    Offer.find({
+      productId: trusted({ $in: productIds }),
+      status: "active",
+      stock: trusted({ $gt: 0 }),
+    })
+      .select("productId storeId price salePrice saleStartsAt saleEndsAt stock")
       .sort({ _id: 1 })
-      .toArray(),
-    db
+      .lean(),
+    Offer.db
       .collection<{
         _id: Types.ObjectId;
         isPlatform: boolean;
@@ -60,11 +46,11 @@ export async function cardOffers(
       .toArray(),
   ]);
   const storeOf = new Map(stores.map((s) => [String(s._id), s]));
-  const priceNow = (o: OfferRow) =>
+  const priceNow = (o: PricedOffer) =>
     o.salePrice && o.saleStartsAt! <= now && now < o.saleEndsAt!
       ? o.salePrice
       : o.price;
-  const better = (a: OfferRow, b: OfferRow) => {
+  const better = (a: PricedOffer, b: PricedOffer) => {
     const [x, y] = [a, b].map((o) => storeOf.get(String(o.storeId)));
     return (
       priceNow(a) - priceNow(b) ||
@@ -91,19 +77,15 @@ export async function cardOffers(
 }
 
 /** One card per offer, in the given order. Products that aren't approved are
- * left out.
- * shortcut: raw collections, until products and offers have models (4A). */
+ * left out. */
 export async function productCards(
   offers: CardOffer[],
   locale: Locale,
 ): Promise<PublicProductCard[]> {
-  const db = Category.db;
   const ids = offers.map((o) => o.productId);
   const [products, inStock] = await Promise.all([
-    db
-      .collection<ProductRow>("products")
-      .find({ _id: { $in: ids }, status: "approved" })
-      .project<ProductRow>({
+    Product.find({ _id: trusted({ $in: ids }), status: "approved" })
+      .select({
         title: 1,
         slug: 1,
         categoryId: 1,
@@ -111,11 +93,11 @@ export async function productCards(
         images: { $slice: 1 },
         stats: 1,
       })
-      .toArray(),
-    db.collection("offers").distinct("variantId", {
-      productId: { $in: ids },
+      .lean(),
+    Offer.distinct("variantId", {
+      productId: trusted({ $in: ids }),
       status: "active",
-      stock: { $gt: 0 },
+      stock: trusted({ $gt: 0 }),
     }),
   ]);
 
@@ -129,13 +111,9 @@ export async function productCards(
     Category.find({ _id: trusted({ $in: products.map((p) => p.categoryId) }) })
       .select("ancestors")
       .lean(),
-    db
-      .collection<{
-        productId: Types.ObjectId;
-        attrs: Record<string, string>;
-      }>("variants")
-      .find({ _id: { $in: inStock } })
-      .toArray(),
+    Variant.find({ _id: trusted({ $in: inStock }) })
+      .select("productId attrs")
+      .lean(),
   ]);
   // A category inherits its ancestors' attributes (PRD §4.1.1).
   const palettes = await Category.find({
@@ -145,7 +123,7 @@ export async function productCards(
     .select("attributes")
     .lean();
 
-  const colorsOf = (p: ProductRow) => {
+  const colorsOf = (p: (typeof products)[number]) => {
     const sold = new Set(
       variants
         .filter((v) => v.productId.equals(p._id))

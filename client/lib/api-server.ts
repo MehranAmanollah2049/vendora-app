@@ -14,6 +14,14 @@ export async function fetchPublic<T>(
   path: string,
   locale: Locale,
 ): Promise<T | undefined> {
+  return (await fetchPublicEnvelope<{ data: T }>(path, locale))?.data;
+}
+
+/** The same with the whole answer: a list's `data` and `meta`. */
+export async function fetchPublicEnvelope<T>(
+  path: string,
+  locale: Locale,
+): Promise<T | undefined> {
   try {
     const res = await fetch(new URL(API_BASE + path, process.env.API_URL), {
       headers: { Accept: "application/json", "Accept-Language": locale },
@@ -21,7 +29,7 @@ export async function fetchPublic<T>(
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return undefined;
-    return ((await res.json()) as { data: T }).data;
+    return (await res.json()) as T;
   } catch {
     return undefined;
   }

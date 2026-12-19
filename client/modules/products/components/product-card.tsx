@@ -12,6 +12,7 @@ import { useT } from "~/i18n/use-t";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { Icon } from "~/ui/icon";
+import { Skeleton } from "~/ui/skeleton";
 
 import type { ProductCardData } from "../types";
 
@@ -208,5 +209,33 @@ export function ProductCard({
         className="absolute end-1.5 top-1.5 @max-[200px]:end-0 @max-[200px]:top-0"
       />
     </article>
+  );
+}
+
+/** The card's own parts at their own sizes, so the card replaces it in place. */
+export function ProductCardSkeleton({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={cn(FRAME, className)}>
+      <div className={BODY}>
+        <div className="grid aspect-square place-items-center">
+          <Skeleton className="size-[78%] rounded-lg" />
+        </div>
+        <div className={cn("flex flex-col justify-evenly", TITLE)}>
+          <Skeleton className="h-3 w-[92%]" />
+          <Skeleton className="h-3 w-3/5" />
+        </div>
+        <div className={META}>
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-4 w-12 rounded-full" />
+        </div>
+        <div className="mt-auto flex flex-col">
+          <span className="h-[18px]" />
+          <span className="flex h-[22px] items-center justify-between @max-[200px]:h-5">
+            <Skeleton className="h-4 w-18" />
+            <Skeleton className="h-3 w-12" />
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

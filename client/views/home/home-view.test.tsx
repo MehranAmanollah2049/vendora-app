@@ -30,7 +30,7 @@ vi.mock("~/widgets/site-footer/site-footer", () => ({
 vi.mock("~/modules/auth/components/by-viewer", () => ({
   ByViewer: ({ guest }: { guest: React.ReactNode }) => guest,
 }));
-// jsdom can't tell what is in view, which starts the counting numbers.
+// The numbers count up when the page opens; here they are just there.
 vi.mock("~/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: number }) => value,
 }));

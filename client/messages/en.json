@@ -163,6 +163,29 @@
     "now": "Now",
     "sold": "<n></n> sold"
   },
+  "list": {
+    "results": "Results for “{q}”",
+    "count": "{count, plural, one {<n></n> product} other {<n></n> products}}",
+    "sortBy": "Sort by",
+    "sorts": {
+      "relevance": "Most relevant",
+      "best-selling": "Best selling",
+      "newest": "Newest",
+      "most-viewed": "Most viewed",
+      "top-rated": "Top rated",
+      "lowest-price": "Lowest price",
+      "highest-price": "Highest price",
+      "biggest-discount": "Biggest discount"
+    },
+    "loading": "Loading products",
+    "seenAll": "{count, plural, one {You've seen the only product} other {You've seen all <n></n> products}}",
+    "emptyTitle": "No products yet",
+    "emptyText": "They show up here as soon as they are added.",
+    "noMatch": "No products match “{q}”",
+    "noMatchText": "Check the spelling or try another word.",
+    "loadFailed": "Couldn't load the products",
+    "moreFailed": "Couldn't load more"
+  },
   "store": {
     "official": "Official",
     "place": "{city}, {country}",

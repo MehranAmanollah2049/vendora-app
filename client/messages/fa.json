@@ -163,6 +163,29 @@
     "now": "قیمت",
     "sold": "<n></n> فروش رفته"
   },
+  "list": {
+    "results": "نتیجه‌های «{q}»",
+    "count": "{count, plural, other {<n></n> کالا}}",
+    "sortBy": "مرتب‌سازی",
+    "sorts": {
+      "relevance": "مرتبط‌ترین",
+      "best-selling": "پرفروش‌ترین",
+      "newest": "تازه‌ترین",
+      "most-viewed": "پربازدیدترین",
+      "top-rated": "بیشترین امتیاز",
+      "lowest-price": "ارزان‌ترین",
+      "highest-price": "گران‌ترین",
+      "biggest-discount": "بیشترین تخفیف"
+    },
+    "loading": "کالاها در راه‌اند",
+    "seenAll": "{count, plural, other {هر <n></n> کالا را دیدید}}",
+    "emptyTitle": "هنوز کالایی نیست",
+    "emptyText": "کالاها که اضافه شوند، اینجا می‌بینیدشان.",
+    "noMatch": "کالایی برای «{q}» پیدا نشد",
+    "noMatchText": "املایش را ببینید یا کلمه دیگری بنویسید.",
+    "loadFailed": "کالاها باز نشد",
+    "moreFailed": "بقیه کالاها باز نشد"
+  },
   "store": {
     "official": "رسمی",
     "place": "{city}، {country}",

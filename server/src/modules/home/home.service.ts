@@ -5,8 +5,10 @@ import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { categoryTree } from "../catalog/category.service.js";
 import type { PublicCategory } from "../catalog/category.types.js";
+import { Offer, SALE_PERCENT } from "../catalog/offer.model.js";
 import { cardOffers, productCards } from "../catalog/product-card.service.js";
 import type { CardOffer } from "../catalog/product-card.types.js";
+import { Product } from "../catalog/product.model.js";
 import { popularStores } from "../stores/store-card.service.js";
 import type {
   PublicBanner,
@@ -24,8 +26,8 @@ const BEST_SELLER_TABS = 4;
 const POPULAR_STORES = 10;
 const DEAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-// shortcut: raw collections here, until banners, settings, products and
-// offers have models (4A and the admin phase).
+// shortcut: raw collections, until banners and settings have models (the admin
+// phase).
 const collection = <T extends object>(name: string) =>
   Category.db.collection<T>(name);
 
@@ -53,88 +55,61 @@ async function homeBanners(locale: Locale): Promise<PublicBanner[]> {
 /** Offers on sale that end within 7 days, the biggest discount first; one per
  * product. */
 async function flashDeals(now: Date) {
-  return collection("offers")
-    .aggregate<CardOffer & { saleEndsAt: Date; soldPct: number }>([
-      {
-        $match: {
-          status: "active",
-          stock: { $gt: 0 },
-          salePrice: { $gt: 0 },
-          saleStartsAt: { $lte: now },
-          saleEndsAt: {
-            $gt: now,
-            $lte: new Date(now.getTime() + DEAL_WINDOW_MS),
+  return Offer.aggregate<CardOffer & { saleEndsAt: Date; soldPct: number }>([
+    {
+      $match: {
+        status: "active",
+        stock: { $gt: 0 },
+        salePrice: { $gt: 0 },
+        saleStartsAt: { $lte: now },
+        saleEndsAt: {
+          $gt: now,
+          $lte: new Date(now.getTime() + DEAL_WINDOW_MS),
+        },
+      },
+    },
+    { $set: { discountPct: SALE_PERCENT } },
+    { $sort: { discountPct: -1, salePrice: 1, _id: 1 } },
+    { $group: { _id: "$productId", offer: { $first: "$$ROOT" } } },
+    {
+      $lookup: {
+        from: "products",
+        localField: "_id",
+        foreignField: "_id",
+        as: "product",
+      },
+    },
+    { $match: { "product.status": "approved" } },
+    { $sort: { "offer.discountPct": -1, "offer.saleEndsAt": 1, _id: 1 } },
+    { $limit: DEALS },
+    {
+      $project: {
+        _id: 0,
+        productId: "$_id",
+        price: "$offer.salePrice",
+        oldPrice: "$offer.price",
+        discountPct: "$offer.discountPct",
+        stock: "$offer.stock",
+        // Of what the sale started with. `stock` is above 0 here.
+        soldPct: {
+          $floor: {
+            $multiply: [
+              100,
+              {
+                $divide: [
+                  { $ifNull: ["$offer.saleSold", 0] },
+                  {
+                    $add: [{ $ifNull: ["$offer.saleSold", 0] }, "$offer.stock"],
+                  },
+                ],
+              },
+            ],
           },
         },
+        saleEndsAt: "$offer.saleEndsAt",
       },
-      {
-        $set: {
-          discountPct: {
-            // Rounds halves up; `$round` doesn't.
-            $floor: {
-              $add: [
-                {
-                  $multiply: [
-                    100,
-                    {
-                      $divide: [
-                        { $subtract: ["$price", "$salePrice"] },
-                        "$price",
-                      ],
-                    },
-                  ],
-                },
-                0.5,
-              ],
-            },
-          },
-        },
-      },
-      { $sort: { discountPct: -1, salePrice: 1, _id: 1 } },
-      { $group: { _id: "$productId", offer: { $first: "$$ROOT" } } },
-      {
-        $lookup: {
-          from: "products",
-          localField: "_id",
-          foreignField: "_id",
-          as: "product",
-        },
-      },
-      { $match: { "product.status": "approved" } },
-      { $sort: { "offer.discountPct": -1, "offer.saleEndsAt": 1, _id: 1 } },
-      { $limit: DEALS },
-      {
-        $project: {
-          _id: 0,
-          productId: "$_id",
-          price: "$offer.salePrice",
-          oldPrice: "$offer.price",
-          discountPct: "$offer.discountPct",
-          stock: "$offer.stock",
-          // Of what the sale started with. `stock` is above 0 here.
-          soldPct: {
-            $floor: {
-              $multiply: [
-                100,
-                {
-                  $divide: [
-                    { $ifNull: ["$offer.saleSold", 0] },
-                    {
-                      $add: [
-                        { $ifNull: ["$offer.saleSold", 0] },
-                        "$offer.stock",
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-          },
-          saleEndsAt: "$offer.saleEndsAt",
-        },
-      },
-    ])
-    .toArray();
+    },
+  ]);
 }
 
 type LiveProduct = {
@@ -150,20 +125,19 @@ type LiveProduct = {
 async function inStockProducts() {
   const [categories, products] = await Promise.all([
     Category.find().select("slug ancestors image").lean(),
-    collection("products")
-      .find({
-        status: "approved",
-        "stats.inStock": true,
-        "images.0": { $exists: true },
-      })
+    Product.find({
+      status: "approved",
+      "stats.inStock": true,
+      "images.0": trusted({ $exists: true }),
+    })
       .sort({ createdAt: -1, _id: 1 })
-      .project<LiveProduct>({
+      .select({
         categoryId: 1,
         brandId: 1,
         images: { $slice: 1 },
         "stats.salesCount": 1,
       })
-      .toArray(),
+      .lean<LiveProduct[]>(),
   ]);
   const byId = new Map(
     categories.map((c) => [
