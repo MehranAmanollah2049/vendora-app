@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { Swap } from "~/components/swap";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
@@ -54,6 +55,7 @@ export function MegaMenu() {
   const id = useId();
   const reduce = useReducedMotion();
   const hover = useHoverIntent();
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -98,6 +100,7 @@ export function MegaMenu() {
       <button
         ref={trigger}
         type="button"
+        disabled={!hydrated}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onPointerEnter={(event) =>
@@ -113,7 +116,7 @@ export function MegaMenu() {
           if (Date.now() - hoveredAt.current < 400) return;
           setOpen(!open);
         }}
-        className="font-display focus-visible:ring-ring relative flex h-11 items-center gap-[7px] rounded-lg pe-3 text-sm font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="font-display focus-visible:ring-ring relative flex h-11 items-center gap-[7px] rounded-lg pe-3 text-sm font-bold whitespace-nowrap transition-opacity duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Ripple className="inset-y-1 -start-2" />
         <Icon icon={Menu01Icon} size={18} />

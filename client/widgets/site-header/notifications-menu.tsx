@@ -25,6 +25,7 @@ import {
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
 import { Swap } from "~/components/swap";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { useTimeAgo } from "~/i18n/use-time-ago";
@@ -85,6 +86,7 @@ export function NotificationsMenu({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
   const unread = useUnreadCount().data ?? 0;
   // Loaded with the bell, not on the click: it opens straight into the list
   // or the empty state.
@@ -107,6 +109,7 @@ export function NotificationsMenu({
   );
   const trigger = {
     variant: "icon",
+    disabled: !hydrated,
     "aria-label":
       unread > 0 ? t("notifications.withUnread", { count: unread }) : title,
     className: cn("aria-expanded:before:bg-muted", className),
@@ -139,7 +142,9 @@ export function NotificationsMenu({
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button {...trigger} />}>{bell}</PopoverTrigger>
+      <PopoverTrigger disabled={!hydrated} render={<Button {...trigger} />}>
+        {bell}
+      </PopoverTrigger>
       <PopoverContent
         align="end"
         sideOffset={8}

@@ -9,6 +9,7 @@ import { useLocale } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
 
+import { useHydrated } from "~/hooks/use-hydrated";
 import { usePathname, useRouter } from "~/i18n/navigation";
 import { routing, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -73,6 +74,7 @@ export function LanguageButton({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
   const label = `${t("language")}: ${LANGUAGES[locale].name}`;
 
   const list = routing.locales.map((value) => (
@@ -110,10 +112,11 @@ export function LanguageButton({
         {as === "row" ? (
           <button
             type="button"
+            disabled={!hydrated}
             aria-haspopup="dialog"
             onClick={() => setOpen(true)}
             className={cn(
-              "bg-background hover:bg-muted focus-visible:ring-ring relative flex min-h-[50px] w-full items-center gap-3 px-3.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+              "bg-background hover:bg-muted focus-visible:ring-ring relative flex min-h-[50px] w-full items-center gap-3 px-3.5 text-start text-sm font-medium transition-[background-color,opacity] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
               className,
             )}
           >
@@ -135,6 +138,7 @@ export function LanguageButton({
         ) : (
           <Button
             variant="icon"
+            disabled={!hydrated}
             aria-label={label}
             aria-haspopup="dialog"
             className={className}
@@ -157,12 +161,13 @@ export function LanguageButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        disabled={!hydrated}
         render={
           <Button
             variant="ghost"
             aria-label={label}
             className={cn(
-              "aria-expanded:bg-muted text-[13px] font-semibold",
+              "aria-expanded:bg-muted text-[13px] font-semibold data-disabled:[&>img]:opacity-50",
               as === "header"
                 ? // 36px like the icon buttons' fill, 44px to the touch.
                   "h-9 gap-[5px] px-2 before:absolute before:inset-x-0 before:-inset-y-1"

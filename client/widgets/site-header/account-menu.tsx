@@ -13,6 +13,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
+import { useHydrated } from "~/hooks/use-hydrated";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
@@ -48,6 +49,7 @@ export function AccountMenu({ user }: { user: User | undefined }) {
   const t = useT("shell");
   const [open, setOpen] = useState(false);
   const signOut = useSignOut();
+  const hydrated = useHydrated();
 
   const row = ({
     key,
@@ -68,6 +70,7 @@ export function AccountMenu({ user }: { user: User | undefined }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        disabled={!hydrated}
         render={
           <Button
             variant="ghost"
