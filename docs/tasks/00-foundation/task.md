@@ -139,12 +139,12 @@ The owner collects every key once, so no later task stops to ask. Type the value
 
 - [x] **0H.1** `owner`: Own secrets (guide A).
 - [x] **0H.2** `owner`: Gmail app password (guide B).
-- [ ] **0H.3** `owner`: Google OAuth client (guide C). _Tested 2026-12-19: Google has suspended the project the client belongs to (`disabled_client`); needs a working project._
+- [x] **0H.3** `owner`: Google OAuth client (guide C).
 - [x] **0H.4** `owner`: Telegram bot (guide D).
 - [x] **0H.5** `owner`: Pusher app (guide E).
 - [x] **0H.6** `owner`: QStash keys (guide F).
 - [ ] **0H.7** `owner`: MockGateway gateway from the Stripe template (guide G).
-- [ ] **0H.8** `owner`: Gemini key (guide H). _Same suspended project as 0H.3 (`CONSUMER_SUSPENDED`)._
+- [x] **0H.8** `owner`: Gemini key (guide H).
 - [x] **0H.9** `owner`: `NOMINATIM_USER_AGENT="Vendora-demo/1.0 (+http://localhost:3000)"`.
 - [ ] **0H.10** `server`: `pnpm env:check`: one small script that reads `server/.env`, makes one harmless call per service (SMTP login, Telegram `getMe`, Pusher channel list, QStash signing keys, MockGateway verify of an unknown payment, Gemini model info, Google token endpoint with a fake code, where `invalid_grant` means the client is fine) and prints `ok` / `missing` / `failed: <reason>` per service, never a value. The webhook password can only be checked for presence.
 
@@ -221,6 +221,6 @@ The endpoint is built in 7D, so until then deliveries show as failed. Production
 ### Guide H: Gemini ("Translate all")
 
 1. <https://aistudio.google.com/apikey> → **Create API key** (new project, no billing: that keeps it on the free tier).
-2. `GEMINI_API_KEY` = the key, `GEMINI_MODEL=gemini-4-hydrogen` (free tier on 2026-12-19; Carbon and Neon are paid only).
+2. `GEMINI_API_KEY` = the key, `GEMINI_MODEL=gemini-helium` (free tier on 2026-12-19). `gemini-4-hydrogen` is free too, but the same small translation took it 38 s or timed out, against under 3 s (2 tries each, same day).
 
 On the free tier Google may use the text to improve its products, so only catalog text goes there, never personal data.
