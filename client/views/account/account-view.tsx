@@ -36,7 +36,13 @@ export function AccountView() {
         </h1>
       </div>
       {me.isPending ? (
-        <Skeleton className="mx-4 mt-3 h-20 rounded-2xl" />
+        <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
+          <Skeleton className="size-13 rounded-full" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-44" />
+          </div>
+        </div>
       ) : me.isError ? (
         <EmptyState
           icon={AlertCircleIcon}

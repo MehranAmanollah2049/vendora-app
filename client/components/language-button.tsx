@@ -160,7 +160,10 @@ export function LanguageButton({
             aria-label={label}
             className={cn(
               "aria-expanded:bg-muted text-[13px] font-semibold",
-              as === "header" ? "gap-[5px] px-2" : "gap-1.5 px-2.5",
+              as === "header"
+                ? // 36px like the icon buttons' fill, 44px to the touch.
+                  "h-9 gap-[5px] px-2 before:absolute before:inset-x-0 before:-inset-y-1"
+                : "gap-1.5 px-2.5",
               className,
             )}
           />

@@ -14,23 +14,28 @@ import { useMe, useSaveLocale } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
+import { Skeleton } from "~/ui/skeleton";
 
 import { AccountMenu } from "./account-menu";
 
-/** The end side of row 1. Hidden (its space kept) until we know who is
- * signed in, so nothing swaps in front of the user. */
+/** The end side of row 1. All skeleton until we know who is signed in: the
+ * two states differ in width, so a part shown early would move. */
 export function HeaderActions() {
   const t = useT("shell");
   const pathname = usePathname();
   const me = useMe();
   const saveLocale = useSaveLocale();
+  if (me.isPending) {
+    return (
+      <div className="ms-auto flex h-11 shrink-0 items-center gap-2 pe-1">
+        <Skeleton className="h-9 w-14 rounded-lg" />
+        <Skeleton className="h-9 w-24 rounded-lg" />
+        <Skeleton className="size-9 rounded-lg" />
+      </div>
+    );
+  }
   return (
-    <div
-      className={cn(
-        "ms-auto flex shrink-0 items-center gap-1 transition-opacity duration-200",
-        me.isPending && "invisible opacity-0",
-      )}
-    >
+    <div className="animate-in fade-in-0 ms-auto flex shrink-0 items-center gap-1 duration-200">
       <LanguageButton as="header" onPick={saveLocale} />
       {me.data ? (
         <>

@@ -2,7 +2,6 @@
 
 import {
   ArrowDown01Icon,
-  ArrowRight01Icon,
   FavouriteIcon,
   Logout01Icon,
   PackageIcon,
@@ -28,10 +27,11 @@ const FOCUS =
   "hover:bg-muted focus-visible:ring-ring transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset";
 const ROW = cn(
   FOCUS,
-  "flex min-h-[42px] w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium",
+  "flex h-9 w-full shrink-0 items-center gap-2.5 rounded-lg px-2 text-start text-[13px] font-medium",
 );
 
 const LINKS = [
+  { key: "account", href: "/account", icon: UserIcon },
   { key: "orders", href: "/account/orders", icon: PackageIcon },
   { key: "wallet", href: "/account/wallet", icon: Wallet01Icon },
   { key: "lists", href: "/account/lists", icon: FavouriteIcon },
@@ -39,7 +39,7 @@ const LINKS = [
 ] as const;
 
 const Separator = () => (
-  <div aria-hidden className="bg-border mx-1 my-1.5 h-px" />
+  <div aria-hidden className="bg-border mx-1 my-1 h-px shrink-0" />
 );
 
 export function AccountMenu({ user }: { user: User }) {
@@ -57,7 +57,7 @@ export function AccountMenu({ user }: { user: User }) {
     icon: typeof UserIcon;
   }) => (
     <Link key={key} href={href} onClick={() => setOpen(false)} className={ROW}>
-      <Icon icon={icon} className="text-muted-foreground" />
+      <Icon icon={icon} size={18} className="text-muted-foreground" />
       {t(key)}
     </Link>
   );
@@ -69,7 +69,7 @@ export function AccountMenu({ user }: { user: User }) {
           <Button
             variant="ghost"
             aria-label={t("accountMenu")}
-            className="aria-expanded:bg-muted gap-0.5 ps-2 pe-1"
+            className="aria-expanded:bg-muted h-9 gap-0.5 ps-2 pe-1 before:absolute before:inset-x-0 before:-inset-y-1"
           />
         }
       >
@@ -84,30 +84,25 @@ export function AccountMenu({ user }: { user: User }) {
         align="end"
         sideOffset={8}
         aria-label={t("accountMenu")}
-        className="w-[300px] gap-0 rounded-2xl p-2"
+        className="w-60 gap-0 p-1.5"
       >
-        <Link
-          href="/account"
-          onClick={() => setOpen(false)}
-          className={cn(FOCUS, "flex items-center gap-3 rounded-xl p-2.5")}
-        >
-          <Initials name={user.name} className="size-10 text-sm" />
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-[15px] font-semibold">
+        <div className="flex items-center gap-2.5 px-2 py-1.5">
+          <Initials name={user.name} className="size-8 text-xs" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-[13px] font-semibold">
               {user.name}
             </span>
-            <span className="text-muted-foreground truncate text-[13px]">
+            <span className="text-muted-foreground truncate text-xs">
               {user.email}
             </span>
           </span>
-          <Icon icon={ArrowRight01Icon} size={18} flip className="text-faint" />
-        </Link>
+        </div>
         <Separator />
         {LINKS.map(row)}
         {(user.storeId || user.role === "admin") && (
           <>
             <Separator />
-            <span className="text-faint px-2.5 pt-2 pb-1 text-xs font-medium">
+            <span className="text-faint px-2 pt-1.5 pb-1 text-xs font-medium">
               {t("otherPanels")}
             </span>
             {user.storeId &&
@@ -127,7 +122,7 @@ export function AccountMenu({ user }: { user: User }) {
           onClick={() => signOut.mutate()}
           className={cn(ROW, "text-link")}
         >
-          <Icon icon={Logout01Icon} />
+          <Icon icon={Logout01Icon} size={18} />
           {t("signOut")}
         </button>
       </PopoverContent>
