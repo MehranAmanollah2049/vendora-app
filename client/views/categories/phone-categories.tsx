@@ -2,12 +2,11 @@
 
 import { ArrowRight01Icon, FlashIcon } from "@hugeicons/core-free-icons";
 import { useQueryState } from "nuqs";
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Swap } from "~/components/swap";
-import { useMediaQuery } from "~/hooks/use-media-query";
-import { Link, useRouter } from "~/i18n/navigation";
+import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
 import { CategoryTree } from "~/modules/categories/components/category-tree";
@@ -29,15 +28,9 @@ const PANEL =
   "min-w-0 flex-1 px-4 pt-1 pb-[calc(108px+env(safe-area-inset-bottom))]";
 const TILES = "grid grid-cols-3 gap-x-2 gap-y-3";
 
-/** The phone Categories tab (PRD §12.14, board `MobileCategories`). Wider
- * screens have the mega menu instead, so there it opens the product list. */
-export function CategoriesView() {
+/** The phone Categories tab (PRD §12.14, board `MobileCategories`). */
+export function PhoneCategories() {
   const t = useT("shell");
-  const router = useRouter();
-  const wide = useMediaQuery("(min-width: 768px)");
-  useEffect(() => {
-    if (wide) router.replace("/products");
-  }, [wide, router]);
   return (
     <div className="flex flex-1 flex-col md:hidden">
       <div className="bg-background border-border sticky top-0 z-30 border-b px-4 pt-[env(safe-area-inset-top)]">

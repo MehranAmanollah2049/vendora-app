@@ -268,13 +268,16 @@ it("shows a store's numbers, or that nobody rated it yet", () => {
   expect(vendora).toHaveTextContent("No ratings");
 });
 
-it("opens the product list from See all", () => {
+it("opens the categories and the product list from See all", () => {
   show(HOME);
-  for (const name of ["Shop by category", "Shop by department"]) {
+  for (const [name, href] of [
+    ["Shop by category", "/categories"],
+    ["Shop by department", "/products"],
+  ] as const) {
     const section = within(screen.getByRole("region", { name }));
     expect(section.getByRole("link", { name: /^See all/ })).toHaveAttribute(
       "href",
-      "/products",
+      href,
     );
   }
 });

@@ -6,6 +6,7 @@ const leaf = (slug: string, name: string): Category => ({
   name,
   shortName: name,
   icon: null,
+  image: null,
   productCount: 3,
   children: [],
 });
