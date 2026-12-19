@@ -13,7 +13,9 @@ import { checkOrigin } from "./middleware/check-origin.js";
 import { ensureDb } from "./middleware/ensure-db.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
+import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { geoRoutes } from "./modules/geo/geo.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
@@ -64,6 +66,8 @@ export function createApp() {
   api.use(authRoutes);
   api.use(notificationRoutes);
   api.use(realtimeRoutes);
+  api.use(addressRoutes);
+  api.use(geoRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

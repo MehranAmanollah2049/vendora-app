@@ -42,8 +42,8 @@ Branch `feat/2c-deliver-to` · PR `Deliver-to address picker`
 
 Boards: `HeaderAddress`, `HeaderAddressGuest`, `MobileHomeAddress`, `MobileHomeAddressGuest`
 
-- [ ] **2C.1** `server`: Address model and `GET /me/addresses` (+ default), seeded addresses; city list for guests.
-- [ ] **2C.2** `client`: Header dialog and phone sheet: signed-in radio rows + "Add address" (opens the 8H form later; until then links to it), guest city search + list + sign-in link; the chosen city shows in "Deliver to".
+- [x] **2C.1** `server`: Address model and `GET /addresses` (default first), seeded addresses; `GET /geo/cities`, the city list for guests.
+- [x] **2C.2** `client`: Header dialog and phone sheet: signed-in radio rows + "Add address" (opens the 8H form later; until then links to it), guest city search + list + sign-in link; the chosen city shows in "Deliver to".
 
 **Done when:** both states match the boards; the chosen place survives a reload.
 

@@ -83,6 +83,24 @@
       "action": "Sign in or sign up"
     }
   },
+  "delivery": {
+    "title": "Deliver to",
+    "addressNote": "Prices, stock and delivery times follow this address.",
+    "cityNote": "Pick your city to see prices and delivery times.",
+    "addresses": "Your addresses",
+    "cities": "Cities",
+    "search": "Search for a city",
+    "default": "Default",
+    "home": "Home",
+    "work": "Work",
+    "add": "Add a new address",
+    "signIn": "Sign in to use your saved addresses",
+    "emptyTitle": "No saved addresses yet",
+    "emptyText": "Add one to see prices and delivery times for it.",
+    "noCityTitle": "No city found",
+    "noCityText": "Check the spelling or try a nearby city.",
+    "loadFailed": "Couldn't load this list"
+  },
   "notifications": {
     "withUnread": "Notifications, {count} unread",
     "unread": "Unread",

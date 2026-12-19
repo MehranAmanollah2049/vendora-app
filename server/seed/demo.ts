@@ -4,6 +4,7 @@
 import type { mongo } from "mongoose";
 
 import type { SeedContext } from "./context.js";
+import { buildAddresses } from "./data/addresses.js";
 import { buildBanners } from "./data/banners.js";
 import { buildBrands } from "./data/brands.js";
 import { buildCategories } from "./data/categories.js";
@@ -19,6 +20,7 @@ import { buildUsers } from "./data/users.js";
 /** Collection names, as Mongoose will name the models' collections. */
 export const DEMO_COLLECTIONS = {
   users: "users",
+  addresses: "addresses",
   stores: "stores",
   categories: "categories",
   brands: "brands",
@@ -62,6 +64,7 @@ export function buildDemoData(ctx: SeedContext) {
   }
   return {
     users,
+    addresses: buildAddresses(users),
     stores,
     categories,
     brands,
