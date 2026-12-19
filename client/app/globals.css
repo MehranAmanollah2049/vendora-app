@@ -541,3 +541,27 @@
     opacity: 0;
   }
 }
+
+/* Progress bar (§14.1): NProgress moves it (lib/progress.ts), from the right
+   in RTL. Above dialogs and sheets. */
+#nprogress {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  right: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+[dir="rtl"] #nprogress {
+  transform: scaleX(-1);
+}
+#nprogress .bar {
+  height: 3px;
+  background: var(--color-brand);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-brand) 70%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  #nprogress .bar {
+    transition: none !important;
+  }
+}

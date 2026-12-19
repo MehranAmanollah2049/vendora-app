@@ -28,14 +28,14 @@ export function AuthNotice({
   actions?: ReactNode;
 }) {
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex min-h-0 flex-1 flex-col duration-350 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:animate-none max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:gap-4 lg:pb-2">
+    <div className="animate-in slide-in-from-bottom-2 flex min-h-0 flex-1 flex-col duration-350 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:animate-none max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:gap-4 lg:pb-2">
       <div
         role="status"
         className="flex flex-col items-center gap-4 px-4 pt-4 text-center max-lg:my-auto max-lg:pb-2"
       >
         <motion.span
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
           transition={{ type: "spring", bounce: 0.45, duration: 0.5 }}
           className={cn(
             "grid size-16 place-items-center",

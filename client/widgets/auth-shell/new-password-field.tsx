@@ -48,11 +48,7 @@ export function NewPasswordField({
             level.text,
           )}
         >
-          {strength > 0 && (
-            <span key={strength} className="animate-in fade-in duration-300">
-              {t(`strength.${strength}`)}
-            </span>
-          )}
+          {strength > 0 && <span>{t(`strength.${strength}`)}</span>}
         </span>
       }
       meter={

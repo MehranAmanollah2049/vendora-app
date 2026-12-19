@@ -31,8 +31,8 @@ export function EmptyState({
   const md = size === "md";
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ y: 6 }}
+      animate={{ y: 0 }}
       transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
         "flex flex-col items-center text-center",

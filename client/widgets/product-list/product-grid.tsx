@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useDeferredValue } from "react";
 
 import {
   ProductCard,
@@ -10,43 +10,45 @@ import type { ProductCardData } from "~/modules/products/types";
 import { cn } from "~/lib/utils";
 
 const GRID =
-  "bg-border grid grid-cols-2 gap-px rounded-xl p-px md:grid-cols-3 lg:grid-cols-4";
+  "bg-border grid grid-cols-2 gap-px rounded-xl p-px lg:grid-cols-3 xl:grid-cols-4";
 
 /** Per number of columns: how a cell is shown only there, and the grid's
  * outer corners there (top start, top end, bottom start, bottom end). */
 const LAYOUTS = [
   {
     columns: 2,
-    show: "max-md:block",
+    show: "max-lg:block",
     corners: [
-      "max-md:rounded-ss-[11px]",
-      "max-md:rounded-se-[11px]",
-      "max-md:rounded-es-[11px]",
-      "max-md:rounded-ee-[11px]",
+      "max-lg:rounded-ss-[11px]",
+      "max-lg:rounded-se-[11px]",
+      "max-lg:rounded-es-[11px]",
+      "max-lg:rounded-ee-[11px]",
     ],
   },
   {
     columns: 3,
-    show: "md:max-lg:block",
+    show: "lg:max-xl:block",
     corners: [
-      "md:max-lg:rounded-ss-[11px]",
-      "md:max-lg:rounded-se-[11px]",
-      "md:max-lg:rounded-es-[11px]",
-      "md:max-lg:rounded-ee-[11px]",
+      "lg:max-xl:rounded-ss-[11px]",
+      "lg:max-xl:rounded-se-[11px]",
+      "lg:max-xl:rounded-es-[11px]",
+      "lg:max-xl:rounded-ee-[11px]",
     ],
   },
   {
     columns: 4,
-    show: "lg:block",
+    show: "xl:block",
     corners: [
-      "lg:rounded-ss-[11px]",
-      "lg:rounded-se-[11px]",
-      "lg:rounded-es-[11px]",
-      "lg:rounded-ee-[11px]",
+      "xl:rounded-ss-[11px]",
+      "xl:rounded-se-[11px]",
+      "xl:rounded-es-[11px]",
+      "xl:rounded-ee-[11px]",
     ],
   },
 ] as const;
 const MAX_COLUMNS = 4;
+/** Cards a screen shows before scrolling. */
+const FIRST_CARDS = 8;
 
 /** Cells after the last product: the rest of its row, or a whole row of
  * skeletons when more is coming. */
@@ -62,33 +64,42 @@ function cornersOf(cell: number, products: number, more: boolean) {
   });
 }
 
+/** As tall as a card: its photo is square, the rest has a fixed height. */
+const CardSpace = ({ className }: { className?: string }) => (
+  <div className={cn("bg-background @container h-full", className)}>
+    <div className="pb-[calc(100%+128px)] @max-[200px]:pb-[calc(100%+114px)]" />
+  </div>
+);
+
 /** Product cards sharing their hairlines (PRD §14.5): 2, 3 or 4 in a row.
  * With `more`, it ends in a row of skeletons the next products replace. */
 export function ProductGrid({
   products,
   more,
+  loading,
 }: {
   products: ProductCardData[];
   more: boolean;
+  /** They are on their way: the skeletons shimmer only now, as that repaints
+   * them at every frame. */
+  loading: boolean;
 }) {
-  // Those that were there first come in with the grid, not one by one.
-  const [first] = useState(products.length);
   const count = products.length;
+  // New results show their first cards at once; those further down are drawn
+  // after that, in small steps that leave the animations their frames.
+  const drawn = new Set(useDeferredValue(products));
   return (
     <ul className={GRID}>
       {products.map((product, i) => (
-        <li
-          key={product.id}
-          className={cn(
-            "min-w-0",
-            i >= first &&
-              "animate-in fade-in duration-500 motion-reduce:animate-none",
+        <li key={product.id} className="min-w-0">
+          {i < FIRST_CARDS || drawn.has(product) ? (
+            <ProductCard
+              product={product}
+              className={cn(cornersOf(i, count, more))}
+            />
+          ) : (
+            <CardSpace className={cn(cornersOf(i, count, more))} />
           )}
-        >
-          <ProductCard
-            product={product}
-            className={cn(cornersOf(i, count, more))}
-          />
         </li>
       ))}
       {Array.from({ length: MAX_COLUMNS }, (_, i) => {
@@ -99,6 +110,7 @@ export function ProductGrid({
             aria-hidden
             className={cn(
               "hidden min-w-0",
+              !loading && "[&_[data-slot=skeleton]]:animate-none",
               LAYOUTS.map(
                 ({ columns, show }) => i < tailOf(count, columns, more) && show,
               ),

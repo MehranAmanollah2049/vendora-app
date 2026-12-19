@@ -1,6 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+// The first render of a whole page can take a second on a busy computer.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();

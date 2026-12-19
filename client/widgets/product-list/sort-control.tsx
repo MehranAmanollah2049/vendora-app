@@ -24,6 +24,7 @@ import {
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
+import { scrollToTop } from "~/lib/scroll-to-top";
 import type { ProductSort } from "~/modules/products/params";
 import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
@@ -111,10 +112,7 @@ export function SortSheet({ sorts, value, onChange }: Props) {
         onOpenChangeComplete={(opened) => {
           if (opened || !changed.current) return;
           changed.current = false;
-          const reduce = window.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
-          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+          scrollToTop();
         }}
       >
         <ResponsiveDialogContent>

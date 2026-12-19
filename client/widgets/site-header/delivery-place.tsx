@@ -9,7 +9,7 @@ import {
   Location01Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useId, useState, type ReactNode } from "react";
 
 import { EmptyState } from "~/components/empty-state";
@@ -440,30 +440,25 @@ function CityList({
           aria-label={t("cities")}
           className="flex flex-col gap-2"
         >
-          <AnimatePresence initial={false} mode="popLayout">
-            {shown.map((city) => (
-              <motion.div
-                key={city.id}
-                layout="position"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  duration: reduce ? 0 : 0.2,
-                  ease: [0.2, 0.8, 0.2, 1],
-                }}
-              >
-                <PlaceOption
-                  group={group}
-                  checked={city.id === chosen?.id}
-                  title={city.name}
-                  text={city.country}
-                  onPick={() => choosePlace("deliver_city", city.id)}
-                  onDone={onDone}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {shown.map((city) => (
+            <motion.div
+              key={city.id}
+              layout="position"
+              transition={{
+                duration: reduce ? 0 : 0.2,
+                ease: [0.2, 0.8, 0.2, 1],
+              }}
+            >
+              <PlaceOption
+                group={group}
+                checked={city.id === chosen?.id}
+                title={city.name}
+                text={city.country}
+                onPick={() => choosePlace("deliver_city", city.id)}
+                onDone={onDone}
+              />
+            </motion.div>
+          ))}
         </div>
         <div role="status">
           {shown.length === 0 && (

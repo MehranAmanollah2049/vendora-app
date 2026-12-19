@@ -35,17 +35,22 @@ import { Icon } from "~/ui/icon";
 // inventory-app's `responsive-dialog`.
 
 const PhoneContext = createContext(false);
+/** A full-screen phone dialog (PRD §14.4). */
+const FullContext = createContext(false);
 
 export function ResponsiveDialog({
   open,
   onOpenChange,
   onOpenChangeComplete,
+  full = false,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Runs once the open or close animation has finished. */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** Phones: the whole screen instead of a bottom sheet, the × first. */
+  full?: boolean;
   children: ReactNode;
 }) {
   // Unknown while hydrating: nothing is open then, so a dialog is fine.
@@ -53,14 +58,16 @@ export function ResponsiveDialog({
   const Root = phone ? Drawer : Dialog;
   return (
     <PhoneContext.Provider value={phone}>
-      <Root
-        open={open}
-        onOpenChange={(next) => onOpenChange(next)}
-        onOpenChangeComplete={onOpenChangeComplete}
-        {...(phone && { showSwipeHandle: true })}
-      >
-        {children}
-      </Root>
+      <FullContext.Provider value={phone && full}>
+        <Root
+          open={open}
+          onOpenChange={(next) => onOpenChange(next)}
+          onOpenChangeComplete={onOpenChangeComplete}
+          {...(phone && { showSwipeHandle: !full })}
+        >
+          {children}
+        </Root>
+      </FullContext.Provider>
     </PhoneContext.Provider>
   );
 }
@@ -73,9 +80,15 @@ export function ResponsiveDialogContent({
   children: ReactNode;
 }) {
   const phone = useContext(PhoneContext);
+  const full = useContext(FullContext);
   return phone ? (
     <DrawerContent
-      className={cn("pb-[env(safe-area-inset-bottom)]", className)}
+      className={cn(
+        "pb-[env(safe-area-inset-bottom)]",
+        full &&
+          "h-dvh pt-[env(safe-area-inset-top)] data-[swipe-axis=y]:[--drawer-content-max-height:100dvh] data-[swipe-direction=down]:rounded-t-none",
+        className,
+      )}
     >
       {children}
     </DrawerContent>
@@ -96,12 +109,24 @@ export function ResponsiveDialogHeader({
   actions?: ReactNode;
 }) {
   const phone = useContext(PhoneContext);
+  const full = useContext(FullContext);
   const t = useT("common");
   const Title = phone ? DrawerTitle : DialogTitle;
   const Description = phone ? DrawerDescription : DialogDescription;
   const Close = phone ? DrawerClose : DialogClose;
+  const close = (
+    <Close render={<Button variant="icon" aria-label={t("close")} />}>
+      <Icon icon={Cancel01Icon} />
+    </Close>
+  );
   return (
-    <div className="border-border flex shrink-0 items-center gap-3 border-b py-2 ps-5 pe-2 max-sm:pt-0">
+    <div
+      className={cn(
+        "border-border flex shrink-0 items-center border-b",
+        full ? "h-14 gap-1 ps-1 pe-4" : "gap-3 py-2 ps-5 pe-2 max-sm:pt-0",
+      )}
+    >
+      {full && close}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
         <Title
           className={cn(
@@ -119,11 +144,13 @@ export function ResponsiveDialogHeader({
       </div>
       {actions && (
         // Right up to the ×, so a title still fits beside them at 360px.
-        <div className="-me-3 flex shrink-0 items-center gap-2">{actions}</div>
+        <div
+          className={cn("flex shrink-0 items-center gap-2", !full && "-me-3")}
+        >
+          {actions}
+        </div>
       )}
-      <Close render={<Button variant="icon" aria-label={t("close")} />}>
-        <Icon icon={Cancel01Icon} />
-      </Close>
+      {!full && close}
     </div>
   );
 }
@@ -157,8 +184,14 @@ export function ResponsiveDialogFooter({
   note?: ReactNode;
   children: ReactNode;
 }) {
+  const full = useContext(FullContext);
   return (
-    <div className="border-border flex shrink-0 flex-col gap-2.5 border-t px-5 pt-4 pb-5 [&>[data-slot=button]]:w-full">
+    <div
+      className={cn(
+        "border-border flex shrink-0 flex-col gap-2.5 border-t [&>[data-slot=button]]:w-full",
+        full ? "px-4 pt-3 pb-4" : "px-5 pt-4 pb-5",
+      )}
+    >
       {children}
       {note && (
         <p className="text-faint text-center text-xs leading-4">{note}</p>

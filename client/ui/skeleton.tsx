@@ -1,13 +1,21 @@
 import { cn } from "~/lib/utils";
 
+let added: HTMLDivElement[] = [];
+
 /**
  * Starts the sweep on the page's clock, so every skeleton shimmers in step
  * and one that remounts carries on mid-sweep instead of restarting. Runs
- * before paint; adds nothing to the markup (as inventory-app).
+ * before paint; adds nothing to the markup (as inventory-app). All that came
+ * together go in one batch: one by one, each makes the browser restyle.
  */
 function syncSweep(element: HTMLDivElement | null) {
   if (!element || typeof element.getAnimations !== "function") return;
-  for (const animation of element.getAnimations()) animation.startTime = 0;
+  if (added.push(element) > 1) return;
+  queueMicrotask(() => {
+    const animations = added.flatMap((skeleton) => skeleton.getAnimations());
+    added = [];
+    for (const animation of animations) animation.startTime = 0;
+  });
 }
 
 /** A grey shimmering block shaped like the content it stands for (§14.6). */

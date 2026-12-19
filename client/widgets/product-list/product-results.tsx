@@ -9,10 +9,10 @@ import { useEffect, useRef } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
+import { Glide } from "~/components/glide";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
-import { cn } from "~/lib/utils";
 import type { useProducts } from "~/modules/products/queries";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -24,28 +24,28 @@ import { ProductGrid, ProductGridSkeleton } from "./product-grid";
  * the next page before its end is reached (PRD §4.17). */
 export function ProductResults({
   q,
+  filtered,
+  onClear,
   query,
 }: {
   q: string;
+  /** Some filter is on. */
+  filtered: boolean;
+  onClear: () => void;
   query: ReturnType<typeof useProducts>;
 }) {
   const t = useT();
   const { data, isError, isFetching, isPlaceholderData, refetch } = query;
   const first = data?.pages[0]?.data;
   return (
-    <div
-      aria-busy={isPlaceholderData}
-      className={cn(
-        "transition-opacity duration-300 motion-reduce:transition-none",
-        // Only when the new results take a moment.
-        isPlaceholderData && "opacity-50 delay-150",
-      )}
-    >
-      {/* The first page names the results: more pages keep them in place. */}
-      <Swap
-        id={
+    // The old results stay as they are until the new ones are there; the
+    // progress bar says that they are coming.
+    <div aria-busy={isPlaceholderData}>
+      {/* Not a Swap: cards that are in both lists stay. */}
+      <Glide
+        on={
           first
-            ? first.map((p) => p.id).join() || `none:${q}`
+            ? first.map((p) => p.id).join() || `none:${filtered}:${q}`
             : isError
               ? "error"
               : "loading"
@@ -53,6 +53,15 @@ export function ProductResults({
       >
         {first && first.length > 0 ? (
           <Loaded query={query} />
+        ) : first && filtered ? (
+          <EmptyState
+            icon={PackageSearchIcon}
+            title={t("filters.emptyTitle")}
+            description={t("filters.emptyText")}
+            action={
+              <Button onClick={onClear}>{t("filters.clearFilters")}</Button>
+            }
+          />
         ) : first ? (
           <EmptyState
             icon={PackageSearchIcon}
@@ -92,7 +101,7 @@ export function ProductResults({
             <ProductGridSkeleton />
           </>
         )}
-      </Swap>
+      </Glide>
     </div>
   );
 }
@@ -138,7 +147,11 @@ function Loaded({ query }: { query: ReturnType<typeof useProducts> }) {
 
   return (
     <>
-      <ProductGrid products={products} more={more && !isFetchNextPageError} />
+      <ProductGrid
+        products={products}
+        more={more && !isFetchNextPageError}
+        loading={isFetchingNextPage}
+      />
       <div
         ref={end}
         className="text-muted-foreground grid min-h-16 place-items-center pt-2 text-[13px]"

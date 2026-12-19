@@ -136,10 +136,9 @@ export function MegaMenu() {
             className="bg-popover border-border absolute inset-x-0 top-full border-t shadow-[0_24px_48px_-16px_rgb(15_16_18/.2)]"
           >
             <motion.div
-              initial={{ opacity: 0, transform: shift(reduce ? 0 : -32) }}
-              animate={{ opacity: 1, transform: shift(0) }}
+              initial={{ transform: shift(reduce ? 0 : -32) }}
+              animate={{ transform: shift(0) }}
               exit={{
-                opacity: 0,
                 transform: shift(reduce ? 0 : -32),
                 transition: leave,
               }}
@@ -245,18 +244,14 @@ function Menu({ tree, onLeave }: { tree: TopCategory[]; onLeave: () => void }) {
           </TabsTrigger>
         ))}
       </TabsList>
-      {/* One panel for every tab, so the old content is still there to fade. */}
+      {/* One panel for every tab, so its height can glide. */}
       <TabsContent
         value={category.slug}
         tabIndex={-1}
         className={`${PANEL} outline-none`}
       >
         <Swap id={category.slug}>
-          <motion.div
-            // Gone before the new content shows, so two lists never overlap.
-            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
-            className="flex flex-col items-start gap-[18px]"
-          >
+          <div className="flex flex-col items-start gap-[18px]">
             <Link
               href={`/categories/${category.slug}`}
               onClick={onLeave}
@@ -271,14 +266,13 @@ function Menu({ tree, onLeave }: { tree: TopCategory[]; onLeave: () => void }) {
               />
             </Link>
             <ul className={`${COLUMNS} w-full`}>
-              {category.children.map((group, i) => (
+              {category.children.map((group) => (
                 <motion.li
                   key={group.slug}
-                  initial={{ opacity: 0, transform: shift(reduce ? 0 : 12) }}
-                  animate={{ opacity: 1, transform: shift(0) }}
+                  initial={{ transform: shift(reduce ? 0 : 12) }}
+                  animate={{ transform: shift(0) }}
                   transition={{
-                    duration: reduce ? 0 : 0.5,
-                    delay: reduce ? 0 : 0.08 + i * 0.035,
+                    duration: reduce ? 0 : 0.3,
                     ease: EASE,
                   }}
                   className="flex flex-col gap-1"
@@ -307,7 +301,7 @@ function Menu({ tree, onLeave }: { tree: TopCategory[]; onLeave: () => void }) {
             <div className="border-border mt-2 w-full border-t pt-5 empty:hidden">
               <TopBrands category={category} onLeave={onLeave} />
             </div>
-          </motion.div>
+          </div>
         </Swap>
       </TabsContent>
     </Tabs>

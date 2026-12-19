@@ -112,7 +112,7 @@ function ResendCode({
           },
         });
       }}
-      className={`${linkClass} animate-in fade-in duration-300 aria-busy:opacity-60`}
+      className={`${linkClass} aria-busy:opacity-60`}
     >
       {t("resend")}
     </button>

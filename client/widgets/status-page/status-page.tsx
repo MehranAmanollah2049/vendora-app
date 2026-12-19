@@ -52,7 +52,7 @@ export function StatusPage({
       </div>
       <section
         aria-labelledby="status-title"
-        className="animate-in fade-in-0 slide-in-from-bottom-2 mx-auto flex w-full max-w-[720px] flex-col items-center px-4 pt-6 pb-4 text-center duration-400 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:animate-none md:pt-16 md:pb-24"
+        className="animate-in slide-in-from-bottom-2 mx-auto flex w-full max-w-[720px] flex-col items-center px-4 pt-6 pb-4 text-center duration-400 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:animate-none md:pt-16 md:pb-24"
       >
         <p
           aria-hidden

@@ -33,12 +33,22 @@ export function toAsciiDigits(text: string): string {
     .replace(/٬/g, ",");
 }
 
+const formatters = new Map<string, Intl.NumberFormat>();
+
+/** Making a formatter is slow, and a page counts up dozens of numbers at
+ * every frame: one per format is kept. */
 export function formatNumber(
   value: number,
   locale: Locale,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(NUMBER_LOCALE[locale], options).format(value);
+  const key = locale + JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(NUMBER_LOCALE[locale], options);
+    formatters.set(key, formatter);
+  }
+  return formatter.format(value);
 }
 
 /** Any ASCII or Arabic-Indic digit in `text` → Persian in RTL locales
