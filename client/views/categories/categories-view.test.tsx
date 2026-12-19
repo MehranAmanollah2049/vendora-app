@@ -11,7 +11,9 @@ import { TREE } from "~/modules/categories/fixture";
 
 import { CategoriesView } from "./categories-view";
 
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("~/i18n/navigation", () => ({
+  useRouter: () => router,
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
 vi.mock("~/widgets/site-header/search-form", () => ({
@@ -68,4 +70,19 @@ it("groups the subcategories and switches with the rail", async () => {
 it("opens the category of the URL", async () => {
   show("?category=books");
   await screen.findByRole("tab", { name: "Books", selected: true });
+});
+
+it("is for phones: wider screens get the product list", () => {
+  show();
+  expect(router.replace).not.toHaveBeenCalled();
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query.includes("min-width"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  show();
+  expect(router.replace).toHaveBeenCalledWith("/products");
 });

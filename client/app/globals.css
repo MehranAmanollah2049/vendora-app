@@ -212,6 +212,62 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* A card in a strip or grid (§14.5): on hover its whole frame turns red over
+   the hairlines it shares with its neighbours, with a soft glow. */
+@utility card-frame {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  &:has(:focus-visible) {
+    @apply card-frame-lit;
+  }
+  @media (hover: hover) {
+    &:hover {
+      @apply card-frame-lit;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+}
+@utility card-frame-lit {
+  z-index: 1;
+  &::after {
+    border-color: var(--brand);
+    box-shadow:
+      0 0 1px rgb(214 31 58 / 0.08),
+      0 0 6px rgb(214 31 58 / 0.06),
+      0 0 14px rgb(214 31 58 / 0.06),
+      0 0 28px rgb(214 31 58 / 0.07),
+      0 0 48px rgb(214 31 58 / 0.07),
+      0 0 80px rgb(214 31 58 / 0.06);
+  }
+}
+
+/* A sideways row of cards (§14.4): its track holds the 16px at both ends. */
+@utility snap-row {
+  /* Holds its cards' screen-reader text, which would widen the page. */
+  position: relative;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Skeleton shimmer (§14.6): a light sweep, static under reduced motion. */
 @keyframes skeleton-sweep {
   from {

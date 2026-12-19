@@ -76,3 +76,8 @@ describe("appUrl", () => {
     expect(() => appUrl()).toThrow(/NEXT_PUBLIC_APP_URL/);
   });
 });
+
+it("writes a Kurdish price as the Arabic one", () => {
+  expect(formatMoney(6999, "ckb")).toBe(formatMoney(6999, "ar"));
+  expect(formatMoney(6999, "ckb")).toContain("۶۹٫۹۹");
+});

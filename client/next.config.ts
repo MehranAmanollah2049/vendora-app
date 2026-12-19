@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Uploaded photos, through the rewrite below. Vercel Blob's host joins with
+  // its storage driver.
+  images: { localPatterns: [{ pathname: "/api/v1/uploads/**" }] },
   // The browser only ever calls same-origin /api/*; Next forwards it to the
   // server, so auth cookies stay first-party (PRD §1.2).
   async rewrites() {

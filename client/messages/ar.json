@@ -3,9 +3,6 @@
     "title": "Vendora",
     "description": "تسوّق من كل المتاجر في مكان واحد"
   },
-  "health": {
-    "status": "API: {api} · DB: {db}"
-  },
   "common": {
     "close": "إغلاق",
     "back": "رجوع",
@@ -111,6 +108,52 @@
     "emptyTitle": "لا فئات بعد",
     "emptyText": "ستظهر هنا فور إضافتها.",
     "loadFailed": "تعذر تحميل الفئات"
+  },
+  "home": {
+    "title": "Vendora: تسوّق من كل المتاجر في مكان واحد",
+    "hero": "أبرز العروض",
+    "slide": "الشريحة {n} من {total}",
+    "shopNow": "تسوّق الآن",
+    "previous": "السابق",
+    "next": "التالي",
+    "position": "{title}، {n} من {total}",
+    "wallet": "محفظة Vendora",
+    "walletShort": "المحفظة",
+    "walletText": "ادفع بلمسة، واسترد أموالك فورًا",
+    "walletGuest": "سجّل الدخول لاستخدام محفظتك",
+    "balance": "الرصيد",
+    "topUp": "شحن",
+    "freeShipping": "شحن مجاني فوق <n></n>",
+    "shipping": "شحن مع التتبع",
+    "shippingText": "من كل بائع، بتتبع مباشر",
+    "cartEmpty": "سلتك فارغة",
+    "startShopping": "ابدأ التسوق",
+    "categories": "تسوّق حسب الفئة",
+    "products": "{count, plural, one {منتج واحد} two {منتجان} few {<n></n> منتجات} many {<n></n> منتجًا} other {<n></n> منتج}}",
+    "departments": "تسوّق حسب القسم",
+    "explore": "استكشف",
+    "allOf": "كل {name}",
+    "endsIn": "ينتهي خلال {days} يوم و{hours} ساعة و{minutes} دقيقة و{seconds} ثانية",
+    "days": "يوم",
+    "hours": "ساعة",
+    "minutes": "دقيقة",
+    "seconds": "ثانية",
+    "shortDays": "{n} يوم",
+    "emptyTitle": "لا شيء هنا بعد",
+    "emptyText": "ستظهر المنتجات والعروض هنا فور إضافتها.",
+    "loadFailed": "تعذر تحميل الصفحة الرئيسية"
+  },
+  "product": {
+    "new": "جديد",
+    "rating": "التقييم {rating} من 5 من {count}",
+    "colors": "الألوان المتوفرة: {count}",
+    "inStock": "متوفر <n></n>",
+    "onlyLeft": "بقي <n></n> فقط",
+    "outOfStock": "غير متوفر",
+    "save": "حفظ {title}",
+    "was": "السعر السابق",
+    "now": "السعر",
+    "sold": "بيع <n></n>"
   },
   "notifications": {
     "withUnread": "الإشعارات، {count} غير مقروءة",

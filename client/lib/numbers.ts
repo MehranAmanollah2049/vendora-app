@@ -12,6 +12,14 @@ export const INTL_LOCALE: Record<Locale, string | string[]> = {
   ckb: ["ckb-IQ-u-nu-arabext-ca-gregory", "ar-IQ-u-nu-arabext-ca-gregory"],
 };
 
+/** For numbers and money, ckb is always the Arabic stand-in: Node has ckb data
+ * and Chromium may not, and they place "$" differently, so a price in the
+ * server's HTML wouldn't match the browser's. */
+export const NUMBER_LOCALE = {
+  ...INTL_LOCALE,
+  ckb: "ar-IQ-u-nu-arabext-ca-gregory",
+};
+
 const PERSIAN_ZERO = 0x06f0;
 const ARABIC_ZERO = 0x0660;
 
@@ -30,7 +38,7 @@ export function formatNumber(
   locale: Locale,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(INTL_LOCALE[locale], options).format(value);
+  return new Intl.NumberFormat(NUMBER_LOCALE[locale], options).format(value);
 }
 
 /** Any ASCII or Arabic-Indic digit in `text` → Persian in RTL locales

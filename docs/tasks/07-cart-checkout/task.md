@@ -13,6 +13,7 @@ Boards: `Cart`, `CartEmpty`, `MobileCart`, `MobileCartEmpty`, `HeaderMiniCart`, 
 
 - [ ] **7A.1** `server`: Cart (§3.10): add / change / remove, guest cart merge on sign-in, revalidation (price and stock changes), Saved for later (uses 5E lists).
 - [ ] **7A.2** `client`: Add to cart → quantity stepper in the buy box and sticky bar; `/cart` (lines by store, ⋯ menu, summary, Saved for later); header mini-cart + empty state; Undo toasts.
+- [ ] **7A.3** `client`: The home shipping card (3A) reads the cart: total, progress bar and "$N to go"; until then it always says the cart is empty.
 
 **Done when:** a guest cart survives sign-in; every cart board matches.
 
@@ -38,6 +39,7 @@ Branch `feat/7c-checkout-shipping` · PR `Shipping step and order reservation`
 Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 
 - [ ] **7C.1** `server`: Order + shipments per store (§3.11), shipping fee rules (§4.11), stock reservation with the payment timeout and the expiry job (§4.9).
+- [ ] **7C.3** `server`: Count units into `Offer.saleSold` when an order takes them during a sale (and back on cancel); a new sale starts at 0. It fills the "N% sold" bar on flash deals (3A).
 - [ ] **7C.2** `client`: Shipments per store with fees, the "cart changed" state, continue to payment.
 
 **Done when:** an unpaid order holds stock and expires on time.
@@ -53,6 +55,7 @@ Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
 - [ ] **7D.1** `owner`: MockGateway: keys, redirect URL and webhook come from 0H; while testing payments keep `mockgateway listen` running. First check the gateway's settings against guide G in 0H: webhook URL from the CLI, the `X-API-Key` header, the webhook selected, the redirect URL.
 - [ ] **7D.2** `server`: Accounts + immutable ledger (§3.12), wallet payment, card payment through MockGateway (webhook checked by its `X-API-Key` password, §6, + verify), discount code apply (§4.14).
 - [ ] **7D.3** `client`: Wallet and card radio cards (short wallet greyed with Top up), discount code row, "Pay $X".
+- [ ] **7D.4** `client`: The home wallet card (3A) shows the real balance, live; until then it is always $0.00.
 
 **Done when:** paying by wallet and by mock card marks the order paid and writes balanced ledger entries.
 

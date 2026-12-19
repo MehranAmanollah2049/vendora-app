@@ -911,6 +911,45 @@ const TREE: Node[] = [
     ],
   },
   {
+    slug: "books",
+    name: t("Books", "کتاب", "كتب", "کتێب"),
+    icon: "BookOpen01Icon",
+    attributes: [
+      attr("format", "Format", "General", "select", {
+        options: opts("Hardcover", "Paperback", "E-book", "Audiobook"),
+        isVariant: true,
+        isRequired: true,
+      }),
+      attr("language", "Language", "General", "multiselect", {
+        options: opts("English", "Persian", "Arabic", "Kurdish"),
+        isRequired: true,
+        isIdentity: true,
+      }),
+      attr("genre", "Genre", "General", "multiselect", {
+        options: opts(
+          "Fiction",
+          "Non-fiction",
+          "Children's",
+          "Science",
+          "Business",
+        ),
+      }),
+      attr("pages", "Pages", "Details", "number", num("pages", 10, 3000)),
+    ],
+    children: [
+      {
+        slug: "fiction",
+        name: t("Fiction", "داستانی", "روايات", "چیرۆک"),
+        icon: "BookOpen01Icon",
+      },
+      {
+        slug: "non-fiction",
+        name: t("Non-fiction", "غیرداستانی", "كتب غير روائية", "ناچیرۆک"),
+        icon: "Book02Icon",
+      },
+    ],
+  },
+  {
     slug: "toys-games",
     name: t(
       "Toys & Games",
@@ -968,45 +1007,6 @@ const TREE: Node[] = [
           "کۆرپە و ساوا",
         ),
         icon: "Baby01Icon",
-      },
-    ],
-  },
-  {
-    slug: "books",
-    name: t("Books", "کتاب", "كتب", "کتێب"),
-    icon: "BookOpen01Icon",
-    attributes: [
-      attr("format", "Format", "General", "select", {
-        options: opts("Hardcover", "Paperback", "E-book", "Audiobook"),
-        isVariant: true,
-        isRequired: true,
-      }),
-      attr("language", "Language", "General", "multiselect", {
-        options: opts("English", "Persian", "Arabic", "Kurdish"),
-        isRequired: true,
-        isIdentity: true,
-      }),
-      attr("genre", "Genre", "General", "multiselect", {
-        options: opts(
-          "Fiction",
-          "Non-fiction",
-          "Children's",
-          "Science",
-          "Business",
-        ),
-      }),
-      attr("pages", "Pages", "Details", "number", num("pages", 10, 3000)),
-    ],
-    children: [
-      {
-        slug: "fiction",
-        name: t("Fiction", "داستانی", "روايات", "چیرۆک"),
-        icon: "BookOpen01Icon",
-      },
-      {
-        slug: "non-fiction",
-        name: t("Non-fiction", "غیرداستانی", "كتب غير روائية", "ناچیرۆک"),
-        icon: "Book02Icon",
       },
     ],
   },
