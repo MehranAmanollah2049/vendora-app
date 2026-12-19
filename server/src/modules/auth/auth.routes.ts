@@ -4,22 +4,29 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  checkResetLinkController,
   csrfController,
+  forgotPasswordController,
   getCodeController,
   loginController,
   logoutController,
   meController,
   refreshController,
   resendCodeController,
+  resetPasswordController,
   signupController,
   telegramController,
   verifyCodeController,
 } from "./auth.controller.js";
 import {
+  forgotPasswordBody,
   loginBody,
+  resetLinkBody,
+  resetPasswordBody,
   signupBody,
   telegramBody,
   verifyCodeBody,
+  type ForgotPasswordBody,
   type LoginBody,
   type SignupBody,
 } from "./auth.schemas.js";
@@ -66,6 +73,24 @@ const googlePerIp = rateLimit({
   limit: 20,
   windowSeconds: QUARTER_HOUR,
 });
+const forgotPerIp = rateLimit({
+  name: "forgot:ip",
+  limit: 10,
+  windowSeconds: 60 * 60,
+});
+/** Keeps strangers from filling someone's inbox with reset links. Answers the
+ * same whether or not the email has an account. */
+const forgotPerEmail = rateLimit(
+  { name: "forgot:email", limit: 3, windowSeconds: 60 * 60 },
+  (req) => (req.body as ForgotPasswordBody).email,
+);
+/** Opening a reset link and saving the password share one counter, so the
+ * limit is twice inventory-app's 10. */
+const resetPerIp = rateLimit({
+  name: "reset:ip",
+  limit: 20,
+  windowSeconds: QUARTER_HOUR,
+});
 const refreshPerIp = rateLimit({
   name: "refresh:ip",
   limit: 30,
@@ -82,7 +107,7 @@ export const authRoutes = Router();
 
 authRoutes.use(["/auth", "/me"], noStore);
 
-// Login, sign-up, Telegram, the code steps and refresh are exempt from the CSRF token (no usable
+// Login, sign-up, Telegram, the code steps, password reset and refresh are exempt from the CSRF token (no usable
 // session in the browser yet); `checkOrigin` still covers them. `authenticate`
 // checks the token on the rest.
 authRoutes.post(
@@ -120,6 +145,27 @@ authRoutes.post(
   loginPerIp,
   validate({ body: telegramBody }),
   telegramController,
+);
+// Password reset: anonymous, so no CSRF token. The token travels in the body,
+// which is never logged, not in a URL.
+authRoutes.post(
+  "/auth/forgot-password",
+  validate({ body: forgotPasswordBody }),
+  forgotPerIp,
+  forgotPerEmail,
+  forgotPasswordController,
+);
+authRoutes.post(
+  "/auth/reset-password/check",
+  resetPerIp,
+  validate({ body: resetLinkBody }),
+  checkResetLinkController,
+);
+authRoutes.post(
+  "/auth/reset-password",
+  resetPerIp,
+  validate({ body: resetPasswordBody }),
+  resetPasswordController,
 );
 authRoutes.post("/auth/refresh", refreshPerIp, refreshController);
 authRoutes.get("/auth/csrf", authenticate, csrfController);

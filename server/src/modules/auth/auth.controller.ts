@@ -15,7 +15,10 @@ import {
   setSessionCookies,
 } from "./auth.cookies.js";
 import type {
+  ForgotPasswordBody,
   LoginBody,
+  ResetLinkBody,
+  ResetPasswordBody,
   SignupBody,
   TelegramBody,
   VerifyCodeBody,
@@ -28,6 +31,11 @@ import {
   resendCode,
   verifyCode,
 } from "./code-challenge.service.js";
+import {
+  requestPasswordReset,
+  resetPassword,
+  userForResetLink,
+} from "./password-reset.service.js";
 import {
   issueCsrfToken,
   refreshSession,
@@ -113,6 +121,28 @@ export const resendCodeController: RequestHandler = async (req, res) => {
     if (error instanceof CodeExpiredError) clearChallengeCookie(res);
     throw error;
   }
+};
+
+/** Always 202, whether or not the email has an account. */
+export const forgotPasswordController: RequestHandler = (req, res) => {
+  requestPasswordReset(
+    (req.body as ForgotPasswordBody).email,
+    requestLocale(req),
+  );
+  res.status(202).end();
+};
+
+/** Whose password a reset link sets; a dead link is a 404. */
+export const checkResetLinkController: RequestHandler = async (req, res) => {
+  const { email } = await userForResetLink((req.body as ResetLinkBody).token);
+  res.json({ data: { email } });
+};
+
+/** Sets the new password. This browser is signed out with the rest. */
+export const resetPasswordController: RequestHandler = async (req, res) => {
+  await resetPassword(req.body as ResetPasswordBody);
+  clearAuthCookies(res);
+  res.status(204).end();
 };
 
 /** Issues a fresh CSRF token for the current session. */
