@@ -69,6 +69,7 @@ function render(email: Layout): Email {
 .em-title{font-size:22px !important}
 .em-digit{width:38px !important;height:50px !important;font-size:22px !important}
 .em-gap{width:4px !important}
+.em-btn{display:block !important;text-align:center}
 }
 </style>
 </head>
@@ -94,10 +95,12 @@ ${email.html}
   return { subject, html, text: text.join("\n\n") };
 }
 
-const SIGN_IN_CODE: Record<
+type Copy = Record<
   Locale,
   Record<"subject" | "title" | "lead" | "fine" | "why", string>
-> = {
+>;
+
+const SIGN_IN_CODE: Copy = {
   en: {
     subject: "{code} is your Vendora sign-in code",
     title: "Your sign-in code",
@@ -128,9 +131,98 @@ const SIGN_IN_CODE: Record<
   },
 };
 
+const SIGN_UP_CODE: Copy = {
+  en: {
+    subject: "{code} is your Vendora sign-up code",
+    title: "Your sign-up code",
+    lead: "Enter this code on Vendora to finish creating your account.",
+    fine: "This code expires in 10 minutes and works once. Didn't sign up? You can ignore this email; no account is created without the code.",
+    why: "You get this email because someone tried to sign up with this address.",
+  },
+  fa: {
+    subject: "کد ثبت‌نام شما در Vendora: {code}",
+    title: "کد ثبت‌نام شما",
+    lead: "برای ساختن حسابتان، این کد را در Vendora وارد کنید.",
+    fine: "این کد تا ۱۰ دقیقه اعتبار دارد و فقط یک‌بار کار می‌کند. شما نبودید؟ این ایمیل را نادیده بگیرید؛ بدون این کد حسابی ساخته نمی‌شود.",
+    why: "این ایمیل را گرفتید چون کسی خواست با این نشانی ثبت‌نام کند.",
+  },
+  ar: {
+    subject: "رمز تسجيلك في Vendora: {code}",
+    title: "رمز تسجيلك",
+    lead: "أدخل هذا الرمز في Vendora لإكمال إنشاء حسابك.",
+    fine: "ينتهي الرمز بعد ۱۰ دقائق ويعمل مرة واحدة. لم تسجّل؟ تجاهل هذه الرسالة، فلن يُنشأ حساب بدون الرمز.",
+    why: "وصلتك هذه الرسالة لأن أحدًا حاول التسجيل بهذا البريد.",
+  },
+  ckb: {
+    subject: "کۆدی خۆتۆمارکردنت لە Vendora: {code}",
+    title: "کۆدی خۆتۆمارکردنت",
+    lead: "ئەم کۆدە لە Vendora بنووسە بۆ تەواوکردنی دروستکردنی هەژمارەکەت.",
+    fine: "ئەم کۆدە دوای ۱۰ خولەک بەسەردەچێت و تەنها یەک جار کار دەکات. تۆ نەبوویت؟ ئەم ئیمەیڵە پشتگوێ بخە؛ بەبێ کۆدەکە هیچ هەژمارێک دروست ناکرێت.",
+    why: "ئەم ئیمەیڵەت بۆ هات چونکە کەسێک ویستی بەم ناونیشانە خۆی تۆمار بکات.",
+  },
+};
+
+const ACCOUNT_EXISTS: Copy = {
+  en: {
+    subject: "You already have a Vendora account",
+    title: "You already have an account",
+    lead: "Someone tried to sign up with your email, but it already has an account. Sign in instead; if you forgot your password, you can reset it there.",
+    fine: "Wasn't you? You can ignore this email; nothing changed on your account.",
+    why: SIGN_UP_CODE.en.why,
+  },
+  fa: {
+    subject: "شما در Vendora حساب دارید",
+    title: "شما از قبل حساب دارید",
+    lead: "کسی خواست با ایمیل شما ثبت‌نام کند، ولی با این ایمیل حساب دارید. کافی است وارد شوید؛ اگر رمزتان یادتان رفته، همان‌جا عوضش کنید.",
+    fine: "شما نبودید؟ این ایمیل را نادیده بگیرید؛ چیزی در حسابتان عوض نشده.",
+    why: SIGN_UP_CODE.fa.why,
+  },
+  ar: {
+    subject: "لديك حساب في Vendora",
+    title: "لديك حساب بالفعل",
+    lead: "حاول أحدهم التسجيل ببريدك، لكن له حسابًا بالفعل. سجّل الدخول، وإن نسيت كلمة المرور فغيّرها من هناك.",
+    fine: "لم تكن أنت؟ تجاهل هذه الرسالة، فلم يتغير شيء في حسابك.",
+    why: SIGN_UP_CODE.ar.why,
+  },
+  ckb: {
+    subject: "تۆ هەژمارت لە Vendora هەیە",
+    title: "تۆ پێشتر هەژمارت هەیە",
+    lead: "کەسێک ویستی بە ئیمەیڵەکەت خۆی تۆمار بکات، بەڵام پێشتر هەژماری هەیە. بچۆ ژوورەوە؛ ئەگەر وشەی نهێنیت لەبیر چووە، لەوێ بیگۆڕە.",
+    fine: "تۆ نەبوویت؟ ئەم ئیمەیڵە پشتگوێ بخە؛ هیچ شتێک لە هەژمارەکەت نەگۆڕاوە.",
+    why: SIGN_UP_CODE.ckb.why,
+  },
+};
+
+const SIGN_IN: Record<Locale, string> = {
+  en: "Sign in",
+  fa: "ورود",
+  ar: "تسجيل الدخول",
+  ckb: "چوونەژوورەوە",
+};
+
 /** The Sign-in code that finishes a password sign-in (PRD §5). */
-export function signInCodeEmail(code: string, locale: Locale): Email {
-  const copy = SIGN_IN_CODE[locale];
+export const signInCodeEmail = (code: string, locale: Locale) =>
+  codeEmail(SIGN_IN_CODE[locale], code, locale);
+
+/** The code that confirms a sign-up (PRD §5). */
+export const signUpCodeEmail = (code: string, locale: Locale) =>
+  codeEmail(SIGN_UP_CODE[locale], code, locale);
+
+/** Sent instead of a code when someone signs up with a taken email (PRD §5). */
+export function accountExistsEmail(locale: Locale): Email {
+  const { fine, ...copy } = ACCOUNT_EXISTS[locale];
+  const path = locale === "en" ? "/login" : `/${locale}/login`;
+  const url = new URL(path, getEnv().APP_URL).href;
+  return render({
+    ...copy,
+    locale,
+    html: `<p style="margin:0 0 16px"><a class="em-btn" href="${escapeHtml(url)}" style="display:inline-block;padding:0 24px;background:#0F1012;color:#FFFFFF;font-size:15px;line-height:48px;font-weight:600;border-radius:10px;text-decoration:none">${escapeHtml(SIGN_IN[locale])}</a></p>
+<p style="${SMALL}">${escapeHtml(fine)}</p>`,
+    text: `${SIGN_IN[locale]}: ${url}\n\n${fine}`,
+  });
+}
+
+function codeEmail(copy: Copy[Locale], code: string, locale: Locale): Email {
   const shown = localizeDigits(code, locale);
   const digit = (d: string) =>
     `<td class="em-digit" align="center" style="width:44px;height:56px;background:#FFFFFF;border:1px solid #E2E3E6;border-radius:10px;font-size:24px;font-weight:700">${d}</td>`;

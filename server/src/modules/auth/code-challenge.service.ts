@@ -1,18 +1,23 @@
-// Sign-in codes (PRD §5). A correct password starts a challenge and emails a
-// 6-digit code; the Session is created only once the code is confirmed. Every
-// counter (tries, resends) changes through one conditional update, so
+// Sign-in codes (PRD §5). A correct password, or a sign-up, starts a
+// challenge and emails a 6-digit code; the Session (and a new User) is created
+// only once the code is confirmed. Every counter (tries, resends) changes through one conditional update, so
 // parallel requests can't get past the limits.
 // `sanitizeFilter` is on: operators the server writes itself are trusted.
 import { trusted, type Types } from "mongoose";
 
 import { authSettings } from "../../config/auth.js";
 import { codeMatches, generateCode, hashCode } from "../../lib/codes.js";
-import { sendMail } from "../../lib/drivers/mail.js";
-import { signInCodeEmail } from "../../lib/email-templates.js";
+import { sendMail, type MailMessage } from "../../lib/drivers/mail.js";
+import {
+  accountExistsEmail,
+  signInCodeEmail,
+  signUpCodeEmail,
+} from "../../lib/email-templates.js";
 import {
   AppError,
   RateLimitError,
   UnauthorizedError,
+  isDuplicateKeyError,
 } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
@@ -29,12 +34,14 @@ import {
 import { createSession, type ClientInfo } from "./session.service.js";
 
 /** 5 / hour per email, sends and resends together: one inbox can't be
- * flooded with codes. */
-const CODE_EMAIL_LIMIT = {
-  name: "code-email:email",
+ * flooded with codes. Counted per purpose: a stranger signing up with
+ * someone's email can't use up that person's sign-in codes, and the limit
+ * can't show that an account is in use. */
+const codeEmailLimit = (purpose: CodePurpose) => ({
+  name: `code-email:${purpose}`,
   limit: 5,
   windowSeconds: 60 * 60,
-};
+});
 
 /** The `challenge` shape of PRD §7.3. */
 export type PublicChallenge = {
@@ -96,13 +103,9 @@ function codeExpiry(sentAt: Date, challengeExpiresAt: Date): Date {
   );
 }
 
-async function emailCode(
-  to: string,
-  code: string,
-  locale: Locale,
-): Promise<void> {
+async function send(to: string, email: Omit<MailMessage, "to">): Promise<void> {
   try {
-    await sendMail({ to, ...signInCodeEmail(code, locale) });
+    await sendMail({ to, ...email });
   } catch (err) {
     logger.error({ err }, "sign-in code email failed");
     throw new AppError(
@@ -113,37 +116,45 @@ async function emailCode(
   }
 }
 
+const codeEmail = (purpose: CodePurpose, code: string, locale: Locale) =>
+  purpose === "sign_up"
+    ? signUpCodeEmail(code, locale)
+    : signInCodeEmail(code, locale);
+
+type StartedChallenge = { challengeId: string; challenge: PublicChallenge };
+
 /**
- * Starts a `sign_in` challenge after a correct password and emails its code.
- * Any earlier challenge for this email ends, so guesses can't be spread
- * across parallel challenges. Returns the raw challenge id for the
- * `code_challenge` cookie; only its hash is stored.
+ * Stores a new challenge and sends its email. Any earlier challenge of the
+ * same purpose for this email ends, so guesses can't be spread across
+ * parallel challenges; the other purpose stays, so a stranger signing up with
+ * someone's email can't end that person's sign-in. Returns the raw challenge
+ * id for the `code_challenge` cookie; only its hash is stored.
  */
-export async function startSignInChallenge(
-  user: UserDocument,
-  locale: Locale,
-  now = new Date(),
-): Promise<{ challengeId: string; challenge: PublicChallenge }> {
-  await consume(CODE_EMAIL_LIMIT, user.email, now);
+async function startChallenge(
+  fields: Pick<CodeChallengeFields, "purpose" | "email"> &
+    Partial<Pick<CodeChallengeFields, "userId" | "pending">>,
+  code: string | null,
+  email: Omit<MailMessage, "to">,
+  now: Date,
+): Promise<StartedChallenge> {
+  await consume(codeEmailLimit(fields.purpose), fields.email, now);
 
   const challengeId = randomToken();
-  const code = generateCode();
   const expiresAt = new Date(
     now.getTime() + seconds(CODE_RULES.challengeTtlSeconds),
   );
   const challenge = await CodeChallenge.create({
-    purpose: "sign_in",
+    ...fields,
     challengeHash: sha256(challengeId),
-    userId: user._id,
-    email: user.email,
-    codeHash: hashCode(code, authSettings().codeSecret),
+    codeHash: code && hashCode(code, authSettings().codeSecret),
     lastSentAt: now,
     codeExpiresAt: codeExpiry(now, expiresAt),
     expiresAt,
   });
   await CodeChallenge.updateMany(
     {
-      email: user.email,
+      email: fields.email,
+      purpose: fields.purpose,
       usedAt: null,
       _id: trusted({ $ne: challenge._id }),
     },
@@ -151,12 +162,58 @@ export async function startSignInChallenge(
   );
 
   try {
-    await emailCode(user.email, code, locale);
+    await send(fields.email, email);
   } catch (error) {
     await CodeChallenge.deleteOne({ _id: challenge._id });
     throw error;
   }
   return { challengeId, challenge: toPublicChallenge(challenge) };
+}
+
+/** Starts a `sign_in` challenge after a correct password and emails its
+ * code. */
+export function startSignInChallenge(
+  user: UserDocument,
+  locale: Locale,
+  now = new Date(),
+): Promise<StartedChallenge> {
+  const code = generateCode();
+  return startChallenge(
+    { purpose: "sign_in", userId: user._id, email: user.email },
+    code,
+    codeEmail("sign_in", code, locale),
+    now,
+  );
+}
+
+/**
+ * Starts a `sign_up` challenge. With a free email it holds the account to
+ * create and the code is emailed. With a `taken` one it
+ * looks the same but has no code, so it can never be confirmed, and the
+ * owner gets a notice instead.
+ */
+export function startSignUpChallenge(
+  account: { name: string; email: string; passwordHash: string },
+  taken: boolean,
+  locale: Locale,
+  now = new Date(),
+): Promise<StartedChallenge> {
+  const { email, ...pending } = account;
+  if (taken) {
+    return startChallenge(
+      { purpose: "sign_up", email },
+      null,
+      accountExistsEmail(locale),
+      now,
+    );
+  }
+  const code = generateCode();
+  return startChallenge(
+    { purpose: "sign_up", email, pending },
+    code,
+    codeEmail("sign_up", code, locale),
+    now,
+  );
 }
 
 /** The live challenge behind the cookie, if any. */
@@ -184,7 +241,7 @@ async function endChallenge(id: Types.ObjectId, now: Date): Promise<void> {
   );
 }
 
-/** The account a challenge belongs to, if it may still sign in. */
+/** The account a `sign_in` challenge belongs to, if it may still sign in. */
 async function signInUser(
   challenge: CodeChallengeFields,
 ): Promise<UserDocument | undefined> {
@@ -192,10 +249,32 @@ async function signInUser(
   return user?.status === "active" ? user : undefined;
 }
 
+/** The User a confirmed sign-up makes: always role `user`, email verified.
+ * If the email got an account meanwhile, the sign-up just ends. */
+async function createUser(
+  challenge: CodeChallengeFields,
+  now: Date,
+): Promise<UserDocument> {
+  if (!challenge.pending) throw new CodeExpiredError();
+  const { name, passwordHash } = challenge.pending;
+  try {
+    return await User.create({
+      name,
+      email: challenge.email,
+      passwordHash,
+      emailVerifiedAt: now,
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) throw new CodeExpiredError();
+    throw error;
+  }
+}
+
 /**
  * `POST /auth/code/verify`. A try is reserved before the code is compared,
  * so of many parallel guesses at most the tries left are ever checked. The
- * right code spends the challenge and creates the Session.
+ * right code spends the challenge and creates the Session (and, for a
+ * sign-up, the User).
  */
 export async function verifyCode(
   challengeId: string | undefined,
@@ -212,7 +291,10 @@ export async function verifyCode(
   );
   if (!reserved) throw new CodeExpiredError();
 
-  if (!codeMatches(code, reserved.codeHash, authSettings().codeSecret)) {
+  if (
+    reserved.codeHash === null ||
+    !codeMatches(code, reserved.codeHash, authSettings().codeSecret)
+  ) {
     const attemptsLeft = CODE_RULES.maxAttempts - reserved.attempts;
     if (attemptsLeft > 0) throw new CodeInvalidError(attemptsLeft);
     await endChallenge(reserved._id, now);
@@ -227,7 +309,10 @@ export async function verifyCode(
   );
   if (!spent) throw new CodeExpiredError();
 
-  const user = await signInUser(spent);
+  const user =
+    spent.purpose === "sign_up"
+      ? await createUser(spent, now)
+      : await signInUser(spent);
   if (!user) {
     // Deactivated between the two steps.
     throw new UnauthorizedError(
@@ -266,14 +351,15 @@ export async function resendCode(
   );
   if (wait > 0) throw new RateLimitError(wait);
 
-  const user = await signInUser(current);
-  if (!user) {
+  if (current.purpose === "sign_in" && !(await signInUser(current))) {
     await endChallenge(current._id, now);
     throw new CodeExpiredError();
   }
-  await consume(CODE_EMAIL_LIMIT, current.email, now);
+  await consume(codeEmailLimit(current.purpose), current.email, now);
 
-  const code = generateCode();
+  // A taken-email sign-up has no code: its resend looks the same but sends
+  // nothing, since the owner already got the notice.
+  const code = current.codeHash && generateCode();
   const updated = await CodeChallenge.findOneAndUpdate(
     {
       _id: current._id,
@@ -283,7 +369,7 @@ export async function resendCode(
     },
     {
       $set: {
-        codeHash: hashCode(code, authSettings().codeSecret),
+        codeHash: code && hashCode(code, authSettings().codeSecret),
         lastSentAt: now,
         codeExpiresAt: codeExpiry(now, current.expiresAt),
       },
@@ -294,6 +380,8 @@ export async function resendCode(
   // A parallel resend got there first.
   if (!updated) throw new RateLimitError(CODE_RULES.resendAfterSeconds);
 
-  await emailCode(user.email, code, locale);
+  if (code) {
+    await send(current.email, codeEmail(current.purpose, code, locale));
+  }
   return toPublicChallenge(updated);
 }

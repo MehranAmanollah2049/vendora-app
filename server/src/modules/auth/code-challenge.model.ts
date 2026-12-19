@@ -2,7 +2,7 @@ import { model, Schema, type HydratedDocument, type Types } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
 
-export const CODE_PURPOSES = ["sign_in"] as const;
+export const CODE_PURPOSES = ["sign_in", "sign_up"] as const;
 export type CodePurpose = (typeof CODE_PURPOSES)[number];
 
 /** The limits of PRD §5. */
@@ -18,9 +18,13 @@ export type CodeChallengeFields = {
   _id: Types.ObjectId;
   purpose: CodePurpose;
   challengeHash: string;
-  userId: Types.ObjectId;
+  /** Sign-in only: a sign-up has no User yet. */
+  userId: Types.ObjectId | null;
   email: string;
-  codeHash: string;
+  /** Sign-up only: the account to create once the code is right. */
+  pending: { name: string; passwordHash: string } | null;
+  /** Null for a sign-up with a taken email: no code can ever be right. */
+  codeHash: string | null;
   attempts: number;
   resendCount: number;
   lastSentAt: Date;
@@ -37,9 +41,19 @@ const codeChallengeSchema = new Schema<CodeChallengeFields>(
   {
     purpose: { type: String, enum: CODE_PURPOSES, required: true },
     challengeHash: { type: String, required: true },
-    userId: { type: Schema.Types.ObjectId, required: true },
+    userId: { type: Schema.Types.ObjectId, default: null },
     email: { type: String, required: true, lowercase: true, trim: true },
-    codeHash: { type: String, required: true },
+    pending: {
+      type: new Schema(
+        {
+          name: { type: String, required: true },
+          passwordHash: { type: String, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    codeHash: { type: String, default: null },
     attempts: { type: Number, default: 0 },
     resendCount: { type: Number, default: 0 },
     lastSentAt: { type: Date, required: true },
