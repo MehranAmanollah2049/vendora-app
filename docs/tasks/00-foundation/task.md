@@ -114,3 +114,113 @@ Branch `feat/0g-demo-db-products` · PR `Demo products, offers and images`
 **Done when:** the database holds ~300 products with variants, offers, price history, images, banners and some reviews; two runs give the same data.
 
 Orders, ledger, lists and notifications are created through the real services in the task that builds each feature (each extends the seed) and completed in 12A.
+
+---
+
+## Task 0H: Credentials for every outside service
+
+Branch `chore/0h-credentials` · PR `Check every outside service's credentials`
+
+The owner collects every key once, so no later task stops to ask. Type the values straight into the env files, **never into the chat** (chat history keeps them). Keep a copy in a password manager.
+
+> **Leave every `*_DRIVER` line as it is.** The server only accepts the drivers built so far and refuses to boot on others. The task that builds a driver switches it on (last column).
+
+| Service     | Variables                                                                                                                                | Used first in                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Own secrets | server: `JWT_SECRET`, `CSRF_SECRET`, `OAUTH_COOKIE_SECRET`, `CODE_HMAC_SECRET`                                                           | 1A                                                      |
+| Gmail       | server: `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                                                            | 1A (`MAIL_DRIVER=smtp`)                                 |
+| Google      | server: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                                                       | 1C                                                      |
+| Telegram    | server: `TELEGRAM_BOT_TOKEN`; client: `NEXT_PUBLIC_TELEGRAM_BOT_ID`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`                                 | 1C                                                      |
+| Pusher      | server: `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`; client: `NEXT_PUBLIC_PUSHER_KEY`, `NEXT_PUBLIC_PUSHER_CLUSTER` | 2B (`REALTIME_DRIVER=pusher`)                           |
+| Nominatim   | server: `NOMINATIM_USER_AGENT` (no account)                                                                                              | 7B                                                      |
+| MockGateway | server: `MOCKGATEWAY_SLUG`, `MOCKGATEWAY_API_KEY`, `MOCKGATEWAY_WEBHOOK_SECRET`                                                          | 7D (`PAYMENT_DRIVER=mockgateway`)                       |
+| Gemini      | server: `GEMINI_API_KEY`, `GEMINI_MODEL`                                                                                                 | 4C (Kurdish voice test), 9C (`TRANSLATE_DRIVER=gemini`) |
+| QStash      | server: `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`                                            | 11A (`JOB_DRIVER=qstash`, production only)              |
+
+- [x] **0H.1** `owner`: Own secrets (guide A).
+- [x] **0H.2** `owner`: Gmail app password (guide B).
+- [x] **0H.3** `owner`: Google OAuth client (guide C).
+- [x] **0H.4** `owner`: Telegram bot (guide D).
+- [x] **0H.5** `owner`: Pusher app (guide E).
+- [x] **0H.6** `owner`: QStash keys (guide F).
+- [ ] **0H.7** `owner`: MockGateway gateway from the Stripe template (guide G).
+- [x] **0H.8** `owner`: Gemini key (guide H).
+- [x] **0H.9** `owner`: `NOMINATIM_USER_AGENT="Vendora-demo/1.0 (+http://localhost:3000)"`.
+- [ ] **0H.10** `server`: `pnpm env:check`: one small script that reads `server/.env`, makes one harmless call per service (SMTP login, Telegram `getMe`, Pusher channel list, QStash signing keys, MockGateway verify of an unknown payment, Gemini model info, Google token endpoint with a fake code, where `invalid_grant` means the client is fine) and prints `ok` / `missing` / `failed: <reason>` per service, never a value. The webhook password can only be checked for presence.
+
+Not collected here: Vercel login, MongoDB Atlas, and the Blob token, which need the deployed projects. What each key here needs for production is listed in 13A and 13B.
+
+**Done when:** `pnpm env:check` prints `ok` for every service.
+
+### Guide A: own secrets
+
+No account. Run this once and paste the four lines over the empty ones in `server/.env`:
+
+```bash
+node -e "for (const k of ['JWT_SECRET','CSRF_SECRET','OAUTH_COOKIE_SECRET','CODE_HMAC_SECRET']) console.log(k+'='+require('crypto').randomBytes(64).toString('base64'))"
+```
+
+### Guide B: Gmail
+
+1. Pick the sending account; a new one just for Vendora is better than a personal one.
+2. Turn on **2-Step Verification** at <https://myaccount.google.com/security> (app passwords need it).
+3. Open <https://myaccount.google.com/apppasswords>, name it `vendora`, **Create**, copy the 16 characters.
+4. `SMTP_USER` = the Gmail address, `SMTP_PASS` = the 16 characters without spaces (never the normal password), `MAIL_FROM="Vendora <the same address>"`.
+
+### Guide C: Google sign-in
+
+1. <https://console.cloud.google.com/> → project picker → **New project** → `vendora` → select it.
+2. **APIs & Services → OAuth consent screen → Get started**: app name `Vendora`, your support email, audience **External**, contact email → **Create**.
+3. **Audience**: keep **Testing** and add every Google account that should sign in locally under **Test users**.
+4. **Data access**: add `openid`, `userinfo.email`, `userinfo.profile`.
+5. **Clients → Create client → Web application**, name `vendora-local`:
+   - Authorized JavaScript origin: `http://localhost:3000`
+   - Authorized redirect URI: `http://localhost:3000/api/v1/auth/google/callback`
+6. Copy the ID and secret right away (the secret may not be shown again) into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+### Guide D: Telegram sign-in
+
+1. In Telegram open **@BotFather** → `/newbot` → name `Vendora`, then a username ending in `bot`.
+2. `TELEGRAM_BOT_TOKEN` (server) = the token it sends, like `123456789:AA…`.
+3. In `client/.env.local`: `NEXT_PUBLIC_TELEGRAM_BOT_ID` = only the number before the `:`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` = the username without `@`. **Never put the token in the client file.**
+4. Open the BotFather mini app → your bot → **Login Widget** → add `http://localhost:3000` to **Allowed URLs**. If it refuses localhost, skip this; 1C sets up an HTTPS tunnel. The **Client ID** shown there should equal the number from step 3; if not, tell Claude.
+
+### Guide E: Pusher (live updates)
+
+1. Sign up at <https://dashboard.pusher.com/> → **Channels → Create app**: name `vendora-dev`, the cluster nearest you (e.g. `eu`), the free **Sandbox** plan (200,000 messages a day, 100 connections).
+2. Open the app → **App Keys**. Copy `app_id`, `key`, `secret`, `cluster` into the four `PUSHER_*` variables in `server/.env`.
+3. In `client/.env.local`: `NEXT_PUBLIC_PUSHER_KEY` = the same `key`, `NEXT_PUBLIC_PUSHER_CLUSTER` = the same `cluster`. **Never put the secret in the client file.**
+
+It works on localhost with no tunnel. Production uses the same app (owner, 2026-12-19).
+
+### Guide F: QStash (timed steps of auto-process)
+
+QStash doesn't poll every X seconds. When an item starts waiting, the server sends QStash one message, "call me back in X seconds"; QStash calls the server then, the server re-checks the item and moves it on, and Pusher tells the open pages. X is the admin setting `autoProcess.intervalSec` (default 10), not an env variable.
+
+1. Sign in at <https://console.upstash.com/> → **QStash** (Free plan: 1,000 messages a day, retries included).
+2. Pick a region and stay on it: each region has its own keys.
+3. Copy `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY` into `server/.env`.
+
+Local development keeps `JOB_DRIVER=local` (an in-process timer), because QStash can't call `localhost`.
+
+### Guide G: MockGateway (card payments, no real money)
+
+1. Sign up at <https://mockgateway.com/> (free: 500 test payments a month) and confirm the email. Skip the setup wizard.
+2. **Templates → Stripe → Use template**: any name (the owner's is `Vendora`), currency `USD`.
+3. Open the gateway: `MOCKGATEWAY_SLUG` = the slug on **Overview**; `MOCKGATEWAY_API_KEY` = the `sk_test_…` key on **Integration**; `MOCKGATEWAY_WEBHOOK_SECRET` = our own password (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), sent to us with every webhook (step 5). MockGateway's own `whsec_` signing secret is only shown in its first-time setup wizard, so we don't use it.
+
+4. **Settings** → redirect URL: `http://localhost:3000/checkout/result` (the buyer's browser opens it, so localhost works).
+5. Webhook, through MockGateway's CLI (its servers can't reach localhost):
+   - `npm install -g mockgateway-cli`
+   - **Webhooks → CLI → Create a CLI token** (shown once), then `mockgateway login --token '<token>'` with the quotes.
+   - `mockgateway listen --forward-to http://localhost:4000/api/v1/webhooks/mockgateway --label vendora` and copy the URL it prints. It stays the same across restarts (released after 30 days unused).
+   - **Webhooks → Configurations** → new webhook: `Vendora`, `POST`, that URL, **API Key / Headers** with the header `X-API-Key` = the password from step 3 → save, then choose it in the gateway's **Settings**.
+
+The endpoint is built in 7D, so until then deliveries show as failed. Production URLs (13A): `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
+
+### Guide H: Gemini ("Translate all")
+
+1. <https://aistudio.google.com/apikey> → **Create API key** (new project, no billing: that keeps it on the free tier).
+2. `GEMINI_API_KEY` = the key, `GEMINI_MODEL=gemini-helium` (free tier on 2026-12-19). `gemini-4-hydrogen` is free too, but the same small translation took it 38 s or timed out, against under 3 s (2 tries each, same day).
+
+On the free tier Google may use the text to improve its products, so only catalog text goes there, never personal data.

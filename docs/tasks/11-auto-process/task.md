@@ -11,7 +11,7 @@ Branch `feat/11a-auto-process-engine` · PR `Auto-process engine`
 
 Boards: `Admin` (Auto-process strip), `AdminSettings`, `AdminProducts`, `AdminModeration`
 
-- [ ] **11A.1** `owner`: QStash keys (exact steps, §15.3).
+- [ ] **11A.1** `owner`: QStash keys: done in 0H. Local stays on `JOB_DRIVER=local`; QStash calls the server in production (13A).
 - [ ] **11A.2** `server`: `autoAt` + QStash scheduling on entering a waiting state, `POST /internal/jobs/advance` (re-checks, idempotent, same service functions with `by: "auto"`), rescheduling when the switch or interval changes.
 - [ ] **11A.3** `client`: Live "Auto-approval in m:ss" pills in the admin queues and the strip's on/off state.
 
@@ -26,6 +26,7 @@ Branch `feat/11b-auto-shipments` · PR `Shipment simulation`
 Boards: `SellerShipment`, `AccountOrder`
 
 - [ ] **11B.1** `server`: `paid → checking → sending → delivered` by itself (generated tracking number when the seller set none), through the 9F service, so notifications and the order email follow.
+- [ ] **11B.2** `client`: Check every page that shows a shipment (buyer order list, order page and dashboard; seller shipments, dashboard and earnings; admin orders) with the switch on: each step appears through Pusher without a refresh.
 
 **Done when:** a paid order reaches delivered with no clicks; buyer and seller pages update live with no timer shown.
 
@@ -38,5 +39,6 @@ Branch `feat/11c-auto-approvals` · PR `Auto approvals`
 Boards: `AdminRequests`, `AdminProducts`, `AdminSuggestions`, `AdminFinance`, `AdminModeration`
 
 - [ ] **11C.1** `server`: Auto-approve seller and admin requests, product submissions, edit suggestions, withdrawals, and reviews / questions / answers.
+- [ ] **11C.2** `client`: Check every row of the §4.13 table the same way, on the page of the person waiting (Become a partner, My products, Earnings, Reviews & questions, the product page) and in the admin queue: the new state appears through Pusher without a refresh, also when that notification category is off.
 
-**Done when:** every queue empties itself after the interval and authors get the same notifications as a manual approval.
+**Done when:** every queue empties itself after the interval and authors get the same notifications as a manual approval; no page needs a refresh to show it.
