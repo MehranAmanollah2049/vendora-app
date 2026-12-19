@@ -634,7 +634,7 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 ### 4.19 Notifications
 
-- **In-app**, plus the emails below (auth emails of §5 and the order email). Bell in the header with an unread badge and a dropdown (latest 10, "Mark all as read", "See all"); full page in Account → Notifications with tabs (All / Unread), filter by category, mark one/all read. New ones arrive live through Pusher with a toast: the notification's title and line, and a **View** action that opens Account → Notifications (owner, 2026-12-19).
+- **In-app**, plus the emails below (auth emails of §5 and the order email). Bell in the header with an unread badge and a dropdown (latest 5, "Mark all as read", "See all"); full page in Account → Notifications with tabs (All / Unread), filter by category, mark one/all read. New ones arrive live through Pusher with a toast: the notification's title and line, and a **View** action that opens Account → Notifications (owner, 2026-12-19).
 - **Categories** (each with an on/off toggle in Account → Notification settings; off ⇒ not created at all):
 
 | Category     | Examples                                                                                                                                                                 |
@@ -1061,7 +1061,7 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
     - **Signed out**: an orange pill button, pin icon + "Choose address" (light orange fill `#FFF4E5`, orange text `#C2610C`).
   - **Header popovers** (approved 2026-12-15; each animates in and out, closes on Esc and outside click; phones use the same content as bottom sheets):
     - **Mega menu** (`HeaderMegaMenu`): opens from "Categories", aligned with the header content; top-level categories on the start side, the hovered one's sub-categories in columns.
-    - **Notifications** (`HeaderNotifications`): latest 10, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
+    - **Notifications** (`HeaderNotifications`): latest 5, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
     - **Mini-cart** (`HeaderMiniCart`): the lines, subtotal, "View cart" and "Checkout"; empty (`HeaderMiniCartEmpty`): "Your cart is empty", "Find something you like and it shows up here.", "Start shopping".
     - **Deliver to** (`HeaderAddress`): signed in, the saved addresses as radio rows + "Add address"; signed out (`HeaderAddressGuest`): "Pick your city to see prices and delivery times.", a city search, a compact city list and "Sign in to use your saved addresses ›".
     - **Language** (`HeaderLanguage`): the plain flag list of §4.20.
