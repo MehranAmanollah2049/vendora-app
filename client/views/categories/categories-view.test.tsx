@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -59,7 +59,10 @@ it("groups the subcategories and switches with the rail", async () => {
 
   await user.click(screen.getByRole("tab", { name: "Books" }));
   await screen.findByRole("link", { name: /^Fiction/ });
-  expect(screen.queryByRole("link", { name: /Flash deals/ })).toBeNull();
+  // Once the old content has faded out.
+  await waitFor(() =>
+    expect(screen.queryByRole("link", { name: /Flash deals/ })).toBeNull(),
+  );
 });
 
 it("opens the category of the URL", async () => {

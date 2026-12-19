@@ -26,7 +26,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/ui/tabs";
 
 /** Rest this long on something before it reacts, so crossing it on the way
  * elsewhere does nothing. */
-const HOVER_MS = 100;
+const HOVER_MS = 80;
+
+// Starts gently and settles slowly: nothing snaps open.
+const EASE = [0.4, 0.1, 0.1, 1] as const;
+/** As `transform`, not `y`: the browser then runs it off the main thread. */
+const shift = (px: number) => `translateY(${px}px)`;
 
 /** Runs an action when a mouse rests on an element; touch never hovers. */
 function useHoverIntent() {
@@ -77,10 +82,8 @@ export function MegaMenu() {
     };
   }, [open]);
 
-  const transition = {
-    duration: reduce ? 0 : 0.24,
-    ease: [0.2, 0.8, 0.2, 1],
-  } as const;
+  const enter = { duration: reduce ? 0 : 0.6, ease: EASE };
+  const leave = { duration: reduce ? 0 : 0.4, ease: EASE };
 
   return (
     <div
@@ -121,17 +124,29 @@ export function MegaMenu() {
           <motion.div
             key="panel"
             id={id}
-            initial={{ opacity: 0, y: reduce ? 0 : -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reduce ? 0 : -8 }}
-            transition={transition}
+            // Unrolls from under the header; the last edge leaves room for
+            // the shadow.
+            initial={{ clipPath: "inset(0px 0px 100% 0px)" }}
+            animate={{ clipPath: "inset(0px 0px -80px 0px)" }}
+            exit={{ clipPath: "inset(0px 0px 100% 0px)", transition: leave }}
+            transition={enter}
             className="bg-popover border-border absolute inset-x-0 top-full border-t shadow-[0_24px_48px_-16px_rgb(15_16_18/.2)]"
           >
-            <div className="mx-auto min-h-[440px] max-w-[1320px] px-6">
+            <motion.div
+              initial={{ opacity: 0, transform: shift(reduce ? 0 : -32) }}
+              animate={{ opacity: 1, transform: shift(0) }}
+              exit={{
+                opacity: 0,
+                transform: shift(reduce ? 0 : -32),
+                transition: leave,
+              }}
+              transition={enter}
+              className="mx-auto min-h-[440px] max-w-[1320px] px-6"
+            >
               <CategoryTree skeleton={<MenuSkeleton />}>
                 {(tree) => <Menu tree={tree} onLeave={close} />}
               </CategoryTree>
-            </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -145,8 +160,8 @@ export function MegaMenu() {
                 aria-hidden
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={transition}
+                exit={{ opacity: 0, transition: leave }}
+                transition={enter}
                 onPointerEnter={(event) => hover.rest(event, close)}
                 onPointerLeave={hover.cancel}
                 className="bg-foreground/35 fixed inset-0 z-10 max-md:hidden"
@@ -160,7 +175,7 @@ export function MegaMenu() {
 }
 
 const RAIL =
-  "border-border flex w-[248px] shrink-0 flex-col gap-0.5 border-e py-3 pe-3";
+  "border-border relative isolate flex w-[248px] shrink-0 flex-col gap-0.5 border-e py-3 pe-3";
 const PANEL = "min-w-0 flex-1 pt-5 pb-7 ps-8";
 const COLUMNS = "grid grid-cols-3 gap-x-8 gap-y-7 lg:grid-cols-4";
 
@@ -169,46 +184,75 @@ const COLUMNS = "grid grid-cols-3 gap-x-8 gap-y-7 lg:grid-cols-4";
 function Menu({ tree, onLeave }: { tree: TopCategory[]; onLeave: () => void }) {
   const t = useT();
   const hover = useHoverIntent();
+  const reduce = useReducedMotion();
   const [picked, setPicked] = useState<string>();
+  // The row under the mouse lights up at once; its content waits for a rest.
+  const [pointed, setPointed] = useState<string>();
   const category = tree.find((c) => c.slug === picked) ?? tree[0]!;
+  const lit = pointed ?? category.slug;
   return (
     <Tabs
       orientation="vertical"
       value={category.slug}
-      onValueChange={setPicked}
+      onValueChange={(slug: string) => {
+        setPicked(slug);
+        setPointed(undefined);
+      }}
       className="flex min-h-[440px]"
     >
-      <TabsList aria-label={t("shell.categories")} className={RAIL}>
+      <TabsList
+        aria-label={t("shell.categories")}
+        onPointerLeave={() => setPointed(undefined)}
+        className={RAIL}
+      >
+        {/* One highlight behind the rows, moved by whole rows (44px and the
+            2px gap), so it never blinks and turns back mid-way smoothly. */}
+        <span
+          aria-hidden
+          style={{
+            transform: `translateY(${tree.findIndex((c) => c.slug === lit) * 46}px)`,
+          }}
+          className="bg-muted absolute start-0 end-3 top-3 -z-10 h-11 rounded-lg transition-transform duration-200 ease-out motion-reduce:transition-none"
+        />
         {tree.map(({ slug, shortName, icon }) => (
           <TabsTrigger
             key={slug}
             value={slug}
-            onPointerEnter={(event) => hover.rest(event, () => setPicked(slug))}
+            data-lit={slug === lit || undefined}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setPointed(slug);
+              hover.rest(event, () => setPicked(slug));
+            }}
             onPointerLeave={hover.cancel}
-            className="group/tab text-badge-text hover:bg-muted data-active:bg-muted data-active:text-foreground focus-visible:ring-ring relative flex h-11 items-center gap-3 rounded-lg px-2.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset data-active:font-semibold"
+            className="group/tab text-muted-foreground data-lit:text-foreground focus-visible:ring-ring relative flex h-11 items-center gap-3 rounded-lg px-2.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <Ripple />
             <CategoryIcon
               name={icon}
               size={20}
-              className="text-muted-foreground group-data-active/tab:text-brand transition-colors duration-200"
+              className="text-muted-foreground group-data-lit/tab:text-brand transition-colors duration-200"
             />
             <span className="min-w-0 flex-1 truncate">{shortName}</span>
             <Icon
               icon={ArrowRight01Icon}
               size={16}
               flip
-              className="text-brand opacity-0 transition-opacity duration-200 group-data-active/tab:opacity-100"
+              className="text-brand opacity-0 transition-opacity duration-200 group-data-lit/tab:opacity-100"
             />
           </TabsTrigger>
         ))}
       </TabsList>
-      <div className={PANEL}>
+      {/* One panel for every tab, so the old content is still there to fade. */}
+      <TabsContent
+        value={category.slug}
+        tabIndex={-1}
+        className={`${PANEL} outline-none`}
+      >
         <Swap id={category.slug}>
-          <TabsContent
-            value={category.slug}
-            tabIndex={-1}
-            className="flex flex-col items-start gap-[18px] outline-none"
+          <motion.div
+            // Gone before the new content shows, so two lists never overlap.
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
+            className="flex flex-col items-start gap-[18px]"
           >
             <Link
               href={`/categories/${category.slug}`}
@@ -224,8 +268,18 @@ function Menu({ tree, onLeave }: { tree: TopCategory[]; onLeave: () => void }) {
               />
             </Link>
             <ul className={`${COLUMNS} w-full`}>
-              {category.children.map((group) => (
-                <li key={group.slug} className="flex flex-col gap-1">
+              {category.children.map((group, i) => (
+                <motion.li
+                  key={group.slug}
+                  initial={{ opacity: 0, transform: shift(reduce ? 0 : 12) }}
+                  animate={{ opacity: 1, transform: shift(0) }}
+                  transition={{
+                    duration: reduce ? 0 : 0.5,
+                    delay: reduce ? 0 : 0.08 + i * 0.035,
+                    ease: EASE,
+                  }}
+                  className="flex flex-col gap-1"
+                >
                   <Link
                     href={`/categories/${group.slug}`}
                     onClick={onLeave}
@@ -239,20 +293,20 @@ function Menu({ tree, onLeave }: { tree: TopCategory[]; onLeave: () => void }) {
                       key={leaf.slug}
                       href={`/categories/${leaf.slug}`}
                       onClick={onLeave}
-                      className="text-muted-foreground hover:text-link focus-visible:ring-ring rounded-sm py-1 ps-3 text-sm transition-colors duration-200 outline-none focus-visible:ring-2"
+                      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm py-1 ps-3 text-sm transition-colors duration-200 outline-none focus-visible:ring-2"
                     >
                       {leaf.name}
                     </Link>
                   ))}
-                </li>
+                </motion.li>
               ))}
             </ul>
             <div className="border-border mt-2 w-full border-t pt-5 empty:hidden">
               <TopBrands category={category} onLeave={onLeave} />
             </div>
-          </TabsContent>
+          </motion.div>
         </Swap>
-      </div>
+      </TabsContent>
     </Tabs>
   );
 }

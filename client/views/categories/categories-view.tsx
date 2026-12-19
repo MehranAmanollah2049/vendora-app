@@ -73,7 +73,7 @@ function Browser({ tree }: { tree: TopCategory[] }) {
           <TabsTrigger
             key={slug}
             value={slug}
-            className="group/tab text-muted-foreground data-active:bg-background data-active:text-foreground focus-visible:ring-ring before:bg-brand relative flex min-h-[76px] shrink-0 flex-col items-center justify-center gap-1.5 px-1.5 py-3 text-center text-xs leading-[1.25] font-medium transition-colors duration-200 outline-none before:absolute before:inset-y-3.5 before:start-0 before:w-[3px] before:scale-y-0 before:rounded-e-[3px] before:transition-transform before:duration-300 focus-visible:ring-2 focus-visible:ring-inset data-active:font-semibold data-active:before:scale-y-100 motion-reduce:before:transition-none"
+            className="group/tab text-muted-foreground data-active:bg-background data-active:text-foreground focus-visible:ring-ring before:bg-brand relative flex min-h-[76px] shrink-0 flex-col items-center justify-center gap-1.5 px-1.5 py-3 text-center text-xs leading-[1.25] font-medium transition-colors duration-200 outline-none before:absolute before:inset-y-3.5 before:start-0 before:w-[3px] before:scale-y-0 before:rounded-e-[3px] before:transition-transform before:duration-300 focus-visible:ring-2 focus-visible:ring-inset data-active:before:scale-y-100 motion-reduce:before:transition-none"
           >
             <Ripple />
             <CategoryIcon
@@ -85,17 +85,16 @@ function Browser({ tree }: { tree: TopCategory[] }) {
           </TabsTrigger>
         ))}
       </TabsList>
-      <div className={PANEL}>
-        <Swap id={category.slug}>
-          <TabsContent
-            value={category.slug}
-            tabIndex={-1}
-            className="flex flex-col gap-6 outline-none"
-          >
-            <Content category={category} />
-          </TabsContent>
+      {/* One panel for every tab, so the old content is still there to fade. */}
+      <TabsContent
+        value={category.slug}
+        tabIndex={-1}
+        className={`${PANEL} outline-none`}
+      >
+        <Swap id={category.slug} className="flex flex-col gap-6">
+          <Content category={category} />
         </Swap>
-      </div>
+      </TabsContent>
     </Tabs>
   );
 }
