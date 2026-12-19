@@ -61,7 +61,8 @@ All data comes from the server's API. Its contract is `docs/PRD.md` §7; page sp
 - Show only data we have: the brands index lists brands with live products only, and its A–Z bar shows only letters that have brands (PRD §12.13). Empty or greyed placeholders for things we don't sell read as a world directory.
 - Vendora is a store like any other (PRD D26): every store setting a seller gets (e.g. Returns), the admin panel gets for Vendora too.
 - Phone pages keep the product-page structure: white sections split by 8px `#F6F6F7` bands (PRD §12.4); when a design feels crowded, go back to that structure before adding rules or boxes.
-- Not-found and error pages are centered (PRD §12.15); error pages offer "Try again" (`reset()`) and a copyable reference.
+- Not-found and error pages are centered (PRD §12.15); error pages offer "Try again" (Next's `retry()`) and a copyable reference. Both use `widgets/status-page`.
+- **Buttons that need JavaScript look disabled until React runs** (owner, 2026-12-19): menu, sheet and dialog buttons in the static header and bars take `disabled={!useHydrated()}` (`hooks/use-hydrated.ts`), with the normal disabled style. Links work without it.
 - Store likes are social only (`StoreLike`, PRD §3.23): never add liked stores to the user's Lists/Favorites. Stores without a logo get a grey tile with ink initials, never a random color (PRD §12.10).
 - Question, answer and review forms use the one `ResponsiveDialog` with the anatomy of PRD §14.7 (header + ×, scrolling body, footer with one full-width primary button, disabled until valid). Reviews, questions and answers all have like/dislike buttons.
 - Keep pages uncluttered: few sections, each with one job and a clear title; whitespace between sections, not boxes inside boxes.

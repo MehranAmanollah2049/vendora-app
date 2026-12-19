@@ -22,6 +22,7 @@ import {
 } from "~/components/responsive-dialog";
 import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { Link, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
@@ -167,6 +168,7 @@ function PlacePicker({
   const t = useT();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const hydrated = useHydrated();
   const choose = !city && !waiting;
   const title = t("delivery.title");
 
@@ -175,6 +177,7 @@ function PlacePicker({
       {as === "icon" ? (
         <Button
           variant="icon"
+          disabled={!hydrated}
           aria-label={choose ? t("shell.chooseAddress") : label(title, city)}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
@@ -185,11 +188,12 @@ function PlacePicker({
       ) : (
         <button
           type="button"
+          disabled={!hydrated}
           aria-haspopup="dialog"
           data-place-button
           onClick={() => setOpen(true)}
           className={cn(
-            "focus-visible:ring-ring relative flex h-8 items-center gap-1.5 rounded-full ps-3 text-[13px] whitespace-nowrap transition-[background-color,color,padding] duration-300 outline-none before:absolute before:inset-x-0 before:-inset-y-1.5 focus-visible:ring-2",
+            "focus-visible:ring-ring relative flex h-8 items-center gap-1.5 rounded-full ps-3 text-[13px] whitespace-nowrap transition-[background-color,color,padding,opacity] duration-300 outline-none before:absolute before:inset-x-0 before:-inset-y-1.5 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
             choose && pill
               ? "bg-place text-place-foreground hover:bg-place-hover pe-3 font-medium"
               : "text-muted-foreground hover:text-foreground pe-0 [&>[data-ripple]]:-end-3",

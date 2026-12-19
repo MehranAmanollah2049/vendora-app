@@ -68,6 +68,7 @@ Branch `feat/2e-not-found-error` · PR `Not found and error pages`
 
 Boards: `NotFound`, `ServerError`, `MobileNotFound`, `MobileServerError`
 
-- [ ] **2E.1** `client`: `not-found.tsx` and `error.tsx` (centered, "Try again" with `reset()`, copyable reference).
+- [x] **2E.1** `client`: `not-found.tsx` and `error.tsx` (centered, "Try again" with `retry()`, copyable reference).
+- [x] **2E.2** `client`: the header's and phone bar's menu buttons look disabled until the page is ready to answer them (owner, 2026-12-19).
 
 **Done when:** an unknown URL and a thrown error show the approved pages in all locales.

@@ -236,6 +236,13 @@
   }
 }
 
+/* The red dot after "404" and "500" (§12.15). */
+@keyframes code-dot {
+  50% {
+    transform: scale(0.7);
+  }
+}
+
 /* The auth pages' tile wall (§12.9): half the doubled column, plus half a gap. */
 @keyframes wall-up {
   to {

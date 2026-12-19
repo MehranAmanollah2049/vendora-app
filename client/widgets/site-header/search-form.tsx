@@ -3,6 +3,7 @@
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import Form from "next/form";
+import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -11,7 +12,17 @@ import { Icon } from "~/ui/icon";
 
 /** The grey search field of the header and the phone home bar. Enter opens
  * the results; the suggestions panel comes with search (task 4C). */
-export function SearchForm({ className }: { className?: string }) {
+export function SearchForm({
+  hint,
+  className,
+  children,
+}: {
+  /** Instead of "Search in Vendora". */
+  hint?: string;
+  className?: string;
+  /** After the input, e.g. a submit button. */
+  children?: ReactNode;
+}) {
   const t = useT("shell");
   const locale = useLocale() as Locale;
   return (
@@ -30,9 +41,10 @@ export function SearchForm({ className }: { className?: string }) {
         required
         autoComplete="off"
         aria-label={t("search")}
-        placeholder={t("searchHint")}
+        placeholder={hint ?? t("searchHint")}
         className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent outline-none [&::-webkit-search-cancel-button]:hidden"
       />
+      {children}
     </Form>
   );
 }
