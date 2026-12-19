@@ -6,6 +6,7 @@ const leaf = (slug: string, name: string): Category => ({
   name,
   shortName: name,
   icon: null,
+  image: null,
   productCount: 3,
   children: [],
 });
@@ -17,7 +18,10 @@ export const TREE: TopCategory[] = [
     brands: [{ slug: "apple", name: "Apple" }],
     children: [
       { ...leaf("phones", "Phones"), children: [leaf("cases", "Cases")] },
-      leaf("laptops", "Laptops"),
+      {
+        ...leaf("laptops", "Laptops"),
+        image: "/api/v1/uploads/laptops.webp",
+      },
     ],
   },
   {

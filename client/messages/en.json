@@ -15,6 +15,7 @@
     }
   },
   "shell": {
+    "breadcrumb": "You are here",
     "homeLabel": "Vendora home",
     "main": "Main",
     "tabs": "Tabs",
@@ -101,10 +102,13 @@
   "categories": {
     "all": "All <n></n>",
     "allIn": "All products in {name}",
+    "allProducts": "{count, plural, one {All <n></n> product} other {All <n></n> products}}",
     "more": "More in {name}",
     "brands": "Top brands in {name}",
+    "topBrands": "Top brands",
     "seeAll": "See all",
     "deal": "Up to <n></n>% off in {name}",
+    "sale": "Up to <n></n>% off",
     "emptyTitle": "No categories yet",
     "emptyText": "They show up here as soon as they are added.",
     "loadFailed": "Couldn't load the categories"

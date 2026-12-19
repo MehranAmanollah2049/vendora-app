@@ -15,6 +15,7 @@
     }
   },
   "shell": {
+    "breadcrumb": "تۆ لێرەیت",
     "homeLabel": "سەرەتای Vendora",
     "main": "لیستی سەرەکی",
     "tabs": "بەشەکان",
@@ -101,10 +102,13 @@
   "categories": {
     "all": "هەموو (<n></n>)",
     "allIn": "هەموو کاڵاکانی {name}",
+    "allProducts": "{count, plural, other {هەموو <n></n> کاڵا}}",
     "more": "زیاتر لە {name}",
     "brands": "باشترین براندەکانی {name}",
+    "topBrands": "باشترین براندەکان",
     "seeAll": "هەموو",
     "deal": "تا <n></n>٪ داشکاندن لە {name}",
+    "sale": "تا <n></n>٪ داشکاندن",
     "emptyTitle": "هێشتا پۆل نییە",
     "emptyText": "هەر کە زیاد کران، لێرە دەردەکەون.",
     "loadFailed": "پۆلەکان بار نەبوون"

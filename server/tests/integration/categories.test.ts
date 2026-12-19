@@ -110,6 +110,38 @@ describe("GET /categories", () => {
     });
   });
 
+  it("shows a category's own photo, or its newest product's", async () => {
+    const photoOf = async (slug: string) =>
+      flat(await tree()).find((c) => c.slug === slug)!.image;
+    const doc = data.categories.find((c) => c.slug === "laptops")!;
+    const laptops = data.products
+      .filter(
+        (p) =>
+          p.categoryId.equals(doc._id) &&
+          data.offers.some(
+            (o) => o.status === "active" && o.productId.equals(p._id),
+          ),
+      )
+      .sort(
+        (a, b) =>
+          b.createdAt.getTime() - a.createdAt.getTime() ||
+          String(a._id).localeCompare(String(b._id)),
+      );
+    expect(await photoOf("laptops")).toBe(doc.image);
+
+    await Category.updateOne({ slug: "laptops" }, { $unset: { image: 1 } });
+    expect(await photoOf("laptops")).toBe(laptops[0]!.images[0]!.url);
+
+    const products = mongoose.connection.db!.collection("products");
+    await products.updateOne(
+      { _id: laptops[0]!._id },
+      { $set: { images: [] } },
+    );
+    expect(await photoOf("laptops")).toBe(laptops[1]!.images[0]!.url);
+    await products.updateMany({}, { $set: { images: [] } });
+    expect(await photoOf("laptops")).toBeNull();
+  });
+
   it("hides a switched-off category and all below it", async () => {
     await Category.updateOne(
       { slug: "cell-phones-accessories" },

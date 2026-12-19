@@ -15,6 +15,7 @@
     }
   },
   "shell": {
+    "breadcrumb": "أنت هنا",
     "homeLabel": "صفحة Vendora الرئيسية",
     "main": "القائمة الرئيسية",
     "tabs": "الأقسام",
@@ -101,10 +102,13 @@
   "categories": {
     "all": "الكل (<n></n>)",
     "allIn": "كل منتجات {name}",
+    "allProducts": "{count, plural, one {منتج واحد} two {المنتجان} few {كل المنتجات (<n></n>)} many {كل المنتجات (<n></n>)} other {كل المنتجات (<n></n>)}}",
     "more": "المزيد في {name}",
     "brands": "أبرز علامات {name}",
+    "topBrands": "أبرز العلامات",
     "seeAll": "الكل",
     "deal": "خصم حتى <n></n>٪ في {name}",
+    "sale": "خصم حتى <n></n>٪",
     "emptyTitle": "لا فئات بعد",
     "emptyText": "ستظهر هنا فور إضافتها.",
     "loadFailed": "تعذر تحميل الفئات"

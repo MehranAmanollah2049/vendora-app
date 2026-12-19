@@ -5,6 +5,8 @@ export type Category = {
   /** One or two words, for rails and tiles. */
   shortName: string;
   icon: string | null;
+  /** Its own photo, or its newest product's. */
+  image: string | null;
   productCount: number;
   children: Category[];
 };

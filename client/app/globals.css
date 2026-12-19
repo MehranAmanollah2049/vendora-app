@@ -162,6 +162,9 @@
 [dir="rtl"],
 [dir="rtl"] :not([dir="ltr"], [dir="ltr"] *) {
   font-weight: 400 !important;
+  /* Yekan's equal-width digits leave gaps around a narrow one like ۱ (owner,
+     2026-12-19). Timers are LTR islands and keep them, to tick in place. */
+  font-variant-numeric: normal;
 }
 
 /* Struck prices in RTL: Persian fonts put their line-through off center,

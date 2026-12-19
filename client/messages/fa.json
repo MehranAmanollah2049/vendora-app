@@ -15,6 +15,7 @@
     }
   },
   "shell": {
+    "breadcrumb": "شما اینجا هستید",
     "homeLabel": "صفحه اصلی Vendora",
     "main": "منوی اصلی",
     "tabs": "بخش‌ها",
@@ -101,10 +102,13 @@
   "categories": {
     "all": "همه (<n></n>)",
     "allIn": "همه کالاهای {name}",
+    "allProducts": "{count, plural, other {همه <n></n> کالا}}",
     "more": "بیشتر در {name}",
     "brands": "برندهای برتر {name}",
+    "topBrands": "برندهای برتر",
     "seeAll": "همه",
     "deal": "تا <n></n>٪ تخفیف در {name}",
+    "sale": "تا <n></n>٪ تخفیف",
     "emptyTitle": "هنوز دسته‌ای نیست",
     "emptyText": "دسته‌ها که اضافه شوند، اینجا می‌بینیدشان.",
     "loadFailed": "دسته‌ها باز نشد"
