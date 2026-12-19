@@ -13,7 +13,7 @@ vi.mock("~/i18n/navigation", () => ({
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
 vi.mock("next/image", () => ({ default: () => null }));
-// jsdom can't tell what is in view, which starts the counting numbers.
+// The numbers count up when the page opens; here they are just there.
 vi.mock("~/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: number }) => value,
 }));

@@ -1400,7 +1400,7 @@ As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.
   - **State changes on controls** (checkboxes, radios, switches, chips, hearts, tabs, sort pills): color/scale transitions, never instant swaps; icons that toggle get a small pop.
   - **Content swaps** (filter results, page of products, loading → data): crossfade/slide in (`Swap`), gliding from the old size to the new one; every skeleton → data change goes through it (owner, 2026-12-19); skeletons match the final size so nothing shifts.
   - **Every number animates** (owner rule 2026-12-15): prices, totals, balances, KPIs and stat tiles, chart values, ratings, counts, badges, timers, quantities, result counts, everywhere (storefront and all three panels).
-    - **Appears** → counts up from 0 to its value (~0.8s, ease-out), once, when it first scrolls into view.
+    - **Appears** → counts up from 0 to its value (~0.8s, ease-out), once, when its page opens, in view or not (owner, 2026-12-19). Never again on scroll or Back; numbers that appear later (more products, another sort, a menu) show their value at once.
     - **Changes** → counts or rolls from the old value to the new one (cart total after a qty change, a price after a variant pick, a badge after a new item, a balance after a top-up); timers tick with a digit roll; count pills pop in.
     - One shared `AnimatedNumber` component (`motion` `animate`/`useSpring`) does all of it and formats through `Intl` for the locale (Persian digits in every RTL locale, §13.3), so the animated digits match the final text. Width uses `tabular-nums` so nothing shifts while it counts (LTR only, see Type).
     - `prefers-reduced-motion` → shows the final value at once.
