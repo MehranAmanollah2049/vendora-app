@@ -36,7 +36,7 @@ export function DeliveryPlace() {
       guest={place(
         "bg-place text-place-foreground hover:bg-place-hover font-medium",
       )}
-      loading={plain}
+      member={() => plain}
     />
   );
 }

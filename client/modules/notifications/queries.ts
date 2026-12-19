@@ -1,17 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { readCookie } from "~/lib/api-client";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
 import { countUnread, listLatest, markAllRead, markRead } from "./api";
 import { notificationKeys } from "./keys";
 
+/** The static page holds the bell for guests too (hidden, see `ByViewer`):
+ * they must not ask. */
+const enabled = () => readCookie("csrf_token") !== undefined;
+
 /** The bell's latest 5. */
 export function useLatestNotifications() {
   return useQuery({
     queryKey: notificationKeys.latest(),
     queryFn: ({ signal }) => listLatest(signal),
+    enabled,
   });
 }
 
@@ -19,6 +25,7 @@ export function useUnreadCount() {
   return useQuery({
     queryKey: notificationKeys.unreadCount(),
     queryFn: async ({ signal }) => (await countUnread(signal)).count,
+    enabled,
   });
 }
 

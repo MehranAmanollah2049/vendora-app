@@ -35,7 +35,9 @@ function renderActions(me: User | null | undefined) {
   const client = new QueryClient();
   client.setQueryData(authKeys.me(), me);
   // The bell's own requests are tested in notifications-menu.test.tsx.
-  client.setQueryDefaults(notificationKeys.all, { enabled: false });
+  client.setQueryDefaults(notificationKeys.all, { staleTime: Infinity });
+  client.setQueryData(notificationKeys.unreadCount(), 0);
+  client.setQueryData(notificationKeys.latest(), []);
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -73,7 +75,7 @@ describe("HeaderActions", () => {
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   });
 
-  it("shows nothing until it knows who is signed in", async () => {
+  it("shows the bell and the account button before the profile arrives", async () => {
     document.cookie = "csrf_token=; max-age=0";
     renderActions(undefined);
     const signIn = { name: "Sign in or create an account" };
@@ -81,12 +83,16 @@ describe("HeaderActions", () => {
     cleanup();
 
     document.cookie = "csrf_token=t";
-    renderActions(undefined);
+    const user = renderActions(undefined);
     expect(screen.queryByRole("link", signIn)).toBeNull();
     expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
-    expect(
-      await screen.findByRole("button", { name: "Account menu" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeVisible();
+    const account = screen.getByRole("button", { name: "Account menu" });
+    expect(screen.queryByText(USER.name)).toBeNull();
+    await user.click(account);
+    expect(await screen.findByText(USER.name)).toBeInTheDocument();
+    // The same button all along, so an open menu stays open.
+    expect(account).toBeInTheDocument();
   });
 
   it("shows the panels a person can open", async () => {

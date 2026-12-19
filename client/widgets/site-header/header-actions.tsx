@@ -19,8 +19,8 @@ import { Ripple } from "~/ui/ripple";
 import { AccountMenu } from "./account-menu";
 import { NotificationsMenu } from "./notifications-menu";
 
-/** The end side of row 1. Nothing stands in for the bell and the account
- * button while they load, so each part brings its own gap (`ms-`, `mx-`). */
+/** The end side of row 1. Each part brings its own gap (`ms-`, `mx-`), so
+ * signing in or out glides without a snap. */
 export function HeaderActions() {
   const t = useT("shell");
   const pathname = usePathname();
