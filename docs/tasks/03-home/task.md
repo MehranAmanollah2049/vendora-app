@@ -25,7 +25,7 @@ Branch `feat/3b-home-rows` · PR `Product rows, recently viewed, brands and stor
 
 Boards: `Main`, `MobileHome`
 
-- [ ] **3B.1** `server`: Rows (best sellers, new arrivals, per-category), popular brands and stores; `Visit` recording endpoint + `GET /me/visits` (used by "Recently viewed").
-- [ ] **3B.2** `client`: Product rows with sliders, Recently viewed (signed in, hidden when empty), brands strip, Popular stores; phone versions.
+- [x] **3B.1** `server`: Rows (best sellers, for the whole shop and per category), popular brands and stores; `Visit` recording endpoint (`POST /visits`) + `GET /visits` (used by "Recently viewed"). No new-arrivals row: neither the boards nor PRD §4.21 have one.
+- [x] **3B.2** `client`: Product rows with sliders, Recently viewed (signed in, hidden when empty), brands strip, Popular stores; phone versions.
 
 **Done when:** the whole home page matches the boards in en and fa; data comes from the API.
