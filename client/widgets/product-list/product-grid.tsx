@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import {
   ProductCard,
   ProductCardSkeleton,
@@ -67,24 +65,19 @@ function cornersOf(cell: number, products: number, more: boolean) {
 export function ProductGrid({
   products,
   more,
+  loading,
 }: {
   products: ProductCardData[];
   more: boolean;
+  /** They are on their way: the skeletons shimmer only now, as that repaints
+   * them at every frame. */
+  loading: boolean;
 }) {
-  // Those that were there first come in with the grid, not one by one.
-  const [first] = useState(products.length);
   const count = products.length;
   return (
     <ul className={GRID}>
       {products.map((product, i) => (
-        <li
-          key={product.id}
-          className={cn(
-            "min-w-0",
-            i >= first &&
-              "animate-in fade-in duration-500 motion-reduce:animate-none",
-          )}
-        >
+        <li key={product.id} className="min-w-0">
           <ProductCard
             product={product}
             className={cn(cornersOf(i, count, more))}
@@ -99,6 +92,7 @@ export function ProductGrid({
             aria-hidden
             className={cn(
               "hidden min-w-0",
+              !loading && "[&_[data-slot=skeleton]]:animate-none",
               LAYOUTS.map(
                 ({ columns, show }) => i < tailOf(count, columns, more) && show,
               ),

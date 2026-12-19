@@ -26,6 +26,7 @@ export function FilterSheet({
   facets,
   filters,
   onChange,
+  onAim,
   active,
   total,
   clear,
@@ -74,6 +75,7 @@ export function FilterSheet({
                 facets={facets}
                 filters={filters}
                 onChange={onChange}
+                onAim={onAim}
               />
             )}
           </ResponsiveDialogBody>

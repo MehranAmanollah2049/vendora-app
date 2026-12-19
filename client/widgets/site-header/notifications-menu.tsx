@@ -221,9 +221,9 @@ function Latest({
             {items.map((item) => (
               <motion.li
                 key={item.id}
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
+                initial={{ height: 0 }}
+                animate={{ height: "auto" }}
+                exit={{ height: 0 }}
                 transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
                 className="shrink-0 overflow-hidden"
               >

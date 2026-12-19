@@ -28,6 +28,7 @@ import {
   RowCount,
   SwitchRow,
 } from "~/components/filter-controls";
+import { Glide } from "~/components/glide";
 import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
@@ -56,6 +57,8 @@ export type FilterProps = {
   facets: Facets;
   filters: Filters;
   onChange: (change: Partial<Filters>) => void;
+  /** The pointer is on a choice: it may be next. */
+  onAim: (change: Partial<Filters>) => void;
 };
 
 /** How many brands show before "Show all". */
@@ -73,7 +76,7 @@ const parseNumber = (text: string) => {
 
 /** Every filter section, in the order of PRD §4.17: the same in the desktop
  * sidebar and the phone sheet. */
-export function FilterPanel({ facets, filters, onChange }: FilterProps) {
+export function FilterPanel({ facets, filters, onChange, onAim }: FilterProps) {
   const t = useT("filters");
   const text = useFilterText();
   const hydrated = useHydrated();
@@ -91,14 +94,13 @@ export function FilterPanel({ facets, filters, onChange }: FilterProps) {
     // Another category brings other sections: they open and close in place.
     <motion.div
       key={key}
-      initial={{ height: 0, opacity: 0 }}
+      initial={{ height: 0 }}
       animate={{
         height: "auto",
-        opacity: 1,
         transitionEnd: { overflow: "visible" },
       }}
-      exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-      transition={{ duration: reduce ? 0 : 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+      exit={{ height: 0, overflow: "hidden" }}
+      transition={{ duration: reduce ? 0 : 0.2, ease: [0.2, 0.8, 0.2, 1] }}
       style={{ overflow: "hidden" }}
       // Room for the rows' hover, as inside a section.
       className="-mx-2 px-2"
@@ -126,10 +128,7 @@ export function FilterPanel({ facets, filters, onChange }: FilterProps) {
 
   return (
     // Until React runs, nothing in it can react.
-    <fieldset
-      disabled={!hydrated}
-      className="min-w-0 transition-opacity duration-200 disabled:opacity-60"
-    >
+    <fieldset disabled={!hydrated} className="min-w-0 disabled:opacity-60">
       <legend className="sr-only">{t("title")}</legend>
       <AnimatePresence initial={false}>
         {section(
@@ -142,6 +141,7 @@ export function FilterPanel({ facets, filters, onChange }: FilterProps) {
             level={facets.category}
             selected={filters.category}
             onSelect={(category) => onChange({ category })}
+            onAim={(category) => onAim({ category })}
           />,
         )}
         {facets.brands.length > 0 &&
@@ -298,10 +298,12 @@ function CategoryLevel({
   level: { path, options },
   selected,
   onSelect,
+  onAim,
 }: {
   level: Facets["category"];
   selected: string | null;
   onSelect: (slug: string | null) => void;
+  onAim: (slug: string | null) => void;
 }) {
   const t = useT("filters");
   const current = path.at(-1);
@@ -317,6 +319,7 @@ function CategoryLevel({
           <button
             key={slug ?? ""}
             type="button"
+            onPointerEnter={() => onAim(slug)}
             onClick={() => onSelect(slug)}
             className={cn(
               row,
@@ -333,6 +336,7 @@ function CategoryLevel({
           <button
             type="button"
             aria-current={current.slug === selected || undefined}
+            onPointerEnter={() => onAim(current.slug)}
             onClick={() => onSelect(current.slug)}
             className={cn(
               row,
@@ -351,6 +355,7 @@ function CategoryLevel({
               key={slug}
               type="button"
               aria-current={on || undefined}
+              onPointerEnter={() => onAim(slug)}
               onClick={() => onSelect(slug)}
               className={cn(
                 row,
@@ -403,6 +408,10 @@ function BrandList({
   const words = search.trim().toLowerCase();
   const matches = (name: string) => name.toLowerCase().includes(words);
   const many = brands.length > FEW_BRANDS;
+  // The hidden ones aren't drawn at all: there can be dozens.
+  const shown = brands.filter(({ slug, name }, i) =>
+    words ? matches(name) : all || i < FEW_BRANDS || chosen.includes(slug),
+  );
   return (
     <div className="flex flex-col">
       {many && (
@@ -418,27 +427,23 @@ function BrandList({
           />
         </label>
       )}
+      {/* Wider than the column, so a row's hover and focus aren't clipped. */}
       <div className="-mx-2">
-        {brands.map(({ slug, name, count }, i) => {
-          const on = chosen.includes(slug);
-          return (
-            <Collapse
-              key={slug}
-              show={words ? matches(name) : all || on || i < FEW_BRANDS}
-            >
-              <div className="px-2 pb-0.5">
-                <CheckRow
-                  label={name}
-                  count={count}
-                  checked={on}
-                  onChange={(next) => onChange(toggled(chosen, slug, next))}
-                />
-              </div>
-            </Collapse>
-          );
-        })}
+        <Glide on={shown.map((b) => b.slug).join()}>
+          <div className="flex flex-col gap-0.5 px-2">
+            {shown.map(({ slug, name, count }) => (
+              <CheckRow
+                key={slug}
+                label={name}
+                count={count}
+                checked={chosen.includes(slug)}
+                onChange={(next) => onChange(toggled(chosen, slug, next))}
+              />
+            ))}
+          </div>
+        </Glide>
       </div>
-      <Collapse show={!!words && !brands.some((b) => matches(b.name))}>
+      <Collapse show={!!words && shown.length === 0}>
         <p role="status" className="text-faint py-2 text-[13px]">
           {t("noBrand")}
         </p>

@@ -5,7 +5,7 @@ import {
   FilterHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { useQueryStates } from "nuqs";
-import { useDeferredValue, useEffect, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Breadcrumb } from "~/components/breadcrumb";
@@ -15,7 +15,6 @@ import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { startProgress } from "~/lib/progress";
-import { cn } from "~/lib/utils";
 import { knownAttrs } from "~/modules/products/attributes";
 import {
   listOf,
@@ -26,7 +25,11 @@ import {
   type Filters,
   type ProductSort,
 } from "~/modules/products/params";
-import { useProducts } from "~/modules/products/queries";
+import {
+  usePrefetchProducts,
+  useProducts,
+  useSameProducts,
+} from "~/modules/products/queries";
 import type { Facets } from "~/modules/products/types";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -61,6 +64,11 @@ export function ProductsView() {
   const clearAll = () => change(NO_FILTERS);
   const chips = useFilterChips(filters, facets);
 
+  const prefetch = usePrefetchProducts();
+  const aim = (next: Partial<Filters>) =>
+    prefetch({ ...list, filters: { ...filters, ...next } });
+  const reuse = useSameProducts();
+
   // What another category doesn't have leaves the URL (PRD §4.17).
   const known =
     facets && !query.isPlaceholderData
@@ -68,20 +76,15 @@ export function ProductsView() {
       : filters.attrs;
   const stale = JSON.stringify(known) !== JSON.stringify(filters.attrs);
   useEffect(() => {
-    if (stale) void setParams(paramsOf({ attrs: known }));
-    // `known` is a new object on every render; `stale` says when it matters.
+    if (!stale) return;
+    reuse({ ...list, filters: { ...filters, attrs: known } }, query.data);
+    void setParams(paramsOf({ attrs: known }));
+    // The rest is new on every render; `stale` says when it matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stale, setParams]);
 
   const { name, parents } = placeOf(filters.category, facets?.category);
   const title = q ? t("list.results", { q }) : (name ?? t("shell.allProducts"));
-  // After a click the skeleton stood here: fade into the list. Nothing plays
-  // on a first visit or on Back.
-  const [fade] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      document.querySelector("[data-products-skeleton]") !== null,
-  );
   const sorts = sortsFor(list.q);
   const sort = {
     sorts,
@@ -102,11 +105,6 @@ export function ProductsView() {
   );
   return (
     <Frame
-      className={
-        fade
-          ? "animate-in fade-in duration-300 motion-reduce:animate-none"
-          : undefined
-      }
       title={title}
       parents={q ? [] : parents}
       count={
@@ -128,6 +126,7 @@ export function ProductsView() {
             facets={facets}
             filters={filters}
             onChange={change}
+            onAim={aim}
             active={chips.length}
             total={total ?? 0}
             clear={clear}
@@ -147,6 +146,7 @@ export function ProductsView() {
                 facets={facets}
                 filters={filters}
                 onChange={change}
+                onAim={aim}
               />
             ) : query.isError ? null : (
               <SidebarSkeleton />
@@ -233,7 +233,7 @@ function SidebarSkeleton() {
 export function ProductsSkeleton() {
   const t = useT("list");
   return (
-    <div data-products-skeleton className="contents">
+    <>
       <p role="status" className="sr-only">
         {t("loading")}
       </p>
@@ -273,7 +273,7 @@ export function ProductsSkeleton() {
       >
         <ProductGridSkeleton />
       </Frame>
-    </div>
+    </>
   );
 }
 
@@ -287,7 +287,6 @@ function Frame({
   phoneChips,
   sidebar,
   chips,
-  className,
   children,
 }: {
   title: ReactNode;
@@ -303,7 +302,6 @@ function Frame({
   phoneChips: ReactNode;
   sidebar: ReactNode;
   chips?: ReactNode;
-  className?: string;
   children: ReactNode;
 }) {
   const t = useT("common");
@@ -326,12 +324,7 @@ function Frame({
         <div className="flex gap-2 px-4 pb-2.5">{sheet}</div>
         {phoneChips}
       </div>
-      <div
-        className={cn(
-          "mx-auto flex w-full max-w-[1320px] flex-col px-4 pt-3 md:gap-[18px] md:px-6 md:pt-[18px] md:pb-14",
-          className,
-        )}
-      >
+      <div className="mx-auto flex w-full max-w-[1320px] flex-col px-4 pt-3 md:gap-[18px] md:px-6 md:pt-[18px] md:pb-14">
         <div className="max-md:hidden">
           <Breadcrumb parents={parents} page={crumb ?? title} />
         </div>

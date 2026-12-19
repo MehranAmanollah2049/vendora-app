@@ -36,9 +36,9 @@ export function CountPill({ count }: { count: number }) {
     <AnimatePresence initial={false}>
       {count > 0 && (
         <motion.span
-          initial={{ opacity: 0, scale: 0.4 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.4 }}
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          exit={{ scale: 0 }}
           transition={{ duration: reduce ? 0 : 0.2 }}
           className="bg-border text-foreground pill-center h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold"
         >
@@ -103,11 +103,13 @@ export function FilterSection({
   );
 }
 
-/** Says why an option can't be chosen (PRD §14.5). */
+/** Says why an option can't be chosen (PRD §14.5). Only then: a tooltip on
+ * every row of the panel is slow to draw. */
 function Reason({ off, children }: { off: boolean; children: ReactElement }) {
   const t = useT("filters");
+  if (!off) return children;
   return (
-    <Tooltip disabled={!off}>
+    <Tooltip>
       <TooltipTrigger render={children} />
       <TooltipContent>{t("unavailable")}</TooltipContent>
     </Tooltip>

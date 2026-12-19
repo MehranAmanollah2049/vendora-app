@@ -273,11 +273,13 @@ it("adds filters, but none that would leave nothing", async () => {
 });
 
 it("takes attributes the category doesn't have out of the URL", async () => {
-  show("?category=shirts&brand=nike&attrs=size:m;ram:8_gb", () =>
+  const fetch = show("?category=shirts&brand=nike&attrs=size:m;ram:8_gb", () =>
     page(["a"], null, 1),
   );
   await waitFor(() => expect(url().get("attrs")).toBe("size:m"));
   expect(url().get("brand")).toBe("nike");
+  // The answer is the same without them.
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 it("says when the filters leave nothing", async () => {

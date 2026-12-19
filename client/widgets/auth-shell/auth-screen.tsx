@@ -73,7 +73,7 @@ export function AuthScreen({
     <form
       noValidate
       onSubmit={onSubmit}
-      className="animate-in fade-in slide-in-from-bottom-2 flex min-h-0 flex-1 flex-col duration-350 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:animate-none max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:gap-6"
+      className="animate-in slide-in-from-bottom-2 flex min-h-0 flex-1 flex-col duration-350 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:animate-none max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:gap-6"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-6 max-lg:overflow-y-auto max-lg:px-4 max-lg:pt-2 max-lg:pb-6">
         {backHref && (

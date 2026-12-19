@@ -9,10 +9,10 @@ import { useEffect, useRef, type ComponentProps } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
+import { Glide } from "~/components/glide";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
-import { cn } from "~/lib/utils";
 import type { useProducts } from "~/modules/products/queries";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -40,19 +40,13 @@ export function ProductResults({
   const t = useT();
   const { isError, isFetching, isPlaceholderData, refetch } = query;
   const first = data?.pages[0]?.data;
-  const old = isPlaceholderData || data !== query.data;
   return (
-    <div
-      aria-busy={old}
-      className={cn(
-        "transition-opacity duration-300 motion-reduce:transition-none",
-        // Only when the new results take a moment.
-        old && "opacity-50 delay-150",
-      )}
-    >
-      {/* The first page names the results: more pages keep them in place. */}
-      <Swap
-        id={
+    // The old results stay as they are until the new ones are there; the
+    // progress bar says that they are coming.
+    <div aria-busy={isPlaceholderData || data !== query.data}>
+      {/* Not a Swap: cards that are in both lists stay. */}
+      <Glide
+        on={
           first
             ? first.map((p) => p.id).join() || `none:${filtered}:${q}`
             : isError
@@ -110,7 +104,7 @@ export function ProductResults({
             <ProductGridSkeleton />
           </>
         )}
-      </Swap>
+      </Glide>
     </div>
   );
 }
@@ -162,7 +156,11 @@ function Loaded({
 
   return (
     <>
-      <ProductGrid products={products} more={more && !isFetchNextPageError} />
+      <ProductGrid
+        products={products}
+        more={more && !isFetchNextPageError}
+        loading={isFetchingNextPage}
+      />
       <div
         ref={end}
         className="text-muted-foreground grid min-h-16 place-items-center pt-2 text-[13px]"
