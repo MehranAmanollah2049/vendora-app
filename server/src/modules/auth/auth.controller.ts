@@ -14,8 +14,8 @@ import {
   setCsrfCookie,
   setSessionCookies,
 } from "./auth.cookies.js";
-import type { LoginBody, VerifyCodeBody } from "./auth.schemas.js";
-import { signIn } from "./auth.service.js";
+import type { LoginBody, SignupBody, VerifyCodeBody } from "./auth.schemas.js";
+import { signIn, signUp } from "./auth.service.js";
 import { CODE_RULES } from "./code-challenge.model.js";
 import {
   CodeExpiredError,
@@ -39,6 +39,16 @@ function clientInfoOf(req: Request): ClientInfo {
 export const loginController: RequestHandler = async (req, res) => {
   const { challengeId, challenge } = await signIn(
     req.body as LoginBody,
+    requestLocale(req),
+  );
+  setChallengeCookie(res, challengeId, CODE_RULES.challengeTtlSeconds);
+  res.status(202).json({ data: { challenge } });
+};
+
+/** Sign-up: the same 202 whether or not the email is free. */
+export const signupController: RequestHandler = async (req, res) => {
+  const { challengeId, challenge } = await signUp(
+    req.body as SignupBody,
     requestLocale(req),
   );
   setChallengeCookie(res, challengeId, CODE_RULES.challengeTtlSeconds);

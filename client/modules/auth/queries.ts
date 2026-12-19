@@ -8,6 +8,7 @@ import {
   login,
   logout,
   resendCode,
+  signup,
   verifyCode,
 } from "./api";
 import type { User } from "./types";
@@ -44,6 +45,16 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: login,
+    onSuccess: ({ challenge }) =>
+      queryClient.setQueryData(authKeys.challenge(), challenge),
+  });
+}
+
+/** Sign-up, step one. Seeds the code page like `useLogin`. */
+export function useSignup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: signup,
     onSuccess: ({ challenge }) =>
       queryClient.setQueryData(authKeys.challenge(), challenge),
   });

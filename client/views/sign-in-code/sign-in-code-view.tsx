@@ -122,12 +122,12 @@ function ResendCode({
 
 function CodeStep({
   challenge,
-  loginHref,
+  formHref,
   onDone,
   onExpired,
 }: {
   challenge: Challenge;
-  loginHref: string;
+  formHref: string;
   onDone: () => void;
   onExpired: () => void;
 }) {
@@ -165,7 +165,7 @@ function CodeStep({
 
   return (
     <AuthScreen
-      backHref={loginHref}
+      backHref={formHref}
       title={t("title")}
       lead={
         <>
@@ -176,7 +176,7 @@ function CodeStep({
               </bdi>
             ),
           })}{" "}
-          <Link href={loginHref} className={linkClass}>
+          <Link href={formHref} className={linkClass}>
             {t("changeEmail")}
           </Link>
         </>
@@ -245,7 +245,7 @@ function CodeStep({
 }
 
 /** Signed in: the green check, then back to where they were. */
-function DoneStep({ returnTo }: { returnTo: string }) {
+function DoneStep({ returnTo, isNew }: { returnTo: string; isNew: boolean }) {
   const t = useT("auth.done");
   const router = useRouter();
   useEffect(() => {
@@ -268,7 +268,7 @@ function DoneStep({ returnTo }: { returnTo: string }) {
       </motion.span>
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[30px] rtl:leading-[1.4] rtl:tracking-normal">
-          {t("title")}
+          {t(isNew ? "welcome" : "title")}
         </h1>
         <p className="text-muted-foreground text-sm leading-[1.55]">
           {t("lead")}
@@ -308,37 +308,38 @@ function CodeSkeleton() {
 
 /**
  * `/sign-in-code` (boards `AuthCode`, `MobileAuthCode`): the second step of a
- * password sign-in. Reads the challenge behind the cookie, so a reload keeps
- * it; without one, back to `/login`.
+ * password sign-in or a sign-up. Reads the challenge behind the cookie, so a
+ * reload keeps it; without one, back to `/login`.
  */
 export function SignInCodeView() {
   const t = useT("auth");
   const errorText = useErrorText();
   const router = useRouter();
   const returnTo = useReturnTo();
-  const loginHref = withReturnTo("/login", returnTo);
   const challenge = useCodeChallenge();
+  const isNew = challenge.data?.purpose === "sign_up";
+  const formHref = withReturnTo(isNew ? "/signup" : "/login", returnTo);
   const [outcome, setOutcome] = useState<"done" | "expired">();
 
   const missing =
     challenge.error instanceof ApiError && challenge.error.status === 404;
   useEffect(() => {
-    if (missing && !outcome) router.replace(loginHref);
-  }, [missing, outcome, loginHref, router]);
+    if (missing && !outcome) router.replace(formHref);
+  }, [missing, outcome, formHref, router]);
 
-  if (outcome === "done") return <DoneStep returnTo={returnTo} />;
+  if (outcome === "done") return <DoneStep returnTo={returnTo} isNew={isNew} />;
   if (outcome === "expired") {
     return (
       <AuthScreen
-        backHref={loginHref}
+        backHref={formHref}
         title={t("expired.title")}
-        lead={t("expired.lead")}
+        lead={t(isNew ? "expired.signUpLead" : "expired.lead")}
         actions={
           <Link
-            href={loginHref}
+            href={formHref}
             className={buttonVariants({ size: "lg", className: "w-full" })}
           >
-            {t("expired.again")}
+            {t(isNew ? "expired.signUpAgain" : "expired.again")}
           </Link>
         }
       />
@@ -348,7 +349,7 @@ export function SignInCodeView() {
     return (
       <CodeStep
         challenge={challenge.data}
-        loginHref={loginHref}
+        formHref={formHref}
         onDone={() => setOutcome("done")}
         onExpired={() => setOutcome("expired")}
       />
@@ -357,7 +358,7 @@ export function SignInCodeView() {
   if (challenge.error && !missing) {
     return (
       <AuthScreen
-        backHref={loginHref}
+        backHref={formHref}
         title={t("code.loadFailed")}
         lead={errorText(challenge.error)}
         onSubmit={(event) => {

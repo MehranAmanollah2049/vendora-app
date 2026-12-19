@@ -11,9 +11,16 @@ import {
   meController,
   refreshController,
   resendCodeController,
+  signupController,
   verifyCodeController,
 } from "./auth.controller.js";
-import { loginBody, verifyCodeBody, type LoginBody } from "./auth.schemas.js";
+import {
+  loginBody,
+  signupBody,
+  verifyCodeBody,
+  type LoginBody,
+  type SignupBody,
+} from "./auth.schemas.js";
 
 const QUARTER_HOUR = 15 * 60;
 
@@ -28,6 +35,16 @@ const loginPerIp = rateLimit({
 const loginPerAccount = rateLimit(
   { name: "login:ip-email", limit: 5, windowSeconds: 60 },
   (req) => `${req.ip ?? ""}|${(req.body as LoginBody).email}`,
+);
+const signupPerIp = rateLimit({
+  name: "signup:ip",
+  limit: 10,
+  windowSeconds: 60 * 60,
+});
+/** Keeps strangers from filling someone's inbox with sign-up emails. */
+const signupPerEmail = rateLimit(
+  { name: "signup:email", limit: 3, windowSeconds: 60 * 60 },
+  (req) => (req.body as SignupBody).email,
 );
 /** On top of the 5 tries each code allows. */
 const codeVerifyPerIp = rateLimit({
@@ -51,7 +68,7 @@ export const authRoutes = Router();
 
 authRoutes.use(["/auth", "/me"], noStore);
 
-// Login, the code steps and refresh are exempt from the CSRF token (no usable
+// Login, sign-up, the code steps and refresh are exempt from the CSRF token (no usable
 // session in the browser yet); `checkOrigin` still covers them. `authenticate`
 // checks the token on the rest.
 authRoutes.post(
@@ -60,6 +77,13 @@ authRoutes.post(
   loginPerIp,
   loginPerAccount,
   loginController,
+);
+authRoutes.post(
+  "/auth/signup",
+  validate({ body: signupBody }),
+  signupPerIp,
+  signupPerEmail,
+  signupController,
 );
 authRoutes.get("/auth/code", getCodeController);
 authRoutes.post(

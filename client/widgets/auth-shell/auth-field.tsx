@@ -34,6 +34,8 @@ export function AuthField({
   labelEnd,
   icon,
   error,
+  meter,
+  hint,
   type = "text",
   ...props
 }: {
@@ -42,6 +44,10 @@ export function AuthField({
   labelEnd?: ReactNode;
   icon: IconSvgElement;
   error?: string;
+  /** Right under the input, above the error. */
+  meter?: ReactNode;
+  /** A help line under everything. */
+  hint?: string;
 } & ComponentProps<"input">) {
   const t = useT("auth.fields");
   const id = useId();
@@ -60,7 +66,11 @@ export function AuthField({
           id={id}
           type={password && shown ? "text" : type}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={
+            [error && `${id}-error`, hint && `${id}-hint`]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           className="text-foreground placeholder:text-faint h-full min-w-0 flex-1 bg-transparent text-base outline-none lg:text-[15px]"
           {...props}
         />
@@ -76,7 +86,16 @@ export function AuthField({
           </button>
         )}
       </div>
+      {meter}
       <FieldError id={`${id}-error`} message={error} />
+      {hint && (
+        <p
+          id={`${id}-hint`}
+          className="text-muted-foreground pt-1.5 text-[13px] leading-[1.45]"
+        >
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

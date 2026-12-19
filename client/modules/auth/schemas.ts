@@ -13,3 +13,41 @@ export const loginSchema = z.object({
 });
 
 export type LoginValues = z.input<typeof loginSchema>;
+
+/** Letters and digits of any script, like the server. */
+const mixed = (password: string) =>
+  /\p{L}/u.test(password) && /\p{Nd}/u.test(password);
+
+/** The rules of every new password (PRD §5). Only the server knows the common
+ * ones. */
+export const newPassword = z
+  .string()
+  .min(8, "passwordShort")
+  .max(128, "passwordLong")
+  .refine(mixed, "passwordMix");
+
+/** 0 (empty) to 4 (strong): one point each for length, letters with numbers, a
+ * symbol, and 12 or more characters. */
+export function passwordStrength(password: string): number {
+  if (!password) return 0;
+  const points = [
+    password.length >= 8,
+    mixed(password),
+    /[^\p{L}\p{Nd}]/u.test(password),
+    password.length >= 12,
+  ];
+  return Math.max(1, points.filter(Boolean).length);
+}
+
+export const signupSchema = z
+  .object({
+    name: z.string().trim().min(2, "nameMissing").max(80, "nameLong"),
+    email: loginSchema.shape.email,
+    password: newPassword,
+  })
+  .refine(
+    ({ email, password }) => password.toLowerCase() !== email.toLowerCase(),
+    { path: ["password"], message: "passwordIsEmail" },
+  );
+
+export type SignupValues = z.input<typeof signupSchema>;

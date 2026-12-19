@@ -26,8 +26,8 @@ Branch `feat/1b-sign-up` · PR `Sign up with email code`
 
 Boards: `AuthSignup`, `AuthCode`, `MobileAuth`, `MobileAuthCode`
 
-- [ ] **1B.1** `server`: Sign-up with a code (no user until confirmed, no email enumeration).
-- [ ] **1B.2** `client`: `/signup` with the strength bars and hint, then the code screen.
+- [x] **1B.1** `server`: Sign-up with a code (no user until confirmed, no email enumeration).
+- [x] **1B.2** `client`: `/signup` with the strength bars and hint, then the code screen.
 
 **Done when:** a new account is created only after the code; the new user is signed in.
 
