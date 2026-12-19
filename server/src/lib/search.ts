@@ -16,6 +16,15 @@ export function normalizeSearch(text: string): string {
     .trim();
 }
 
+/** Every word of `text` starts a word of the normalized text it is tested on
+ * (PRD §4.18). Normalized words are letters and digits only, so they are safe
+ * in a RegExp. */
+export const wordPatterns = (text: string): RegExp[] =>
+  normalizeSearch(text)
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => new RegExp(`(^| )${word}`));
+
 /** Unique normalized tokens of all the texts, joined by spaces. */
 export function searchTextOf(texts: string[]): string {
   return [...new Set(texts.flatMap((t) => normalizeSearch(t).split(" ")))]
