@@ -1,5 +1,5 @@
 // Tests never read server/.env: they get a fixed, valid environment.
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -17,6 +17,10 @@ export const TEST_ENV: Record<string, string> = {
   MONGODB_URI: testDbUri(),
   APP_URL: "http://localhost:3000",
   TRUST_PROXY: "1",
+  JWT_SECRET: randomBytes(32).toString("base64"),
+  CSRF_SECRET: randomBytes(32).toString("base64"),
+  CODE_HMAC_SECRET: randomBytes(32).toString("base64"),
+  COOKIE_SECURE: "false",
   MAIL_DRIVER: "console",
   STORAGE_DRIVER: "local",
   // Each test file writes its uploads to its own temporary folder.

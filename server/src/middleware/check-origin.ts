@@ -10,6 +10,10 @@ import { CsrfError } from "../lib/errors.js";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+export function isStateChanging(req: Request): boolean {
+  return UNSAFE_METHODS.has(req.method);
+}
+
 function requestOrigin(req: Request): string | undefined {
   const origin = req.get("origin");
   if (origin) return origin;
@@ -24,7 +28,7 @@ function requestOrigin(req: Request): string | undefined {
 
 export const checkOrigin: RequestHandler = (req, _res, next) => {
   if (
-    UNSAFE_METHODS.has(req.method) &&
+    isStateChanging(req) &&
     requestOrigin(req) !== new URL(getEnv().APP_URL).origin
   ) {
     throw new CsrfError();

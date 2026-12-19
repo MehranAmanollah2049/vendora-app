@@ -2,6 +2,9 @@
 import mongoose from "mongoose";
 
 import "../lib/rate-limit.js";
+import "../modules/auth/code-challenge.model.js";
+import "../modules/auth/session.model.js";
+import "../modules/users/user.model.js";
 
 /** Builds every model's indexes (TTLs, uniques). The demo seed drops the
  * database, which drops the indexes a running server built, so it calls this. */

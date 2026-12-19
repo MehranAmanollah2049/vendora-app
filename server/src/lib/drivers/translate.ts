@@ -1,6 +1,6 @@
 // "Translate all" (PRD §4.20, §8.3): `TRANSLATE_DRIVER=fake` prefixes each
 // text with its target locale (`[fa] …`). Gemini joins with translation.
-export type Locale = "en" | "fa" | "ar" | "ckb";
+import type { Locale } from "../locale.js";
 
 export type TranslateDriver = {
   /** Translates English `texts` to `to`, keeping their order. */

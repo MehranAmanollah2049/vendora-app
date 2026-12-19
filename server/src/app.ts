@@ -1,5 +1,6 @@
 // Builds the Express app without listening, so the local server and the
 // Vercel function entry share it (PRD §9.2, §16.2).
+import cookieParser from "cookie-parser";
 import express from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
@@ -12,6 +13,7 @@ import { checkOrigin } from "./middleware/check-origin.js";
 import { ensureDb } from "./middleware/ensure-db.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 
 export function createApp() {
@@ -49,6 +51,7 @@ export function createApp() {
     next();
   });
   app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser());
 
   const api = express.Router();
   // Every state-changing request must come from the client (PRD §6).
@@ -56,6 +59,7 @@ export function createApp() {
   // Health reports a down database itself instead of failing here.
   api.use(healthRoutes);
   api.use(ensureDb);
+  api.use(authRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

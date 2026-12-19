@@ -75,6 +75,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** 401. `TOKEN_EXPIRED` tells the client to refresh and retry (PRD §5). */
+export class UnauthorizedError extends AppError {
+  constructor(code: ErrorCode, message = "You need to sign in") {
+    super(401, code, message);
+  }
+}
+
 export class ForbiddenError extends AppError {
   constructor(message = "You don't have permission to do this") {
     super(403, "FORBIDDEN", message);

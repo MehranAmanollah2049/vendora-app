@@ -1,0 +1,65 @@
+import { model, Schema, type HydratedDocument, type Types } from "mongoose";
+
+import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
+
+export const CODE_PURPOSES = ["sign_in"] as const;
+export type CodePurpose = (typeof CODE_PURPOSES)[number];
+
+/** The limits of PRD §5. */
+export const CODE_RULES = {
+  codeTtlSeconds: 10 * 60,
+  challengeTtlSeconds: 30 * 60,
+  maxAttempts: 5,
+  maxResends: 3,
+  resendAfterSeconds: 60,
+} as const;
+
+export type CodeChallengeFields = {
+  _id: Types.ObjectId;
+  purpose: CodePurpose;
+  challengeHash: string;
+  userId: Types.ObjectId;
+  email: string;
+  codeHash: string;
+  attempts: number;
+  resendCount: number;
+  lastSentAt: Date;
+  codeExpiresAt: Date;
+  expiresAt: Date;
+  usedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+// PRD §3.2. The raw challenge id lives only in the `code_challenge` cookie
+// and the code only in the email: the database keeps hashes of both.
+const codeChallengeSchema = new Schema<CodeChallengeFields>(
+  {
+    purpose: { type: String, enum: CODE_PURPOSES, required: true },
+    challengeHash: { type: String, required: true },
+    userId: { type: Schema.Types.ObjectId, required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    codeHash: { type: String, required: true },
+    attempts: { type: Number, default: 0 },
+    resendCount: { type: Number, default: 0 },
+    lastSentAt: { type: Date, required: true },
+    codeExpiresAt: { type: Date, required: true },
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  },
+  {
+    collection: RUNTIME_COLLECTIONS.codeChallenges,
+    timestamps: true,
+  },
+);
+
+codeChallengeSchema.index({ challengeHash: 1 }, { unique: true });
+codeChallengeSchema.index({ email: 1 });
+// MongoDB deletes a challenge 30 minutes after it started, used or not.
+codeChallengeSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const CodeChallenge = model<CodeChallengeFields>(
+  "CodeChallenge",
+  codeChallengeSchema,
+);
+export type CodeChallengeDocument = HydratedDocument<CodeChallengeFields>;
