@@ -129,7 +129,7 @@ Branch `feat/10j-admin-users` · PR `Users`
 
 Boards: `AdminUsers`, `AdminUser`, `MobileAdminUsers`, `MobileAdminUser`
 
-- [ ] **10J.1** `server`: `GET /admin/users`, `PATCH /admin/users/:id { role, status }` (never yourself), user detail (orders, wallet, store).
+- [ ] **10J.1** `server`: `GET /admin/users`, `PATCH /admin/users/:id { role, status }` (never yourself), user detail (orders, wallet, store). A role change sends the user a `security` notification (§4.19) and `me.updated` (§8.1).
 - [ ] **10J.2** `client`: Users table with the chevron column, detail with role change and deactivate.
 
 **Done when:** a deactivated user can't sign in; role changes take effect at once.

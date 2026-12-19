@@ -88,9 +88,12 @@ export function ResponsiveDialogContent({
 export function ResponsiveDialogHeader({
   title,
   description,
+  actions,
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** Beside the ×. */
+  actions?: ReactNode;
 }) {
   const phone = useContext(PhoneContext);
   const t = useT("common");
@@ -114,6 +117,10 @@ export function ResponsiveDialogHeader({
           </Description>
         )}
       </div>
+      {actions && (
+        // Right up to the ×, so a title still fits beside them at 360px.
+        <div className="-me-3 flex shrink-0 items-center gap-2">{actions}</div>
+      )}
       <Close render={<Button variant="icon" aria-label={t("close")} />}>
         <Icon icon={Cancel01Icon} />
       </Close>

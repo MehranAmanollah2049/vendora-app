@@ -634,19 +634,20 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 ### 4.19 Notifications
 
-- **In-app**, plus the emails below (auth emails of §5 and the order email). Bell in the header with an unread badge and a dropdown (latest 10, "Mark all as read", "See all"); full page in Account → Notifications with tabs (All / Unread), filter by category, mark one/all read. New ones arrive live through Pusher with a toast: the notification's title and line, and a **View** action that opens Account → Notifications (owner, 2026-12-19).
+- **In-app**, plus the emails below (auth emails of §5 and the order email). Bell in the header with an unread badge and a dropdown (latest 5, "Mark all as read", "See all"); full page in Account → Notifications with tabs (All / Unread), filter by category, mark one/all read. New ones arrive live through Pusher with a toast: the notification's title and line, and a **View** action that opens Account → Notifications (owner, 2026-12-19).
 - **Categories** (each with an on/off toggle in Account → Notification settings; off ⇒ not created at all):
 
-| Category     | Examples                                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `orders`     | order paid, shipment checking/sending/delivered/cancelled, order expired                                                                                           |
-| `payments`   | wallet deposit succeeded/failed, refund to wallet                                                                                                                  |
-| `requests`   | your seller/admin request approved/rejected                                                                                                                        |
-| `qa`         | your question or answer was approved or rejected, new approved answer to your question, someone answered a question you answered                                   |
-| `reviews`    | your review was approved, rejected (with the reason), hidden or shown again                                                                                        |
-| `seller`     | new shipment, shipment delivered (earnings released), product approved/rejected, withdrawal approved/rejected, new question on your product (sellers only)         |
-| `admin`      | new request, new product submission, new edit suggestion, new withdrawal, new review/question/answer (only useful with auto-process off), new report (admins only) |
-| `promotions` | an announced discount code: platform codes (admin) or seller codes from stores you bought from (§4.14.1)                                                           |
+| Category     | Examples                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `orders`     | order paid, shipment checking/sending/delivered/cancelled, order expired                                                                                                 |
+| `payments`   | wallet deposit succeeded/failed, refund to wallet                                                                                                                        |
+| `requests`   | your seller/admin request approved/rejected                                                                                                                              |
+| `qa`         | your question or answer was approved or rejected, new approved answer to your question, someone answered a question you answered                                         |
+| `reviews`    | your review was approved, rejected (with the reason), hidden or shown again                                                                                              |
+| `seller`     | new shipment, shipment delivered (earnings released), product approved/rejected, withdrawal approved/rejected, new question on your product (sellers only)               |
+| `admin`      | new request, new product submission, new edit suggestion, new withdrawal, new review/question/answer (only useful with auto-process off), new report (admins only)       |
+| `promotions` | an announced discount code: platform codes (admin) or seller codes from stores you bought from (§4.14.1)                                                                 |
+| `security`   | a new sign-in to your account, password reset or changed, email changed, Google or Telegram connected or disconnected, your role changed by an admin (owner, 2026-12-19) |
 
 - **Emails** (approved 2026-12-15, boards `Email`, `EmailPasswordReset`, `EmailConfirmChange`, `EmailOrderShipped`, `MobileEmail…`): one layout on a light grey page: a 560px white card (16px radius, hairline), the logo row, a display title, one lead line, then the content; a grey security tip on auth emails ("Vendora will never ask for your password or code by email, phone or chat."); a footer saying why it was sent, "Notification settings" (order emails) and "Vendora is a practice marketplace. No real money is charged." Phones: the card goes edge to edge and buttons go full width. Types:
   - **Sign-in code**: the 6 digits in boxes (3 + 3), "expires in 10 minutes and works once".
@@ -804,6 +805,14 @@ Built in 2A (language on the profile):
 
 - `PATCH /me { locale }` → `{ data: { user } }`: saves the interface language (`en`, `fa`, `ar` or `ckb`). `422 VALIDATION_ERROR` for anything else. The other profile fields join it in 8L.
 
+Built in 2B (notifications and realtime):
+
+- `Notification` = `{ id, category, type, params, link, readAt, createdAt }`. `category` is one of §4.19; `type` names the client's text (`notifications.types.<type>`, §3.19) and `params` its values; `link` is a path in the client without the locale; `readAt` is `null` while unread.
+- `GET /notifications?unread=1&cursor&limit` → `{ data: Notification[], meta: { nextCursor } }`, newest first, `limit` 1–100 (default 20). The `category` filter joins in 8J.
+- `GET /notifications/unread-count` → `{ data: { count } }`.
+- `POST /notifications/:id/read` (again is fine; `404` for someone else's) and `POST /notifications/read-all` → `204`.
+- `POST /realtime/auth { socketId, channel }` → `{ data: { auth } }`, Pusher's signature for one private channel (§8.1); `403 FORBIDDEN` for a channel that isn't the caller's. Needs the session and the CSRF token like any other call.
+
 **Catalog (public)**
 
 - `GET /categories/tree` (menu + filters), `GET /categories/:slug` (with inherited attributes, brands)
@@ -884,7 +893,7 @@ Built in 2A (language on the profile):
 ### 8.1 Pusher Channels
 
 - Free **Sandbox** plan (checked 2026-12-19: 200k messages/day and 100 concurrent connections). One Pusher app for local and production (owner, 2026-12-19).
-- Server publishes with the `pusher` npm package **after** the DB transaction commits. Client uses `pusher-js` with `authEndpoint: /api/v1/realtime/auth` (same-origin, cookies + CSRF header).
+- Server publishes with the `pusher` npm package **after** the DB transaction commits. Client uses `pusher-js`, whose channel authorization calls `POST /api/v1/realtime/auth` through the API client (same-origin, cookies + CSRF header, token refresh).
 - **Channels**:
   - `private-user-<userId>`: `notification.created`, `order.updated`, `shipment.updated`, `wallet.updated`, `request.updated`, `review.updated`, `qa.updated` (own post approved, rejected or hidden), `me.updated` (role/store changed).
   - `private-store-<storeId>`: `shipment.created`, `shipment.updated`, `earnings.updated`, `product.updated` (submission or edit suggestion decided), `withdrawal.updated`, `review.updated`, `qa.updated` (a post on a product the store sells was published or hidden).
@@ -1052,7 +1061,7 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
     - **Signed out**: an orange pill button, pin icon + "Choose address" (light orange fill `#FFF4E5`, orange text `#C2610C`).
   - **Header popovers** (approved 2026-12-15; each animates in and out, closes on Esc and outside click; phones use the same content as bottom sheets):
     - **Mega menu** (`HeaderMegaMenu`): opens from "Categories", aligned with the header content; top-level categories on the start side, the hovered one's sub-categories in columns.
-    - **Notifications** (`HeaderNotifications`): latest 10, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
+    - **Notifications** (`HeaderNotifications`): latest 5, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
     - **Mini-cart** (`HeaderMiniCart`): the lines, subtotal, "View cart" and "Checkout"; empty (`HeaderMiniCartEmpty`): "Your cart is empty", "Find something you like and it shows up here.", "Start shopping".
     - **Deliver to** (`HeaderAddress`): signed in, the saved addresses as radio rows + "Add address"; signed out (`HeaderAddressGuest`): "Pick your city to see prices and delivery times.", a city search, a compact city list and "Sign in to use your saved addresses ›".
     - **Language** (`HeaderLanguage`): the plain flag list of §4.20.
@@ -1310,7 +1319,7 @@ As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.
 
 ### 13.2 Routing and guards
 
-`proxy.ts` composes next-intl's middleware with the optimistic auth redirect of inventory-app (everything under `/account/`, plus `/seller`, `/admin` and `/checkout`, needs a session cookie; `/account` itself is open and shows guests the sign-in card, §14.4). Parts that differ by sign-in state never make guests wait: skeletons show only when a session cookie exists. Signing out never redirects: the page stays and turns into its guest version (owner, 2026-12-19). Real checks happen on the server; the panels also gate on `me.role` / `me.storeId` (`/seller` without a store → Become a partner page; `/admin` without admin → 403 page).
+`proxy.ts` composes next-intl's middleware with the optimistic auth redirect of inventory-app (everything under `/account/`, plus `/seller`, `/admin` and `/checkout`, needs a session cookie; `/account` itself is open and shows guests the sign-in card, §14.4). Parts that differ by sign-in state never make guests wait: the session cookie decides before the first paint, so signed-in people don't wait either: the real buttons and cards are there at once, and only the personal text fades in when the profile arrives, with no skeleton (owner, 2026-12-19). Signing out never redirects: the page stays and turns into its guest version (owner, 2026-12-19). Real checks happen on the server; the panels also gate on `me.role` / `me.storeId` (`/seller` without a store → Become a partner page; `/admin` without admin → 403 page).
 
 ### 13.3 i18n details
 
@@ -1406,7 +1415,7 @@ One `ProductCard` everywhere a product appears in a grid or row. **Every card sh
 - One page = a few clear sections, each with a 20px/600 title and an optional "See all ›" link on the end side. 40–48px between sections on desktop, 24px on phones.
 - At most 5 cards per row on desktop (4 on list pages with a sidebar), 2 on phones.
 - **Every disabled option explains itself with a tooltip** (shadcn `Tooltip`, used generously): out-of-stock variants ("Out of stock in Desert"), the stepper's `+` at the limit ("Only 2 left in stock"), zero-result filter options ("No products match your other filters"), locked actions, unavailable delivery slots, and so on. Style: ink `#0F1012` bubble, white 12px/500 text, 6px radius, 6×10px padding, small arrow, max 220px wide, appears after ~120ms with a fade and a 4px slide (`TooltipProvider delayDuration={120}`), rendered in a portal so no container clips it. Use `aria-disabled="true"` (plus a guarded handler) instead of the native `disabled` attribute on buttons, so the control still receives hover and keyboard focus and the tooltip shows on focus too; the reason is also in the accessible name or `aria-describedby`. Native checkboxes keep `disabled` and the tooltip goes on their row. On touch, a tap on a disabled option shows the tooltip for ~2s.
-- **Loading is always a skeleton**, never "Loading…" text or a lone spinner: lists, cards, sections and "show more" pages render grey shimmering blocks shaped like the content (`#F0F1F3` → `#F8F8F9` sweep, 1.4s; 6px radius; static under reduced motion), sized so the real content replaces them without a jump, plus a visually hidden `role="status"` message. Skeletons are **detailed**: they repeat the item's real anatomy piece by piece at real sizes, e.g. a review skeleton has 5 star squares, a title bar, the recommendation icon + line, 3 body lines of uneven length, pros/cons bullets, and a footer with name, a pill for the badge, date and two vote pills; a question skeleton has the icon circle, title lines, the vote pills and a tree with an answer node (name, badge pill, date, 2 lines) and the answer-button block on the rail. Never generic grey bars, except in menus and bars (header, phone top bar), where a skeleton is a plain rounded box the size of the button it stands for (owner, 2026-12-19).
+- **Loading is always a skeleton**, never "Loading…" text or a lone spinner: lists, cards, sections and "show more" pages render grey shimmering blocks shaped like the content (`#F0F1F3` → `#F8F8F9` sweep, 1.4s; 6px radius; static under reduced motion), sized so the real content replaces them without a jump, plus a visually hidden `role="status"` message. Skeletons are **detailed**: they repeat the item's real anatomy piece by piece at real sizes, e.g. a review skeleton has 5 star squares, a title bar, the recommendation icon + line, 3 body lines of uneven length, pros/cons bullets, and a footer with name, a pill for the badge, date and two vote pills; a question skeleton has the icon circle, title lines, the vote pills and a tree with an answer node (name, badge pill, date, 2 lines) and the answer-button block on the rail. Never generic grey bars, except in menus and bars, where a skeleton is a plain rounded box the size of the button it stands for (owner, 2026-12-19). **Never skeleton → empty state** (owner, 2026-12-19): a skeleton shows only when there is something to show; popovers, menus, sheets and tabs load their data with their trigger, so they open straight into the list or the empty state. **The signed-in person's own profile has no skeleton** (owner, 2026-12-19): the header's bell and account button, the phone bell and the Account page's profile card are there from the first paint at their final size (the session cookie decides), and only the personal text (initials, name, email) fades in when the profile arrives. Nothing moves.
 - **Text links never underline**, anywhere. An inline link (`.lk`) is red `#C21B34`, 500 weight, followed by a 14px chevron icon (ArrowRight01; ArrowDown01 for in-page jumps), mirrored in RTL. Hover darkens the color to `#9C1428` and slides the icon 3px forward (2px down for jumps) over .3s; focus shows a 2px red ring. Pill and card links use a fill change instead.
 - **Buttons** (one `Button` component, sizes 36/44px; a link rendered as a button or pill never underlines on hover, its hover is a fill change):
   - **primary**: red fill, white text; disabled = grey fill (`#F6F6F7`) with grey text, not a faded red;

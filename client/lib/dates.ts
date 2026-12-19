@@ -29,3 +29,23 @@ export function formatDateTime(
     timeZone,
   }).format(new Date(iso));
 }
+
+/** A day without its year, e.g. "Dec 12" (en), "۲۱ آذر" (fa). */
+export function formatDayMonth(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "short",
+    day: "numeric",
+  }).format(new Date(iso));
+}
+
+/** Both on the same calendar day, in the user's time zone. */
+export function isSameDay(a: Date, b: Date): boolean {
+  return a.toDateString() === b.toDateString();
+}
+
+/** `day` is the calendar day before `other`'s. */
+export function isDayBefore(day: Date, other: Date): boolean {
+  const before = new Date(other);
+  before.setDate(before.getDate() - 1);
+  return isSameDay(day, before);
+}

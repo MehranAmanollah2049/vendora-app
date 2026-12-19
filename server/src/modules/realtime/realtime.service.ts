@@ -1,0 +1,23 @@
+// Who may listen to which private channel (PRD §6, §8.1).
+import type { Types } from "mongoose";
+
+import { realtime } from "../../lib/drivers/realtime.js";
+import { ForbiddenError } from "../../lib/errors.js";
+import type { UserFields } from "../users/user.types.js";
+
+export const userChannel = (userId: Types.ObjectId) =>
+  `private-user-${userId.toHexString()}`;
+
+export function authorizeChannel(
+  user: Pick<UserFields, "_id" | "storeId" | "role">,
+  socketId: string,
+  channel: string,
+): { auth: string } {
+  const allowed =
+    channel === userChannel(user._id) ||
+    (user.storeId !== null &&
+      channel === `private-store-${user.storeId.toHexString()}`) ||
+    (user.role === "admin" && channel === "private-admins");
+  if (!allowed) throw new ForbiddenError();
+  return realtime().authorize(socketId, channel);
+}

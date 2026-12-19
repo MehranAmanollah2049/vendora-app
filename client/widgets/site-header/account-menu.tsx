@@ -43,7 +43,8 @@ const Separator = () => (
   <div aria-hidden className="bg-border mx-2 my-2 h-px shrink-0" />
 );
 
-export function AccountMenu({ user }: { user: User }) {
+/** `user` is missing until the profile arrives; only their name waits for it. */
+export function AccountMenu({ user }: { user: User | undefined }) {
   const t = useT("shell");
   const [open, setOpen] = useState(false);
   const signOut = useSignOut();
@@ -89,19 +90,24 @@ export function AccountMenu({ user }: { user: User }) {
         className="w-60 gap-0 p-2"
       >
         <div className="flex items-center gap-2.5 px-2 py-1">
-          <Initials name={user.name} className="size-8 text-xs" />
-          <span className="flex min-w-0 flex-1 flex-col">
+          <Initials name={user?.name} className="size-8 text-xs" />
+          <span
+            className={cn(
+              "flex min-w-0 flex-1 flex-col transition-opacity duration-300",
+              !user && "opacity-0",
+            )}
+          >
             <span className="truncate text-[13px] font-semibold">
-              {user.name}
+              {user?.name ?? "\u00a0"}
             </span>
             <span className="text-muted-foreground truncate text-xs">
-              {user.email}
+              {user?.email ?? "\u00a0"}
             </span>
           </span>
         </div>
         <Separator />
         {LINKS.map(row)}
-        {(user.storeId || user.role === "admin") && (
+        {(user?.storeId || user?.role === "admin") && (
           <>
             <Separator />
             <span className="text-faint px-2 pt-1 pb-2 text-xs font-medium">

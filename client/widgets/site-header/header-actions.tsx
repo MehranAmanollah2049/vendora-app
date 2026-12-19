@@ -2,7 +2,6 @@
 
 import {
   LoginCircle01Icon,
-  Notification01Icon,
   ShoppingCart01Icon,
 } from "@hugeicons/core-free-icons";
 
@@ -16,28 +15,28 @@ import { withReturnTo } from "~/modules/auth/return-to";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { Skeleton } from "~/ui/skeleton";
 
 import { AccountMenu } from "./account-menu";
+import { NotificationsMenu } from "./notifications-menu";
 
-/** The end side of row 1. The skeleton has the exact size of the bell and the
- * account button, so nothing moves when they arrive. */
+/** The end side of row 1. Each part brings its own gap (`ms-`, `mx-`), so
+ * signing in or out glides without a snap. */
 export function HeaderActions() {
   const t = useT("shell");
   const pathname = usePathname();
   const saveLocale = useSaveLocale();
   return (
-    <div className="ms-auto flex shrink-0 items-center gap-1">
+    <div className="ms-auto flex shrink-0 items-center">
       <LanguageButton as="header" onPick={saveLocale} />
       <ByViewer
-        className="flex items-center gap-1"
+        className="flex items-center"
         guest={
           <Link
             href={withReturnTo("/login", pathname)}
             aria-label={t("signInLabel")}
             className={cn(
               buttonVariants(),
-              "group mx-1 h-9 px-3 text-[13px] font-semibold",
+              "group ms-2 me-1 h-9 px-3 text-[13px] font-semibold",
             )}
           >
             <Ripple />
@@ -50,23 +49,9 @@ export function HeaderActions() {
             {t("signIn")}
           </Link>
         }
-        loading={
-          <>
-            <Skeleton className="m-1 size-9 rounded-lg" />
-            <Skeleton className="h-9 w-[50px] rounded-lg" />
-          </>
-        }
         member={(user) => (
           <>
-            {/* Opens the notifications popover once it exists (task 2B). */}
-            <Link
-              href="/account/notifications"
-              aria-label={t("notifications")}
-              className={buttonVariants({ variant: "icon" })}
-            >
-              <Ripple />
-              <Icon icon={Notification01Icon} />
-            </Link>
+            <NotificationsMenu as="popover" className="mx-1" />
             <AccountMenu user={user} />
           </>
         )}
@@ -74,7 +59,7 @@ export function HeaderActions() {
       <Link
         href="/cart"
         aria-label={t("cart")}
-        className={buttonVariants({ variant: "icon" })}
+        className={buttonVariants({ variant: "icon", className: "ms-1" })}
       >
         <Ripple />
         <Icon icon={ShoppingCart01Icon} size={21} />

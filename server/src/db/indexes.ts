@@ -5,6 +5,7 @@ import "../lib/rate-limit.js";
 import "../modules/auth/code-challenge.model.js";
 import "../modules/auth/one-time-token.model.js";
 import "../modules/auth/session.model.js";
+import "../modules/notifications/notification.model.js";
 import "../modules/users/user.model.js";
 
 /** Builds every model's indexes (TTLs, uniques). The demo seed drops the

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "~/messages/en.json";
 import { authKeys } from "~/modules/auth/queries";
 import type { User } from "~/modules/auth/types";
+import { notificationKeys } from "~/modules/notifications/keys";
 
 import { HeaderActions } from "./header-actions";
 
@@ -33,6 +34,10 @@ const USER: User = {
 function renderActions(me: User | null | undefined) {
   const client = new QueryClient();
   client.setQueryData(authKeys.me(), me);
+  // The bell's own requests are tested in notifications-menu.test.tsx.
+  client.setQueryDefaults(notificationKeys.all, { staleTime: Infinity });
+  client.setQueryData(notificationKeys.unreadCount(), 0);
+  client.setQueryData(notificationKeys.latest(), []);
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -66,29 +71,28 @@ describe("HeaderActions", () => {
     expect(
       screen.getByRole("link", { name: "Sign in or create an account" }),
     ).toHaveAttribute("href", "/login?returnTo=%2Fdeals");
-    expect(screen.queryByRole("link", { name: "Notifications" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Notifications" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   });
 
-  it("shows a skeleton only to someone with a session", async () => {
+  it("shows the bell and the account button before the profile arrives", async () => {
     document.cookie = "csrf_token=; max-age=0";
     renderActions(undefined);
     const signIn = { name: "Sign in or create an account" };
     expect(screen.getByRole("link", signIn)).toBeInTheDocument();
-    expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
     cleanup();
 
     document.cookie = "csrf_token=t";
-    renderActions(undefined);
+    const user = renderActions(undefined);
     expect(screen.queryByRole("link", signIn)).toBeNull();
-    expect(document.querySelector("[data-slot=skeleton]")).not.toBeNull();
-    expect(
-      await screen.findByRole("button", { name: "Account menu" }),
-    ).toBeInTheDocument();
-    // It fades out over the button, then goes.
-    await waitFor(() =>
-      expect(document.querySelector("[data-slot=skeleton]")).toBeNull(),
-    );
+    expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeVisible();
+    const account = screen.getByRole("button", { name: "Account menu" });
+    expect(screen.queryByText(USER.name)).toBeNull();
+    await user.click(account);
+    expect(await screen.findByText(USER.name)).toBeInTheDocument();
+    // The same button all along, so an open menu stays open.
+    expect(account).toBeInTheDocument();
   });
 
   it("shows the panels a person can open", async () => {

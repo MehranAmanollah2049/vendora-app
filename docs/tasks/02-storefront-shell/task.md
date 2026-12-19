@@ -28,8 +28,9 @@ Branch `feat/2b-notifications-core` · PR `Realtime core and bell popover`
 Boards: `HeaderNotifications`, `HeaderNotificationsEmpty`, `Toasts`
 
 - [ ] **2B.1** `owner`: Pusher app keys: done in 0H; set `REALTIME_DRIVER=pusher`.
-- [ ] **2B.2** `server`: Notification model + `notify()` service (respects category toggles), list / read / read-all endpoints, Pusher auth + driver, user channel events.
-- [ ] **2B.3** `client`: `modules/realtime` (`useChannel`, invalidate-only map), bell with unread dot, popover (latest 10, Mark all as read, gear → settings, See all, empty state), new ones arrive live with a toast whose **View** action opens the notifications page (§4.19, §14.9).
+- [x] **2B.2** `server`: Notification model + `notify()` service (respects category toggles), list / read / read-all endpoints, Pusher auth + driver, user channel events.
+- [x] **2B.3** `client`: `modules/realtime` (`useChannel`, invalidate-only map), bell with unread dot, popover (latest 5, Mark all as read, gear → settings, See all, empty state), new ones arrive live with a toast whose **View** action opens the notifications page (§4.19, §14.9).
+- [x] **2B.4** `server` + `client`: **Security** category (owner, 2026-12-19): a new sign-in and a password reset notify now; its toggle is in 8J, the profile events in 8L, role changes in 10J.
 
 **Done when:** a notification created in the server shows up live in the bell with a toast, with no refresh, and **View** opens the notifications page.
 

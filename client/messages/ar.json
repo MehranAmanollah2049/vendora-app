@@ -9,7 +9,13 @@
   "common": {
     "close": "إغلاق",
     "back": "رجوع",
-    "language": "اللغة"
+    "language": "اللغة",
+    "time": {
+      "now": "الآن",
+      "minutes": "{n} د",
+      "hours": "{n} س",
+      "yesterday": "أمس"
+    }
   },
   "shell": {
     "homeLabel": "صفحة Vendora الرئيسية",
@@ -75,6 +81,44 @@
       "title": "سجّل الدخول إلى Vendora",
       "lead": "اطّلع على طلباتك ومحفظتك وقوائمك، واشترِ أسرع.",
       "action": "تسجيل الدخول أو إنشاء حساب"
+    }
+  },
+  "notifications": {
+    "withUnread": "الإشعارات، {count} غير مقروءة",
+    "unread": "غير مقروء",
+    "markAll": "تعليم الكل كمقروء",
+    "settings": "إعدادات الإشعارات",
+    "seeAll": "كل الإشعارات",
+    "view": "عرض",
+    "emptyTitle": "لا إشعارات بعد",
+    "emptyText": "تظهر هنا أخبار طلباتك وإجابات أسئلتك والعروض.",
+    "loadFailed": "تعذر تحميل الإشعارات",
+    "other": "إشعار جديد",
+    "types": {
+      "review": {
+        "approved": {
+          "title": "نُشر تقييمك",
+          "body": "تقييمك لـ {product} على صفحة المنتج الآن."
+        }
+      },
+      "answer": {
+        "created": {
+          "title": "إجابة جديدة على سؤالك",
+          "body": "أجاب {author} على سؤالك عن {product}."
+        }
+      },
+      "session": {
+        "created": {
+          "title": "دخول جديد {method, select, google {عبر Google} telegram {عبر تيليجرام} other {بكلمة المرور}}",
+          "body": "{device}. لست أنت؟ غيّر كلمة المرور."
+        }
+      },
+      "password": {
+        "reset": {
+          "title": "تغيرت كلمة المرور",
+          "body": "خرجت من كل الأجهزة. لست أنت؟ غيّرها مجددًا."
+        }
+      }
     }
   },
   "auth": {

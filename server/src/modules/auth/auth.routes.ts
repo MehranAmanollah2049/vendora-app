@@ -1,6 +1,7 @@
-import { Router, type RequestHandler } from "express";
+import { Router } from "express";
 
 import { authenticate } from "../../middleware/authenticate.js";
+import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
@@ -98,12 +99,6 @@ const refreshPerIp = rateLimit({
   limit: 30,
   windowSeconds: 60,
 });
-
-/** Nothing about a session may be cached, errors included. */
-const noStore: RequestHandler = (_req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  next();
-};
 
 export const authRoutes = Router();
 

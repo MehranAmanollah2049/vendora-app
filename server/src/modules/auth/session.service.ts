@@ -2,6 +2,7 @@
 import { Types, type ClientSession } from "mongoose";
 
 import { authSettings } from "../../config/auth.js";
+import { afterResponse } from "../../lib/after-response.js";
 import { deviceLabel } from "../../lib/device-label.js";
 import { UnauthorizedError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
@@ -14,7 +15,9 @@ import {
   sha256,
   signAccessToken,
 } from "../../lib/tokens.js";
-import { User } from "../users/user.model.js";
+import { notify } from "../notifications/notification.service.js";
+import type { SignInMethod } from "../notifications/notification.types.js";
+import { User, type UserDocument } from "../users/user.model.js";
 import type { IssuedTokens, SessionTokens } from "./auth.cookies.js";
 import {
   isSessionLive,
@@ -26,8 +29,10 @@ import {
 
 export type ClientInfo = { userAgent: string; ip: string };
 
+/** Signs `user` in on one device and lets them know (PRD §4.19). */
 export async function createSession(
-  userId: Types.ObjectId,
+  user: UserDocument,
+  method: SignInMethod,
   client: ClientInfo,
   now = new Date(),
 ): Promise<IssuedTokens> {
@@ -47,7 +52,7 @@ export async function createSession(
 
   const session = await Session.create({
     _id: sessionId,
-    userId,
+    userId: user._id,
     refreshTokenHash: sha256(secret),
     userAgent,
     ip: client.ip,
@@ -56,6 +61,17 @@ export async function createSession(
     expiresAt,
     absoluteExpiresAt,
   });
+  // Signing up isn't news: that account was made by this very request.
+  if (user.createdAt < now) {
+    afterResponse("sign-in notification", () =>
+      notify(user._id, {
+        category: "security",
+        type: "session.created",
+        params: { method, device: session.deviceLabel },
+        link: "/account/profile",
+      }),
+    );
+  }
 
   return {
     ...(await sessionTokens(session)),

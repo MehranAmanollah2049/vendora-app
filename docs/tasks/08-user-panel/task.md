@@ -130,8 +130,8 @@ Branch `feat/8j-account-notifications` · PR `Notifications and settings`
 
 Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificationSettings`, `MobileAccountNotifications`, `MobileAccountNotificationsEmpty`
 
-- [ ] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`…).
-- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles; the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
+- [ ] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`, `security`…).
+- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles, **Security** included (owner, 2026-12-19; not on the boards: same chip and toggle row as the others); the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
 
 **Done when:** turning a category off stops new notifications of that kind; a new one appears in the open list without a refresh.
 
@@ -158,7 +158,7 @@ Branch `feat/8l-account-profile` · PR `Profile, email, password and connected a
 
 Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAuthEmailChanged`, `EmailConfirmChange`
 
-- [ ] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions.
+- [ ] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
 - [ ] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
 
 **Done when:** an email change completes through the console email and the confirm page.

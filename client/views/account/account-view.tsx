@@ -6,6 +6,7 @@ import { EmptyState } from "~/components/empty-state";
 import { LanguageButton } from "~/components/language-button";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { cn } from "~/lib/utils";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
 import { Initials } from "~/modules/auth/components/initials";
 import { useMe, useSaveLocale, useSignOut } from "~/modules/auth/queries";
@@ -13,7 +14,6 @@ import { withReturnTo } from "~/modules/auth/return-to";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { Skeleton } from "~/ui/skeleton";
 
 /**
  * The Account tab (PRD §12.6, board `MobileAccountGuest`): guests get the
@@ -63,6 +63,8 @@ export function AccountView() {
         />
       ) : (
         <ByViewer
+          // Keeps the cards' margins inside, so signing out glides.
+          className="flow-root"
           guest={
             <div className="bg-background md:border-border mx-4 mt-2 mb-1 flex flex-col items-center gap-2 rounded-2xl px-5 pt-7 pb-5 text-center md:border">
               <span className="bg-muted text-muted-foreground mb-1 grid size-16 place-items-center rounded-full">
@@ -81,24 +83,20 @@ export function AccountView() {
               </Link>
             </div>
           }
-          loading={
-            <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
-              <Skeleton className="size-12 rounded-full" />
-              <div className="flex flex-1 flex-col gap-2.5">
-                <Skeleton className="h-4 w-32 rounded-full" />
-                <Skeleton className="h-3 w-44 rounded-full" />
-              </div>
-            </div>
-          }
           member={(user) => (
             <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
-              <Initials name={user.name} className="size-12 text-[15px]" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Initials name={user?.name} className="size-12 text-[15px]" />
+              <span
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col gap-0.5 transition-opacity duration-300",
+                  !user && "opacity-0",
+                )}
+              >
                 <span className="font-display truncate text-[15px] font-bold">
-                  {user.name}
+                  {user?.name ?? "\u00a0"}
                 </span>
                 <span className="text-muted-foreground truncate text-[13px]">
-                  {user.email}
+                  {user?.email ?? "\u00a0"}
                 </span>
               </span>
             </div>
@@ -111,7 +109,7 @@ export function AccountView() {
       <div className="md:border-border mx-4 overflow-hidden rounded-[14px] md:border">
         <LanguageButton as="row" onPick={saveLocale} />
       </div>
-      <ByViewer loading={signOutRow} />
+      <ByViewer member={() => signOutRow} />
     </div>
   );
 }

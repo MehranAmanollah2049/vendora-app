@@ -1,0 +1,32 @@
+"use client";
+
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useEffect, useEffectEvent } from "react";
+
+import { notificationKeys } from "~/modules/notifications/keys";
+
+import { listen } from "./client";
+
+/** What each event makes stale (PRD §8.1). Events never write to the cache:
+ * the API stays the one source of truth. */
+const STALE: Record<string, readonly QueryKey[]> = {
+  "notification.created": [notificationKeys.all],
+};
+
+/** Keeps the cache fresh from a channel's events; `null` listens to nothing.
+ * `onEvent` is for anything more than a refetch. */
+export function useChannel(
+  channel: string | null,
+  onEvent?: (event: string, data: { id?: string }) => void,
+) {
+  const queryClient = useQueryClient();
+  const handle = useEffectEvent((event: string, data: unknown) => {
+    for (const queryKey of STALE[event] ?? []) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+    onEvent?.(event, (data ?? {}) as { id?: string });
+  });
+  useEffect(() => {
+    if (channel) return listen(channel, (event, data) => handle(event, data));
+  }, [channel]);
+}

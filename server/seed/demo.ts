@@ -8,6 +8,7 @@ import { buildBanners } from "./data/banners.js";
 import { buildBrands } from "./data/brands.js";
 import { buildCategories } from "./data/categories.js";
 import { buildCommunity } from "./data/community.js";
+import { buildNotifications } from "./data/notifications.js";
 import { buildOffers, buildPriceHistory } from "./data/offers.js";
 import { buildProducts } from "./data/products.js";
 import { buildSettings } from "./data/settings.js";
@@ -29,6 +30,7 @@ export const DEMO_COLLECTIONS = {
   reviews: "reviews",
   questions: "questions",
   answers: "answers",
+  notifications: "notifications",
   banners: "banners",
 } as const;
 
@@ -71,6 +73,14 @@ export function buildDemoData(ctx: SeedContext) {
     reviews,
     questions,
     answers,
+    notifications: buildNotifications(ctx, {
+      products,
+      users,
+      stores,
+      reviews,
+      questions,
+      answers,
+    }),
     banners: buildBanners(ctx, products),
   };
 }

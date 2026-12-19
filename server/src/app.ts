@@ -15,6 +15,8 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { notificationRoutes } from "./modules/notifications/notification.routes.js";
+import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
 
 export function createApp() {
   const env = getEnv();
@@ -60,6 +62,8 @@ export function createApp() {
   api.use(healthRoutes);
   api.use(ensureDb);
   api.use(authRoutes);
+  api.use(notificationRoutes);
+  api.use(realtimeRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

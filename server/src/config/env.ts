@@ -1,8 +1,8 @@
 // The only place the server reads configuration (PRD §15.1).
 // Every variable is validated at boot; the process exits with a clear list of
 // what is missing or invalid instead of failing later at first use.
-// Variables the server doesn't read yet (Pusher, QStash, Gemini,
-// MockGateway) join this schema in the task that first uses them.
+// Variables the server doesn't read yet (QStash, Gemini, MockGateway)
+// join this schema in the task that first uses them.
 import { z } from "zod";
 
 const LOG_LEVELS = [
@@ -56,7 +56,12 @@ const schema = z
     STORAGE_DRIVER: z.enum(["local"]),
     UPLOAD_DIR: z.string().default("./uploads"),
     JOB_DRIVER: z.enum(["local"]),
-    REALTIME_DRIVER: z.enum(["noop"]),
+    REALTIME_DRIVER: z.enum(["noop", "pusher"]),
+    // For the pusher driver only.
+    PUSHER_APP_ID: z.string().optional(),
+    PUSHER_KEY: z.string().optional(),
+    PUSHER_SECRET: z.string().optional(),
+    PUSHER_CLUSTER: z.string().optional(),
     PAYMENT_DRIVER: z.enum(["fake"]),
     TRANSLATE_DRIVER: z.enum(["fake"]),
 
@@ -75,6 +80,16 @@ const schema = z
     if (env.MAIL_DRIVER === "smtp") {
       for (const key of ["SMTP_USER", "SMTP_PASS", "MAIL_FROM"] as const) {
         if (!env[key]) problem(key, "Required when MAIL_DRIVER=smtp");
+      }
+    }
+    if (env.REALTIME_DRIVER === "pusher") {
+      for (const key of [
+        "PUSHER_APP_ID",
+        "PUSHER_KEY",
+        "PUSHER_SECRET",
+        "PUSHER_CLUSTER",
+      ] as const) {
+        if (!env[key]) problem(key, "Required when REALTIME_DRIVER=pusher");
       }
     }
     if (env.NODE_ENV === "production") {
