@@ -7,7 +7,7 @@ import { TOAST_MS } from "~/ui/sonner";
 import { countUnread, listLatest, markAllRead, markRead } from "./api";
 import { notificationKeys } from "./keys";
 
-/** The bell's latest 10. */
+/** The bell's latest 5. */
 export function useLatestNotifications() {
   return useQuery({
     queryKey: notificationKeys.latest(),

@@ -4,7 +4,7 @@ import type { Notification } from "./types";
 
 /** Newest first. */
 export function listLatest(signal?: AbortSignal) {
-  return api.get<Notification[]>("/notifications?limit=10", { signal });
+  return api.get<Notification[]>("/notifications?limit=5", { signal });
 }
 
 export function countUnread(signal?: AbortSignal) {

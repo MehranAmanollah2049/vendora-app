@@ -129,7 +129,8 @@ export function NotificationsMenu({
             <Latest
               unread={unread > 0}
               onLeave={close}
-              className="min-h-0 flex-1 pt-2"
+              // A short phone may need to scroll; the bar itself never shows.
+              className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto overscroll-contain pt-2"
             />
           </ResponsiveDialogContent>
         </ResponsiveDialog>
@@ -150,7 +151,7 @@ export function NotificationsMenu({
           </PopoverTitle>
           {actions}
         </div>
-        <Latest unread={unread > 0} onLeave={close} className="max-h-[420px]" />
+        <Latest unread={unread > 0} onLeave={close} />
       </PopoverContent>
     </Popover>
   );
@@ -190,7 +191,7 @@ function Actions({
   );
 }
 
-/** The latest 10, or why there are none. */
+/** The latest 5, or why there are none. */
 function Latest({
   unread,
   onLeave,
@@ -198,7 +199,7 @@ function Latest({
 }: {
   unread: boolean;
   onLeave: () => void;
-  className: string;
+  className?: string;
 }) {
   const t = useT();
   const latest = useLatestNotifications();
@@ -210,12 +211,7 @@ function Latest({
     id = "list";
     content = (
       <>
-        <ul
-          className={cn(
-            "flex flex-col overflow-y-auto overscroll-contain px-2 pb-2",
-            className,
-          )}
-        >
+        <ul className={cn("flex flex-col px-2 pb-2", className)}>
           <AnimatePresence initial={false}>
             {items.map((item) => (
               <motion.li
@@ -277,7 +273,7 @@ function Latest({
     // something to wait for.
     content = unread && (
       <div className="flex flex-col px-2 pb-2">
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="flex gap-3 p-2.5">
             <Skeleton className="size-10 shrink-0 rounded-xl" />
             <div className="flex flex-1 flex-col gap-2 pt-1">

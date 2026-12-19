@@ -117,7 +117,10 @@ export function ResponsiveDialogHeader({
           </Description>
         )}
       </div>
-      {actions}
+      {actions && (
+        // Right up to the ×, so a title still fits beside them at 360px.
+        <div className="-me-3 flex shrink-0 items-center gap-2">{actions}</div>
+      )}
       <Close render={<Button variant="icon" aria-label={t("close")} />}>
         <Icon icon={Cancel01Icon} />
       </Close>
