@@ -72,3 +72,16 @@ Boards: `NotFound`, `ServerError`, `MobileNotFound`, `MobileServerError`
 - [x] **2E.2** `client`: the header's and phone bar's menu buttons look disabled until the page is ready to answer them (owner, 2026-12-19).
 
 **Done when:** an unknown URL and a thrown error show the approved pages in all locales.
+
+---
+
+## Task 2F: Desktop categories page
+
+Branch `feat/2f-desktop-categories` · PR `Desktop categories page`
+
+Board: `Categories` (owner request, approved 2026-12-19)
+
+- [x] **2F.1** `server`: `image` on every category of `GET /categories`.
+- [x] **2F.2** `client`: `/categories` from 768px up: all categories on one page with a sticky list, instead of going to `/products`; the home page's Shop by category "See all" opens it.
+
+**Done when:** every seeded category is reachable from the page at 768px and up, in all locales.
