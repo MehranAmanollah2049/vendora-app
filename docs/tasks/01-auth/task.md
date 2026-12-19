@@ -12,9 +12,9 @@ Branch `feat/1a-sign-in` · PR `Sign in with password and sign-in code`
 
 Boards: `Auth`, `AuthCode`, `MobileAuth`, `MobileAuthCode`, `Email`, `MobileEmailSignInCode`
 
-- [ ] **1A.1** `server`: Port the auth core: User + auth collections, sessions, JWT + refresh rotation, CSRF, rate limits, `POST /auth/login` → code challenge → `POST /auth/login/verify`, `GET /me`, sign out; seeded users can sign in.
-- [ ] **1A.2** `server`: Email layout + **sign-in code email** (§4.19, links and sender from `APP_URL`), console driver locally, plus the Gmail `smtp` driver (keys from 0H).
-- [ ] **1A.3** `client`: `/login` and `/sign-in-code`: the desktop store panel with the fixed tile wall, the form side, the phone layout with the bottom bar; `useMe()`, `proxy.ts` redirects, `returnTo`.
+- [x] **1A.1** `server`: Port the auth core: User + auth collections, sessions, JWT + refresh rotation, CSRF, rate limits, `POST /auth/login` → code challenge → `POST /auth/code/verify`, `GET /me`, sign out; seeded users can sign in.
+- [x] **1A.2** `server`: Email layout + **sign-in code email** (§4.19, links and sender from `APP_URL`), console driver locally, plus the Gmail `smtp` driver (keys from 0H).
+- [x] **1A.3** `client`: `/login` and `/sign-in-code`: the desktop store panel with the fixed tile wall, the form side, the phone layout with the bottom bar; `useMe()`, `proxy.ts` redirects, `returnTo`.
 
 **Done when:** `user@example.com` signs in with the code printed in the server terminal and lands back where they started; wrong code shakes and counts down tries.
 

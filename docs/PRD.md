@@ -653,7 +653,7 @@ All state lives in the URL (nuqs) so lists are shareable:
   - **Reset password**: black "Set a new password" button, "works once, for 30 minutes", the plain link under it.
   - **Confirm new email** (sent to the new address): "Confirm email" button, same link rules.
   - **Order on the way** (when a shipment goes to `sending`; skipped when the `orders` category is off): a 4-step progress bar, the shipment's items, order total, "Track your order".
-  - Every link and the sender address come from `APP_URL` (never a hard-coded domain, §13.3). Persian emails use the friendly tone (§4.20).
+  - Every link and the logo image come from `APP_URL` (never a hard-coded domain, §13.3); the sender is `MAIL_FROM`, the Gmail account that sends. Each email is in the language of the page that asked for it. Persian emails use the friendly tone (§4.20).
 
 ### 4.20 Languages and content translation
 
@@ -765,6 +765,17 @@ The detailed request/response shapes are written into this section **step by ste
 **Health**: `GET /health` → `{ data: { api: "up", db: "up" | "down", apiVersion, commit } }`; `200` when `db` is up, `503` when down; `Cache-Control: no-store`; `commit` is `VERCEL_GIT_COMMIT_SHA` or `"local"`.
 
 **Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `PATCH /me/password`, `POST|DELETE /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`, `POST /me/avatar`.
+
+Built in 1A (password sign-in):
+
+- `User` = `{ id, name, email, role, storeId, avatarUrl, locale }`; `storeId` and `avatarUrl` may be `null`.
+- `Challenge` = `{ purpose: "sign_in", email, codeExpiresAt, resendAvailableAt, attemptsLeft, resendsLeft }`, the pending Sign-in code. It's tied to the browser by the HttpOnly `code_challenge` cookie, which lasts 30 minutes.
+- `POST /auth/login { email, password }` → `202 { data: { challenge } }` and the code email, in the page's language (`Accept-Language`). `401 INVALID_CREDENTIALS` for a wrong email, a wrong password or an inactive account alike; `502 EMAIL_FAILED` when the email can't be sent.
+- `GET /auth/code` → `{ data: { challenge } }`, or `404` when there is none.
+- `POST /auth/code/verify { code }` → `{ data: { user } }` and the session cookies; saves the page's language on the user. `401 CODE_INVALID` (`details.attemptsLeft`); `401 CODE_EXPIRED` when the code is too old or its tries ran out.
+- `POST /auth/code/resend` → `202 { data: { challenge } }`; `429 RATE_LIMITED` before `resendAvailableAt` or after the last resend.
+- `POST /auth/refresh`, `GET /auth/csrf`, `POST /auth/logout` → `204`. `GET /me` → `{ data: { user } }`.
+- Every limit answers `429 RATE_LIMITED` with `Retry-After` in seconds.
 
 **Catalog (public)**
 
@@ -1461,7 +1472,7 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 | `JWT_SECRET`, `CSRF_SECRET`, `OAUTH_COOKIE_SECRET`, `CODE_HMAC_SECRET`, `COOKIE_SECURE`             | as inventory-app                                                                                                                                  |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                          |                                                                                                                                                   |
 | `TELEGRAM_BOT_TOKEN`                                                                                |                                                                                                                                                   |
-| `MAIL_DRIVER`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                | Gmail app password                                                                                                                                |
+| `MAIL_DRIVER`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                | Gmail app password; production refuses `console`                                                                                                  |
 | `STORAGE_DRIVER`, `BLOB_READ_WRITE_TOKEN`                                                           |                                                                                                                                                   |
 | `PAYMENT_DRIVER`, `MOCKGATEWAY_SLUG`, `MOCKGATEWAY_API_KEY`, `MOCKGATEWAY_WEBHOOK_SECRET`           | gateway made from the Stripe template: its slug, its `sk_test_…` key and our own password it sends back in each webhook's `X-API-Key` header (§6) |
 | `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                                                   |
