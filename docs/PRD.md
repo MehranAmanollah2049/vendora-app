@@ -650,6 +650,8 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 - **Emails** (approved 2026-12-15, boards `Email`, `EmailPasswordReset`, `EmailConfirmChange`, `EmailOrderShipped`, `MobileEmail…`): one layout on a light grey page: a 560px white card (16px radius, hairline), the logo row, a display title, one lead line, then the content; a grey security tip on auth emails ("Vendora will never ask for your password or code by email, phone or chat."); a footer saying why it was sent, "Notification settings" (order emails) and "Vendora is a practice marketplace. No real money is charged." Phones: the card goes edge to edge and buttons go full width. Types:
   - **Sign-in code**: the 6 digits in boxes (3 + 3), "expires in 10 minutes and works once".
+  - **Sign-up code**: the same email, worded for creating an account.
+  - **You already have an account** (sign-up with a taken email): black "Sign in" button, no code.
   - **Reset password**: black "Set a new password" button, "works once, for 30 minutes", the plain link under it.
   - **Confirm new email** (sent to the new address): "Confirm email" button, same link rules.
   - **Order on the way** (when a shipment goes to `sending`; skipped when the `orders` category is off): a 4-step progress bar, the shipment's items, order total, "Track your order".
@@ -719,6 +721,8 @@ All state lives in the URL (nuqs) so lists are shareable:
 - **Forgot / reset password** (30-min single-use link, revokes all sessions), **email change** with verification link, **sessions list**, sign out / sign out everywhere, rate limits (Mongo fixed window) — all as in inventory-app.
 - **Differences**:
   - No invites (no `invited` status, no invite endpoints). Roles come from a Request (§4.23) or an admin changing a role.
+  - **Password policy** (every new password): 8–128 characters with at least one letter and one number (any script), not the account's email, not a common password. Not inventory-app's uppercase + symbol rule: the form's hint (§12.9) is the whole rule.
+  - Sign-up and sign-in codes have separate per-email limits, and a new sign-up ends the earlier one whether or not the email is taken, so neither shows that an account exists or gets in its owner's way.
   - No supplier checks; instead `authenticate` loads `storeId` and the store status for seller routes.
   - JWT `iss` = `vendora-api`, `aud` = `vendora-app`.
   - Post-login default redirect: `returnTo` or `/` (storefront), not a dashboard.
@@ -776,6 +780,12 @@ Built in 1A (password sign-in):
 - `POST /auth/code/resend` → `202 { data: { challenge } }`; `429 RATE_LIMITED` before `resendAvailableAt` or after the last resend.
 - `POST /auth/refresh`, `GET /auth/csrf`, `POST /auth/logout` → `204`. `GET /me` → `{ data: { user } }`.
 - Every limit answers `429 RATE_LIMITED` with `Retry-After` in seconds.
+
+Built in 1B (sign-up):
+
+- `Challenge.purpose` is `"sign_in"` or `"sign_up"`.
+- `POST /auth/signup { name, email, password }` → `202 { data: { challenge } }` and the sign-up code email. The answer is the same when the email has an account: its owner gets a notice instead of a code, and that challenge can never be confirmed. `422 VALIDATION_ERROR` for a bad name, email or password (policy in §5); `502 EMAIL_FAILED` as for login. Limits: 3 an hour per email, 10 an hour per IP.
+- `POST /auth/code/verify` on a `sign_up` challenge creates the User (role `user`, email verified) and signs them in; `401 CODE_EXPIRED` if the email got an account meanwhile.
 
 **Catalog (public)**
 
