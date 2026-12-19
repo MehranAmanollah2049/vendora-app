@@ -11,9 +11,19 @@ import { cn } from "~/lib/utils";
 
 /** `n` (a frame of the count) as text: cents as USD, or a number rounded
  * like the target `value`. */
-function show(n: number, value: number, money: boolean, locale: Locale) {
-  if (money) return formatMoney(Math.round(n), locale);
-  return formatNumber(Number.isInteger(value) ? Math.round(n) : n, locale);
+function show(
+  n: number,
+  value: number,
+  money: boolean,
+  locale: Locale,
+  options?: Intl.NumberFormatOptions,
+) {
+  if (money) return formatMoney(Math.round(n), locale, options);
+  return formatNumber(
+    Number.isInteger(value) && !options ? Math.round(n) : n,
+    locale,
+    options,
+  );
 }
 
 /**
@@ -26,14 +36,18 @@ function show(n: number, value: number, money: boolean, locale: Locale) {
  *
  * `money` treats `value` as integer cents (the API's unit) and formats it
  * as USD; otherwise a plain number (decimals kept if `value` has them).
+ * `options` changes the format; pass a constant, a new object restarts the
+ * count.
  */
 export function AnimatedNumber({
   value,
   money = false,
+  options,
   className,
 }: {
   value: number;
   money?: boolean;
+  options?: Intl.NumberFormatOptions;
   className?: string;
 }) {
   const locale = useLocale() as Locale;
@@ -43,14 +57,14 @@ export function AnimatedNumber({
   // The value on screen now, where the next count starts from.
   const shown = useRef(0);
 
-  const format = (n: number) => show(n, value, money, locale);
+  const format = (n: number) => show(n, value, money, locale, options);
 
   useEffect(() => {
     const node = ref.current;
     if (!node || !inView) return;
     if (reduce) {
       shown.current = value;
-      node.textContent = show(value, value, money, locale);
+      node.textContent = show(value, value, money, locale, options);
       return;
     }
     const controls = animate(shown.current, value, {
@@ -58,11 +72,11 @@ export function AnimatedNumber({
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (n) => {
         shown.current = n;
-        node.textContent = show(n, value, money, locale);
+        node.textContent = show(n, value, money, locale, options);
       },
     });
     return () => controls.stop();
-  }, [inView, reduce, value, money, locale]);
+  }, [inView, reduce, value, money, locale, options]);
 
   return (
     <span className={cn("tabular-nums", className)}>

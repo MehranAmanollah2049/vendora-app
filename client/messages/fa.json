@@ -3,9 +3,6 @@
     "title": "Vendora",
     "description": "از همه فروشگاه‌ها، یک‌جا خرید کنید"
   },
-  "health": {
-    "status": "API: {api} · DB: {db}"
-  },
   "common": {
     "close": "بستن",
     "back": "برگشت",
@@ -111,6 +108,52 @@
     "emptyTitle": "هنوز دسته‌ای نیست",
     "emptyText": "دسته‌ها که اضافه شوند، اینجا می‌بینیدشان.",
     "loadFailed": "دسته‌ها باز نشد"
+  },
+  "home": {
+    "title": "Vendora: خرید از همه فروشگاه‌ها در یک جا",
+    "hero": "پیشنهادهای ویژه",
+    "slide": "اسلاید {n} از {total}",
+    "shopNow": "خرید",
+    "previous": "قبلی",
+    "next": "بعدی",
+    "position": "{title}، {n} از {total}",
+    "wallet": "کیف پول Vendora",
+    "walletShort": "کیف پول",
+    "walletText": "پرداخت با یک لمس، بازگشت فوری پول",
+    "walletGuest": "برای استفاده از کیف پول وارد شوید",
+    "balance": "موجودی",
+    "topUp": "شارژ",
+    "freeShipping": "ارسال رایگان بالای <n></n>",
+    "shipping": "ارسال با پیگیری",
+    "shippingText": "از همه فروشنده‌ها، با پیگیری زنده",
+    "cartEmpty": "سبد خریدتان خالی است",
+    "startShopping": "شروع خرید",
+    "categories": "خرید بر اساس دسته",
+    "products": "{count, plural, other {<n></n> کالا}}",
+    "departments": "خرید بر اساس بخش",
+    "explore": "دیدن",
+    "allOf": "همه {name}",
+    "endsIn": "{days} روز و {hours} ساعت و {minutes} دقیقه و {seconds} ثانیه مانده",
+    "days": "روز",
+    "hours": "ساعت",
+    "minutes": "دقیقه",
+    "seconds": "ثانیه",
+    "shortDays": "{n} روز",
+    "emptyTitle": "هنوز چیزی اینجا نیست",
+    "emptyText": "کالاها و پیشنهادها که اضافه شوند، اینجا می‌بینیدشان.",
+    "loadFailed": "صفحه اصلی باز نشد"
+  },
+  "product": {
+    "new": "جدید",
+    "rating": "امتیاز {rating} از ۵ از {count} نظر",
+    "colors": "{count, plural, other {# رنگ}} موجود",
+    "inStock": "<n></n> موجود",
+    "onlyLeft": "فقط <n></n> عدد",
+    "outOfStock": "ناموجود",
+    "save": "ذخیره {title}",
+    "was": "قیمت قبلی",
+    "now": "قیمت",
+    "sold": "<n></n> فروش رفته"
   },
   "notifications": {
     "withUnread": "اعلان‌ها، {count} خوانده‌نشده",

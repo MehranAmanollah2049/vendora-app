@@ -3,9 +3,6 @@
     "title": "Vendora",
     "description": "Shop from every store in one place"
   },
-  "health": {
-    "status": "API: {api} · DB: {db}"
-  },
   "common": {
     "close": "Close",
     "back": "Back",
@@ -111,6 +108,52 @@
     "emptyTitle": "No categories yet",
     "emptyText": "They show up here as soon as they are added.",
     "loadFailed": "Couldn't load the categories"
+  },
+  "home": {
+    "title": "Vendora: shop from every store in one place",
+    "hero": "Highlights",
+    "slide": "Slide {n} of {total}",
+    "shopNow": "Shop now",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "{title}, {n} of {total}",
+    "wallet": "Vendora wallet",
+    "walletShort": "Wallet",
+    "walletText": "Pay in one tap, refunds land instantly",
+    "walletGuest": "Sign in to use your wallet",
+    "balance": "Balance",
+    "topUp": "Top up",
+    "freeShipping": "Free shipping over <n></n>",
+    "shipping": "Tracked shipping",
+    "shippingText": "From every seller, tracked live",
+    "cartEmpty": "Your cart is empty",
+    "startShopping": "Start shopping",
+    "categories": "Shop by category",
+    "products": "{count, plural, one {<n></n> product} other {<n></n> products}}",
+    "departments": "Shop by department",
+    "explore": "Explore",
+    "allOf": "All {name}",
+    "endsIn": "Ends in {days} days {hours} hours {minutes} minutes {seconds} seconds",
+    "days": "days",
+    "hours": "hrs",
+    "minutes": "min",
+    "seconds": "sec",
+    "shortDays": "{n}d",
+    "emptyTitle": "Nothing here yet",
+    "emptyText": "Products and offers show up here as soon as they are added.",
+    "loadFailed": "Couldn't load the home page"
+  },
+  "product": {
+    "new": "New",
+    "rating": "Rated {rating} out of 5 by {count}",
+    "colors": "{count, plural, one {# color} other {# colors}} in stock",
+    "inStock": "<n></n> in stock",
+    "onlyLeft": "Only <n></n> left",
+    "outOfStock": "Out of stock",
+    "save": "Save {title}",
+    "was": "Was",
+    "now": "Now",
+    "sold": "<n></n> sold"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",

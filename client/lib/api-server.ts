@@ -1,0 +1,28 @@
+import type { Locale } from "~/i18n/routing";
+
+import { API_BASE } from "./api-client";
+
+/** How long a storefront page and its data are reused, in seconds. */
+const REVALIDATE = 60;
+
+/**
+ * Public data for a page rendered on the server (PRD §13.1), straight from
+ * `API_URL`. `undefined` when the API can't answer (a build without one, an
+ * outage): the page then shows its skeleton and the browser asks again.
+ */
+export async function fetchPublic<T>(
+  path: string,
+  locale: Locale,
+): Promise<T | undefined> {
+  try {
+    const res = await fetch(new URL(API_BASE + path, process.env.API_URL), {
+      headers: { Accept: "application/json", "Accept-Language": locale },
+      next: { revalidate: REVALIDATE },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return undefined;
+    return ((await res.json()) as { data: T }).data;
+  } catch {
+    return undefined;
+  }
+}

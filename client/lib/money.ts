@@ -2,13 +2,18 @@
 // shown with Intl in the page's locale (PRD §13.3).
 import type { Locale } from "~/i18n/routing";
 
-import { INTL_LOCALE, toAsciiDigits } from "./numbers";
+import { NUMBER_LOCALE, toAsciiDigits } from "./numbers";
 
 /** 1250 → "$12.50" (en), "۱۲٫۵۰ $" (fa). */
-export function formatMoney(cents: number, locale: Locale): string {
-  return new Intl.NumberFormat(INTL_LOCALE[locale], {
+export function formatMoney(
+  cents: number,
+  locale: Locale,
+  options?: Intl.NumberFormatOptions,
+): string {
+  return new Intl.NumberFormat(NUMBER_LOCALE[locale], {
     style: "currency",
     currency: "USD",
+    ...options,
   }).format(cents / 100);
 }
 

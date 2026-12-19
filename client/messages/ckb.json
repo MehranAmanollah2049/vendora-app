@@ -3,9 +3,6 @@
     "title": "Vendora",
     "description": "لە هەموو دووکانەکان لە یەک شوێن بکڕە"
   },
-  "health": {
-    "status": "API: {api} · DB: {db}"
-  },
   "common": {
     "close": "داخستن",
     "back": "گەڕانەوە",
@@ -111,6 +108,52 @@
     "emptyTitle": "هێشتا پۆل نییە",
     "emptyText": "هەر کە زیاد کران، لێرە دەردەکەون.",
     "loadFailed": "پۆلەکان بار نەبوون"
+  },
+  "home": {
+    "title": "Vendora: لە یەک شوێن لە هەموو فرۆشگاکان بکڕە",
+    "hero": "پێشنیازە تایبەتەکان",
+    "slide": "سلایدی {n} لە {total}",
+    "shopNow": "بکڕە",
+    "previous": "پێشوو",
+    "next": "دواتر",
+    "position": "{title}، {n} لە {total}",
+    "wallet": "جزدانی Vendora",
+    "walletShort": "جزدان",
+    "walletText": "بە یەک کرتە پارە بدە، گەڕانەوەی خێرا",
+    "walletGuest": "بۆ بەکارهێنانی جزدان بچۆ ژوورەوە",
+    "balance": "باڵانس",
+    "topUp": "پڕکردنەوە",
+    "freeShipping": "ناردنی بێبەرامبەر لە سەرووی <n></n>",
+    "shipping": "ناردن لەگەڵ بەدواداچوون",
+    "shippingText": "لە هەموو فرۆشیارێکەوە، ڕاستەوخۆ",
+    "cartEmpty": "سەبەتەکەت بەتاڵە",
+    "startShopping": "دەست بکە بە کڕین",
+    "categories": "کڕین بەپێی پۆل",
+    "products": "{count, plural, other {<n></n> کاڵا}}",
+    "departments": "کڕین بەپێی بەش",
+    "explore": "بینین",
+    "allOf": "هەموو {name}",
+    "endsIn": "{days} ڕۆژ و {hours} کاتژمێر و {minutes} خولەک و {seconds} چرکە ماوە",
+    "days": "ڕۆژ",
+    "hours": "کاتژمێر",
+    "minutes": "خولەک",
+    "seconds": "چرکە",
+    "shortDays": "{n} ڕۆژ",
+    "emptyTitle": "هێشتا هیچ لێرە نییە",
+    "emptyText": "کاڵا و پێشنیازەکان هەر کە زیاد کران، لێرە دەردەکەون.",
+    "loadFailed": "پەڕەی سەرەکی بار نەبوو"
+  },
+  "product": {
+    "new": "نوێ",
+    "rating": "هەڵسەنگاندن {rating} لە 5 لە {count}",
+    "colors": "{count, plural, other {# ڕەنگ}} بەردەستە",
+    "inStock": "<n></n> ماوە",
+    "onlyLeft": "تەنها <n></n> ماوە",
+    "outOfStock": "بەردەست نییە",
+    "save": "پاشەکەوتکردنی {title}",
+    "was": "نرخی پێشوو",
+    "now": "نرخ",
+    "sold": "<n></n> فرۆشراوە"
   },
   "notifications": {
     "withUnread": "ئاگادارکردنەوەکان، {count} نەخوێندراوە",
