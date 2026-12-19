@@ -41,11 +41,12 @@ Branch `feat/4c-search` · PR `Suggestions and results`
 Boards: `HeaderSearch`, `HeaderSearchNone`, `MobileHomeSearch`, `MobileHomeSearchNone`
 
 - [x] **4C.1** `server`: `GET /search/suggest?q` (products, categories, brands), `SearchTerm` counts + trending, the §4.18 matching (letter variants, digits).
-- [x] **4C.2** `client`: (also the search button in the phone bar of `/products`, board `MobileProducts`) Desktop field → panel morph with recent + trending, suggestions while typing (bold match, first row active, keyboard), no-match state; phone full-screen search; Enter → `/products?q=`.
+- [x] **4C.2** `client`: (also the search button in the phone bar of `/products`, board `MobileProducts`) Desktop field → panel morph with recent + trending, suggestions while typing (bold match, keyboard), no-match state; phone full-screen search; Enter → `/products?q=`.
 - [x] **4C.3** `client`: **Voice search** (owner, 2026-12-19; PRD §4.18 "Voice search"): a microphone button in the desktop search field and the phone search screen. It listens in the site's current language and says so ("Speak in English"), shows the words as they are heard, then opens the results. All texts in the 4 locales. No board shows it yet: match the search boards and show the owner a screenshot.
 - [x] **4C.4** `client`: Filler words ("I want", «می‌خوام») are dropped from what was heard before searching, per locale, with a test: §4.18 needs every word to match, so a whole sentence would find nothing.
-- [ ] **4C.5** `server`: Kurdish voice: check which browsers recognize `ckb-IQ`, then try a few recorded Sorani phrases on Gemini (key from 0H). Show the owner the result; until one works, the button is hidden in Kurdish. Result (2026-12-19): Gemini wrote 6 of 6 recorded sentences almost word for word, in 4–6 s; browsers not tried with a real microphone. The owner decides whether to build it.
+- [x] **4C.5** `server` + `client`: Kurdish voice (owner, 2026-12-20): no browser is known to recognize `ckb-IQ`, so the browser records and Gemini writes it down (`POST /search/voice`). Tried with recorded Sorani sentences, also end to end in Chromium; not yet with a real microphone.
 - [x] **4C.6** `client`: The mega menu closes faster and rolls up completely, and closes when the mouse rests anywhere outside it, the rest of the header too (owner, 2026-12-19).
+- [x] **4C.7** `client`: Search box polish (owner, 2026-12-20): one shape that opens and closes smoothly on desktop and phone, more room around and inside, the same placeholder, skeletons while loading, never disabled on load.
 
 **Done when:** "sony" and a no-match query look like their boards on desktop and phone; Persian queries match; saying a product name in English, Persian and Arabic opens its results, and refusing the microphone shows a short message.
 
