@@ -24,6 +24,8 @@ function apiUrl(): string {
 }
 
 const nextConfig: NextConfig = {
+  // Renders only what changed, without `useMemo` and `memo` by hand.
+  reactCompiler: true,
   turbopack: {
     rules: {
       "*.css": {

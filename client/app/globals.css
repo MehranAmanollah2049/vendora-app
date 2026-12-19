@@ -550,7 +550,6 @@
   right: 0;
   left: 0;
   z-index: 60;
-  overflow: hidden;
   pointer-events: none;
 }
 [dir="rtl"] #nprogress {
@@ -559,6 +558,7 @@
 #nprogress .bar {
   height: 3px;
   background: var(--color-brand);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-brand) 70%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   #nprogress .bar {

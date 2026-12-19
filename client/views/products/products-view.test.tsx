@@ -177,6 +177,20 @@ it("keeps the old results until the new sort is there, and sets the URL", async 
   );
 });
 
+it("draws every card of a long new list", async () => {
+  const many = Array.from({ length: 12 }, (_, i) => `n${i}`);
+  show("", (query) =>
+    query.get("sort") === "newest"
+      ? page(many, null, 12)
+      : page(["a"], null, 1),
+  );
+  await screen.findByText("Product a");
+  act(() => pills().getByRole("radio", { name: "Newest" }).click());
+  await waitFor(() =>
+    expect(titles()).toEqual(many.map((id) => `Product ${id}`)),
+  );
+});
+
 it("searches by relevance, and says when nothing matches", async () => {
   const fetch = show("?q=%20sony%20&sort=nonsense", () => page([], null, 0));
   expect(await screen.findByText("No products match “sony”")).toBeVisible();

@@ -5,7 +5,7 @@ import {
   FilterHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { useQueryStates } from "nuqs";
-import { useDeferredValue, useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Breadcrumb } from "~/components/breadcrumb";
@@ -55,9 +55,6 @@ export function ProductsView() {
   const { q, filters } = list;
   const query = useProducts(list);
   const { total, facets } = query.data?.pages[0]?.meta ?? {};
-  // The filters answer first; the cards are drawn after them, in small steps
-  // that leave the animations their frames.
-  const cards = useDeferredValue(query.data);
   const waiting = query.isPlaceholderData;
   useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
   const change = (next: Partial<Filters>) => void setParams(paramsOf(next));
@@ -161,7 +158,6 @@ export function ProductsView() {
         filtered={chips.length > 0}
         onClear={clearAll}
         query={query}
-        data={cards}
       />
     </Frame>
   );

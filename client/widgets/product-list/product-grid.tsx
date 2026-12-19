@@ -1,5 +1,7 @@
 "use client";
 
+import { useDeferredValue } from "react";
+
 import {
   ProductCard,
   ProductCardSkeleton,
@@ -45,6 +47,8 @@ const LAYOUTS = [
   },
 ] as const;
 const MAX_COLUMNS = 4;
+/** Cards a screen shows before scrolling. */
+const FIRST_CARDS = 8;
 
 /** Cells after the last product: the rest of its row, or a whole row of
  * skeletons when more is coming. */
@@ -60,6 +64,13 @@ function cornersOf(cell: number, products: number, more: boolean) {
   });
 }
 
+/** As tall as a card: its photo is square, the rest has a fixed height. */
+const CardSpace = ({ className }: { className?: string }) => (
+  <div className={cn("bg-background @container h-full", className)}>
+    <div className="pb-[calc(100%+128px)] @max-[200px]:pb-[calc(100%+114px)]" />
+  </div>
+);
+
 /** Product cards sharing their hairlines (PRD §14.5): 2, 3 or 4 in a row.
  * With `more`, it ends in a row of skeletons the next products replace. */
 export function ProductGrid({
@@ -74,14 +85,21 @@ export function ProductGrid({
   loading: boolean;
 }) {
   const count = products.length;
+  // New results show their first cards at once; those further down are drawn
+  // after that, in small steps that leave the animations their frames.
+  const drawn = new Set(useDeferredValue(products));
   return (
     <ul className={GRID}>
       {products.map((product, i) => (
         <li key={product.id} className="min-w-0">
-          <ProductCard
-            product={product}
-            className={cn(cornersOf(i, count, more))}
-          />
+          {i < FIRST_CARDS || drawn.has(product) ? (
+            <ProductCard
+              product={product}
+              className={cn(cornersOf(i, count, more))}
+            />
+          ) : (
+            <CardSpace className={cn(cornersOf(i, count, more))} />
+          )}
         </li>
       ))}
       {Array.from({ length: MAX_COLUMNS }, (_, i) => {

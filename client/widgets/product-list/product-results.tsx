@@ -5,7 +5,7 @@ import {
   PackageSearchIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { useEffect, useRef, type ComponentProps } from "react";
+import { useEffect, useRef } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
@@ -27,23 +27,20 @@ export function ProductResults({
   filtered,
   onClear,
   query,
-  data,
 }: {
   q: string;
   /** Some filter is on. */
   filtered: boolean;
   onClear: () => void;
   query: ReturnType<typeof useProducts>;
-  /** What to show: the query's, or the one before while that is drawn. */
-  data: ReturnType<typeof useProducts>["data"];
 }) {
   const t = useT();
-  const { isError, isFetching, isPlaceholderData, refetch } = query;
+  const { data, isError, isFetching, isPlaceholderData, refetch } = query;
   const first = data?.pages[0]?.data;
   return (
     // The old results stay as they are until the new ones are there; the
     // progress bar says that they are coming.
-    <div aria-busy={isPlaceholderData || data !== query.data}>
+    <div aria-busy={isPlaceholderData}>
       {/* Not a Swap: cards that are in both lists stay. */}
       <Glide
         on={
@@ -55,7 +52,7 @@ export function ProductResults({
         }
       >
         {first && first.length > 0 ? (
-          <Loaded query={query} data={data} />
+          <Loaded query={query} />
         ) : first && filtered ? (
           <EmptyState
             icon={PackageSearchIcon}
@@ -109,12 +106,10 @@ export function ProductResults({
   );
 }
 
-function Loaded({
-  query,
-  data,
-}: Pick<ComponentProps<typeof ProductResults>, "query" | "data">) {
+function Loaded({ query }: { query: ReturnType<typeof useProducts> }) {
   const t = useT();
   const {
+    data,
     isFetching,
     isFetchingNextPage,
     isFetchNextPageError,
@@ -134,11 +129,7 @@ function Loaded({
 
   const end = useRef<HTMLDivElement>(null);
   const ready =
-    more &&
-    data === query.data &&
-    !isFetching &&
-    !isFetchNextPageError &&
-    !isPlaceholderData;
+    more && !isFetching && !isFetchNextPageError && !isPlaceholderData;
   useEffect(() => {
     if (!ready || !end.current) return;
     // Starts over after each page, so a tall screen keeps filling up.

@@ -36,7 +36,7 @@ function finish() {
   if (!bar) return;
   bar.style.cssText = `transition:transform ${FINISH_MS}ms cubic-bezier(.35,0,.25,1);transform:translate3d(0,0,0)`;
   const box = bar.parentElement!;
-  box.style.cssText = `transition:translate ${LEAVE_MS}ms ease-in ${FINISH_MS}ms;translate:0 -3px`;
+  box.style.cssText = `transition:translate ${LEAVE_MS}ms ease-in ${FINISH_MS}ms;translate:0 -14px`;
   free = Date.now() + FINISH_MS + LEAVE_MS;
   setTimeout(NProgress.remove, FINISH_MS + LEAVE_MS);
 }
