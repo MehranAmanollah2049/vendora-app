@@ -12,6 +12,7 @@ import { Link, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { Icon, type IconSvgElement } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 
 type Shape = IconSvgElement[number];
 
@@ -104,8 +105,9 @@ export function TabBar() {
             key={key}
             href={href}
             aria-current={active ? "page" : undefined}
-            className="focus-visible:ring-ring flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
+            className="focus-visible:ring-ring relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
           >
+            <Ripple />
             <span
               className={cn(
                 "relative grid h-8 w-14 place-items-center transition-colors duration-300 *:[grid-area:1/1] motion-reduce:**:transition-none",

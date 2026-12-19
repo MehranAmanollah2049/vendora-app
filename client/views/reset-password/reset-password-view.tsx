@@ -10,6 +10,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
@@ -18,6 +19,7 @@ import { useResetLink, useResetPassword } from "~/modules/auth/queries";
 import { resetSchema, type ResetValues } from "~/modules/auth/schemas";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { Button, buttonVariants } from "~/ui/button";
+import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { AuthField } from "~/widgets/auth-shell/auth-field";
 import { AuthNote } from "~/widgets/auth-shell/auth-note";
@@ -162,6 +164,7 @@ function ExpiredStep() {
             href="/forgot-password"
             className={buttonVariants({ size: "lg", className: "w-full" })}
           >
+            <Ripple />
             {t("linkExpired.again")}
           </Link>
           <AuthLink href="/login" className="self-center text-sm">
@@ -186,6 +189,7 @@ function DoneStep() {
           href="/login"
           className={buttonVariants({ size: "lg", className: "w-full" })}
         >
+          <Ripple />
           {t("signIn.title")}
         </Link>
       }
@@ -231,41 +235,52 @@ export function ResetPasswordView() {
   const link = useResetLink(token);
   const [outcome, setOutcome] = useState<"done" | "expired">();
 
-  if (outcome === "done") return <DoneStep />;
-  if (outcome === "expired" || token === null || isDeadLink(link.error)) {
-    return <ExpiredStep />;
-  }
-  if (token && link.data) {
-    return (
-      <ResetStep
-        token={token}
-        email={link.data}
-        onDone={() => setOutcome("done")}
-        onExpired={() => setOutcome("expired")}
-      />
-    );
-  }
-  if (link.error) {
-    return (
-      <AuthScreen
-        title={t("reset.loadFailed")}
-        lead={errorText(link.error)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void link.refetch();
-        }}
-        actions={
-          <Button
-            type="submit"
-            size="lg"
-            loading={link.isFetching}
-            className="w-full"
-          >
-            {t("code.retry")}
-          </Button>
-        }
-      />
-    );
-  }
-  return <ResetSkeleton />;
+  const content = () => {
+    if (outcome === "done") return <DoneStep />;
+    if (outcome === "expired" || token === null || isDeadLink(link.error)) {
+      return <ExpiredStep />;
+    }
+    if (token && link.data) {
+      return (
+        <ResetStep
+          token={token}
+          email={link.data}
+          onDone={() => setOutcome("done")}
+          onExpired={() => setOutcome("expired")}
+        />
+      );
+    }
+    if (link.error) {
+      return (
+        <AuthScreen
+          title={t("reset.loadFailed")}
+          lead={errorText(link.error)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void link.refetch();
+          }}
+          actions={
+            <Button
+              type="submit"
+              size="lg"
+              loading={link.isFetching}
+              className="w-full"
+            >
+              {t("code.retry")}
+            </Button>
+          }
+        />
+      );
+    }
+    return <ResetSkeleton />;
+  };
+  const loading = !outcome && token !== null && link.isPending;
+  return (
+    <Swap
+      id={loading ? "loading" : "ready"}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      {content()}
+    </Swap>
+  );
 }

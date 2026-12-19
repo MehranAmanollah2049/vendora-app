@@ -16,6 +16,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { Ripple } from "~/ui/ripple";
 
 import {
   ResponsiveDialog,
@@ -88,10 +89,11 @@ export function LanguageButton({
         }
       }}
       className={cn(
-        "group/row hover:bg-muted focus-visible:ring-ring flex w-full items-center rounded-lg text-start transition-colors duration-200 outline-none focus-visible:ring-2",
+        "group/row hover:bg-muted focus-visible:ring-ring relative flex w-full items-center rounded-lg text-start transition-colors duration-200 outline-none focus-visible:ring-2",
         sheet ? "h-12 gap-3 px-3 text-base" : "h-9 gap-2.5 px-2 text-[13px]",
       )}
     >
+      <Ripple />
       <Flag of={value} />
       <span className="flex-1">{LANGUAGES[value].name}</span>
       <Icon
@@ -111,10 +113,11 @@ export function LanguageButton({
             aria-haspopup="dialog"
             onClick={() => setOpen(true)}
             className={cn(
-              "bg-background hover:bg-muted focus-visible:ring-ring flex min-h-[50px] w-full items-center gap-3 px-3.5 text-start text-[15px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+              "bg-background hover:bg-muted focus-visible:ring-ring relative flex min-h-[50px] w-full items-center gap-3 px-3.5 text-start text-[15px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset",
               className,
             )}
           >
+            <Ripple />
             <span className="bg-foreground text-background grid size-[30px] place-items-center rounded-md">
               <Icon icon={Globe02Icon} size={18} />
             </span>

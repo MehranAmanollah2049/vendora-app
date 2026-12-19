@@ -4,6 +4,7 @@ import { SOCIALS } from "~/config/site";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 
 import { BackToTop, FooterAccordion } from "./footer-parts";
 
@@ -56,8 +57,9 @@ export function SiteFooter() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={name}
-                  className="border-border text-badge-text hover:border-brand hover:bg-brand-soft hover:text-brand focus-visible:ring-ring grid size-9 place-items-center rounded-lg border transition-colors duration-200 outline-none focus-visible:ring-2"
+                  className="border-border text-badge-text hover:border-brand hover:bg-brand-soft hover:text-brand focus-visible:ring-ring relative grid size-9 place-items-center rounded-lg border transition-colors duration-200 outline-none focus-visible:ring-2"
                 >
+                  <Ripple />
                   <Icon icon={icon} size={18} />
                 </a>
               ))}
@@ -128,8 +130,9 @@ export function PhoneFooter() {
               <Link
                 key={link.key}
                 href={link.href}
-                className="text-muted-foreground focus-visible:ring-ring flex h-11 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                className="text-muted-foreground focus-visible:ring-ring relative flex h-11 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset"
               >
+                <Ripple className="-inset-x-2" />
                 {t(link.key)}
               </Link>
             ))}
@@ -148,8 +151,9 @@ export function PhoneFooter() {
               target="_blank"
               rel="noreferrer"
               aria-label={name}
-              className="border-border text-badge-text focus-visible:ring-ring grid size-11 place-items-center rounded-xl border outline-none focus-visible:ring-2"
+              className="border-border text-badge-text focus-visible:ring-ring relative grid size-11 place-items-center rounded-xl border outline-none focus-visible:ring-2"
             >
+              <Ripple />
               <Icon icon={icon} />
             </a>
           ))}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { CODE_LENGTH, CodeInput } from "~/components/code-input";
 import { RollingText } from "~/components/rolling-text";
+import { Swap } from "~/components/swap";
 import { Link, useRouter } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -24,6 +25,7 @@ import { useErrorText } from "~/modules/auth/use-error-text";
 import { useReturnTo } from "~/modules/auth/use-return-to";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { FieldError } from "~/widgets/auth-shell/auth-field";
@@ -299,56 +301,69 @@ export function SignInCodeView() {
     if (missing && !outcome) router.replace(formHref);
   }, [missing, outcome, formHref, router]);
 
-  if (outcome === "done") return <DoneStep returnTo={returnTo} isNew={isNew} />;
-  if (outcome === "expired") {
-    return (
-      <AuthScreen
-        backHref={formHref}
-        title={t("expired.title")}
-        lead={t(isNew ? "expired.signUpLead" : "expired.lead")}
-        actions={
-          <Link
-            href={formHref}
-            className={buttonVariants({ size: "lg", className: "w-full" })}
-          >
-            {t(isNew ? "expired.signUpAgain" : "expired.again")}
-          </Link>
-        }
-      />
-    );
-  }
-  if (challenge.data && !missing) {
-    return (
-      <CodeStep
-        challenge={challenge.data}
-        formHref={formHref}
-        onDone={() => setOutcome("done")}
-        onExpired={() => setOutcome("expired")}
-      />
-    );
-  }
-  if (challenge.error && !missing) {
-    return (
-      <AuthScreen
-        backHref={formHref}
-        title={t("code.loadFailed")}
-        lead={errorText(challenge.error)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void challenge.refetch();
-        }}
-        actions={
-          <Button
-            type="submit"
-            size="lg"
-            loading={challenge.isFetching}
-            className="w-full"
-          >
-            {t("code.retry")}
-          </Button>
-        }
-      />
-    );
-  }
-  return <CodeSkeleton />;
+  const content = () => {
+    if (outcome === "done")
+      return <DoneStep returnTo={returnTo} isNew={isNew} />;
+    if (outcome === "expired") {
+      return (
+        <AuthScreen
+          backHref={formHref}
+          title={t("expired.title")}
+          lead={t(isNew ? "expired.signUpLead" : "expired.lead")}
+          actions={
+            <Link
+              href={formHref}
+              className={buttonVariants({ size: "lg", className: "w-full" })}
+            >
+              <Ripple />
+              {t(isNew ? "expired.signUpAgain" : "expired.again")}
+            </Link>
+          }
+        />
+      );
+    }
+    if (challenge.data && !missing) {
+      return (
+        <CodeStep
+          challenge={challenge.data}
+          formHref={formHref}
+          onDone={() => setOutcome("done")}
+          onExpired={() => setOutcome("expired")}
+        />
+      );
+    }
+    if (challenge.error && !missing) {
+      return (
+        <AuthScreen
+          backHref={formHref}
+          title={t("code.loadFailed")}
+          lead={errorText(challenge.error)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void challenge.refetch();
+          }}
+          actions={
+            <Button
+              type="submit"
+              size="lg"
+              loading={challenge.isFetching}
+              className="w-full"
+            >
+              {t("code.retry")}
+            </Button>
+          }
+        />
+      );
+    }
+    return <CodeSkeleton />;
+  };
+  const loading = !outcome && (missing || challenge.isPending);
+  return (
+    <Swap
+      id={loading ? "loading" : "ready"}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      {content()}
+    </Swap>
+  );
 }

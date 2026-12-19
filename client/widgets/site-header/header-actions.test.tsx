@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +29,8 @@ const USER: User = {
   locale: "en",
 };
 
-function renderActions(me: User | null) {
+/** `undefined`: not known yet, so it is fetched. */
+function renderActions(me: User | null | undefined) {
   const client = new QueryClient();
   client.setQueryData(authKeys.me(), me);
   render(
@@ -69,6 +70,27 @@ describe("HeaderActions", () => {
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   });
 
+  it("shows a skeleton only to someone with a session", async () => {
+    document.cookie = "csrf_token=; max-age=0";
+    renderActions(undefined);
+    const signIn = { name: "Sign in or create an account" };
+    expect(screen.getByRole("link", signIn)).toBeInTheDocument();
+    expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
+    cleanup();
+
+    document.cookie = "csrf_token=t";
+    renderActions(undefined);
+    expect(screen.queryByRole("link", signIn)).toBeNull();
+    expect(document.querySelector("[data-slot=skeleton]")).not.toBeNull();
+    expect(
+      await screen.findByRole("button", { name: "Account menu" }),
+    ).toBeInTheDocument();
+    // It fades out over the button, then goes.
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=skeleton]")).toBeNull(),
+    );
+  });
+
   it("shows the panels a person can open", async () => {
     const user = renderActions({ ...USER, storeId: "s1" });
     await user.click(screen.getByRole("button", { name: "Account menu" }));
@@ -76,6 +98,29 @@ describe("HeaderActions", () => {
       await screen.findByRole("link", { name: "Seller panel" }),
     ).toHaveAttribute("href", "/seller");
     expect(screen.queryByRole("link", { name: "Admin panel" })).toBeNull();
+  });
+
+  it("signs out without leaving the page", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const user = renderActions(USER);
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(
+      await screen.findByRole("link", { name: "Sign in or create an account" }),
+    ).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0]![0]).toBe("/api/v1/auth/logout");
+    expect(window.location.pathname).toBe("/deals");
+  });
+
+  it("stays signed in when signing out fails", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    const user = renderActions(USER);
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(
+      screen.getByRole("button", { name: "Account menu" }),
+    ).toBeInTheDocument();
   });
 
   it("switches language on the same page and saves it when signed in", async () => {

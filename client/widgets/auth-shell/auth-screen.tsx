@@ -6,6 +6,7 @@ import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 
 export function AuthTitle({
   title,
@@ -84,6 +85,7 @@ export function AuthScreen({
               className: "-ms-3 -mt-2 -mb-2",
             })}
           >
+            <Ripple />
             <Icon icon={ArrowLeft02Icon} flip />
           </Link>
         )}

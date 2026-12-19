@@ -252,7 +252,14 @@
   }
 }
 
-/* Button ripple (ui/button.tsx): grows from the press point and holds
+/* Before React runs, the static HTML holds both the guest and the signed-in
+   version (modules/auth/components/by-viewer.tsx); show the right one. */
+:root[data-session] [data-viewer="guest"],
+:root:not([data-session]) [data-viewer="member"] {
+  display: none;
+}
+
+/* Button ripple (ui/ripple.tsx): grows from the press point and holds
    while pressed; `.is-out` (release) fades it while the growth finishes. */
 @keyframes ripple-grow {
   from {

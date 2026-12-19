@@ -33,8 +33,8 @@ const SIGNED_OUT_CODES = new Set([
 
 /** Calls whose 401 never sends the user to /login with a returnTo: "who am
  * I?" (a guest may browse the store), a wrong password or code, a refused
- * Telegram sign-in, the refresh itself, and signing out (which goes to
- * /login on its own, whatever the answer). */
+ * Telegram sign-in, the refresh itself, and signing out (which stays on the
+ * page). */
 const NO_SIGNED_OUT_HANDOVER = new Set([
   "/me",
   "/auth/login",
@@ -169,9 +169,9 @@ export function currentLocale(): Locale {
   return hasLocale(routing.locales, lang) ? lang : routing.defaultLocale;
 }
 
-/** Where the user goes when the session is over. Both are full page loads
- * on purpose: they drop every cached query and any in-memory state of the
- * signed-out session (PRD §13.2). */
+/** Where the user goes when the session is over: a full page load on purpose,
+ * it drops every cached query and any in-memory state of the signed-out
+ * session (PRD §13.2). */
 export const session = {
   /** The session ended by itself: sign in again and come back here. */
   onSignedOut(): void {
@@ -180,10 +180,6 @@ export const session = {
     window.location.assign(
       `${localePath(currentLocale(), "/login")}?returnTo=${encodeURIComponent(here)}`,
     );
-  },
-  /** The user chose to sign out: no way back to this page. */
-  onSignOut(): void {
-    window.location.assign(localePath(currentLocale(), "/login"));
   },
 };
 

@@ -3,11 +3,12 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { cva, type VariantProps } from "class-variance-authority";
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 
 import { Icon } from "./icon";
+import { Ripple } from "./ripple";
 import { Spinner } from "./spinner";
 
 // The button variants of PRD §14.6. Every hover is a fill change, never an
@@ -43,7 +44,7 @@ const buttonVariants = cva(
           "rounded-lg bg-background text-foreground shadow-[inset_0_0_0_1px_var(--color-border)] hover:shadow-[inset_0_0_0_1px_var(--color-faint)] aria-pressed:shadow-[inset_0_0_0_2px_var(--color-foreground)] aria-checked:shadow-[inset_0_0_0_2px_var(--color-foreground)] data-disabled:text-faint data-disabled:line-through data-disabled:hover:shadow-[inset_0_0_0_1px_var(--color-border)]",
         /** Bare icon: 44px hit area, 36px rounded-square fill on hover and
          * focus (never round, PRD §14.1). */
-        icon: "size-11 rounded-none text-foreground before:absolute before:inset-1 before:rounded-lg before:transition-colors before:duration-200 hover:before:bg-muted focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:before:ring-2 focus-visible:before:ring-ring data-disabled:text-faint data-disabled:hover:before:bg-transparent [&>svg]:relative",
+        icon: "size-11 rounded-none text-foreground before:absolute before:inset-1 before:rounded-lg before:transition-colors before:duration-200 hover:before:bg-muted focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:before:ring-2 focus-visible:before:ring-ring data-disabled:text-faint data-disabled:hover:before:bg-transparent [&>svg]:relative [&>[data-ripple]]:inset-1 [&>[data-ripple]]:rounded-lg",
       },
       size: {
         sm: "h-9 px-3 text-[13px]",
@@ -71,36 +72,6 @@ type ButtonProps = ButtonPrimitive.Props &
     icon?: ReactNode;
   };
 
-/**
- * A ripple from the press point (owner, 2026-12-15): a circle centred on
- * the pointer, big enough to reach the far corner. It grows and stays while
- * the pointer is held, then fades once it is released (`.btn-ripple` in
- * globals.css). Added to the DOM directly and removed when its fade ends,
- * so pressing never re-renders the button.
- */
-function spawnRipple(layer: HTMLElement, event: PointerEvent<HTMLElement>) {
-  if (event.button !== 0) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const box = layer.getBoundingClientRect();
-  const x = event.clientX - box.left;
-  const y = event.clientY - box.top;
-  const r = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
-  const dot = document.createElement("span");
-  dot.className = "btn-ripple";
-  dot.style.cssText = `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px`;
-  dot.addEventListener("animationend", (end) => {
-    if (end.animationName === "ripple-fade") dot.remove();
-  });
-  const release = () => {
-    dot.classList.add("is-out");
-    window.removeEventListener("pointerup", release);
-    window.removeEventListener("pointercancel", release);
-  };
-  window.addEventListener("pointerup", release);
-  window.addEventListener("pointercancel", release);
-  layer.append(dot);
-}
-
 /** Crossfade between an icon or label and the spinner. */
 const SWAP =
   "transition-[opacity,scale] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none";
@@ -116,13 +87,11 @@ function Button({
   variant,
   size,
   focusableWhenDisabled = true,
-  onPointerDown,
   loading,
   icon,
   children,
   ...props
 }: ButtonProps) {
-  const layer = useRef<HTMLSpanElement>(null);
   // Always mounted, so it fades out as smoothly as it fades in.
   const spinner = (
     <Spinner
@@ -140,24 +109,10 @@ function Button({
         buttonVariants({ variant, size, className }),
         icon && loading && "pointer-events-none opacity-70",
       )}
-      // Base UI skips this on a disabled button, so those never ripple.
-      onPointerDown={(event) => {
-        onPointerDown?.(event);
-        if (layer.current) spawnRipple(layer.current, event);
-      }}
       {...props}
     >
       {/* First, so an icon button's (positioned) icon paints above it. */}
-      <span
-        ref={layer}
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute overflow-hidden",
-          variant === "icon"
-            ? "inset-1 rounded-lg"
-            : "inset-0 rounded-[inherit]",
-        )}
-      />
+      <Ripple />
       {icon && (
         <span className="grid place-items-center *:[grid-area:1/1]">
           <span

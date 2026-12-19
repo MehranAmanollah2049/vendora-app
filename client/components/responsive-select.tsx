@@ -6,6 +6,7 @@ import { useState } from "react";
 import { PHONE_QUERY, useMediaQuery } from "~/hooks/use-media-query";
 import { cn } from "~/lib/utils";
 import { Icon } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 import {
   Select,
   SelectContent,
@@ -119,8 +120,9 @@ export function ResponsiveSelect({
                       onValueChange(option.value);
                       setOpen(false);
                     }}
-                    className="group/row disabled:text-faint flex h-12 items-center gap-2 rounded-lg px-3 text-start text-base transition-colors duration-150 aria-checked:font-medium"
+                    className="group/row disabled:text-faint relative flex h-12 items-center gap-2 rounded-lg px-3 text-start text-base transition-colors duration-150 aria-checked:font-medium"
                   >
+                    <Ripple />
                     <span className="flex-1 truncate">{option.label}</span>
                     <Icon
                       icon={Tick02Icon}

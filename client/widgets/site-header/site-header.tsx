@@ -5,13 +5,14 @@ import { QUICK_LINKS } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 
 import { DeliveryPlace } from "./delivery-place";
 import { HeaderActions } from "./header-actions";
 import { SearchForm } from "./search-form";
 
 const LINK =
-  "text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset max-lg:px-1.5";
+  "text-muted-foreground hover:text-foreground focus-visible:ring-ring relative flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset max-lg:px-1.5";
 
 const Divider = () => (
   <span aria-hidden className="bg-border h-[18px] w-px shrink-0" />
@@ -40,20 +41,23 @@ export function SiteHeader() {
         {/* Opens the mega menu once it exists (task 2D). */}
         <Link
           href="/categories"
-          className="font-display focus-visible:ring-ring flex h-11 items-center gap-[7px] rounded-lg pe-3 text-sm font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          className="font-display focus-visible:ring-ring relative flex h-11 items-center gap-[7px] rounded-lg pe-3 text-sm font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset"
         >
+          <Ripple className="inset-y-1 -start-2" />
           <Icon icon={Menu01Icon} size={18} />
           {t("categories")}
         </Link>
         <Divider />
         {QUICK_LINKS.map(({ key, href, icon }) => (
           <Link key={key} href={href} className={LINK}>
+            <Ripple className="inset-y-1" />
             <Icon icon={icon} size={16} className="max-lg:hidden" />
             {t(key)}
           </Link>
         ))}
         <Divider />
         <Link href="/account/partner" className={LINK}>
+          <Ripple className="inset-y-1" />
           {t("sell")}
         </Link>
         <DeliveryPlace />

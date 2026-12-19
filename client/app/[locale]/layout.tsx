@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
 import { cn } from "~/lib/utils";
+import { SessionScript } from "~/modules/auth/components/session-script";
 import { QueryProvider } from "~/providers/query-provider";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -51,7 +52,12 @@ export default async function LocaleLayout({
       lang={locale}
       dir={dir}
       className={cn("h-full antialiased", fontVariables)}
+      // SessionScript adds `data-session` before React runs.
+      suppressHydrationWarning
     >
+      <head>
+        <SessionScript />
+      </head>
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
           <QueryProvider>
