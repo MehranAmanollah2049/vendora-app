@@ -1,5 +1,5 @@
 // Uploaded files (PRD §8.3): `STORAGE_DRIVER=local` writes to `UPLOAD_DIR`.
-// Vercel Blob and the route that serves local files join with uploads.
+// `modules/uploads` serves them. Vercel Blob joins with uploads.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 

@@ -18,8 +18,10 @@ import { authRoutes } from "./modules/auth/auth.routes.js";
 import { categoryRoutes } from "./modules/catalog/category.routes.js";
 import { geoRoutes } from "./modules/geo/geo.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { homeRoutes } from "./modules/home/home.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
+import { uploadRoutes } from "./modules/uploads/upload.routes.js";
 
 export function createApp() {
   const env = getEnv();
@@ -63,6 +65,8 @@ export function createApp() {
   api.use(checkOrigin);
   // Health reports a down database itself instead of failing here.
   api.use(healthRoutes);
+  // Files need no database.
+  api.use(uploadRoutes);
   api.use(ensureDb);
   api.use(authRoutes);
   api.use(notificationRoutes);
@@ -70,6 +74,7 @@ export function createApp() {
   api.use(addressRoutes);
   api.use(geoRoutes);
   api.use(categoryRoutes);
+  api.use(homeRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

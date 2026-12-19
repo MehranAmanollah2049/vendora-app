@@ -75,6 +75,8 @@ export type OfferDoc = {
   salePrice?: number;
   saleStartsAt?: Date;
   saleEndsAt?: Date;
+  /** Units sold in this sale (the "64% sold" bar). */
+  saleSold?: number;
   stock: number;
   reserved: number;
   warranty: { months: number };
@@ -110,6 +112,8 @@ export function buildOffers(
   variants: VariantDoc[],
 ): OfferDoc[] {
   const random = prng(SEED + 4);
+  // Its own sequence, so the other values stay as they were.
+  const soldRandom = prng(SEED + 40);
   const now = ctx.now.getTime();
   const offers: OfferDoc[] = [];
   products.forEach((p, i) => {
@@ -168,6 +172,8 @@ export function buildOffers(
             salePrice: nineNine(price * (1 - salePct)),
             saleStartsAt: startsAt,
             saleEndsAt: new Date(now + saleHours * 60 * 60 * 1000),
+            // Some sales have just started: nothing sold yet.
+            saleSold: Math.max(0, Math.floor(soldRandom() * 110) - 15),
           }),
           stock:
             s < 0.07
