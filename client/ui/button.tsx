@@ -160,7 +160,17 @@ function Button({
       />
       {icon && (
         <span className="grid place-items-center *:[grid-area:1/1]">
-          <span className={cn(SWAP, loading && SWAP_OUT)}>{icon}</span>
+          <span
+            className={cn(
+              SWAP,
+              loading
+                ? SWAP_OUT
+                : // A brand logo keeps its colors, so it has to be greyed.
+                  "group-data-disabled/button:opacity-40 group-data-disabled/button:grayscale",
+            )}
+          >
+            {icon}
+          </span>
           {spinner}
         </span>
       )}
