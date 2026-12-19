@@ -226,6 +226,12 @@ describe("GET /home", () => {
       country: "عراق",
     });
 
+    // A country that isn't a code must not take the page down.
+    await mongoose.connection
+      .db!.collection("stores")
+      .updateMany({}, { $set: { "address.country": "Iraq" } });
+    expect((await home("fa")).stores[0]!.country).toBe("Iraq");
+
     const first = stores[0]!.slug;
     await mongoose.connection
       .db!.collection("stores")
