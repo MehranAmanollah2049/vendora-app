@@ -2,7 +2,7 @@
 // shown with Intl in the page's locale (PRD §13.3).
 import type { Locale } from "~/i18n/routing";
 
-import { NUMBER_LOCALE, toAsciiDigits } from "./numbers";
+import { formatNumber, toAsciiDigits } from "./numbers";
 
 /** 1250 → "$12.50" (en), "۱۲٫۵۰ $" (fa). */
 export function formatMoney(
@@ -10,11 +10,11 @@ export function formatMoney(
   locale: Locale,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(NUMBER_LOCALE[locale], {
+  return formatNumber(cents / 100, locale, {
     style: "currency",
     currency: "USD",
     ...options,
-  }).format(cents / 100);
+  });
 }
 
 /** What a money field accepts while typing: digits, then up to two decimals. */

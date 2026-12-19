@@ -5,7 +5,7 @@ import {
   PackageSearchIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ComponentProps } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
@@ -27,23 +27,27 @@ export function ProductResults({
   filtered,
   onClear,
   query,
+  data,
 }: {
   q: string;
   /** Some filter is on. */
   filtered: boolean;
   onClear: () => void;
   query: ReturnType<typeof useProducts>;
+  /** What to show: the query's, or the one before while that is drawn. */
+  data: ReturnType<typeof useProducts>["data"];
 }) {
   const t = useT();
-  const { data, isError, isFetching, isPlaceholderData, refetch } = query;
+  const { isError, isFetching, isPlaceholderData, refetch } = query;
   const first = data?.pages[0]?.data;
+  const old = isPlaceholderData || data !== query.data;
   return (
     <div
-      aria-busy={isPlaceholderData}
+      aria-busy={old}
       className={cn(
         "transition-opacity duration-300 motion-reduce:transition-none",
         // Only when the new results take a moment.
-        isPlaceholderData && "opacity-50 delay-150",
+        old && "opacity-50 delay-150",
       )}
     >
       {/* The first page names the results: more pages keep them in place. */}
@@ -57,7 +61,7 @@ export function ProductResults({
         }
       >
         {first && first.length > 0 ? (
-          <Loaded query={query} />
+          <Loaded query={query} data={data} />
         ) : first && filtered ? (
           <EmptyState
             icon={PackageSearchIcon}
@@ -111,10 +115,12 @@ export function ProductResults({
   );
 }
 
-function Loaded({ query }: { query: ReturnType<typeof useProducts> }) {
+function Loaded({
+  query,
+  data,
+}: Pick<ComponentProps<typeof ProductResults>, "query" | "data">) {
   const t = useT();
   const {
-    data,
     isFetching,
     isFetchingNextPage,
     isFetchNextPageError,
@@ -134,7 +140,11 @@ function Loaded({ query }: { query: ReturnType<typeof useProducts> }) {
 
   const end = useRef<HTMLDivElement>(null);
   const ready =
-    more && !isFetching && !isFetchNextPageError && !isPlaceholderData;
+    more &&
+    data === query.data &&
+    !isFetching &&
+    !isFetchNextPageError &&
+    !isPlaceholderData;
   useEffect(() => {
     if (!ready || !end.current) return;
     // Starts over after each page, so a tall screen keeps filling up.

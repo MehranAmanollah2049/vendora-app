@@ -3,9 +3,13 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import { Suspense } from "react";
 
+import { HeadScript } from "~/components/head-script";
+import { PageProgress } from "~/components/page-progress";
 import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
+import { FIRST_LOAD_SCRIPT } from "~/lib/progress";
 import { cn } from "~/lib/utils";
 import { SessionScript } from "~/modules/auth/components/session-script";
 import { LiveNotifications } from "~/modules/notifications/components/live-notifications";
@@ -59,8 +63,13 @@ export default async function LocaleLayout({
     >
       <head>
         <SessionScript />
+        <HeadScript code={FIRST_LOAD_SCRIPT} />
       </head>
       <body className="flex min-h-full flex-col">
+        {/* It reads the address, which a static page doesn't know. */}
+        <Suspense>
+          <PageProgress />
+        </Suspense>
         <NextIntlClientProvider>
           <QueryProvider>
             <NuqsAdapter>

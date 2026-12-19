@@ -3,6 +3,7 @@
 import { PlusSignIcon, StarIcon } from "@hugeicons/core-free-icons";
 import Image from "next/image";
 import { useLocale } from "next-intl";
+import { memo } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { ReactionButton } from "~/components/reaction-button";
@@ -36,9 +37,10 @@ const META =
 /**
  * The one product card (PRD §14.5, board `ProductCard`): the same parts in the
  * same places for every product. Its parent gives the strip or grid, the
- * hairlines and the outer corners.
+ * hairlines and the outer corners. Memoized: a list renders on every filter
+ * click, its cards only when they change.
  */
-export function ProductCard({
+export const ProductCard = memo(function ProductCard({
   product,
   soldPct,
   className,
@@ -210,7 +212,7 @@ export function ProductCard({
       />
     </article>
   );
-}
+});
 
 /** The card's own parts at their own sizes, so the card replaces it in place. */
 export function ProductCardSkeleton({ className }: { className?: string }) {
