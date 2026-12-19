@@ -1315,7 +1315,7 @@ The bottom tab bar's **Categories** opens this tab root (no back arrow; title "C
 
 ### 12.15 Not found and error pages (approved design 2026-12-14)
 
-**Centered**, inside the normal shell (header and footer; phones keep the tab bar with no tab active). A big display-font code with a red dot ("404." / "500."), an outlined dot eyebrow, a title and one line:
+**Centered**, inside the normal shell (header and footer; phones keep the tab bar with no tab active). A big display-font code with a red dot ("404." / "500."; RTL digits in Yekan Bakh **Heavy**, owner 2026-12-19), an outlined dot eyebrow, a title and one line:
 
 - **404** (`not-found.tsx`): "Page not found" · "We can't find this page" · search field ("Search products, brands and stores"; phone "Search Vendora") · "Go to home" (red) + "See flash deals" · "Popular categories" as 6 link cards (3 columns; phone a single list).
 - **Error** (`error.tsx`): "Something went wrong" · "This page didn't load" · "It's on our side, not yours, and your cart and orders are safe…" · **"Try again"** (calls Next's `retry()`, which also fetches the page again, unlike `reset()`; spinner while retrying) + "Go to home" · a dashed "Reference ERR-…" box with **Copy** ("Copied"). The reference is what finds the error in a server log (Next's digest or the API's `requestId`); an error born in the browser has none, so the box and the line about it are left out.

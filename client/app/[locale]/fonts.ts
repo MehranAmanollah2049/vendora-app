@@ -5,7 +5,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 
-// The six faces of PRD §14.1. Each sets a CSS variable; globals.css maps
+// The faces of PRD §14.1. Each sets a CSS variable; globals.css maps
 // them to --font-sans / --font-display / --font-price per direction.
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -69,6 +69,15 @@ const yekanBold = localFont({
   preload: false,
 });
 
+// The big RTL digits of the 404 and 500 pages (owner, 2026-12-19), also set as
+// the 400 face.
+const yekanHeavy = localFont({
+  src: "../fonts/YekanBakh-Heavy.woff2",
+  weight: "400",
+  variable: "--font-yekan-heavy",
+  preload: false,
+});
+
 export const fontVariables = [
   geist,
   bricolage,
@@ -77,6 +86,7 @@ export const fontVariables = [
   rokh,
   yekanDigits,
   yekanBold,
+  yekanHeavy,
 ]
   .map((font) => font.variable)
   .join(" ");

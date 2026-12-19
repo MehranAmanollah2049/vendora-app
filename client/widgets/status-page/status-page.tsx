@@ -58,8 +58,9 @@ export function StatusPage({
           aria-hidden
           className="font-display mt-1 mb-[22px] flex items-end gap-1.5 text-[88px] leading-none font-bold tracking-[-0.06em] md:mt-2 md:mb-[30px] md:text-[128px]"
         >
-          {/* Cut to the baseline, so the dot sits on it in every font. */}
-          <span className="[text-box:trim-both_cap_alphabetic]">
+          {/* Cut to the baseline, so the dot sits on it in every font. Yekan
+              Heavy draws its digits .07em below it. */}
+          <span className="[text-box:trim-both_cap_alphabetic] rtl:mb-[.07em] rtl:[font-family:var(--font-yekan-heavy)]">
             {formatNumber(code, locale)}
           </span>
           <span className="bg-brand size-3.5 animate-[code-dot_2.4s_ease-in-out_infinite] rounded-full motion-reduce:animate-none md:size-5" />
