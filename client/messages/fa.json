@@ -11,10 +11,71 @@
     "back": "برگشت",
     "language": "زبان"
   },
-  "home": {
+  "shell": {
+    "homeLabel": "صفحه اصلی Vendora",
+    "main": "منوی اصلی",
+    "tabs": "بخش‌ها",
+    "search": "جستجو",
+    "searchHint": "جستجو در Vendora",
+    "home": "خانه",
+    "categories": "دسته‌ها",
+    "products": "کالاها",
+    "cart": "سبد خرید",
+    "account": "حساب",
+    "accountMenu": "منوی حساب",
+    "notifications": "اعلان‌ها",
     "signIn": "ورود",
-    "signedIn": "با نام {name} وارد شده‌اید",
-    "signOut": "خروج"
+    "signInLabel": "ورود یا ساخت حساب",
+    "signOut": "خروج",
+    "settings": "تنظیمات",
+    "deals": "تخفیف‌های لحظه‌ای",
+    "bestSellers": "پرفروش‌ها",
+    "brands": "برندها",
+    "stores": "فروشگاه‌ها",
+    "sell": "در Vendora بفروشید!",
+    "chooseAddress": "انتخاب آدرس",
+    "orders": "سفارش‌ها",
+    "wallet": "کیف پول",
+    "lists": "لیست‌ها",
+    "profile": "پروفایل و امنیت",
+    "otherPanels": "پنل‌های دیگر",
+    "sellerPanel": "پنل فروشنده",
+    "adminPanel": "پنل مدیریت",
+    "shop": "خرید",
+    "allProducts": "همه کالاها",
+    "newArrivals": "تازه‌ها",
+    "compare": "مقایسه",
+    "yourAccount": "حساب شما",
+    "addresses": "آدرس‌ها",
+    "visits": "بازدیدهای اخیر",
+    "sellOnVendora": "فروش در Vendora",
+    "becomeSeller": "فروشنده شوید",
+    "pitch": "یک بازار با کلی فروشنده. قیمت‌ها را مقایسه کنید، با کیف پول بپردازید و مرسوله‌ها را زنده دنبال کنید.",
+    "copyright": "© {year} Vendora · یک دموی نمونه‌کار: پرداخت و ارسال شبیه‌سازی شده‌اند",
+    "backToTop": "برگشت به بالا",
+    "trust": {
+      "tracking": {
+        "title": "پیگیری زنده سفارش",
+        "text": "قدم‌به‌قدم با هر مرسوله"
+      },
+      "refunds": {
+        "title": "بازگشت پول به کیف پول",
+        "text": "تا قبل از ارسال، هر وقت خواستید لغو کنید"
+      },
+      "reviewed": {
+        "title": "کالاهای بررسی‌شده",
+        "text": "هر کالای تازه تأیید می‌شود"
+      },
+      "payment": {
+        "title": "کیف پول یا کارت",
+        "text": "شبیه‌سازی‌شده، بدون پول واقعی"
+      }
+    },
+    "guest": {
+      "title": "وارد Vendora شوید",
+      "lead": "سفارش‌ها، کیف پول و لیست‌هایتان را ببینید و سریع‌تر خرید کنید.",
+      "action": "ورود یا ثبت‌نام"
+    }
   },
   "auth": {
     "backToStore": "برگشت به فروشگاه",

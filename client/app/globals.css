@@ -31,6 +31,11 @@
   --color-ring: var(--ring);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-grouped: var(--grouped);
+  --color-place: var(--place);
+  --color-place-hover: var(--place-hover);
+  --color-place-foreground: var(--place-foreground);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
   --color-ink-hover: var(--primary-hover);
@@ -83,6 +88,13 @@
   --primary-disabled: #b9bbc1;
   --brand: #d61f3a;
   --brand-foreground: #ffffff;
+  --brand-soft: #fdecee;
+  /* The grey page behind iPhone-Settings style groups (§12.6). */
+  --grouped: #f2f2f4;
+  /* "Choose address" for guests (§12.1). */
+  --place: #fff4e5;
+  --place-hover: #ffe9cc;
+  --place-foreground: #c2610c;
   --link: #c21b34;
   --link-hover: #9c1428;
   --muted: #f6f6f7;
@@ -230,6 +242,13 @@
 @media (width < 1024px) {
   :root:has([data-auth-shell]) {
     --toast-offset: calc(124px + env(safe-area-inset-bottom));
+  }
+}
+
+/* …and the storefront's tab bar (§14.9). */
+@media (width < 768px) {
+  :root:has([data-tab-bar]) {
+    --toast-offset: calc(96px + env(safe-area-inset-bottom));
   }
 }
 

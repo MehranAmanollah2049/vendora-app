@@ -11,10 +11,71 @@
     "back": "Back",
     "language": "Language"
   },
-  "home": {
+  "shell": {
+    "homeLabel": "Vendora home",
+    "main": "Main",
+    "tabs": "Tabs",
+    "search": "Search",
+    "searchHint": "Search in Vendora",
+    "home": "Home",
+    "categories": "Categories",
+    "products": "Products",
+    "cart": "Cart",
+    "account": "Account",
+    "accountMenu": "Account menu",
+    "notifications": "Notifications",
     "signIn": "Sign in",
-    "signedIn": "Signed in as {name}",
-    "signOut": "Sign out"
+    "signInLabel": "Sign in or create an account",
+    "signOut": "Sign out",
+    "settings": "Settings",
+    "deals": "Flash deals",
+    "bestSellers": "Best sellers",
+    "brands": "Brands",
+    "stores": "Stores",
+    "sell": "Sell on Vendora!",
+    "chooseAddress": "Choose address",
+    "orders": "Orders",
+    "wallet": "Wallet",
+    "lists": "Lists",
+    "profile": "Profile & security",
+    "otherPanels": "Other panels",
+    "sellerPanel": "Seller panel",
+    "adminPanel": "Admin panel",
+    "shop": "Shop",
+    "allProducts": "All products",
+    "newArrivals": "New arrivals",
+    "compare": "Compare",
+    "yourAccount": "Your account",
+    "addresses": "Addresses",
+    "visits": "Recent visits",
+    "sellOnVendora": "Sell on Vendora",
+    "becomeSeller": "Become a seller",
+    "pitch": "One marketplace, many sellers. Compare offers, pay from your wallet and follow every shipment live.",
+    "copyright": "© {year} Vendora · a portfolio demo: payments and shipping are simulated",
+    "backToTop": "Back to top",
+    "trust": {
+      "tracking": {
+        "title": "Live order tracking",
+        "text": "Every shipment, step by step"
+      },
+      "refunds": {
+        "title": "Refunds to your wallet",
+        "text": "Cancel any time before it ships"
+      },
+      "reviewed": {
+        "title": "Reviewed listings",
+        "text": "Every new product is approved"
+      },
+      "payment": {
+        "title": "Wallet or card",
+        "text": "Simulated, no real money"
+      }
+    },
+    "guest": {
+      "title": "Sign in to Vendora",
+      "lead": "See your orders, wallet and lists, and check out faster.",
+      "action": "Sign in or sign up"
+    }
   },
   "auth": {
     "backToStore": "Back to store",

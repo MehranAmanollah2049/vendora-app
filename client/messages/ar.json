@@ -11,10 +11,71 @@
     "back": "رجوع",
     "language": "اللغة"
   },
-  "home": {
+  "shell": {
+    "homeLabel": "صفحة Vendora الرئيسية",
+    "main": "القائمة الرئيسية",
+    "tabs": "الأقسام",
+    "search": "بحث",
+    "searchHint": "ابحث في Vendora",
+    "home": "الرئيسية",
+    "categories": "الفئات",
+    "products": "المنتجات",
+    "cart": "السلة",
+    "account": "الحساب",
+    "accountMenu": "قائمة الحساب",
+    "notifications": "الإشعارات",
     "signIn": "تسجيل الدخول",
-    "signedIn": "مسجّل باسم {name}",
-    "signOut": "تسجيل الخروج"
+    "signInLabel": "سجّل الدخول أو أنشئ حسابًا",
+    "signOut": "تسجيل الخروج",
+    "settings": "الإعدادات",
+    "deals": "عروض خاطفة",
+    "bestSellers": "الأكثر مبيعًا",
+    "brands": "العلامات",
+    "stores": "المتاجر",
+    "sell": "بِع على Vendora!",
+    "chooseAddress": "اختر العنوان",
+    "orders": "الطلبات",
+    "wallet": "المحفظة",
+    "lists": "القوائم",
+    "profile": "الملف والأمان",
+    "otherPanels": "لوحات أخرى",
+    "sellerPanel": "لوحة البائع",
+    "adminPanel": "لوحة الإدارة",
+    "shop": "تسوّق",
+    "allProducts": "كل المنتجات",
+    "newArrivals": "وصل حديثًا",
+    "compare": "مقارنة",
+    "yourAccount": "حسابك",
+    "addresses": "العناوين",
+    "visits": "زياراتك الأخيرة",
+    "sellOnVendora": "البيع على Vendora",
+    "becomeSeller": "كن بائعًا",
+    "pitch": "سوق واحد وبائعون كثر. قارن العروض، وادفع من محفظتك، وتابع كل شحنة مباشرة.",
+    "copyright": "© {year} Vendora · مشروع تجريبي: الدفع والشحن محاكاة",
+    "backToTop": "إلى الأعلى",
+    "trust": {
+      "tracking": {
+        "title": "تتبع مباشر للطلب",
+        "text": "كل شحنة خطوة بخطوة"
+      },
+      "refunds": {
+        "title": "استرداد إلى محفظتك",
+        "text": "ألغِ في أي وقت قبل الشحن"
+      },
+      "reviewed": {
+        "title": "منتجات مُراجَعة",
+        "text": "كل منتج جديد تتم الموافقة عليه"
+      },
+      "payment": {
+        "title": "المحفظة أو البطاقة",
+        "text": "محاكاة، بلا أموال حقيقية"
+      }
+    },
+    "guest": {
+      "title": "سجّل الدخول إلى Vendora",
+      "lead": "اطّلع على طلباتك ومحفظتك وقوائمك، واشترِ أسرع.",
+      "action": "تسجيل الدخول أو إنشاء حساب"
+    }
   },
   "auth": {
     "backToStore": "العودة إلى المتجر",

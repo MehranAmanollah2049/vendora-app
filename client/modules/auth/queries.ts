@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 
+import type { Locale } from "~/i18n/routing";
 import { ApiError, readCookie, session } from "~/lib/api-client";
 
 import {
@@ -19,6 +20,7 @@ import {
   resetPassword,
   signup,
   telegramSignIn,
+  updateMe,
   verifyCode,
 } from "./api";
 import type { User } from "./types";
@@ -49,6 +51,20 @@ export function useMe() {
     staleTime: Infinity,
     retry: false,
   });
+}
+
+/** Saves a picked language on the profile; does nothing for a guest. The page
+ * has switched already, so a failure needs no message. */
+export function useSaveLocale() {
+  const queryClient = useQueryClient();
+  const { data: me } = useMe();
+  const { mutate } = useMutation({
+    mutationFn: updateMe,
+    onSuccess: ({ user }) => queryClient.setQueryData(authKeys.me(), user),
+  });
+  return (locale: Locale) => {
+    if (me) mutate({ locale });
+  };
 }
 
 /** Step one: the password. Seeds the code page with the new challenge. */

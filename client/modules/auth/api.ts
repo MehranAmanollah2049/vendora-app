@@ -1,3 +1,4 @@
+import type { Locale } from "~/i18n/routing";
 import { api } from "~/lib/api-client";
 
 import type { Challenge, LoginInput, SignupInput, User } from "./types";
@@ -55,6 +56,11 @@ export function resetPassword(input: { token: string; password: string }) {
 
 export function fetchMe(signal?: AbortSignal) {
   return api.get<{ user: User }>("/me", { signal });
+}
+
+/** Saves the interface language on the profile. */
+export function updateMe(input: { locale: Locale }) {
+  return api.patch<{ user: User }>("/me", input);
 }
 
 export function logout() {
