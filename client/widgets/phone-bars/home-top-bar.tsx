@@ -12,7 +12,6 @@ import { useSaveLocale } from "~/modules/auth/queries";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { Skeleton } from "~/ui/skeleton";
 import { NotificationsMenu } from "~/widgets/site-header/notifications-menu";
 import { SearchForm } from "~/widgets/site-header/search-form";
 
@@ -42,11 +41,8 @@ export function HomeTopBar() {
           <LanguageButton as="sheet" className={NARROW} onPick={saveLocale} />
           <ByViewer
             className="flex"
-            loading={
-              <span className="grid h-11 w-9 place-items-center">
-                <Skeleton className="size-8 rounded-lg" />
-              </span>
-            }
+            // Empty, at the size of the bell.
+            loading={<span className="h-11 w-9" />}
             member={() => <NotificationsMenu as="sheet" className={NARROW} />}
           />
         </div>

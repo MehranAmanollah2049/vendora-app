@@ -13,7 +13,6 @@ import { withReturnTo } from "~/modules/auth/return-to";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { Skeleton } from "~/ui/skeleton";
 
 /**
  * The Account tab (PRD §12.6, board `MobileAccountGuest`): guests get the
@@ -81,15 +80,8 @@ export function AccountView() {
               </Link>
             </div>
           }
-          loading={
-            <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
-              <Skeleton className="size-12 rounded-full" />
-              <div className="flex flex-1 flex-col gap-2.5">
-                <Skeleton className="h-4 w-32 rounded-full" />
-                <Skeleton className="h-3 w-44 rounded-full" />
-              </div>
-            </div>
-          }
+          // Empty, at the height of the profile card.
+          loading={<div className="mt-3 h-19 md:h-[78px]" />}
           member={(user) => (
             <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
               <Initials name={user.name} className="size-12 text-[15px]" />

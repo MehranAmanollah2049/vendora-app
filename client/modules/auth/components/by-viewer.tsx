@@ -15,7 +15,8 @@ type Phase = "unknown" | "guest" | "loading" | "member";
 /**
  * What differs for guests and signed-in people. Guests never wait: without a
  * session cookie they get `guest` at once. `loading` shows only to someone
- * signed in, until their profile arrives, then crossfades into `member`
+ * signed in, until their profile arrives, then crossfades into `member`: an
+ * empty space of the same size, never a skeleton (owner, 2026-12-19)
  * (without one, `loading` simply stays). The static HTML holds both, and CSS
  * shows the right one. `className` lays out the parts.
  */

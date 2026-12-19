@@ -73,25 +73,20 @@ describe("HeaderActions", () => {
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   });
 
-  it("shows a skeleton only to someone with a session", async () => {
+  it("keeps the space empty until it knows who is signed in", async () => {
     document.cookie = "csrf_token=; max-age=0";
     renderActions(undefined);
     const signIn = { name: "Sign in or create an account" };
     expect(screen.getByRole("link", signIn)).toBeInTheDocument();
-    expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
     cleanup();
 
     document.cookie = "csrf_token=t";
     renderActions(undefined);
     expect(screen.queryByRole("link", signIn)).toBeNull();
-    expect(document.querySelector("[data-slot=skeleton]")).not.toBeNull();
+    expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
     expect(
       await screen.findByRole("button", { name: "Account menu" }),
     ).toBeInTheDocument();
-    // It fades out over the button, then goes.
-    await waitFor(() =>
-      expect(document.querySelector("[data-slot=skeleton]")).toBeNull(),
-    );
   });
 
   it("shows the panels a person can open", async () => {

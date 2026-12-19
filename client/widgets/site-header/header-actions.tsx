@@ -15,13 +15,12 @@ import { withReturnTo } from "~/modules/auth/return-to";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { Skeleton } from "~/ui/skeleton";
 
 import { AccountMenu } from "./account-menu";
 import { NotificationsMenu } from "./notifications-menu";
 
-/** The end side of row 1. The skeleton has the exact size of the bell and the
- * account button, so nothing moves when they arrive. */
+/** The end side of row 1. The bell and the account button fade into a space
+ * kept for them, so nothing moves when they arrive. */
 export function HeaderActions() {
   const t = useT("shell");
   const pathname = usePathname();
@@ -50,12 +49,8 @@ export function HeaderActions() {
             {t("signIn")}
           </Link>
         }
-        loading={
-          <>
-            <Skeleton className="m-1 size-9 rounded-lg" />
-            <Skeleton className="h-9 w-[50px] rounded-lg" />
-          </>
-        }
+        // Empty, at the size of the bell and the account button.
+        loading={<span className="h-11 w-[98px]" />}
         member={(user) => (
           <>
             <NotificationsMenu as="popover" />
