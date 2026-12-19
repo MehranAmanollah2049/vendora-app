@@ -14,6 +14,8 @@ import { cn } from "~/lib/utils";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
+import { useTabsInactive } from "./no-active-tab";
+
 type Shape = IconSvgElement[number];
 
 /** Hugeicons free has no solid set (PRD §14.4): the filled look is the icon
@@ -89,6 +91,7 @@ const TABS = [
 export function TabBar() {
   const t = useT("shell");
   const pathname = usePathname();
+  const inactive = useTabsInactive();
   return (
     <nav
       data-tab-bar
@@ -97,9 +100,10 @@ export function TabBar() {
     >
       {TABS.map(({ key, href, icon, on }) => {
         const active =
-          href === "/"
+          !inactive &&
+          (href === "/"
             ? pathname === "/"
-            : pathname === href || pathname.startsWith(`${href}/`);
+            : pathname === href || pathname.startsWith(`${href}/`));
         return (
           <Link
             key={key}

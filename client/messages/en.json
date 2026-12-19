@@ -282,5 +282,23 @@
       "telegramNotLinked": "No account uses this Telegram yet. Sign in another way, then connect it in your profile.",
       "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again."
     }
+  },
+  "notFound": {
+    "eyebrow": "Page not found",
+    "title": "We can't find this page",
+    "text": "The link may be broken, or the page was moved or removed. Search for what you need, or start from a category.",
+    "searchHint": "Search products, brands and stores",
+    "home": "Go to home",
+    "deals": "See flash deals",
+    "popular": "Popular categories"
+  },
+  "pageError": {
+    "eyebrow": "Something went wrong",
+    "title": "This page didn't load",
+    "text": "It's on our side, not yours, and your cart and orders are safe. Try again in a moment.",
+    "support": "If it keeps happening, contact support and share the reference below.",
+    "reference": "Reference",
+    "copy": "Copy",
+    "copied": "Copied"
   }
 }
