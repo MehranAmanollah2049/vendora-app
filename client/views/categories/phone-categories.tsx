@@ -5,10 +5,12 @@ import { useQueryState } from "nuqs";
 import { Suspense } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { SeeAll } from "~/components/slider";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
+import { CategoryPhoto } from "~/modules/categories/components/category-photo";
 import { CategoryTree } from "~/modules/categories/components/category-tree";
 import { TopBrands } from "~/modules/categories/components/top-brands";
 import type { Category, TopCategory } from "~/modules/categories/types";
@@ -185,33 +187,30 @@ function Group({
   href: string;
   items: Category[];
 }) {
-  const t = useT("categories");
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 font-sans text-sm font-semibold">{title}</h3>
-        <Link
+        <SeeAll
           href={href}
-          className="text-muted-foreground focus-visible:ring-ring relative inline-flex min-h-8 shrink-0 items-center rounded-sm text-[13px] font-medium outline-none before:absolute before:-inset-x-2 before:-inset-y-1.5 focus-visible:ring-2"
-        >
-          {t("seeAll")}
-          <span className="sr-only">: {title}</span>
-        </Link>
+          title={title}
+          className="text-muted-foreground font-medium"
+        />
       </div>
       <ul className={TILES}>
-        {items.map(({ slug, shortName, icon, productCount }) => (
-          <li key={slug}>
+        {items.map((category) => (
+          <li key={category.slug}>
             <Link
-              href={`/categories/${slug}`}
+              href={`/categories/${category.slug}`}
               className="focus-visible:ring-ring flex flex-col items-center gap-2 rounded-[14px] text-center text-xs leading-[1.3] font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             >
-              <span className="bg-muted text-ink-hover relative grid aspect-square w-full place-items-center rounded-[14px]">
+              <span className="bg-muted relative grid aspect-square w-full place-items-center rounded-[14px]">
                 <Ripple />
-                <CategoryIcon name={icon} size={30} />
+                <CategoryPhoto category={category} className="size-[78%]" />
               </span>
-              {shortName}
+              {category.shortName}
               <AnimatedNumber
-                value={productCount}
+                value={category.productCount}
                 className="text-faint text-[11px]"
               />
             </Link>

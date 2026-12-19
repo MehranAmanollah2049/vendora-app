@@ -1,14 +1,15 @@
 "use client";
 
 import { ArrowRight01Icon, FlashIcon } from "@hugeicons/core-free-icons";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Breadcrumb } from "~/components/breadcrumb";
+import { SeeAll } from "~/components/slider";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
+import { CategoryPhoto } from "~/modules/categories/components/category-photo";
 import { CategoryTree } from "~/modules/categories/components/category-tree";
 import { BrandPills } from "~/modules/categories/components/top-brands";
 import type { Category, TopCategory } from "~/modules/categories/types";
@@ -201,13 +202,11 @@ function Content({ category }: { category: TopCategory }) {
                 <h3 className="min-w-0 truncate font-sans text-sm font-semibold">
                   {group.name}
                 </h3>
-                <Link
+                <SeeAll
                   href={`/categories/${group.slug}`}
-                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring shrink-0 rounded-sm text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
-                >
-                  {t("seeAll")}
-                  <span className="sr-only">: {group.name}</span>
-                </Link>
+                  title={group.name}
+                  className="text-muted-foreground font-medium"
+                />
               </div>
               <Tiles items={group.children} />
             </div>
@@ -240,33 +239,26 @@ function Tiles({ items }: { items: Category[] }) {
   const t = useT("home");
   return (
     <ul className={TILES} style={columns(items.length)}>
-      {items.map(({ slug, shortName, icon, image, productCount }) => (
-        <li key={slug}>
+      {items.map((category) => (
+        <li key={category.slug}>
           <Link
-            href={`/categories/${slug}`}
+            href={`/categories/${category.slug}`}
             className="group/tile focus-visible:ring-ring flex flex-col rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <span className="bg-muted group-hover/tile:bg-border relative mb-2.5 grid h-39 place-items-center rounded-[14px] transition-colors duration-200">
               <Ripple />
-              {image ? (
-                <Image
-                  src={image}
-                  alt=""
-                  width={124}
-                  height={124}
-                  className="size-31 max-w-[84%] object-contain transition-[scale] duration-300 group-hover/tile:scale-105 motion-reduce:scale-none motion-reduce:transition-none"
-                />
-              ) : (
-                <CategoryIcon name={icon} size={40} className="text-faint" />
-              )}
+              <CategoryPhoto
+                category={category}
+                className="size-31 max-w-[84%] transition-[scale] duration-300 group-hover/tile:scale-105 motion-reduce:scale-none motion-reduce:transition-none"
+              />
             </span>
             <span className="truncate text-sm leading-5 font-semibold">
-              {shortName}
+              {category.shortName}
             </span>
             <span className="text-muted-foreground text-xs leading-[18px]">
               {t.rich("products", {
-                count: productCount,
-                n: () => <AnimatedNumber value={productCount} />,
+                count: category.productCount,
+                n: () => <AnimatedNumber value={category.productCount} />,
               })}
             </span>
           </Link>

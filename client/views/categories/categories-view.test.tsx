@@ -57,6 +57,12 @@ it("groups the subcategories and switches with the rail", async () => {
     "/deals",
   );
 
+  const photo = (name: RegExp) =>
+    screen.getByRole("link", { name }).querySelector("img");
+  expect(photo(/^Laptops/)).not.toBeNull();
+  // No photo: its icon.
+  expect(photo(/^Cases/)).toBeNull();
+
   await user.click(screen.getByRole("tab", { name: "Books" }));
   await screen.findByRole("link", { name: /^Fiction/ });
   // Once the old content has faded out.
