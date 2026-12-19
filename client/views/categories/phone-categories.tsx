@@ -18,7 +18,7 @@ import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/ui/tabs";
-import { SearchForm } from "~/widgets/site-header/search-form";
+import { SearchBox } from "~/widgets/search/search-box";
 
 // On phones the rail and the content run down behind the floating tab bar,
 // so they take back the room the store layout leaves for it.
@@ -40,7 +40,11 @@ export function PhoneCategories() {
           {t("categories")}
         </h1>
       </div>
-      <SearchForm className="mx-4 my-3 h-11 shrink-0 gap-2 rounded-lg px-3 text-base [&_input]:placeholder:text-sm" />
+      <SearchBox
+        as="field"
+        full
+        className="mx-4 my-3 h-11 shrink-0 gap-2 rounded-lg px-3 text-sm"
+      />
       {/* The chosen category is in the URL, which the static page can't know. */}
       <Suspense fallback={<BrowserSkeleton />}>
         <CategoryTree skeleton={<BrowserSkeleton />}>

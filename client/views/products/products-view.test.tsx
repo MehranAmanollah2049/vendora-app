@@ -13,6 +13,7 @@ import { ProductsView } from "./products-view";
 vi.mock("~/i18n/navigation", () => ({
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
+vi.mock("~/widgets/search/search-box", () => ({ SearchBox: () => null }));
 vi.mock("next/image", () => ({ default: () => null }));
 // The numbers count up when the page opens; here they are just there.
 vi.mock("~/components/animated-number", () => ({

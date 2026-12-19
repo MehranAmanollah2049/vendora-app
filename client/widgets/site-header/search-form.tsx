@@ -10,8 +10,8 @@ import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { Icon } from "~/ui/icon";
 
-/** The grey search field of the header and the phone home bar. Enter opens
- * the results; the suggestions panel comes with search (task 4C). */
+/** A plain search field that opens the results, without suggestions: the 404
+ * page's. Everywhere else it is `widgets/search/search-box`. */
 export function SearchForm({
   hint,
   className,

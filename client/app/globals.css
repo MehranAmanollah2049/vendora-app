@@ -295,6 +295,71 @@
   }
 }
 
+/* The search panel (§4.18) grows out of its field: sideways first, then down,
+   so the two are separate numbers (0 the field, 1 open). The widget sets where
+   the field is (`--t`, `--r`, `--b`, `--l`). Its child is clipped, not itself:
+   so the shadow follows the moving edge. */
+@property --grow-x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --grow-y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@utility search-morph {
+  transition:
+    --grow-x 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    --grow-y 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
+  &[data-starting-style],
+  &[data-ending-style] {
+    --grow-x: 0;
+    --grow-y: 0;
+  }
+  &[data-ending-style] {
+    transition:
+      --grow-y 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+      --grow-x 0.24s cubic-bezier(0.4, 0, 0.2, 1) 0.06s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+}
+@utility search-clip {
+  --shut-x: calc(1 - var(--grow-x));
+  --shut-y: calc(1 - var(--grow-y));
+  clip-path: inset(
+    calc(var(--t) * var(--shut-y)) calc(var(--r) * var(--shut-x))
+      calc(var(--b) * var(--shut-y)) calc(var(--l) * var(--shut-x)) round
+      calc(var(--round) * var(--shut-y) + var(--round-open) * var(--grow-y))
+  );
+}
+/* What is in it rises into place behind the moving edge, a beat apart. */
+@keyframes search-rise {
+  from {
+    transform: translateY(28px);
+  }
+}
+@utility search-rise {
+  & > * {
+    animation: search-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  & > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  & > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  & > :nth-child(n + 4) {
+    animation-delay: 0.15s;
+  }
+}
+
 /* The red dot after "404" and "500" (§12.15). */
 @keyframes code-dot {
   50% {

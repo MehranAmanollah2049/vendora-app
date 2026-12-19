@@ -44,6 +44,7 @@ import { FilterPanel } from "~/widgets/product-list/filter-panel";
 import { FilterSheet } from "~/widgets/product-list/filter-sheet";
 import { ProductGridSkeleton } from "~/widgets/product-list/product-grid";
 import { ProductResults } from "~/widgets/product-list/product-results";
+import { SearchBox } from "~/widgets/search/search-box";
 import { SortPills, SortSheet } from "~/widgets/product-list/sort-control";
 
 /** `/products` (PRD §12.3, boards `Products`, `ProductsClothing` and their
@@ -313,9 +314,10 @@ function Frame({
             <Ripple />
             <Icon icon={ArrowLeft01Icon} size={22} flip />
           </Link>
-          <h1 className="min-w-0 flex-1 truncate pe-2 text-[17px] font-bold">
+          <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold">
             {title}
           </h1>
+          <SearchBox as="icon" full />
         </div>
         <div className="flex gap-2 px-4 pb-2.5">{sheet}</div>
         {phoneChips}

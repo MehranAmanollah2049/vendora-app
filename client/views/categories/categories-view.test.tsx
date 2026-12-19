@@ -14,8 +14,8 @@ import { CategoriesView } from "./categories-view";
 vi.mock("~/i18n/navigation", () => ({
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
-vi.mock("~/widgets/site-header/search-form", () => ({
-  SearchForm: () => null,
+vi.mock("~/widgets/search/search-box", () => ({
+  SearchBox: () => null,
 }));
 
 // The numbers count up when the page opens; here they are just there.
