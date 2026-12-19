@@ -28,9 +28,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/ui/tabs";
 /** Rest this long on something before it reacts, so crossing it on the way
  * elsewhere does nothing. */
 const HOVER_MS = 80;
+/** Longer on the way out: the pointer may cut a corner to the panel. */
+const LEAVE_MS = 150;
 
 // Starts gently and settles slowly: nothing snaps open.
 const EASE = [0.4, 0.1, 0.1, 1] as const;
+// Leaves at once and is gone: no slow end.
+const EASE_OUT = [0.4, 0, 0.6, 1] as const;
+/** Rolled up to nothing, and open with room for the shadow. One unit: from px
+ * to % most of the time passed outside the panel. */
+const ROLLED_UP = "inset(0% 0% 100% 0%)";
+const UNROLLED = "inset(0% 0% -20% 0%)";
 /** As `transform`, not `y`: the browser then runs it off the main thread. */
 const shift = (px: number) => `translateY(${px}px)`;
 
@@ -76,16 +84,31 @@ export function MegaMenu() {
     const onPointerDown = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
+    // Resting anywhere else closes it, the rest of the header too.
+    let leaving: ReturnType<typeof setTimeout> | undefined;
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const inside = root.current?.contains(event.target as Node);
+      if (inside) {
+        clearTimeout(leaving);
+        leaving = undefined;
+      } else {
+        leaving ??= setTimeout(() => setOpen(false), LEAVE_MS);
+      }
+    };
+    document.addEventListener("pointerover", onPointerOver);
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
+      clearTimeout(leaving);
+      document.removeEventListener("pointerover", onPointerOver);
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open]);
 
   const enter = { duration: reduce ? 0 : 0.6, ease: EASE };
-  const leave = { duration: reduce ? 0 : 0.4, ease: EASE };
+  const leave = { duration: reduce ? 0 : 0.22, ease: EASE_OUT };
 
   return (
     <div
@@ -127,11 +150,10 @@ export function MegaMenu() {
           <motion.div
             key="panel"
             id={id}
-            // Unrolls from under the header; the last edge leaves room for
-            // the shadow.
-            initial={{ clipPath: "inset(0px 0px 100% 0px)" }}
-            animate={{ clipPath: "inset(0px 0px -80px 0px)" }}
-            exit={{ clipPath: "inset(0px 0px 100% 0px)", transition: leave }}
+            // Unrolls from under the header.
+            initial={{ clipPath: ROLLED_UP }}
+            animate={{ clipPath: UNROLLED }}
+            exit={{ clipPath: ROLLED_UP, transition: leave }}
             transition={enter}
             className="bg-popover border-border absolute inset-x-0 top-full border-t shadow-[0_24px_48px_-16px_rgb(15_16_18/.2)]"
           >
@@ -164,8 +186,6 @@ export function MegaMenu() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0, transition: leave }}
                 transition={enter}
-                onPointerEnter={(event) => hover.rest(event, close)}
-                onPointerLeave={hover.cancel}
                 className="bg-foreground/35 fixed inset-0 z-10 max-md:hidden"
               />
             )}

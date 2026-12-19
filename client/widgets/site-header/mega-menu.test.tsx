@@ -102,3 +102,12 @@ it("offers a retry when the categories don't load", async () => {
   await user.click(retry);
   await screen.findByRole("tab", { name: "Electronics" });
 });
+
+it("closes when the mouse rests anywhere outside, the header too", async () => {
+  const user = userEvent.setup();
+  const button = show(tree);
+  await user.hover(button);
+  await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "true"));
+  await user.hover(screen.getByRole("button", { name: "Elsewhere" }));
+  await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "false"));
+});
