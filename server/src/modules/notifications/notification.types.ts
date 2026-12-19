@@ -9,7 +9,7 @@ export type SignInMethod = "password" | "google" | "telegram";
  * itself is the client's: `notifications.types.<type>` in every locale. A
  * feature adds its types here together with their messages.
  * shortcut: `product` is the English title in every locale, store the L10n
- * title and resolve it on read once products are served localized (4A). */
+ * title and resolve it on read when reviews first send it (5C). */
 export type NotificationContent =
   | {
       category: "reviews";

@@ -1,0 +1,79 @@
+import { model, Schema, type Types } from "mongoose";
+
+import { l10nSchema } from "../../lib/l10n-schema.js";
+import type { L10n } from "../../lib/locale.js";
+
+/** PRD §3.8. */
+export type OfferFields = {
+  _id: Types.ObjectId;
+  storeId: Types.ObjectId;
+  productId: Types.ObjectId;
+  variantId: Types.ObjectId;
+  /** Cents. */
+  price: number;
+  salePrice?: number;
+  saleStartsAt?: Date;
+  saleEndsAt?: Date;
+  saleSold?: number;
+  stock: number;
+  reserved: number;
+  warranty: { months: number; text?: L10n };
+  shipsInDays: number;
+  note?: L10n;
+  status: "active" | "paused";
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const offerSchema = new Schema<OfferFields>(
+  {
+    storeId: { type: Schema.Types.ObjectId, required: true },
+    productId: { type: Schema.Types.ObjectId, required: true },
+    variantId: { type: Schema.Types.ObjectId, required: true },
+    price: { type: Number, required: true, min: 1 },
+    salePrice: Number,
+    saleStartsAt: Date,
+    saleEndsAt: Date,
+    saleSold: Number,
+    stock: { type: Number, required: true, min: 0 },
+    reserved: { type: Number, default: 0, min: 0 },
+    warranty: {
+      months: { type: Number, default: 0 },
+      text: l10nSchema,
+    },
+    shipsInDays: { type: Number, default: 0, min: 0, max: 30 },
+    note: l10nSchema,
+    status: { type: String, enum: ["active", "paused"], default: "active" },
+  },
+  { timestamps: true },
+);
+
+offerSchema.index({ storeId: 1, variantId: 1 }, { unique: true });
+offerSchema.index({ productId: 1, status: 1 });
+
+export const Offer = model<OfferFields>("Offer", offerSchema);
+
+/** Aggregation: is `$$ROOT`'s sale running at `now`? */
+export const onSaleAt = (now: Date) => ({
+  $and: [
+    { $gt: ["$salePrice", 0] },
+    { $lte: ["$saleStartsAt", now] },
+    { $gt: ["$saleEndsAt", now] },
+  ],
+});
+
+/** Aggregation: the sale's percent off. Rounds halves up, as the product
+ * cards do; `$round` doesn't. */
+export const SALE_PERCENT = {
+  $floor: {
+    $add: [
+      {
+        $multiply: [
+          100,
+          { $divide: [{ $subtract: ["$price", "$salePrice"] }, "$price"] },
+        ],
+      },
+      0.5,
+    ],
+  },
+};

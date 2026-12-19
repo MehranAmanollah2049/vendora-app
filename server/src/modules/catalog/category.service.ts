@@ -3,6 +3,7 @@ import type { Types } from "mongoose";
 import { localize, type Locale } from "../../lib/locale.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
+import { Offer, onSaleAt, SALE_PERCENT } from "./offer.model.js";
 import type { PublicCategory, PublicTopCategory } from "./category.types.js";
 
 /** How many brands a top category's menu names. */
@@ -18,71 +19,48 @@ type Shelf = {
 };
 
 /** Approved products with an active offer, counted per leaf and brand, with
- * the biggest sale running now.
- * shortcut: raw collections, until products and offers have models (4A). */
+ * the biggest sale running now. */
 function liveShelves(): Promise<Shelf[]> {
-  const now = new Date();
-  const onSale = {
-    $and: [
-      { $gt: ["$stock", 0] },
-      { $gt: ["$salePrice", 0] },
-      { $lte: ["$saleStartsAt", now] },
-      { $gt: ["$saleEndsAt", now] },
-    ],
-  };
-  const percent = {
-    $multiply: [
-      100,
-      { $divide: [{ $subtract: ["$price", "$salePrice"] }, "$price"] },
-    ],
-  };
-  return Category.db
-    .collection("offers")
-    .aggregate<Shelf>([
-      { $match: { status: "active" } },
-      {
-        $group: {
-          _id: "$productId",
-          maxDiscount: {
-            // Rounds halves up, as the product cards do; `$round` doesn't.
-            $max: {
-              $cond: [onSale, { $floor: { $add: [percent, 0.5] } }, 0],
+  const onSale = { $and: [{ $gt: ["$stock", 0] }, onSaleAt(new Date())] };
+  return Offer.aggregate<Shelf>([
+    { $match: { status: "active" } },
+    {
+      $group: {
+        _id: "$productId",
+        maxDiscount: { $max: { $cond: [onSale, SALE_PERCENT, 0] } },
+      },
+    },
+    {
+      $lookup: {
+        from: "products",
+        localField: "_id",
+        foreignField: "_id",
+        as: "product",
+      },
+    },
+    { $unwind: "$product" },
+    { $match: { "product.status": "approved" } },
+    {
+      $set: { hasImage: { $gt: [{ $first: "$product.images.url" }, null] } },
+    },
+    {
+      $group: {
+        _id: { category: "$product.categoryId", brand: "$product.brandId" },
+        products: { $sum: 1 },
+        maxDiscount: { $max: "$maxDiscount" },
+        newest: {
+          $top: {
+            sortBy: { hasImage: -1, "product.createdAt": -1, _id: 1 },
+            output: {
+              _id: "$_id",
+              createdAt: "$product.createdAt",
+              image: { $first: "$product.images.url" },
             },
           },
         },
       },
-      {
-        $lookup: {
-          from: "products",
-          localField: "_id",
-          foreignField: "_id",
-          as: "product",
-        },
-      },
-      { $unwind: "$product" },
-      { $match: { "product.status": "approved" } },
-      {
-        $set: { hasImage: { $gt: [{ $first: "$product.images.url" }, null] } },
-      },
-      {
-        $group: {
-          _id: { category: "$product.categoryId", brand: "$product.brandId" },
-          products: { $sum: 1 },
-          maxDiscount: { $max: "$maxDiscount" },
-          newest: {
-            $top: {
-              sortBy: { hasImage: -1, "product.createdAt": -1, _id: 1 },
-              output: {
-                _id: "$_id",
-                createdAt: "$product.createdAt",
-                image: { $first: "$product.images.url" },
-              },
-            },
-          },
-        },
-      },
-    ])
-    .toArray();
+    },
+  ]);
 }
 
 const newestImage = (shelves: Shelf[]) =>

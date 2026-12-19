@@ -3,6 +3,7 @@ import { trusted, Types } from "mongoose";
 import { NotFoundError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { cardOffers, productCards } from "../catalog/product-card.service.js";
+import { Product } from "../catalog/product.model.js";
 import type { PublicVisit } from "./visit.types.js";
 import { Visit } from "./visit.model.js";
 
@@ -14,13 +15,7 @@ export async function recordVisit(
   id: string,
 ): Promise<void> {
   const productId = new Types.ObjectId(id);
-  // shortcut: a raw collection, until products have a model (4A).
-  const product = await Visit.db
-    .collection("products")
-    .findOne(
-      { _id: productId, status: "approved" },
-      { projection: { _id: 1 } },
-    );
+  const product = await Product.exists({ _id: productId, status: "approved" });
   if (!product) throw new NotFoundError();
 
   await Visit.updateOne(
