@@ -3,12 +3,13 @@
 import { dirOf, type Locale } from "~/i18n/routing";
 
 /** The full Intl tag for each locale: digits and calendar pinned, so no
- * browser default can change them (fa dates are Solar Hijri). */
-export const INTL_LOCALE: Record<Locale, string> = {
+ * browser default can change them (fa dates are Solar Hijri). Chromium can
+ * lack ckb data: Arabic stands in, or it would fall back to Latin digits. */
+export const INTL_LOCALE: Record<Locale, string | string[]> = {
   en: "en-US",
   fa: "fa-IR-u-nu-arabext-ca-persian",
   ar: "ar-IQ-u-nu-arabext-ca-gregory",
-  ckb: "ckb-IQ-u-nu-arabext-ca-gregory",
+  ckb: ["ckb-IQ-u-nu-arabext-ca-gregory", "ar-IQ-u-nu-arabext-ca-gregory"],
 };
 
 const PERSIAN_ZERO = 0x06f0;

@@ -46,7 +46,7 @@ export function AccountView() {
       data-grouped
       className="flex flex-1 flex-col md:mx-auto md:w-full md:max-w-[480px] md:py-10"
     >
-      <div className="bg-background border-border sticky top-0 z-30 border-b px-4 pt-[env(safe-area-inset-top)] md:static md:border-0">
+      <div className="bg-background border-border sticky top-0 z-30 border-b px-4 pt-[env(safe-area-inset-top)] md:static md:z-auto md:border-0">
         <h1 className="flex h-14 items-center text-xl font-bold">
           {t("shell.account")}
         </h1>

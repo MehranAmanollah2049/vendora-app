@@ -101,6 +101,17 @@
     "noCityText": "Check the spelling or try a nearby city.",
     "loadFailed": "Couldn't load this list"
   },
+  "categories": {
+    "all": "All <n></n>",
+    "allIn": "All products in {name}",
+    "more": "More in {name}",
+    "brands": "Top brands in {name}",
+    "seeAll": "See all",
+    "deal": "Up to <n></n>% off in {name}",
+    "emptyTitle": "No categories yet",
+    "emptyText": "They show up here as soon as they are added.",
+    "loadFailed": "Couldn't load the categories"
+  },
   "notifications": {
     "withUnread": "Notifications, {count} unread",
     "unread": "Unread",

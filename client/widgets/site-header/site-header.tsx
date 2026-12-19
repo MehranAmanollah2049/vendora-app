@@ -1,5 +1,3 @@
-import { Menu01Icon } from "@hugeicons/core-free-icons";
-
 import { Logo } from "~/components/logo";
 import { QUICK_LINKS } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
@@ -9,6 +7,7 @@ import { Ripple } from "~/ui/ripple";
 
 import { DeliveryPlace } from "./delivery-place";
 import { HeaderActions } from "./header-actions";
+import { MegaMenu } from "./mega-menu";
 import { SearchForm } from "./search-form";
 
 const LINK =
@@ -38,15 +37,7 @@ export function SiteHeader() {
         aria-label={t("main")}
         className="mx-auto flex h-11 max-w-[1320px] items-center gap-0.5 px-6"
       >
-        {/* Opens the mega menu once it exists (task 2D). */}
-        <Link
-          href="/categories"
-          className="font-display focus-visible:ring-ring relative flex h-11 items-center gap-[7px] rounded-lg pe-3 text-sm font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset"
-        >
-          <Ripple className="inset-y-1 -start-2" />
-          <Icon icon={Menu01Icon} size={18} />
-          {t("categories")}
-        </Link>
+        <MegaMenu />
         <Divider />
         {QUICK_LINKS.map(({ key, href, icon }) => (
           <Link key={key} href={href} className={LINK}>
