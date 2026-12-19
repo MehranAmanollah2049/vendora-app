@@ -12,18 +12,67 @@ export const PRODUCT_SORTS = [
 ] as const;
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
-const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Must be a slug");
+/** "4 stars & up", "25% off or more"; 1 is any sale (PRD §4.17). */
+export const RATING_STEPS = [4, 3] as const;
+export const DISCOUNT_STEPS = [1, 10, 25, 50] as const;
+
+const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const slug = z.string().regex(new RegExp(`^${SLUG}$`), "Must be a slug");
+const slugs = z
+  .string()
+  .max(1000)
+  .regex(new RegExp(`^${SLUG}(?:,${SLUG})*$`), "Must be slugs")
+  .transform((text) => text.split(","));
+const flag = z.literal("1");
+const cents = z
+  .string()
+  .regex(/^\d{1,10}$/, "Must be cents")
+  .transform(Number);
+const step = (steps: readonly number[]) =>
+  z.enum(steps.map(String)).transform(Number);
 
 /** Where a page ended: the last product's rank (`product-list.service.ts`). */
 const cursor = z
   .string()
   .regex(/^[01](_-?\d{1,16}(\.\d{1,16})?){2}_[0-9a-f]{24}$/, "Bad cursor");
 
-export const listProductsQuery = z.strictObject({
-  category: slug.optional(),
-  brand: slug.optional(),
-  q: z.string().trim().max(100).optional(),
-  sort: z.enum(PRODUCT_SORTS).optional(),
-  cursor: cursor.optional(),
-});
+/** `attr.<key>=v1,v2` and `attr.<key>_min=…` as one `attrs` object. */
+function gatherAttrs(query: unknown) {
+  const entries = Object.entries(query as Record<string, unknown>);
+  const isAttr = ([key]: [string, unknown]) => key.startsWith("attr.");
+  return {
+    attrs: Object.fromEntries(
+      entries.filter(isAttr).map(([key, value]) => [key.slice(5), value]),
+    ),
+    // After it: a parameter really called `attrs` is refused as a string.
+    ...Object.fromEntries(entries.filter((entry) => !isAttr(entry))),
+  };
+}
+
+export const listProductsQuery = z.preprocess(
+  gatherAttrs,
+  z.strictObject({
+    category: slug.optional(),
+    brand: slugs.optional(),
+    seller: slugs.optional(),
+    q: z.string().trim().max(100).optional(),
+    price_min: cents.optional(),
+    price_max: cents.optional(),
+    rating: step(RATING_STEPS).optional(),
+    discount_min: step(DISCOUNT_STEPS).optional(),
+    in_stock: flag.optional(),
+    ships_within: flag.optional(),
+    warranty: flag.optional(),
+    attrs: z.record(
+      z.string().regex(/^[a-z][a-z0-9_]{0,60}$/, "Bad attribute"),
+      z
+        .string()
+        .max(1000)
+        .regex(/^(\d+\.\d+|[a-z0-9_]+(,[a-z0-9_]+)*)$/, "Bad value"),
+    ),
+    sort: z.enum(PRODUCT_SORTS).optional(),
+    cursor: cursor.optional(),
+    facets: flag.optional(),
+  }),
+);
 export type ListProductsQuery = z.infer<typeof listProductsQuery>;

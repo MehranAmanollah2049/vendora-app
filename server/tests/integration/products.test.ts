@@ -6,6 +6,7 @@ import { effectivePrice } from "../../seed/data/offers.js";
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
 import type { PublicProductCard } from "../../src/modules/catalog/product-card.types.js";
+import type { PublicFacets } from "../../src/modules/catalog/product-facets.types.js";
 import { PRODUCT_SORTS } from "../../src/modules/catalog/product-list.schemas.js";
 import { useTestDb } from "../helpers/db.js";
 
@@ -38,6 +39,10 @@ const list = async (query: Record<string, string> = {}, locale = "en") => {
     .set("Accept-Language", locale)
     .expect(200);
   return res.body as Page;
+};
+const facets = async (query: Record<string, string>) => {
+  const { meta } = await list({ ...query, facets: "1" });
+  return meta as Page["meta"] & { facets: PublicFacets };
 };
 /** Every page, the way scrolling loads them. */
 const all = async (query: Record<string, string> = {}) => {
@@ -189,8 +194,202 @@ describe("GET /products", () => {
     expect((await list({ q: " " })).meta.total).toBe(onOffer.length);
   });
 
+  it.each<Record<string, string>>([
+    {},
+    { brand: "apple,samsung", in_stock: "1" },
+    { category: "cell-phones", "attr.storage": "256_gb", warranty: "1" },
+    { category: "mens-clothing", "attr.size": "m", "attr.color": "black" },
+    { category: "mens-shoes", "attr.shoe_type": "running", seller: "vendora" },
+    { category: "electronics", discount_min: "10", ships_within: "1" },
+    { q: "apple", price_min: "50000", price_max: "150000" },
+  ])("counts what each choice would show: %j", async (query) => {
+    const { facets: f, total } = await facets(query);
+    const choices: [Record<string, string>, number][] = [
+      ...[...f.category.path, ...f.category.options].map(
+        (c): [Record<string, string>, number] => [
+          { category: c.slug },
+          c.count,
+        ],
+      ),
+      ...f.brands
+        .slice(0, 8)
+        .map((b): [Record<string, string>, number] => [
+          { brand: b.slug },
+          b.count,
+        ]),
+      ...f.sellers.map((s): [Record<string, string>, number] => [
+        { seller: s.slug },
+        s.count,
+      ]),
+      ...f.attributes.flatMap((a): [Record<string, string>, number][] =>
+        a.type === "number"
+          ? []
+          : a.type === "boolean"
+            ? [[{ [`attr.${a.key}`]: "1" }, a.count]]
+            : a.options.map((o) => [{ [`attr.${a.key}`]: o.value }, o.count]),
+      ),
+      ...Object.entries(f.rating).map(
+        ([rating, n]): [Record<string, string>, number] => [{ rating }, n],
+      ),
+      ...Object.entries(f.discount).map(
+        ([step, n]): [Record<string, string>, number] => [
+          { discount_min: step },
+          n,
+        ],
+      ),
+      [{ in_stock: "1" }, f.inStock],
+      [{ ships_within: "1" }, f.shipsWithin],
+      [{ warranty: "1" }, f.warranty],
+    ];
+    expect(total).toBeGreaterThan(0);
+    const totals = await Promise.all(
+      choices.map(async ([choice]) => {
+        const { meta } = await list({ ...query, ...choice });
+        return [choice, meta.total];
+      }),
+    );
+    expect(totals).toEqual(choices);
+  });
+
+  it("shows the filters of the deepest category all results share", async () => {
+    const keys = async (query: Record<string, string>) =>
+      (await facets(query)).facets.attributes.map((a) => a.key);
+    expect(await keys({})).toEqual([]);
+    expect(await keys({ category: "electronics" })).toEqual([]);
+    // Color, inherited, comes third.
+    expect(await keys({ category: "cell-phones" })).toEqual([
+      "storage",
+      "ram",
+      "color",
+      "screen_size",
+      "battery",
+      "operating_system",
+      "five_g",
+    ]);
+    expect(await keys({ category: "men" })).toEqual(["color"]);
+    // Without a category, when the results sit in one.
+    expect(await keys({ brand: "penguin" })).toEqual([
+      "format",
+      "language",
+      "genre",
+      "pages",
+    ]);
+    // Nothing left: the filters on screen stay.
+    expect(await keys({ category: "cell-phones", price_max: "1" })).toContain(
+      "storage",
+    );
+  });
+
+  it("wants one variant in stock with every chosen value", async () => {
+    const query = {
+      category: "mens-clothing",
+      "attr.size": "m",
+      "attr.color": "black",
+    };
+    const cards = await all(query);
+    expect(cards.length).toBeGreaterThan(0);
+    const variants = data.variants.filter(
+      (v) =>
+        String(v.productId) === cards[0]!.id &&
+        v.attrs.size === "m" &&
+        v.attrs.color === "black",
+    );
+    await collection("offers").updateMany(
+      { variantId: { $in: variants.map((v) => v._id) } },
+      { $set: { stock: 0 } },
+    );
+    const left = (await all(query)).map((c) => c.id);
+    expect(left).toEqual(cards.slice(1).map((c) => c.id));
+  });
+
+  it("filters prices and numbers within their bounds", async () => {
+    const { facets: f } = await facets({ category: "cell-phones" });
+    const prices = (await all({ category: "cell-phones", in_stock: "1" })).map(
+      (c) => c.price,
+    );
+    expect(f.price).toEqual({
+      min: Math.min(...prices),
+      max: Math.max(...prices),
+    });
+    const within = await all({
+      category: "cell-phones",
+      price_min: "50000",
+      price_max: "100000",
+    });
+    expect(within).toHaveLength(
+      prices.filter((p) => p >= 50_000 && p <= 100_000).length,
+    );
+
+    const battery = (c: PublicProductCard) =>
+      byId.get(c.id)!.specs.battery as number;
+    const big = await all({
+      category: "cell-phones",
+      "attr.battery_min": "5000",
+    });
+    expect(big.length).toBeGreaterThan(0);
+    expect(big.every((c) => battery(c) >= 5000)).toBe(true);
+    // The bounds don't follow their own filter.
+    const own = await facets({
+      category: "cell-phones",
+      "attr.battery_min": "5000",
+    });
+    expect(own.facets.attributes.find((a) => a.key === "battery")).toEqual(
+      f.attributes.find((a) => a.key === "battery"),
+    );
+  });
+
+  it("ignores attributes the results don't have, and pages with filters", async () => {
+    const plain = await list({ category: "laptops" });
+    const odd = await list({
+      category: "laptops",
+      "attr.shoe_size": "9",
+      "attr.ram": "6_gb",
+    });
+    expect(odd.meta.total).toBe(plain.meta.total);
+    const query = { category: "electronics", in_stock: "1" };
+    const cards = await all(query);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(
+      (await list(query)).meta.total,
+    );
+  });
+
+  it("goes down the category tree; a leaf shows its siblings", async () => {
+    const level = async (category?: string) => {
+      const { path, options } = (await facets(category ? { category } : {}))
+        .facets.category;
+      return [path.map((c) => c.slug), options.map((c) => c.slug)];
+    };
+    const [none, top] = await level();
+    expect(none).toEqual([]);
+    expect(top).toContain("electronics");
+    const men = [
+      ["clothing-shoes-jewelry", "men"],
+      ["mens-clothing", "mens-shoes"],
+    ];
+    expect(await level("men")).toEqual(men);
+    expect(await level("mens-shoes")).toEqual(men);
+  });
+
+  it("keeps a chosen brand in the list, and Vendora first", async () => {
+    const { facets: f } = await facets({ category: "books", brand: "apple" });
+    expect(f.brands.find((b) => b.slug === "apple")?.count).toBe(0);
+    expect((await facets({})).facets.sellers[0]).toMatchObject({
+      slug: "vendora",
+      isPlatform: true,
+    });
+  });
+
   it("refuses bad input", async () => {
     for (const query of [
+      { attrs: "x" },
+      { "attr.Size": "m" },
+      { "attr.size": "a b" },
+      { "attr.size": ["m", "l"] },
+      { price_min: "-5" },
+      { rating: "5" },
+      { discount_min: "20" },
+      { in_stock: "yes" },
+      { brand: "apple,," },
       { sort: "cheapest" },
       { cursor: "abc" },
       { category: "a b" },
