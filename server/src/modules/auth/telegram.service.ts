@@ -84,5 +84,5 @@ export async function signInWithTelegram(
   user.lastLoginAt = now;
   user.locale = locale;
   await user.save();
-  return { user, tokens: await createSession(user._id, client, now) };
+  return { user, tokens: await createSession(user, "telegram", client, now) };
 }

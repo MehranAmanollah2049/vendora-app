@@ -47,6 +47,15 @@ describe("parseEnv", () => {
     ]);
   });
 
+  it("wants the four Pusher keys for the pusher driver", () => {
+    expect(problemsFor({ ...TEST_ENV, REALTIME_DRIVER: "pusher" })).toEqual([
+      expect.stringMatching(/^PUSHER_APP_ID:/),
+      expect.stringMatching(/^PUSHER_KEY:/),
+      expect.stringMatching(/^PUSHER_SECRET:/),
+      expect.stringMatching(/^PUSHER_CLUSTER:/),
+    ]);
+  });
+
   it("refuses a secret shorter than 32 bytes", () => {
     expect(problemsFor({ ...TEST_ENV, JWT_SECRET: "c2hvcnQ=" })).toEqual([
       expect.stringMatching(/^JWT_SECRET:/),

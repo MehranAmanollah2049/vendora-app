@@ -1,7 +1,7 @@
 // Forgot / reset password (PRD §5). The emailed link sets a new password and
 // signs the account out everywhere; the person then signs in again.
 import { getEnv } from "../../config/env.js";
-import { inTransaction } from "../../lib/after-commit.js";
+import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { afterResponse } from "../../lib/after-response.js";
 import { sendMail } from "../../lib/drivers/mail.js";
 import { passwordResetEmail } from "../../lib/email-templates.js";
@@ -9,6 +9,7 @@ import { AppError, ValidationError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { passwordProblem } from "../../lib/password-policy.js";
 import { hashPassword } from "../../lib/password.js";
+import { notify } from "../notifications/notification.service.js";
 import { User, type UserDocument } from "../users/user.model.js";
 import type { ResetPasswordBody } from "./auth.schemas.js";
 import {
@@ -85,5 +86,13 @@ export async function resetPassword(input: ResetPasswordBody): Promise<void> {
     );
     if (!updated) throw new InvalidResetLinkError();
     await revokeUserSessions(owner._id, "password_changed", session, now);
+    afterCommit(session, "password reset notification", () =>
+      notify(owner._id, {
+        category: "security",
+        type: "password.reset",
+        params: {},
+        link: "/account/profile",
+      }),
+    );
   });
 }

@@ -72,7 +72,7 @@ export async function completeGoogleSignIn(
     nonce: stored.nonce,
   });
   const user = await resolveAccount(identity, stored.locale, now);
-  return createSession(user._id, client, now);
+  return createSession(user, "google", client, now);
 }
 
 /**

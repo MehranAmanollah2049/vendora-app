@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { jobs, onJob } from "../../src/lib/drivers/jobs.js";
 import { consoleOutbox, sendMail } from "../../src/lib/drivers/mail.js";
 import { createFakePaymentDriver } from "../../src/lib/drivers/payment.js";
-import { realtime } from "../../src/lib/drivers/realtime.js";
+import {
+  createPusherDriver,
+  realtime,
+} from "../../src/lib/drivers/realtime.js";
 import { createLocalDriver } from "../../src/lib/drivers/storage.js";
 import { translator } from "../../src/lib/drivers/translate.js";
 
@@ -56,6 +59,21 @@ describe("local drivers", () => {
     await expect(
       realtime().publish("private-user-1", "order.updated", { id: "o1" }),
     ).resolves.toBeUndefined();
+  });
+
+  it("realtime: the pusher driver signs the socket and channel", () => {
+    const driver = createPusherDriver({
+      PUSHER_APP_ID: "1",
+      PUSHER_KEY: "key",
+      PUSHER_SECRET: "secret",
+      PUSHER_CLUSTER: "eu",
+    });
+    const signature = createHmac("sha256", "secret")
+      .update("12.34:private-user-1")
+      .digest("hex");
+    expect(driver.authorize("12.34", "private-user-1")).toEqual({
+      auth: `key:${signature}`,
+    });
   });
 
   it("payment: the fake driver succeeds at once and can be re-read", async () => {

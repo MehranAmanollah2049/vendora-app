@@ -18,7 +18,9 @@ export const NOTIFICATION_CATEGORIES = [
   "seller",
   "admin",
   "promotions",
+  "security",
 ] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** The `User` shape the API returns (PRD §7.3). */
 export type PublicUser = {
@@ -46,7 +48,7 @@ export type UserFields = {
   storeId: Types.ObjectId | null;
   avatarUrl: string | null;
   locale: Locale;
-  notificationPrefs: Record<(typeof NOTIFICATION_CATEGORIES)[number], boolean>;
+  notificationPrefs: Record<NotificationCategory, boolean>;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

@@ -15,6 +15,7 @@ const NOTIFICATION_CATEGORIES = [
   "seller",
   "admin",
   "promotions",
+  "security",
 ] as const;
 
 export type UserDoc = {

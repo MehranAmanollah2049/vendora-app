@@ -1,0 +1,57 @@
+import type { Types } from "mongoose";
+
+import type { NotificationCategory } from "../users/user.types.js";
+
+/** `password` includes the emailed code. */
+export type SignInMethod = "password" | "google" | "telegram";
+
+/** What can be told, and the values its text needs (PRD §3.19). The text
+ * itself is the client's: `notifications.types.<type>` in every locale. A
+ * feature adds its types here together with their messages.
+ * shortcut: `product` is the English title in every locale, store the L10n
+ * title and resolve it on read once products are served localized (4A). */
+export type NotificationContent =
+  | {
+      category: "reviews";
+      type: "review.approved";
+      params: { product: string };
+    }
+  | {
+      category: "qa";
+      type: "answer.created";
+      params: { author: string; product: string };
+    }
+  | {
+      category: "security";
+      type: "session.created";
+      /** `device` is the new Session's label, "Chrome on Windows". */
+      params: { method: SignInMethod; device: string };
+    }
+  | {
+      category: "security";
+      type: "password.reset";
+      params: Record<string, never>;
+    };
+
+export type NotificationFields = {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  category: NotificationCategory;
+  type: string;
+  params: Record<string, string | number>;
+  /** A path in the client, without the locale. */
+  link: string;
+  readAt: Date | null;
+  createdAt: Date;
+};
+
+/** The `Notification` shape the API returns (PRD §7.3). */
+export type PublicNotification = {
+  id: string;
+  category: NotificationCategory;
+  type: string;
+  params: Record<string, string | number>;
+  link: string;
+  readAt: string | null;
+  createdAt: string;
+};
