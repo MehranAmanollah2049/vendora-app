@@ -716,8 +716,8 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 - Cookie auth: short JWT access token (15 min, HttpOnly), opaque refresh token with **rotation + reuse detection** (7 d sliding, 30 d absolute), signed double-submit **CSRF** token, sessions per device (ADR 0004 of inventory-app).
 - **Email + password** sign-in is two steps: password, then a **6-digit Sign-in code** emailed (10 min, 5 tries, resend after 60 s, max 3). Sign-up also confirms with a code; no User exists until the code is confirmed; no email enumeration.
-- **Google** (Authorization Code + PKCE, server-side, redirect URI on the client domain through the `/api` rewrite). New Google users are created with role `user`. No code step.
-- **Telegram** (Login Widget opened from our own button, HMAC data check, `auth_date` ≤ 5 min). Works only for accounts that connected Telegram in Profile. No code step.
+- **Google** (Authorization Code + PKCE, server-side, redirect URI on the client domain through the `/api` rewrite). New Google users are created with role `user`; an existing account with the same email is linked. No code step. Any failure lands on `/login` with an error toast, in the language they left.
+- **Telegram** (Telegram's current login library opened from our own button; the server checks the ID token it returns: Telegram's signature, our bot's id, at most 5 min old; ADR 0002, not inventory-app's legacy widget). Works only for accounts that connected Telegram in Profile. No code step.
 - **Forgot / reset password** (30-min single-use link, revokes all sessions), **email change** with verification link, **sessions list**, sign out / sign out everywhere, rate limits (Mongo fixed window) — all as in inventory-app.
 - **Differences**:
   - No invites (no `invited` status, no invite endpoints). Roles come from a Request (§4.23) or an admin changing a role.
@@ -786,6 +786,12 @@ Built in 1B (sign-up):
 - `Challenge.purpose` is `"sign_in"` or `"sign_up"`.
 - `POST /auth/signup { name, email, password }` → `202 { data: { challenge } }` and the sign-up code email. The answer is the same when the email has an account: its owner gets a notice instead of a code, and that challenge can never be confirmed. `422 VALIDATION_ERROR` for a bad name, email or password (policy in §5); `502 EMAIL_FAILED` as for login. Limits: 3 an hour per email, 10 an hour per IP.
 - `POST /auth/code/verify` on a `sign_up` challenge creates the User (role `user`, email verified) and signs them in; `401 CODE_EXPIRED` if the email got an account meanwhile.
+
+Built in 1C (Google and Telegram):
+
+- `GET /auth/google?returnTo&locale` → `302` to Google. A page navigation, not a fetch; sets the signed HttpOnly `oauth_google` cookie (10 minutes).
+- `GET /auth/google/callback` → the session cookies and `302` to `returnTo` in that `locale`, which is saved on the user. Every failure, the rate limit included, is a `302` to `/login?error=oauth_failed` (with `returnTo`). Limit: 20 per 15 minutes per IP, both routes together.
+- `POST /auth/telegram { idToken }` → `{ data: { user } }` and the session cookies; saves the page's language on the user. `401 TELEGRAM_NOT_LINKED` when no account connected this Telegram; `401 TELEGRAM_AUTH_FAILED` for a bad or old token or an inactive account. Counts towards the login limit per IP.
 
 **Catalog (public)**
 
@@ -1499,16 +1505,16 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 
 All keys for local development are collected once in **task 0H**, with a click-by-click guide per service (`bash scripts/doc.sh task 0H`). "When" is the phase that first uses them.
 
-| Service        | When                    | What                                                                                                   |
-| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                           |
-| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                  |
-| Telegram       | Phase 1                 | bot from @BotFather with its Login Widget allowed URLs (localhost, or a tunnel if refused; later prod) |
-| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                         |
-| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                               |
-| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook)  |
-| Gemini         | Translation step        | Google AI Studio API key                                                                               |
-| Vercel         | Deploy phase            | CLI login or scoped token                                                                              |
+| Service        | When                    | What                                                                                                  |
+| -------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                          |
+| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                 |
+| Telegram       | Phase 1                 | bot from @BotFather; its Login Widget allowed URL is the production one only (localhost is refused)   |
+| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                        |
+| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                              |
+| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook) |
+| Gemini         | Translation step        | Google AI Studio API key                                                                              |
+| Vercel         | Deploy phase            | CLI login or scoped token                                                                             |
 
 ## 16. Environments and deployment
 
@@ -1530,11 +1536,12 @@ All keys for local development are collected once in **task 0H**, with a click-b
 
 No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
-### 16.3 Deployment phase (last phase, 3 tasks)
+### 16.3 Deployment phase (last phase, 4 tasks)
 
-- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, then move each key from 0H to production (table in task 13A).
+- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, with each key from 0H as an env var.
 - **Task B — client**: create the Vercel project from `client/`, set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
-- **Task C — verify and owner handoff**: production Google redirect URI, Telegram Allowed URLs with the production domain, Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
+- **Task C — outside services**: every change a third-party service needs for production (Google redirect URI, Telegram Allowed URLs, MockGateway URLs…), each one tried live (table in task 13C).
+- **Task D — verify and owner handoff**: Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
 
 ## 17. Repository, tooling and workflow
 

@@ -147,7 +147,7 @@ The owner collects every key once, so no later task stops to ask. Type the value
 - [x] **0H.8** `owner`: Gemini key (guide H).
 - [x] **0H.9** `owner`: `NOMINATIM_USER_AGENT="Vendora-demo/1.0 (+http://localhost:3000)"`.
 
-Not collected here: Vercel login, MongoDB Atlas, and the Blob token, which need the deployed projects. What each key here needs for production is listed in 13A and 13B.
+Not collected here: Vercel login, MongoDB Atlas, and the Blob token, which need the deployed projects. What each key here needs for production is listed in 13A and 13C.
 
 **Done when:** every service accepts its key. Checked by hand on 2026-12-19 with one real call each; the owner chose not to keep a script for it.
 
@@ -215,7 +215,7 @@ Local development keeps `JOB_DRIVER=local` (an in-process timer), because QStash
    - `mockgateway listen --forward-to http://localhost:4000/api/v1/webhooks/mockgateway --label vendora` and copy the URL it prints. It stays the same across restarts (released after 30 days unused).
    - **Webhooks → Configurations** → new webhook: `Vendora`, `POST`, that URL, **API Key / Headers** with the header `X-API-Key` = the password from step 3 → save, then choose it in the gateway's **Settings**.
 
-The endpoint is built in 7D, so until then deliveries show as failed. Production URLs (13A): `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
+The endpoint is built in 7D, so until then deliveries show as failed. Production URLs (13C): `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
 
 ### Guide H: Gemini ("Translate all")
 

@@ -30,7 +30,7 @@ Every task lists:
 | #   | Phase                                                | Tasks   | Status                |
 | --- | ---------------------------------------------------- | ------- | --------------------- |
 | 00  | [Foundation](00-foundation/task.md)                  | 0A–0H   | Done                  |
-| 01  | [Auth pages](01-auth/task.md)                        | 1A–1D   | In progress (task 1B) |
+| 01  | [Auth pages](01-auth/task.md)                        | 1A–1D   | In progress (task 1C) |
 | 02  | [Storefront shell](02-storefront-shell/task.md)      | 2A–2E   | Not started           |
 | 03  | [Home](03-home/task.md)                              | 3A–3B   | Not started           |
 | 04  | [Product lists and search](04-product-lists/task.md) | 4A–4E   | Not started           |
@@ -42,7 +42,7 @@ Every task lists:
 | 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Not started           |
 | 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Not started           |
 | 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A–12C | Not started           |
-| 13  | [Deploy](13-deploy/task.md)                          | 13A–13C | Not started           |
+| 13  | [Deploy](13-deploy/task.md)                          | 13A–13D | Not started           |
 
 Status values: `Not started` · `In progress (task X)` · `Done`.
 
