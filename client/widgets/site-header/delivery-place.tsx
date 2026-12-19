@@ -106,10 +106,9 @@ function MemberPlace(props: Props) {
       {...props}
       waiting={addresses.isPending}
       city={chosen?.city}
-      note={addresses.data?.length === 0 ? undefined : t("addressNote")}
+      note={addresses.data?.length ? t("addressNote") : undefined}
       query={addresses}
-      // Only an earlier choice proves there is something to wait for.
-      skeletons={id ? 3 : 0}
+      skeletons={3}
       list={(close) => (
         <AddressList
           addresses={addresses.data!}

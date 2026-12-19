@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
 import { matchCities } from "~/modules/addresses/match-cities";
 import type { Address, City } from "~/modules/addresses/types";
@@ -65,7 +66,7 @@ beforeEach(() => {
 function load() {
   cleanup();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={makeQueryClient()}>
       <NextIntlClientProvider locale="en" messages={messages}>
         <DeliveryPlace as="icon" />
       </NextIntlClientProvider>
@@ -147,6 +148,31 @@ describe("a signed-in person", () => {
     document.cookie = "deliver_address=gone; path=/";
     load();
     await button("Deliver to Erbil");
+  });
+
+  it("shows skeletons while loading, then a refusal at once", async () => {
+    let answer = (_: Response) => {};
+    const fetchMock = vi.fn((url: string) =>
+      url.endsWith("/addresses")
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : new Promise<Response>(() => undefined),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = load();
+    await user.click(await button("Deliver to"));
+    await screen.findByRole("dialog");
+    expect(document.querySelectorAll("[data-slot=skeleton]")).toHaveLength(3);
+    expect(screen.queryByText(/follow this address/)).toBeNull();
+
+    answer(Response.json({ error: { code: "NOT_FOUND" } }, { status: 404 }));
+    expect(
+      await screen.findByText("Couldn't load this list"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/follow this address/)).toBeNull();
+    const calls = fetchMock.mock.calls.filter(([u]) =>
+      u.endsWith("/addresses"),
+    );
+    expect(calls).toHaveLength(1);
   });
 
   it("offers to add a first address", async () => {
