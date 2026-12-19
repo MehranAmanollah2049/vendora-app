@@ -419,7 +419,6 @@
     }
   },
   "search": {
-    "hint": "Search in all products",
     "close": "Close search",
     "clear": "Clear",
     "recent": "Recent searches",
@@ -436,7 +435,9 @@
       "listening": "Speak in English",
       "blocked": "The microphone is blocked. Allow it in your browser's site settings.",
       "silent": "We didn't hear anything. Try again.",
-      "offline": "No connection. Check your internet and try again."
+      "offline": "No connection. Check your internet and try again.",
+      "working": "Writing down what you said…",
+      "busy": "Voice search is busy. Try again in a minute, or type it."
     }
   },
   "notFound": {

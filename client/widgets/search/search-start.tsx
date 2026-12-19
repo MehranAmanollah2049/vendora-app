@@ -19,6 +19,7 @@ import {
 import type { Trending } from "~/modules/search/types";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+import { Skeleton } from "~/ui/skeleton";
 
 export const resultsPath = (q: string) =>
   `/products?q=${encodeURIComponent(q)}`;
@@ -38,12 +39,12 @@ export function SearchStart({
 }) {
   const t = useT("search");
   const recent = useRecentSearches();
-  const { data } = useTrending();
+  const { data, isPending } = useTrending();
   return (
     <div
       className={cn(
-        "search-rise flex flex-col",
-        full ? "px-3.5 pb-4" : "px-1.5 pb-2",
+        "flex flex-col",
+        full ? "px-3.5 pt-1.5 pb-6" : "px-1.5 pb-5",
       )}
     >
       <Collapse show={recent.length > 0}>
@@ -51,6 +52,20 @@ export function SearchStart({
           <RecentTerms terms={recent} onLeave={onLeave} />
         </Section>
       </Collapse>
+      {isPending && (
+        <Section title={t("trending")}>
+          <div className="flex flex-wrap gap-2">
+            {["w-28", "w-32", "w-30", "w-24", "w-30", "w-32"].map(
+              (width, i) => (
+                <Skeleton
+                  key={i}
+                  className={cn("h-[34px] rounded-full", width)}
+                />
+              ),
+            )}
+          </div>
+        </Section>
+      )}
       {data && data.terms.length > 0 && (
         <Section title={t("trending")}>
           <TrendingTerms
@@ -76,7 +91,7 @@ export function SearchStart({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2.5 px-0.5 pt-[18px] pb-0.5">
+    <section className="flex flex-col gap-2.5 px-0.5 pt-3 pb-2">
       <h3 className="text-sm font-bold">{title}</h3>
       {children}
     </section>
@@ -172,7 +187,7 @@ function Promo({
     <Link
       href={link}
       onClick={onLeave}
-      className="bg-primary text-primary-foreground focus-visible:ring-ring relative mx-0.5 mt-[18px] flex h-[150px] items-end justify-between gap-4 overflow-hidden rounded-[14px] px-6 py-5.5 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="bg-primary text-primary-foreground focus-visible:ring-ring relative mx-0.5 mt-3 flex h-[150px] items-end justify-between gap-4 overflow-hidden rounded-[14px] px-6 py-5.5 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <Ripple />
       <span className="font-display min-w-0 flex-1 text-[22px] leading-tight font-bold text-balance">

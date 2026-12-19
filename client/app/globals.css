@@ -295,68 +295,110 @@
   }
 }
 
-/* The search panel (§4.18) grows out of its field: sideways first, then down,
-   so the two are separate numbers (0 the field, 1 open). The widget sets where
-   the field is (`--t`, `--r`, `--b`, `--l`). Its child is clipped, not itself:
-   so the shadow follows the moving edge. */
-@property --grow-x {
+/* The search panel (§4.18) grows out of its field: one white shape, cut to the
+   field at first (`--t`, `--r`, `--b`, `--l`, its edges in the panel), opens on
+   all sides at once while the panel moves into place (`--lift`, how far off).
+   What is in it stays still. */
+@property --search-open {
   syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-@property --grow-y {
-  syntax: "<number>";
-  inherits: true;
+  inherits: false;
   initial-value: 1;
 }
 @utility search-morph {
+  --move: 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  /* The number always changes, so the dialog stays until all has closed. */
   transition:
-    --grow-x 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    --grow-y 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
+    translate var(--move),
+    --search-open var(--move);
+  &[data-ending-style] {
+    --move: 0.38s cubic-bezier(0.5, 0, 0.1, 1);
+  }
   &[data-starting-style],
   &[data-ending-style] {
-    --grow-x: 0;
-    --grow-y: 0;
+    --search-open: 0;
+    translate: 0 var(--lift);
   }
-  &[data-ending-style] {
-    transition:
-      --grow-y 0.24s cubic-bezier(0.4, 0, 0.2, 1),
-      --grow-x 0.24s cubic-bezier(0.4, 0, 0.2, 1) 0.06s;
+  @media (prefers-reduced-motion: reduce) {
+    --move: 0s !important;
+  }
+}
+@utility search-shape {
+  clip-path: inset(0px 0px 0px 0px round var(--round));
+  transition: clip-path var(--move);
+  :is([data-starting-style], [data-ending-style]) > & {
+    clip-path: inset(var(--t) var(--r) var(--b) var(--l) round var(--shut));
+  }
+}
+/* The buttons in the field grow in once there is room, and shrink away first
+   as it closes; `search-unpop` is the other way round. */
+@utility search-pop {
+  /* Stronger than the button's own transition. */
+  .search-morph & {
+    transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+  }
+  :is([data-starting-style], [data-ending-style]) & {
+    scale: 0;
+  }
+  [data-ending-style] & {
+    transition: scale 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none !important;
   }
 }
-@utility search-clip {
-  --shut-x: calc(1 - var(--grow-x));
-  --shut-y: calc(1 - var(--grow-y));
-  clip-path: inset(
-    calc(var(--t) * var(--shut-y)) calc(var(--r) * var(--shut-x))
-      calc(var(--b) * var(--shut-y)) calc(var(--l) * var(--shut-x)) round
-      calc(var(--round) * var(--shut-y) + var(--round-open) * var(--grow-y))
-  );
-}
-/* What is in it rises into place behind the moving edge, a beat apart. */
-@keyframes search-rise {
-  from {
-    transform: translateY(28px);
+@utility search-unpop {
+  scale: 0;
+  transition: scale 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  :is([data-starting-style], [data-ending-style]) & {
+    scale: 1;
+  }
+  [data-ending-style] & {
+    transition: scale 0.25s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
   }
 }
-@utility search-rise {
-  & > * {
-    animation: search-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
+/* The × of the text stays in the closed field: it only moves over to the end,
+   where the microphone was (36px, less the 4px the field is wider). */
+@utility search-clear {
+  .search-morph & {
+    transition:
+      translate var(--move),
+      scale 0.2s;
+  }
+  :is([data-starting-style], [data-ending-style]) & {
+    translate: var(--to-end, 32px);
+    &:dir(rtl) {
+      translate: calc(-1 * var(--to-end, 32px));
     }
   }
-  & > :nth-child(2) {
-    animation-delay: 0.05s;
+}
+/* Phones: the grey field makes room for the back arrow as it opens. */
+@utility search-field {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-muted);
+    transition: inset-inline-start var(--move);
   }
-  & > :nth-child(3) {
-    animation-delay: 0.1s;
+  & > input {
+    transition: translate var(--move);
   }
-  & > :nth-child(n + 4) {
-    animation-delay: 0.15s;
+  :is([data-starting-style], [data-ending-style]) & {
+    &::before {
+      inset-inline-start: -36px;
+    }
+    & > input {
+      translate: -10px -1px;
+    }
+    &:dir(rtl) > input {
+      translate: 10px -1px;
+    }
   }
 }
 

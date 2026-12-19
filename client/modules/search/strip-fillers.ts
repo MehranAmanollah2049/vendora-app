@@ -88,8 +88,24 @@ const FILLERS: Record<Locale, string[]> = {
     "السلام علیکم",
     "انا",
   ],
-  // No voice search in Kurdish yet.
-  ckb: [],
+  ckb: [
+    "بەدوای",
+    "دەگەڕێم",
+    "بگەڕێ بۆ",
+    "بۆم بدۆزەوە",
+    "بدۆزەوە",
+    "پیشانم بدە",
+    "نیشانم بدە",
+    "دەمەوێت",
+    "دەمەوێ",
+    "دەمویست",
+    "پێویستمە",
+    "پێویستم بە",
+    "بکڕم",
+    "تکایە",
+    "سڵاو",
+    "من",
+  ],
 };
 
 /** "I want an iPhone, please" → "iphone"; as heard if nothing is left. */

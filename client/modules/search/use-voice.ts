@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Locale } from "~/i18n/routing";
+import { api, ApiError } from "~/lib/api-client";
+
+import { canRecord, recordVoice } from "./record-voice";
 
 /** What the browser listens for. Kurdish: no browser recognizes `ckb-IQ`
- * (PRD §4.18), so it has no voice search. */
+ * (PRD §4.18), so it is recorded and the server writes it down. */
 const LANGUAGES: Record<Locale, string | null> = {
   en: "en-US",
   fa: "fa-IR",
@@ -34,10 +37,11 @@ function recognition(): (new () => Recognition) | undefined {
 
 /** Call it in the browser only. */
 export const hasVoice = (locale: Locale) =>
-  LANGUAGES[locale] !== null && recognition() !== undefined;
+  LANGUAGES[locale] === null ? canRecord() : recognition() !== undefined;
 
+/** `working`: the server is writing down what was said. */
 export type VoiceState =
-  "idle" | "listening" | "blocked" | "silent" | "offline";
+  "idle" | "listening" | "working" | "blocked" | "silent" | "offline" | "busy";
 
 const ERRORS: Record<string, VoiceState> = {
   "not-allowed": "blocked",
@@ -55,7 +59,7 @@ export function useVoice(
   onDone: (text: string) => void,
 ) {
   const [state, setState] = useState<VoiceState>("idle");
-  const current = useRef<Recognition>(null);
+  const current = useRef<{ abort: () => void }>(null);
 
   /** Ends it without searching; nothing it still says counts. */
   const drop = () => {
@@ -72,6 +76,61 @@ export function useVoice(
     };
   }, []);
 
+  const finish = (next: VoiceState, heard = "") => {
+    current.current = null;
+    setState(next);
+    if (heard) onDone(heard);
+  };
+
+  const listen = (lang: string) => {
+    const Recognition = recognition();
+    if (!Recognition) return;
+    const session = new Recognition();
+    let heard = "";
+    session.lang = lang;
+    session.interimResults = true;
+    session.onresult = ({ results }) => {
+      if (current.current !== session) return;
+      heard = Array.from(results, (r) => r[0]?.transcript ?? "").join("");
+      onText(heard);
+    };
+    session.onerror = ({ error }) => {
+      if (current.current === session) finish(ERRORS[error] ?? "silent");
+    };
+    session.onend = () => {
+      if (current.current !== session) return;
+      finish(heard.trim() ? "idle" : "silent", heard.trim());
+    };
+    current.current = session;
+    setState("listening");
+    session.start();
+  };
+
+  const record = () => {
+    const session = {
+      abort: recordVoice(
+        (sound) => {
+          if (!sound) return finish("silent");
+          setState("working");
+          api
+            .post<{ text: string }>("/search/voice", sound)
+            .then(({ text }) => {
+              if (current.current !== session) return;
+              finish(text ? "idle" : "silent", text);
+            })
+            .catch((error: unknown) => {
+              if (current.current !== session) return;
+              const offline = error instanceof ApiError && error.status === 0;
+              finish(offline ? "offline" : "busy");
+            });
+        },
+        () => finish("blocked"),
+      ),
+    };
+    current.current = session;
+    setState("listening");
+  };
+
   return {
     state,
     stop: () => {
@@ -79,34 +138,10 @@ export function useVoice(
       setState("idle");
     },
     start: () => {
-      const Recognition = recognition();
-      const lang = LANGUAGES[locale];
-      if (!Recognition || !lang) return;
       drop();
-      const session = new Recognition();
-      let heard = "";
-      const finish = (next: VoiceState) => {
-        current.current = null;
-        setState(next);
-      };
-      session.lang = lang;
-      session.interimResults = true;
-      session.onresult = ({ results }) => {
-        if (current.current !== session) return;
-        heard = Array.from(results, (r) => r[0]?.transcript ?? "").join("");
-        onText(heard);
-      };
-      session.onerror = ({ error }) => {
-        if (current.current === session) finish(ERRORS[error] ?? "silent");
-      };
-      session.onend = () => {
-        if (current.current !== session) return;
-        finish(heard.trim() ? "idle" : "silent");
-        if (heard.trim()) onDone(heard);
-      };
-      current.current = session;
-      setState("listening");
-      session.start();
+      const lang = LANGUAGES[locale];
+      if (lang) listen(lang);
+      else record();
     },
   };
 }
