@@ -46,7 +46,7 @@ export function FooterAccordion({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="focus-visible:ring-ring relative flex h-[52px] w-full items-center justify-between rounded-lg text-[15px] font-semibold outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring relative flex h-[52px] w-full items-center justify-between rounded-lg text-sm font-semibold outline-none focus-visible:ring-2"
       >
         <Ripple className="-inset-x-2" />
         {title}

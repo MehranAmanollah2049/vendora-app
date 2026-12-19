@@ -33,7 +33,7 @@ export function AccountView() {
         type="button"
         disabled={signOut.isPending}
         onClick={() => signOut.mutate()}
-        className="bg-background text-link hover:bg-muted focus-visible:ring-ring relative flex min-h-[50px] w-full items-center justify-center text-[15px] font-semibold transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="bg-background text-link hover:bg-muted focus-visible:ring-ring relative flex min-h-[50px] w-full items-center justify-center text-sm font-semibold transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         <Ripple />
         {t("shell.signOut")}
@@ -68,7 +68,7 @@ export function AccountView() {
               <span className="bg-muted text-muted-foreground mb-1 grid size-16 place-items-center rounded-full">
                 <Icon icon={UserCircleIcon} size={28} />
               </span>
-              <h2 className="text-xl font-bold">{t("shell.guest.title")}</h2>
+              <h2 className="text-lg font-bold">{t("shell.guest.title")}</h2>
               <p className="text-muted-foreground mb-2 leading-normal">
                 {t("shell.guest.lead")}
               </p>
@@ -83,7 +83,7 @@ export function AccountView() {
           }
           loading={
             <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
-              <Skeleton className="size-13 rounded-full" />
+              <Skeleton className="size-12 rounded-full" />
               <div className="flex flex-1 flex-col gap-2.5">
                 <Skeleton className="h-4 w-32 rounded-full" />
                 <Skeleton className="h-3 w-44 rounded-full" />
@@ -92,9 +92,9 @@ export function AccountView() {
           }
           member={(user) => (
             <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
-              <Initials name={user.name} className="size-13 text-[17px]" />
+              <Initials name={user.name} className="size-12 text-[15px]" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-display truncate text-[17px] font-bold">
+                <span className="font-display truncate text-[15px] font-bold">
                   {user.name}
                 </span>
                 <span className="text-muted-foreground truncate text-[13px]">

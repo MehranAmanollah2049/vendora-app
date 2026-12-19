@@ -146,9 +146,13 @@
 }
 
 /* A Persian, Arabic or Kurdish name on an English page (the language menu):
- * Geist has no such letters and its Arial fallback would draw them. */
-[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]) {
+ * Geist has no such letters and its Arial fallback would draw them. No
+ * weights here either, whatever the text around it has. */
+[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]),
+[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]) * {
   font-family: var(--font-yekan), system-ui, sans-serif;
+  font-weight: 400 !important;
+  font-synthesis: none;
 }
 
 /* RTL text has no weights at all (owner, 2026-12-15): everything is Yekan
