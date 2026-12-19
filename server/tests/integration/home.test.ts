@@ -58,8 +58,8 @@ describe("GET /home", () => {
       "Home",
       "Beauty",
       "Sports",
-      "Toys & Games",
       "Books",
+      "Toys & Games",
     ]);
     expect(categories.every((c) => c.image && c.productCount > 0)).toBe(true);
 

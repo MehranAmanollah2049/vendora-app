@@ -43,8 +43,8 @@ describe("GET /categories", () => {
       "Home",
       "Beauty",
       "Sports",
-      "Toys & Games",
       "Books",
+      "Toys & Games",
     ]);
     expect(
       flat(top)
@@ -123,7 +123,9 @@ describe("GET /categories", () => {
 
   it("falls back to English", async () => {
     await Category.updateOne({ slug: "books" }, { $unset: { "name.fa": 1 } });
-    expect((await tree("fa")).at(-1)!.name).toBe("Books");
+    expect((await tree("fa")).find((c) => c.slug === "books")!.name).toBe(
+      "Books",
+    );
   });
 });
 
