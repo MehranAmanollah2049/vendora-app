@@ -1,7 +1,7 @@
 "use client";
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useRef, type PointerEvent } from "react";
 
@@ -47,6 +47,8 @@ const buttonVariants = cva(
       size: {
         sm: "h-9 px-3 text-[13px]",
         md: "h-11 px-4 text-sm",
+        /** Full-width form actions (PRD §12.9). */
+        lg: "h-12 px-5 text-base font-semibold sm:text-[15px]",
       },
     },
     compoundVariants: [
@@ -58,7 +60,12 @@ const buttonVariants = cva(
   },
 );
 
-type ButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
+type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /** Waiting for the server: a spinner fades in over the label, the size
+     * stays. The handler still has to ignore repeated presses. */
+    loading?: boolean;
+  };
 
 /**
  * A ripple from the press point (owner, 2026-12-15): a circle centred on
@@ -101,6 +108,7 @@ function Button({
   size,
   focusableWhenDisabled = true,
   onPointerDown,
+  loading,
   children,
   ...props
 }: ButtonProps) {
@@ -109,6 +117,7 @@ function Button({
     <ButtonPrimitive
       data-slot="button"
       focusableWhenDisabled={focusableWhenDisabled}
+      aria-busy={loading || undefined}
       className={cn(buttonVariants({ variant, size, className }))}
       // Base UI skips this on a disabled button, so those never ripple.
       onPointerDown={(event) => {
@@ -128,7 +137,27 @@ function Button({
             : "inset-0 rounded-[inherit]",
         )}
       />
-      {children}
+      {loading === undefined ? (
+        children
+      ) : (
+        <>
+          <span
+            className={cn(
+              "inline-flex items-center gap-2 transition-opacity duration-200",
+              loading && "opacity-0",
+            )}
+          >
+            {children}
+          </span>
+          <Icon
+            icon={Loading03Icon}
+            className={cn(
+              "absolute opacity-0 transition-opacity duration-200",
+              loading && "animate-spin opacity-100 motion-reduce:animate-none",
+            )}
+          />
+        </>
+      )}
       {variant === "chip" && (
         <Icon
           icon={ArrowRight01Icon}

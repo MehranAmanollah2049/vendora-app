@@ -7,7 +7,81 @@
     "status": "API: {api} · DB: {db}"
   },
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "language": "Language"
+  },
+  "home": {
+    "signIn": "Sign in",
+    "signedIn": "Signed in as {name}",
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "backToStore": "Back to store",
+    "panel": {
+      "home": "Vendora home",
+      "title": "Everything you love, from stores you trust.",
+      "lead": "One cart for every store on Vendora. Follow each shipment live, and get refunds straight to your wallet.",
+      "tracking": "Live order tracking",
+      "refunds": "Refunds to your wallet",
+      "reviewed": "Reviewed listings"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "Your password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "emailMissing": "Enter your email",
+      "emailInvalid": "Enter a valid email, like name@example.com",
+      "passwordMissing": "Enter your password",
+      "passwordLong": "Password is too long",
+      "wrong": "Wrong email or password"
+    },
+    "signIn": {
+      "pageTitle": "Sign in · Vendora",
+      "title": "Sign in",
+      "lead": "Welcome back. Use your email and password; we'll then email you a sign-in code.",
+      "submit": "Continue",
+      "forgot": "Forgot password?",
+      "newHere": "New to Vendora?",
+      "signUp": "Create an account"
+    },
+    "code": {
+      "pageTitle": "Sign-in code · Vendora",
+      "title": "Check your email",
+      "lead": "Enter the 6-digit code we sent to <email></email>.",
+      "changeEmail": "Change email",
+      "label": "6-digit code",
+      "digit": "Digit {n} of {total}",
+      "submit": "Verify and sign in",
+      "incomplete": "Enter all 6 digits",
+      "wrong": "That code is wrong. {left, plural, one {# try} other {# tries}} left.",
+      "resendIn": "Resend code in",
+      "resend": "Resend code",
+      "resent": "New code sent",
+      "noResends": "No more resends",
+      "expiresIn": "Expires in 10 minutes",
+      "spam": "Didn't get it? Check your spam or junk folder, or wait a minute and resend.",
+      "loadFailed": "Couldn't load your code",
+      "retry": "Try again"
+    },
+    "expired": {
+      "title": "This code no longer works",
+      "lead": "A code works for 10 minutes and 5 tries. Sign in again to get a new one.",
+      "again": "Sign in again"
+    },
+    "done": {
+      "title": "You're signed in",
+      "lead": "Taking you back to where you were.",
+      "continue": "Continue shopping"
+    },
+    "errors": {
+      "rateLimited": "Too many tries. Wait {minutes, plural, one {# minute} other {# minutes}}.",
+      "emailFailed": "Couldn't send the code. Try again in a moment.",
+      "network": "Can't connect. Check your internet and try again.",
+      "generic": "Something went wrong. Try again."
+    }
   },
   "devUi": {
     "title": "Design system",

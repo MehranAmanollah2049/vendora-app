@@ -208,6 +208,19 @@
   }
 }
 
+/* The auth pages' tile wall (§12.9): half the doubled column, plus half a gap. */
+@keyframes wall-up {
+  to {
+    transform: translateY(calc(-50% - 8px));
+  }
+}
+/* Phone toasts clear the auth pages' bottom bar. */
+@media (width < 1024px) {
+  :root:has([data-auth-shell]) {
+    --toast-offset: calc(124px + env(safe-area-inset-bottom));
+  }
+}
+
 /* Button ripple (ui/button.tsx): grows from the press point and holds
    while pressed; `.is-out` (release) fades it while the growth finishes. */
 @keyframes ripple-grow {

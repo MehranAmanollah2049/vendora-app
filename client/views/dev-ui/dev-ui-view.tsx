@@ -183,7 +183,7 @@ export function DevUiView() {
             <Logo size={48} />
           </div>
           <div className="bg-brand grid min-h-40 place-items-center rounded-xl">
-            <LogoMark size={88} inverted />
+            <LogoMark size={88} tone="inverted" />
           </div>
           <div className="border-border flex min-h-28 items-center justify-center gap-6 rounded-xl border sm:col-span-3">
             <LogoMark size={64} />
