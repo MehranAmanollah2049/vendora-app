@@ -364,7 +364,7 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 
 ### 3.20 Address
 
-`userId`, `label` ("Home"), `recipientName`, `phone` (E.164), `country` (ISO-2), `city`, `line1`, `line2?`, `postalCode?`, `location: { lat, lng }`, `isDefault`. Max 10 per user.
+`userId`, `label` ("Home"), `recipientName`, `phone` (E.164), `country` (ISO-2), `city`, `line1`, `line2?`, `postalCode?`, `location: { lat, lng }`, `isDefault` (at most one per user, a unique index). Max 10 per user.
 
 ### 3.21 PricePoint (price history)
 
@@ -813,6 +813,12 @@ Built in 2B (notifications and realtime):
 - `POST /notifications/:id/read` (again is fine; `404` for someone else's) and `POST /notifications/read-all` → `204`.
 - `POST /realtime/auth { socketId, channel }` → `{ data: { auth } }`, Pusher's signature for one private channel (§8.1); `403 FORBIDDEN` for a channel that isn't the caller's. Needs the session and the CSRF token like any other call.
 
+Built in 2C (Deliver to):
+
+- `Address` = `{ id, label, recipientName, phone, country, city, line1, line2, postalCode, location: { lat, lng }, isDefault }`; `country` is ISO-2, `line2` and `postalCode` may be `null`.
+- `GET /addresses` → `{ data: Address[] }`, the caller's own: the default first, then the oldest. Not paged (at most 10). The other address endpoints join in 7B and 8H.
+- `GET /geo/cities` (public) → `{ data: { id, name, country }[] }`, the cities a guest can pick, most likely first, with both names in the page's language (`Accept-Language`). `id` is the English slug (`erbil`).
+
 **Catalog (public)**
 
 - `GET /categories/tree` (menu + filters), `GET /categories/:slug` (with inherited attributes, brands)
@@ -848,7 +854,7 @@ Built in 2B (notifications and realtime):
 
 - Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items?cursor`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`, `GET /lists/contains/:productId` (which lists hold it)
 - Visits: `GET /visits`, `DELETE /visits`, `DELETE /visits/:productId` (recording happens in `GET /products/:idOrSlug` when signed in)
-- Addresses: `GET|POST /addresses`, `PATCH|DELETE /addresses/:id`, `POST /addresses/:id/default`; `GET /geo/search?q`, `GET /geo/reverse?lat&lng`
+- Addresses: `GET|POST /addresses`, `PATCH|DELETE /addresses/:id`, `POST /addresses/:id/default`; `GET /geo/search?q`, `GET /geo/reverse?lat&lng`, `GET /geo/cities`
 - Notifications: `GET /notifications?unread&category&cursor`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET|PUT /notifications/settings`
 - Requests: `GET /requests/me`, `POST /requests { type, payload }`, `POST /requests/:id/cancel`
 - Reviews/questions by me: `GET /me/reviews`, `GET /me/questions`
@@ -1063,7 +1069,8 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
     - **Mega menu** (`HeaderMegaMenu`): opens from "Categories", aligned with the header content; top-level categories on the start side, the hovered one's sub-categories in columns.
     - **Notifications** (`HeaderNotifications`): latest 5, "Mark all as read", a gear button → notification settings, "See all"; empty (`HeaderNotificationsEmpty`): "No notifications yet" + "Order updates, answers to your questions and offers show up here."
     - **Mini-cart** (`HeaderMiniCart`): the lines, subtotal, "View cart" and "Checkout"; empty (`HeaderMiniCartEmpty`): "Your cart is empty", "Find something you like and it shows up here.", "Start shopping".
-    - **Deliver to** (`HeaderAddress`): signed in, the saved addresses as radio rows + "Add address"; signed out (`HeaderAddressGuest`): "Pick your city to see prices and delivery times.", a city search, a compact city list and "Sign in to use your saved addresses ›".
+    - **Deliver to** (`HeaderAddress`): signed in, the saved addresses as radio rows + "Add address"; signed out (`HeaderAddressGuest`): "Pick your city to see prices and delivery times.", a city search, a compact city list and "Sign in to use your saved addresses ›". The list shows 6 cities (the chosen one always among them); the search covers all of them, by city or country, and shows at most 6, so the dialog never changes size.
+    - **The chosen place** is remembered on the device for a year, in the cookies `deliver_city` (a guest's city id) and `deliver_address` (an address id). Signed in, with no choice or a deleted one, it is the default address; picking here never changes the default. A guest who picked a city sees the grey "Deliver to {city}" instead of the orange pill.
     - **Language** (`HeaderLanguage`): the plain flag list of §4.20.
     - **Search**: the §4.18 panel with suggestions.
   - No theme button in the header. The language button is in Row 1 (above); the footer also lists the languages. On phones the language and location buttons sit beside the bell in the home top bar (§14.4) and open bottom sheets.
