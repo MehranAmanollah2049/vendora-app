@@ -19,24 +19,24 @@ import { Ripple } from "~/ui/ripple";
 import { AccountMenu } from "./account-menu";
 import { NotificationsMenu } from "./notifications-menu";
 
-/** The end side of row 1. The bell and the account button fade into a space
- * kept for them, so nothing moves when they arrive. */
+/** The end side of row 1. Nothing stands in for the bell and the account
+ * button while they load, so each part brings its own gap (`ms-`, `mx-`). */
 export function HeaderActions() {
   const t = useT("shell");
   const pathname = usePathname();
   const saveLocale = useSaveLocale();
   return (
-    <div className="ms-auto flex shrink-0 items-center gap-1">
+    <div className="ms-auto flex shrink-0 items-center">
       <LanguageButton as="header" onPick={saveLocale} />
       <ByViewer
-        className="flex items-center gap-1"
+        className="flex items-center"
         guest={
           <Link
             href={withReturnTo("/login", pathname)}
             aria-label={t("signInLabel")}
             className={cn(
               buttonVariants(),
-              "group mx-1 h-9 px-3 text-[13px] font-semibold",
+              "group ms-2 me-1 h-9 px-3 text-[13px] font-semibold",
             )}
           >
             <Ripple />
@@ -49,11 +49,9 @@ export function HeaderActions() {
             {t("signIn")}
           </Link>
         }
-        // Empty, at the size of the bell and the account button.
-        loading={<span className="h-11 w-[98px]" />}
         member={(user) => (
           <>
-            <NotificationsMenu as="popover" />
+            <NotificationsMenu as="popover" className="mx-1" />
             <AccountMenu user={user} />
           </>
         )}
@@ -61,7 +59,7 @@ export function HeaderActions() {
       <Link
         href="/cart"
         aria-label={t("cart")}
-        className={buttonVariants({ variant: "icon" })}
+        className={buttonVariants({ variant: "icon", className: "ms-1" })}
       >
         <Ripple />
         <Icon icon={ShoppingCart01Icon} size={21} />

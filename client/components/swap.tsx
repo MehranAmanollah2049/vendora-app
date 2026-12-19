@@ -49,6 +49,8 @@ export function Swap({
     const px = ({ width, height }: { width: number; height: number }) => ({
       width: `${width}px`,
       height: `${height}px`,
+      // The new content is full size at once; don't let it cover neighbours.
+      overflow: "clip",
     });
     const glide = box.current.animate([px(from), px(to)], {
       duration: SECONDS * 1000,

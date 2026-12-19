@@ -73,7 +73,7 @@ describe("HeaderActions", () => {
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   });
 
-  it("keeps the space empty until it knows who is signed in", async () => {
+  it("shows nothing until it knows who is signed in", async () => {
     document.cookie = "csrf_token=; max-age=0";
     renderActions(undefined);
     const signIn = { name: "Sign in or create an account" };

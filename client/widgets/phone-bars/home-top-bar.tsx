@@ -41,8 +41,6 @@ export function HomeTopBar() {
           <LanguageButton as="sheet" className={NARROW} onPick={saveLocale} />
           <ByViewer
             className="flex"
-            // Empty, at the size of the bell.
-            loading={<span className="h-11 w-9" />}
             member={() => <NotificationsMenu as="sheet" className={NARROW} />}
           />
         </div>

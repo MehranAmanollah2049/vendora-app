@@ -62,6 +62,8 @@ export function AccountView() {
         />
       ) : (
         <ByViewer
+          // Keeps the cards' margins inside, so they glide open too.
+          className="flow-root"
           guest={
             <div className="bg-background md:border-border mx-4 mt-2 mb-1 flex flex-col items-center gap-2 rounded-2xl px-5 pt-7 pb-5 text-center md:border">
               <span className="bg-muted text-muted-foreground mb-1 grid size-16 place-items-center rounded-full">
@@ -80,8 +82,6 @@ export function AccountView() {
               </Link>
             </div>
           }
-          // Empty, at the height of the profile card.
-          loading={<div className="mt-3 h-19 md:h-[78px]" />}
           member={(user) => (
             <div className="bg-background md:border-border mx-4 mt-3 flex items-center gap-3.5 rounded-2xl p-3.5 md:border">
               <Initials name={user.name} className="size-12 text-[15px]" />
