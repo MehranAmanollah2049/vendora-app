@@ -51,3 +51,26 @@ export const signupSchema = z
   );
 
 export type SignupValues = z.input<typeof signupSchema>;
+
+export const forgotSchema = loginSchema.pick({ email: true });
+
+export type ForgotValues = z.input<typeof forgotSchema>;
+
+/** A new password for the account `email`, typed twice. */
+export const resetSchema = (email: string) =>
+  z
+    .object({
+      password: newPassword.refine(
+        (password) => password.toLowerCase() !== email.toLowerCase(),
+        "passwordIsEmail",
+      ),
+      confirm: z.string().min(1, "confirmMissing"),
+    })
+    .refine(({ password, confirm }) => !confirm || confirm === password, {
+      path: ["confirm"],
+      message: "confirmMismatch",
+      // Also while the password itself breaks a rule.
+      when: () => true,
+    });
+
+export type ResetValues = z.input<ReturnType<typeof resetSchema>>;

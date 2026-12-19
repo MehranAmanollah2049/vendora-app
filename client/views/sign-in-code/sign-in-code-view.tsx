@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ArrowRight01Icon,
-  Clock01Icon,
-  InformationCircleIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import { motion } from "motion/react";
+import { Clock01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -33,7 +27,10 @@ import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { FieldError } from "~/widgets/auth-shell/auth-field";
+import { AuthNote } from "~/widgets/auth-shell/auth-note";
+import { AuthNotice } from "~/widgets/auth-shell/auth-notice";
 import { AuthScreen } from "~/widgets/auth-shell/auth-screen";
+import { AuthLink } from "~/widgets/auth-shell/auth-switch";
 
 const linkClass =
   "text-link hover:text-link-hover focus-visible:ring-ring rounded-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2";
@@ -232,14 +229,7 @@ function CodeStep({
           <span className="text-faint">{t("expiresIn")}</span>
         </div>
       </div>
-      <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-xl px-3.5 py-3 text-[13px] leading-[1.45]">
-        <Icon
-          icon={InformationCircleIcon}
-          size={15}
-          className="text-faint mt-px"
-        />
-        {t("spam")}
-      </p>
+      <AuthNote>{t("spam")}</AuthNote>
     </AuthScreen>
   );
 }
@@ -254,34 +244,16 @@ function DoneStep({ returnTo, isNew }: { returnTo: string; isNew: boolean }) {
   }, [router, returnTo]);
 
   return (
-    <div
-      role="status"
-      className="flex flex-col items-center gap-4 px-4 pt-4 pb-2 text-center max-lg:my-auto"
+    <AuthNotice
+      icon={Tick02Icon}
+      tone="done"
+      title={t(isNew ? "welcome" : "title")}
+      lead={t("lead")}
     >
-      <motion.span
-        initial={{ scale: 0.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", bounce: 0.45, duration: 0.5 }}
-        className="bg-like/10 text-like grid size-16 place-items-center rounded-full"
-      >
-        <Icon icon={Tick02Icon} size={30} />
-      </motion.span>
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[30px] rtl:leading-[1.4] rtl:tracking-normal">
-          {t(isNew ? "welcome" : "title")}
-        </h1>
-        <p className="text-muted-foreground text-sm leading-[1.55]">
-          {t("lead")}
-        </p>
-      </div>
-      <Link
-        href={returnTo}
-        className={`${linkClass} inline-flex items-center gap-0.5 text-sm`}
-      >
+      <AuthLink href={returnTo} className="text-sm">
         {t("continue")}
-        <Icon icon={ArrowRight01Icon} size={14} flip />
-      </Link>
-    </div>
+      </AuthLink>
+    </AuthNotice>
   );
 }
 

@@ -35,7 +35,12 @@ export default function proxy(request: NextRequest) {
   if (PRIVATE.test(path) && !has(SESSION_COOKIES)) {
     return redirect(withReturnTo("/login", path + search));
   }
-  if (AUTH_PAGES.includes(path) && has(ACCESS_COOKIES)) {
+  // Signed-in people may ask for a reset link too: "Link expired" offers one.
+  if (
+    AUTH_PAGES.includes(path) &&
+    path !== "/forgot-password" &&
+    has(ACCESS_COOKIES)
+  ) {
     return redirect(safeReturnTo(searchParams.get("returnTo")));
   }
   return localeRouting(request);

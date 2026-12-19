@@ -37,6 +37,22 @@ export function resendCode() {
   return api.post<{ challenge: Challenge }>("/auth/code/resend");
 }
 
+/** Always a `202`: the answer never says whether the email has an account. */
+export function forgotPassword(input: { email: string }) {
+  return api.post<void>("/auth/forgot-password", input);
+}
+
+/** Whose password a reset link sets. `404 TOKEN_INVALID_OR_EXPIRED` for a
+ * dead link. A POST, so the token stays out of API URLs. */
+export function checkResetLink(token: string) {
+  return api.post<{ email: string }>("/auth/reset-password/check", { token });
+}
+
+/** Sets the password and signs out everywhere, this browser included. */
+export function resetPassword(input: { token: string; password: string }) {
+  return api.post<void>("/auth/reset-password", input);
+}
+
 export function fetchMe(signal?: AbortSignal) {
   return api.get<{ user: User }>("/me", { signal });
 }
