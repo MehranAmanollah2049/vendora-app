@@ -729,7 +729,7 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 Inventory-app §6 checklist applies (helmet, strict Zod validation on every input with unknown keys rejected, Origin + CSRF on state changes, rate limits, argon2id, no secrets in logs, image re-encoding to WebP with metadata stripped, upload limits 5 MB × 10, CSP). Additions:
 
-- **Webhooks** (`POST /api/v1/webhooks/mockgateway`): verify the signature as the Stripe template defines it (header and algorithm confirmed during the payments step, §19.4); reject unsigned/invalid (`400`); store the event id in `WebhookEvent` and ignore repeats; re-read the PaymentIntent from MockGateway before applying (never trust amounts from the body); the amount must equal the order total / deposit amount.
+- **Webhooks** (`POST /api/v1/webhooks/mockgateway`): compare the `X-API-Key` header with `MOCKGATEWAY_WEBHOOK_SECRET` in constant time (a password of ours that MockGateway sends with every webhook; its own signing secret is only shown in its setup wizard, 2026-12-19); reject missing/wrong (`401`); store the event id in `WebhookEvent` and ignore repeats; re-read the PaymentIntent from MockGateway before applying (never trust amounts from the body); the amount must equal the order total / deposit amount.
 - **QStash callbacks** (`POST /api/v1/internal/jobs/*`): verify the `Upstash-Signature` JWT with the current/next signing keys; no cookies, no CSRF; reject otherwise (`401`).
 - **Pusher auth** (`POST /api/v1/realtime/auth`): signed-in only; a user may subscribe only to `private-user-<ownId>`, `private-store-<ownStoreId>`, and `private-admins` when admin (§8.1).
 - **Money**: every balance/stock change runs in a MongoDB transaction with conditional updates; idempotency keys on `POST /checkout`, `POST /wallet/deposits`, `POST /seller/withdrawals` (`Idempotency-Key` header, as in inventory-app §4.4).
@@ -845,7 +845,7 @@ The detailed request/response shapes are written into this section **step by ste
 
 ### 8.1 Pusher Channels
 
-- Free **Sandbox** plan (checked 2026-12-19: 200k messages/day and 100 concurrent connections). One Pusher app per environment (dev, production).
+- Free **Sandbox** plan (checked 2026-12-19: 200k messages/day and 100 concurrent connections). One Pusher app for local and production (owner, 2026-12-19).
 - Server publishes with the `pusher` npm package **after** the DB transaction commits. Client uses `pusher-js` with `authEndpoint: /api/v1/realtime/auth` (same-origin, cookies + CSRF header).
 - **Channels**:
   - `private-user-<userId>`: `notification.created`, `order.updated`, `shipment.updated`, `wallet.updated`, `request.updated`, `review.updated`, `qa.updated` (own post approved, rejected or hidden), `me.updated` (role/store changed).
@@ -1453,22 +1453,22 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 
 ### 15.1 Server (`server/.env`)
 
-| Variable                                                                                            | Notes                                                                                                                  |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`, `PORT`, `APP_URL`, `SERVER_URL`                                                         | `SERVER_URL` = public server origin (webhooks, QStash callbacks)                                                       |
-| `MONGODB_URI`                                                                                       |                                                                                                                        |
-| `TRUST_PROXY`, `LOG_LEVEL`, `UPLOAD_DIR`                                                            | proxy hop count (default 1), pino level (default `info`), local storage folder (default `./uploads`); as inventory-app |
-| `JWT_SECRET`, `CSRF_SECRET`, `OAUTH_COOKIE_SECRET`, `CODE_HMAC_SECRET`, `COOKIE_SECURE`             | as inventory-app                                                                                                       |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                          |                                                                                                                        |
-| `TELEGRAM_BOT_TOKEN`                                                                                |                                                                                                                        |
-| `MAIL_DRIVER`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                | Gmail app password                                                                                                     |
-| `STORAGE_DRIVER`, `BLOB_READ_WRITE_TOKEN`                                                           |                                                                                                                        |
-| `PAYMENT_DRIVER`, `MOCKGATEWAY_SLUG`, `MOCKGATEWAY_API_KEY`, `MOCKGATEWAY_WEBHOOK_SECRET`           | gateway made from the Stripe template: its slug, its `sk_test_…` key and the secret that signs its webhooks            |
-| `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                        |
-| `JOB_DRIVER`, `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_URL` = the region's URL; token and keys belong to that region                                                  |
-| `TRANSLATE_DRIVER`, `GEMINI_API_KEY`, `GEMINI_MODEL`                                                | `GEMINI_MODEL=gemini-4-hydrogen` (free tier)                                                                           |
-| `NOMINATIM_USER_AGENT`                                                                              | e.g. `Vendora-demo/1.0 (+<APP_URL>)`                                                                                   |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`                                                           |                                                                                                                        |
+| Variable                                                                                            | Notes                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `PORT`, `APP_URL`, `SERVER_URL`                                                         | `SERVER_URL` = public server origin (webhooks, QStash callbacks)                                                                                  |
+| `MONGODB_URI`                                                                                       |                                                                                                                                                   |
+| `TRUST_PROXY`, `LOG_LEVEL`, `UPLOAD_DIR`                                                            | proxy hop count (default 1), pino level (default `info`), local storage folder (default `./uploads`); as inventory-app                            |
+| `JWT_SECRET`, `CSRF_SECRET`, `OAUTH_COOKIE_SECRET`, `CODE_HMAC_SECRET`, `COOKIE_SECURE`             | as inventory-app                                                                                                                                  |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                          |                                                                                                                                                   |
+| `TELEGRAM_BOT_TOKEN`                                                                                |                                                                                                                                                   |
+| `MAIL_DRIVER`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                | Gmail app password                                                                                                                                |
+| `STORAGE_DRIVER`, `BLOB_READ_WRITE_TOKEN`                                                           |                                                                                                                                                   |
+| `PAYMENT_DRIVER`, `MOCKGATEWAY_SLUG`, `MOCKGATEWAY_API_KEY`, `MOCKGATEWAY_WEBHOOK_SECRET`           | gateway made from the Stripe template: its slug, its `sk_test_…` key and our own password it sends back in each webhook's `X-API-Key` header (§6) |
+| `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                                                   |
+| `JOB_DRIVER`, `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_URL` = the region's URL; token and keys belong to that region                                                                             |
+| `TRANSLATE_DRIVER`, `GEMINI_API_KEY`, `GEMINI_MODEL`                                                | `GEMINI_MODEL=gemini-4-hydrogen` (free tier)                                                                                                      |
+| `NOMINATIM_USER_AGENT`                                                                              | e.g. `Vendora-demo/1.0 (+<APP_URL>)`                                                                                                              |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`                                                           |                                                                                                                                                   |
 
 ### 15.2 Client (`client/.env.local`)
 
@@ -1483,7 +1483,7 @@ All keys for local development are collected once in **task 0H**, with a click-b
 | Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                           |
 | Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                  |
 | Telegram       | Phase 1                 | bot from @BotFather with its Login Widget allowed URLs (localhost, or a tunnel if refused; later prod) |
-| Pusher         | Phase 2 (realtime base) | two Channels apps (dev, prod) on the Sandbox plan                                                      |
+| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                         |
 | Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                               |
 | MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook)  |
 | Gemini         | Translation step        | Google AI Studio API key                                                                               |
@@ -1503,7 +1503,7 @@ All keys for local development are collected once in **task 0H**, with a click-b
 | client   | Vercel project `vendora-client` (root `client/`)                                             |
 | database | MongoDB Atlas **M0** added from Vercel dashboard → Storage (Marketplace) on `vendora-server` |
 | images   | **Vercel Blob** added from Storage on `vendora-server`                                       |
-| realtime | Pusher Sandbox (prod app)                                                                    |
+| realtime | Pusher Sandbox (same app as local)                                                           |
 | jobs     | Upstash QStash free (Vercel Marketplace integration or direct)                               |
 | payments | MockGateway free, webhook → `https://<server>/api/v1/webhooks/mockgateway`                   |
 
@@ -1511,9 +1511,9 @@ No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
 ### 16.3 Deployment phase (last phase, 3 tasks)
 
-- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, register the webhook URL in MockGateway and the QStash keys.
+- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, then move each key from 0H to production (table in task 13A).
 - **Task B — client**: create the Vercel project from `client/`, set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
-- **Task C — verify and owner handoff**: production Google redirect URI, Telegram `/setdomain` for the production domain, Gmail delivery tested (sign-up code arrives), Pusher prod keys live, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
+- **Task C — verify and owner handoff**: production Google redirect URI, Telegram Allowed URLs with the production domain, Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
 
 ## 17. Repository, tooling and workflow
 
@@ -1595,7 +1595,7 @@ Vitest + Testing Library for components with logic (filters ↔ URL, variant pic
 
 ### 19.3 Open questions (non-blocking, answered in the step that needs them)
 
-1. MockGateway return-URL query params (read its docs when building payments). Its Stripe template signs webhooks like Stripe: a `Stripe-Signature` header made with the gateway's webhook secret (its docs, 2026-12-19).
+1. MockGateway return-URL query params (read its docs when building payments). Webhooks are checked by password, not by signature (§6).
 2. Exact free-tier numbers for Gemini and Vercel Blob at setup time (Pusher and QStash: §8).
 3. ~~Demo product images~~ **Answered 2026-12-15 (owner):** the brands' own product shots (plain product, no text, badges or watermarks), made transparent and committed as WebP under `server/seed/images/<product-slug>.webp`, with each source listed in `server/seed/images/LICENSES.md` (rights stay with each brand; non-commercial demo). Brands whose sites refuse automated requests get products only when the owner provides their images.
 4. Final logo files (SVG + app icons) for "Vendora": direction approved in the UI demo canvas; exported in Phase 0.

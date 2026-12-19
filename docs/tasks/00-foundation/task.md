@@ -137,18 +137,18 @@ The owner collects every key once, so no later task stops to ask. Type the value
 | Gemini      | server: `GEMINI_API_KEY`, `GEMINI_MODEL`                                                                                                 | 4C (Kurdish voice test), 9C (`TRANSLATE_DRIVER=gemini`) |
 | QStash      | server: `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`                                            | 11A (`JOB_DRIVER=qstash`, production only)              |
 
-- [ ] **0H.1** `owner`: Own secrets (guide A).
-- [ ] **0H.2** `owner`: Gmail app password (guide B).
-- [ ] **0H.3** `owner`: Google OAuth client (guide C).
-- [ ] **0H.4** `owner`: Telegram bot (guide D).
-- [ ] **0H.5** `owner`: Pusher app (guide E).
-- [ ] **0H.6** `owner`: QStash keys (guide F).
+- [x] **0H.1** `owner`: Own secrets (guide A).
+- [x] **0H.2** `owner`: Gmail app password (guide B).
+- [ ] **0H.3** `owner`: Google OAuth client (guide C). _Tested 2026-12-19: Google has suspended the project the client belongs to (`disabled_client`); needs a working project._
+- [x] **0H.4** `owner`: Telegram bot (guide D).
+- [x] **0H.5** `owner`: Pusher app (guide E).
+- [x] **0H.6** `owner`: QStash keys (guide F).
 - [ ] **0H.7** `owner`: MockGateway gateway from the Stripe template (guide G).
-- [ ] **0H.8** `owner`: Gemini key (guide H).
-- [ ] **0H.9** `owner`: `NOMINATIM_USER_AGENT="Vendora-demo/1.0 (+http://localhost:3000)"`.
-- [ ] **0H.10** `server`: `pnpm env:check`: one small script that reads `server/.env`, makes one harmless call per service (SMTP login, Telegram `getMe`, Pusher channel list, QStash signing keys, MockGateway verify of an unknown payment, Gemini model info) and prints `ok` / `missing` / `failed: <reason>` per service, never a value. Google and the webhook secret can only be checked for presence.
+- [ ] **0H.8** `owner`: Gemini key (guide H). _Same suspended project as 0H.3 (`CONSUMER_SUSPENDED`)._
+- [x] **0H.9** `owner`: `NOMINATIM_USER_AGENT="Vendora-demo/1.0 (+http://localhost:3000)"`.
+- [ ] **0H.10** `server`: `pnpm env:check`: one small script that reads `server/.env`, makes one harmless call per service (SMTP login, Telegram `getMe`, Pusher channel list, QStash signing keys, MockGateway verify of an unknown payment, Gemini model info, Google token endpoint with a fake code, where `invalid_grant` means the client is fine) and prints `ok` / `missing` / `failed: <reason>` per service, never a value. The webhook password can only be checked for presence.
 
-Not collected here: Vercel login, MongoDB Atlas, the Blob token and the production versions of these keys. They need the deployed URLs, so they stay in phase 13.
+Not collected here: Vercel login, MongoDB Atlas, and the Blob token, which need the deployed projects. What each key here needs for production is listed in 13A and 13B.
 
 **Done when:** `pnpm env:check` prints `ok` for every service.
 
@@ -191,7 +191,7 @@ node -e "for (const k of ['JWT_SECRET','CSRF_SECRET','OAUTH_COOKIE_SECRET','CODE
 2. Open the app → **App Keys**. Copy `app_id`, `key`, `secret`, `cluster` into the four `PUSHER_*` variables in `server/.env`.
 3. In `client/.env.local`: `NEXT_PUBLIC_PUSHER_KEY` = the same `key`, `NEXT_PUBLIC_PUSHER_CLUSTER` = the same `cluster`. **Never put the secret in the client file.**
 
-It works on localhost with no tunnel. The production app (`vendora-prod`) is made in 13A.
+It works on localhost with no tunnel. Production uses the same app (owner, 2026-12-19).
 
 ### Guide F: QStash (timed steps of auto-process)
 
@@ -207,16 +207,16 @@ Local development keeps `JOB_DRIVER=local` (an in-process timer), because QStash
 
 1. Sign up at <https://mockgateway.com/> (free: 500 test payments a month) and confirm the email. Skip the setup wizard.
 2. **Templates → Stripe → Use template**: any name (the owner's is `Vendora`), currency `USD`.
-3. Open the gateway: `MOCKGATEWAY_SLUG` = the slug on **Overview**; `MOCKGATEWAY_API_KEY` = the `sk_test_…` key on **Integration**; `MOCKGATEWAY_WEBHOOK_SECRET` = the gateway's secret starting with `whsec_` (their docs don't say which tab: look on **Integration**, then **Settings**).
+3. Open the gateway: `MOCKGATEWAY_SLUG` = the slug on **Overview**; `MOCKGATEWAY_API_KEY` = the `sk_test_…` key on **Integration**; `MOCKGATEWAY_WEBHOOK_SECRET` = our own password (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), sent to us with every webhook (step 5). MockGateway's own `whsec_` signing secret is only shown in its first-time setup wizard, so we don't use it.
 
 4. **Settings** → redirect URL: `http://localhost:3000/checkout/result` (the buyer's browser opens it, so localhost works).
 5. Webhook, through MockGateway's CLI (its servers can't reach localhost):
    - `npm install -g mockgateway-cli`
    - **Webhooks → CLI → Create a CLI token** (shown once), then `mockgateway login --token '<token>'` with the quotes.
    - `mockgateway listen --forward-to http://localhost:4000/api/v1/webhooks/mockgateway --label vendora` and copy the URL it prints. It stays the same across restarts (released after 30 days unused).
-   - **Webhooks → Configurations** → new webhook: `Vendora`, `POST`, that URL, No Authentication → save, then choose it in the gateway's **Settings**.
+   - **Webhooks → Configurations** → new webhook: `Vendora`, `POST`, that URL, **API Key / Headers** with the header `X-API-Key` = the password from step 3 → save, then choose it in the gateway's **Settings**.
 
-The endpoint is built in 7D, so until then deliveries show as failed. Production replaces both URLs in 13A: `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
+The endpoint is built in 7D, so until then deliveries show as failed. Production URLs (13A): `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
 
 ### Guide H: Gemini ("Translate all")
 
