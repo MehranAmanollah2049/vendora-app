@@ -60,7 +60,7 @@ export function SiteHeader() {
           <Ripple className="inset-y-1" />
           {t("sell")}
         </Link>
-        <DeliveryPlace />
+        <DeliveryPlace as="label" />
       </nav>
     </header>
   );
