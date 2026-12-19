@@ -147,6 +147,92 @@ describe("GET /home", () => {
     expect(after.colors.options).toHaveLength(1);
   });
 
+  it("ranks the most sold products, for the shop and 4 categories", async () => {
+    const { bestSellers } = await home();
+    expect(bestSellers.map((b) => b.category?.name)).toEqual([
+      undefined,
+      "Electronics",
+      "Fashion",
+      "Home",
+      "Beauty",
+    ]);
+    const byId = new Map(data.products.map((p) => [String(p._id), p]));
+    for (const { products } of bestSellers) {
+      expect(products).toHaveLength(5);
+      const sales = products.map((p) => byId.get(p.id)!.stats.salesCount);
+      expect(sales).toEqual([...sales].sort((a, b) => b - a));
+      // The buy box: the lowest price in stock now.
+      for (const p of products) {
+        expect(p.stock).toBeGreaterThan(0);
+        expect(p.price).toBe(byId.get(p.id)!.stats.minPrice);
+      }
+    }
+    const top = data.products
+      .filter((p) => p.stats.inStock)
+      .sort((a, b) => b.stats.salesCount - a.stats.salesCount);
+    expect(bestSellers[0]!.products[0]!.id).toBe(String(top[0]!._id));
+  });
+
+  it("breaks a price tie by store rating, then for Vendora", async () => {
+    const id = (await home()).bestSellers[0]!.products[0]!.id;
+    const productId = new mongoose.Types.ObjectId(id);
+    const stores = mongoose.connection.db!.collection("stores");
+    const [vendora, other] = [
+      data.stores.find((s) => s.isPlatform)!,
+      data.stores.find((s) => !s.isPlatform)!,
+    ];
+    const offer = data.offers.find((o) => o.productId.equals(productId))!;
+    await offers().deleteMany({ productId });
+    await offers().insertMany(
+      [other, vendora].map((s, i) => ({
+        ...offer,
+        _id: new mongoose.Types.ObjectId(),
+        storeId: s._id,
+        status: "active",
+        salePrice: 0,
+        price: 1000,
+        stock: i + 1,
+      })),
+    );
+    const stockShown = async () =>
+      (await home()).bestSellers[0]!.products[0]!.stock;
+    await stores.updateMany({}, { $set: { "rating.avg": 4 } });
+    expect(await stockShown()).toBe(2);
+    await stores.updateOne({ _id: other._id }, { $set: { "rating.avg": 5 } });
+    expect(await stockShown()).toBe(1);
+  });
+
+  it("names the featured brands that sell something, in order", async () => {
+    const { brands } = await home("fa");
+    expect(brands).toHaveLength(16);
+    expect(brands[0]).toEqual({ slug: "apple", name: "اپل" });
+
+    const apple = data.brands.find((b) => b.slug === "apple")!;
+    await mongoose.connection
+      .db!.collection("products")
+      .updateMany({ brandId: apple._id }, { $set: { "stats.inStock": false } });
+    expect((await home()).brands[0]!.slug).toBe("samsung");
+  });
+
+  it("lists the active stores by sales, in the page's language", async () => {
+    const { stores } = await home("fa");
+    expect(stores).toHaveLength(7);
+    const sales = stores.map((s) => s.salesCount);
+    expect(sales).toEqual([...sales].sort((a, b) => b - a));
+    expect(stores.find((s) => s.slug === "gadget-corner")).toMatchObject({
+      name: "Gadget Corner",
+      isPlatform: false,
+      city: "اربیل",
+      country: "عراق",
+    });
+
+    const first = stores[0]!.slug;
+    await mongoose.connection
+      .db!.collection("stores")
+      .updateOne({ slug: first }, { $set: { status: "suspended" } });
+    expect((await home()).stores.map((s) => s.slug)).not.toContain(first);
+  });
+
   it("tells when shipping is free, or that it never is", async () => {
     expect((await home()).freeShippingOver).toBe(5000);
     await mongoose.connection
@@ -162,6 +248,9 @@ it("an empty database is an empty page, not an error", async () => {
     categories: [],
     departments: [],
     deals: [],
+    brands: [],
+    bestSellers: [],
+    stores: [],
     freeShippingOver: null,
   });
 });

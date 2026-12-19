@@ -10,7 +10,7 @@ export type PublicProductCard = {
   rating: { avg: number; count: number };
   /** Colors with an offer in stock: the first 4, and how many more. */
   colors: { options: { label: string; hex: string }[]; more: number };
-  /** The shown offer's price now, in cents. */
+  /** The shown offer's price now, in cents; 0 when `stock` is 0. */
   price: number;
   /** Its price without the sale; `null` when it isn't on sale. */
   oldPrice: number | null;
@@ -18,7 +18,8 @@ export type PublicProductCard = {
   stock: number;
 };
 
-/** The offer a card shows for its product. */
+/** The offer a card shows for its product. Without stock the price is 0: the
+ * card hides it. */
 export type CardOffer = {
   productId: Types.ObjectId;
   price: number;

@@ -11,6 +11,13 @@ const median = (xs: number[]) => {
   return s.length ? s[Math.floor((s.length - 1) / 2)]! : 0;
 };
 
+const averageRating = (rated: ReviewDoc[]) =>
+  rated.length
+    ? Math.round(
+        (rated.reduce((n, r) => n + r.rating, 0) / rated.length) * 100,
+      ) / 100
+    : 0;
+
 export function fillStats(
   ctx: SeedContext,
   products: ProductDoc[],
@@ -36,11 +43,7 @@ export function fillStats(
       inStock: live.length > 0,
       sellerCount: new Set(live.map((o) => o.storeId.toHexString())).size,
       ratingCount: rated.length,
-      ratingAvg: rated.length
-        ? Math.round(
-            (rated.reduce((n, r) => n + r.rating, 0) / rated.length) * 100,
-          ) / 100
-        : 0,
+      ratingAvg: averageRating(rated),
     });
   }
   for (const s of stores) {
@@ -48,6 +51,15 @@ export function fillStats(
       (o) => o.storeId.equals(s._id) && o.status === "active",
     );
     const productIds = new Set(active.map((o) => o.productId.toHexString()));
+    // shortcut: every review of what the store sells, until reviewers are
+    // buyers of a store (12A).
+    const rated = reviews.filter((r) =>
+      productIds.has(r.productId.toHexString()),
+    );
+    s.rating = {
+      avg: averageRating(rated),
+      count: rated.length,
+    };
     s.stats = {
       // shortcut: a share of the made-up product sales until orders exist (12A).
       salesCount: products
