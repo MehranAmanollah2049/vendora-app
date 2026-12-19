@@ -27,22 +27,22 @@ Every task lists:
 
 ## Phases (in order)
 
-| #   | Phase                                                | Tasks   | Status                |
-| --- | ---------------------------------------------------- | ------- | --------------------- |
-| 00  | [Foundation](00-foundation/task.md)                  | 0A–0H   | In progress (task 0H) |
-| 01  | [Auth pages](01-auth/task.md)                        | 1A–1D   | Not started           |
-| 02  | [Storefront shell](02-storefront-shell/task.md)      | 2A–2E   | Not started           |
-| 03  | [Home](03-home/task.md)                              | 3A–3B   | Not started           |
-| 04  | [Product lists and search](04-product-lists/task.md) | 4A–4E   | Not started           |
-| 05  | [Single product](05-single-product/task.md)          | 5A–5F   | Not started           |
-| 06  | [Stores](06-stores/task.md)                          | 6A–6B   | Not started           |
-| 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | Not started           |
-| 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | Not started           |
-| 09  | [Seller panel](09-seller-panel/task.md)              | 9A–9J   | Not started           |
-| 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Not started           |
-| 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Not started           |
-| 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A–12C | Not started           |
-| 13  | [Deploy](13-deploy/task.md)                          | 13A–13C | Not started           |
+| #   | Phase                                                | Tasks   | Status      |
+| --- | ---------------------------------------------------- | ------- | ----------- |
+| 00  | [Foundation](00-foundation/task.md)                  | 0A–0H   | Done        |
+| 01  | [Auth pages](01-auth/task.md)                        | 1A–1D   | Not started |
+| 02  | [Storefront shell](02-storefront-shell/task.md)      | 2A–2E   | Not started |
+| 03  | [Home](03-home/task.md)                              | 3A–3B   | Not started |
+| 04  | [Product lists and search](04-product-lists/task.md) | 4A–4E   | Not started |
+| 05  | [Single product](05-single-product/task.md)          | 5A–5F   | Not started |
+| 06  | [Stores](06-stores/task.md)                          | 6A–6B   | Not started |
+| 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | Not started |
+| 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | Not started |
+| 09  | [Seller panel](09-seller-panel/task.md)              | 9A–9J   | Not started |
+| 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Not started |
+| 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Not started |
+| 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A–12C | Not started |
+| 13  | [Deploy](13-deploy/task.md)                          | 13A–13C | Not started |
 
 Status values: `Not started` · `In progress (task X)` · `Done`.
 
