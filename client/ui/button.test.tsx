@@ -29,3 +29,15 @@ describe("Button ripple", () => {
     expect(document.querySelector(".btn-ripple")).toBeNull();
   });
 });
+
+it("keeps the label while loading when an icon can make way", () => {
+  const { rerender } = render(
+    <Button loading icon={<i data-testid="icon" />}>
+      Google
+    </Button>,
+  );
+  expect(screen.getByText("Google")).not.toHaveClass("opacity-0");
+  expect(screen.getByTestId("icon").parentElement).toHaveClass("opacity-0");
+  rerender(<Button loading>Continue</Button>);
+  expect(screen.getByText("Continue")).toHaveClass("opacity-0");
+});

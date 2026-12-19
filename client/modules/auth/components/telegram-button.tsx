@@ -64,11 +64,11 @@ export function TelegramButton() {
             type="button"
             variant="secondary"
             loading={busy}
+            icon={<TelegramIcon />}
             onClick={() => void onClick()}
           />
         }
       >
-        <TelegramIcon />
         Telegram
       </TooltipTrigger>
       <TooltipContent align="end">{t("social.telegramHint")}</TooltipContent>

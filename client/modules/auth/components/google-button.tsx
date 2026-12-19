@@ -33,6 +33,7 @@ export function GoogleButton({ children }: { children: ReactNode }) {
       type="button"
       variant="secondary"
       loading={leaving}
+      icon={<GoogleIcon />}
       onClick={() => {
         if (leaving) return;
         setLeaving(true);
@@ -42,7 +43,6 @@ export function GoogleButton({ children }: { children: ReactNode }) {
         window.location.assign(`${API_BASE}/auth/google?${query.toString()}`);
       }}
     >
-      <GoogleIcon />
       {children}
     </Button>
   );

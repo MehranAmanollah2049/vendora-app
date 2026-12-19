@@ -1,13 +1,14 @@
 "use client";
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
-import { ArrowRight01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { cva, type VariantProps } from "class-variance-authority";
-import { useRef, type PointerEvent } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 
 import { Icon } from "./icon";
+import { Spinner } from "./spinner";
 
 // The button variants of PRD §14.6. Every hover is a fill change, never an
 // underline. Pressing shows only a ripple from the pointer (owner,
@@ -62,9 +63,12 @@ const buttonVariants = cva(
 
 type ButtonProps = ButtonPrimitive.Props &
   VariantProps<typeof buttonVariants> & {
-    /** Waiting for the server: a spinner fades in over the label, the size
-     * stays. The handler still has to ignore repeated presses. */
+    /** Waiting for the server: the spinner takes the `icon`'s place, or
+     * the label's when there is none; the size stays. The handler still has
+     * to ignore repeated presses. */
     loading?: boolean;
+    /** The leading icon of a button that can be `loading`. */
+    icon?: ReactNode;
   };
 
 /**
@@ -97,6 +101,11 @@ function spawnRipple(layer: HTMLElement, event: PointerEvent<HTMLElement>) {
   layer.append(dot);
 }
 
+/** Crossfade between an icon or label and the spinner. */
+const SWAP =
+  "transition-[opacity,scale] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none";
+const SWAP_OUT = "scale-50 opacity-0";
+
 /**
  * One button for the whole app. `disabled` keeps it focusable and hoverable
  * (Base UI sets `aria-disabled` and swallows the click), so a `Tooltip` can
@@ -109,10 +118,19 @@ function Button({
   focusableWhenDisabled = true,
   onPointerDown,
   loading,
+  icon,
   children,
   ...props
 }: ButtonProps) {
   const layer = useRef<HTMLSpanElement>(null);
+  // Always mounted, so it fades out as smoothly as it fades in.
+  const spinner = (
+    <Spinner
+      size={icon ? 18 : 20}
+      idle={!loading}
+      className={cn(SWAP, !loading && SWAP_OUT)}
+    />
+  );
   return (
     <ButtonPrimitive
       data-slot="button"
@@ -137,7 +155,13 @@ function Button({
             : "inset-0 rounded-[inherit]",
         )}
       />
-      {loading === undefined ? (
+      {icon && (
+        <span className="grid place-items-center *:[grid-area:1/1]">
+          <span className={cn(SWAP, loading && SWAP_OUT)}>{icon}</span>
+          {spinner}
+        </span>
+      )}
+      {loading === undefined || icon ? (
         children
       ) : (
         <>
@@ -149,13 +173,7 @@ function Button({
           >
             {children}
           </span>
-          <Icon
-            icon={Loading03Icon}
-            className={cn(
-              "absolute opacity-0 transition-opacity duration-200",
-              loading && "animate-spin opacity-100 motion-reduce:animate-none",
-            )}
-          />
+          <span className="absolute">{spinner}</span>
         </>
       )}
       {variant === "chip" && (
