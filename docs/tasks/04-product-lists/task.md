@@ -24,8 +24,9 @@ Branch `feat/4b-filters` · PR `Filters and facets`
 
 Boards: `Products`, `ProductsClothing`, `MobileProductsFilters`
 
-- [ ] **4B.1** `server`: Facets from the deepest shared category (counts per option), every §4.17 attribute type, price range, in stock, on sale.
-- [ ] **4B.2** `client`: Desktop filter sidebar and phone full-screen filter sheet (same section markup), category drill-down, active chips (soft grey), clear all; state in the URL (`nuqs`).
+- [x] **4B.1** `server`: Facets from the deepest shared category (counts per option), every §4.17 attribute type, price range, in stock, on sale.
+- [x] **4B.2** `client`: Desktop filter sidebar and phone full-screen filter sheet (same section markup), category drill-down, active chips (soft grey), clear all; state in the URL (`nuqs`).
+- [x] **4B.3** `client`: The chosen category is an active chip too: removable, and cleared by "Clear all" (owner, 2026-12-19).
 
 **Done when:** filters for phones and for clothes match their boards; the URL restores them.
 
