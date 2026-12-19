@@ -12,20 +12,7 @@ Branch `chore/13a-deploy-server` · PR `Server on Vercel`
 - [ ] **13A.1** `owner`: Vercel CLI login or a scoped token.
 - [ ] **13A.2** `repo`: Vercel project `vendora-server` from `server/`; MongoDB Atlas M0 and Vercel Blob; env vars set (`APP_URL` = the client's production URL).
 - [ ] **13A.3** `server`: Drivers for production: `STORAGE_DRIVER=vercel-blob`, `MAIL_DRIVER=smtp`, `REALTIME_DRIVER=pusher`, `JOB_DRIVER=qstash`, `PAYMENT_DRIVER=mockgateway`, `TRANSLATE_DRIVER=gemini`; `/api/v1/health` green.
-- [ ] **13A.4** `owner`: The keys from 0H, per service (exact steps from Claude). Enter them as Vercel env vars of `vendora-server`, marked Sensitive, for Production only:
-
-  | Service     | In production                                                                                                                                                                                                                                  |
-  | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Own secrets | Four **new** random values (guide A), never the local ones; `COOKIE_SECURE=true`; `SEED_ADMIN_*` not the defaults                                                                                                                              |
-  | Gmail       | Same account                                                                                                                                                                                                                                   |
-  | Google      | Add the client's production origin and `https://<client>/api/v1/auth/google/callback` to the OAuth client; consent screen from Testing to **In production**, or only test users can sign in                                                    |
-  | Telegram    | BotFather → Login Widget → add `https://<client>` to Allowed URLs                                                                                                                                                                              |
-  | Pusher      | Same app as local (owner, 2026-12-19): both share its daily limit, and because demo ids are the same in both, a local event can make an open production page refetch. Harmless (events carry no data); make a second app if it gets in the way |
-  | QStash      | Same keys; `SERVER_URL=https://<server>` must be the public server address, which QStash calls back                                                                                                                                            |
-  | MockGateway | Redirect URL → `https://<client>/checkout/result`; webhook URL → `https://<server>/api/v1/webhooks/mockgateway`, same `X-API-Key` header. Local card payments then get no webhook: make a second gateway if both are needed                    |
-  | Gemini      | Same key                                                                                                                                                                                                                                       |
-  | Nominatim   | `NOMINATIM_USER_AGENT` with the production URL                                                                                                                                                                                                 |
-
+- [ ] **13A.4** `owner`: The keys from 0H as Vercel env vars of `vendora-server`, marked Sensitive, for Production only (exact steps from Claude). Same values as local, except: four **new** random own secrets (guide A), `COOKIE_SECURE=true`, `SEED_ADMIN_*` not the defaults, `SERVER_URL=https://<server>`, and `NOMINATIM_USER_AGENT` with the production URL. What changes in each service's own dashboard is 13C.
 - [ ] **13A.5** `owner`: Before launch, replace every key that was pasted into a chat during 0H (Gmail, Google, Telegram, Pusher, QStash, MockGateway key and password, Gemini) and update the local env files too.
 
 **Done when:** the production health URL returns `api: up, db: up`.
@@ -43,11 +30,36 @@ Branch `chore/13b-deploy-client` · PR `Client on Vercel`
 
 ---
 
-## Task 13C: Verify and hand off
+## Task 13C: Outside services in production
 
-Branch `chore/13c-verify` · PR `Production verification`
+Branch `chore/13c-outside-services` · PR `Outside services set up for production`
 
-- [ ] **13C.1** `repo`: Seed production, run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links. Each key is seen working: Google and Telegram sign-in, a card payment whose webhook arrives, a live Pusher update, an auto-process step through QStash, Translate all.
-- [ ] **13C.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives).
+Needs both production URLs, so it comes after 13A and 13B. A task that adds an outside service, or a setting that differs in production, adds its row here.
+
+- [ ] **13C.1** `owner`: Change each service's dashboard (exact steps from Claude):
+
+  | Service     | Change for production                                                                                                                                                                                                       | Works when                                                 |
+  | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+  | Google      | OAuth client: add the origin `https://<client>` and the redirect URI `https://<client>/api/v1/auth/google/callback`; consent screen from Testing to **In production**, or only test users can sign in                       | a Google account that isn't a test user signs in           |
+  | Telegram    | BotFather → Login Widget → Allowed URLs: add `https://<client>`. Never tried before this task, because BotFather refuses localhost (ADR 0002)                                                                               | see 13C.2                                                  |
+  | MockGateway | Redirect URL → `https://<client>/checkout/result`; webhook URL → `https://<server>/api/v1/webhooks/mockgateway`, same `X-API-Key` header. Local card payments then get no webhook: make a second gateway if both are needed | a test card payment's webhook arrives                      |
+  | QStash      | Nothing in its console; it calls back `SERVER_URL`, which must be the public server address                                                                                                                                 | an auto-process step moves an item on                      |
+  | Pusher      | Same app as local (owner, 2026-12-19): both share its daily limit, and because demo ids are the same in both, a local event can make an open production page refetch. Harmless (events carry no data)                       | a page updates without a refresh                           |
+  | Gmail       | Nothing                                                                                                                                                                                                                     | a sign-up code arrives, its links open the production site |
+  | Gemini      | Nothing                                                                                                                                                                                                                     | Translate all answers                                      |
+  | Nominatim   | Nothing                                                                                                                                                                                                                     | an address search answers                                  |
+
+- [ ] **13C.2** `repo`: First real Telegram sign-in: connect Telegram in the profile (8L), sign out, sign in with it, on desktop, on a phone and from `/fa/login`. If the popup refuses a page, add that page's full URL to Allowed URLs.
+
+**Done when:** every "Works when" has been seen on production.
+
+---
+
+## Task 13D: Verify and hand off
+
+Branch `chore/13d-verify` · PR `Production verification`
+
+- [ ] **13D.1** `repo`: Seed production, run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
+- [ ] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives).
 
 **Done when:** the owner runs the demo tour on production without help.

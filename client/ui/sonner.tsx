@@ -13,6 +13,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { cn } from "~/lib/utils";
 
 import { Icon } from "./icon";
+import { Spinner } from "./spinner";
 
 // Toasts (PRD §14.9, boards `Toasts` and `MobileToasts*`). Only the look is
 // ours (`unstyled` + `classNames`); stacking, hover pause, swipe, keyboard
@@ -38,9 +39,7 @@ const icons: ToasterProps["icons"] = {
   info: (
     <Icon icon={InformationCircleIcon} className={cn("text-toast-info", pop)} />
   ),
-  loading: (
-    <span className="block size-4 animate-[toast-spin_.8s_linear_infinite] rounded-full border-2 border-white/20 border-t-white" />
-  ),
+  loading: <Spinner size={16} />,
   close: <Icon icon={Cancel01Icon} size={16} />,
 };
 

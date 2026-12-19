@@ -39,11 +39,11 @@ Branch `feat/1c-social-sign-in` · PR `Google and Telegram sign-in`
 
 Boards: `Auth`, `AuthSignup`, `MobileAuth`
 
-- [ ] **1C.1** `owner`: Google OAuth client and Telegram bot: keys come from 0H; only the HTTPS tunnel for Telegram is left if BotFather refused `localhost`.
-- [ ] **1C.2** `server`: Google (PKCE, server side) and Telegram (Login Widget check) as inventory-app. Check first: Telegram archived the widget docs as legacy; its current login library returns an ID token checked against the bot's Client ID. Use that one if the legacy popup no longer works, and update §5.
-- [ ] **1C.3** `client`: The real-logo buttons, Telegram tooltip, error states.
+- [x] **1C.1** `owner`: Google OAuth client and Telegram bot: keys come from 0H. BotFather refused `localhost`; the owner tests Telegram in production instead of through a tunnel (13C, 2026-12-19).
+- [x] **1C.2** `server`: Google (PKCE, server side) as inventory-app; Telegram with its current login library, whose ID token the server checks (ADR 0002).
+- [x] **1C.3** `client`: The real-logo buttons, Telegram tooltip, error states.
 
-**Done when:** both buttons sign in a seeded account that connected them; a new Google user gets role `user`.
+**Done when:** both buttons sign in a seeded account that connected them (Telegram: by tests here, live in 13C); a new Google user gets role `user`.
 
 ---
 

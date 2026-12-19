@@ -30,6 +30,7 @@ function buildAuthSettings() {
   return {
     accessSecret: new Uint8Array(Buffer.from(env.JWT_SECRET, "base64")),
     csrfSecret: Buffer.from(env.CSRF_SECRET, "base64"),
+    oauthSecret: Buffer.from(env.OAUTH_COOKIE_SECRET, "base64"),
     codeSecret: Buffer.from(env.CODE_HMAC_SECRET, "base64"),
     accessTtlSeconds: 15 * 60,
     refreshTtlSeconds: 7 * DAY_SECONDS,

@@ -663,7 +663,7 @@ All state lives in the URL (nuqs) so lists are shareable:
 - **Translation style** (owner, 2026-12-15): every string is as short as possible while keeping the same meaning, in all four locales. `ckb` follows the Sorani of the Kurdistan Region of Iraq (کوردیی هەرێمی کوردستانی عێراق): Arabic script and the region's vocabulary and spelling.
 - UI strings live in the client's message files, **short** translations with the same meaning.
 - **Persian tone is friendly** (owner rule 2026-12-15): `fa` text (UI, emails, notifications, toasts and the Gemini "Translate all" output) reads as warm, natural everyday Persian, never stiff, bureaucratic or a word-for-word copy of the English. Respectful «شما», no slang. The Gemini prompt for `fa` asks for this tone.
-- **Language switcher**: header (desktop) shows the current language's flag + code; it opens a small menu, and a bottom sheet on phones, listing each language by its own name with a flag: English (US), فارسی (Iran), العربية (Iraq), کوردی (Kurdistan Region). The current one has a red tick. Flags are the **real flag images**, never redrawn: four SVG files in `client/public/flags/` (`us`, `ir`, `iq` from `flag-icons`, MIT; Kurdistan from Wikimedia Commons, public domain), shown 22×16 with 3px corners and `object-fit: cover`.
+- **Language switcher**: header (desktop) shows the current language's flag + code; it opens a small menu, and a bottom sheet on phones, listing each language by its own name with a flag: English (US), فارسی (Iran), العربية (Iraq), کوردی (Kurdistan Region). The current one has a red tick. Flags are the **real flag images**, never redrawn: four SVG files in `client/public/flags/` (`us`, `ir`, `iq` from `flag-icons`, MIT; `kurdistan` from Wikimedia Commons, public domain), shown 22×16 with 3px corners and `object-fit: cover`. The desktop menu is compact (owner, 2026-12-19): 152px wide, 36px rows, 13px names, no heading.
 - **Catalog content** (product title/description, category, brand, attribute names/options, store description, banners) is `L10n`. Forms show the **English fields only** by default, plus a **"Translate all"** button: the server calls **Gemini** (free tier) once with every English field and returns fa/ar/ckb; the form then shows the translations in locale tabs for review and editing before saving.
 - Missing locales fall back to English everywhere.
 - Gemini quota exhausted or error → `503 TRANSLATION_UNAVAILABLE`; the form says "Translation is busy, try later" and the fields stay editable by hand. Rate limit: 20 translations / hour per user.
@@ -716,8 +716,8 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 - Cookie auth: short JWT access token (15 min, HttpOnly), opaque refresh token with **rotation + reuse detection** (7 d sliding, 30 d absolute), signed double-submit **CSRF** token, sessions per device (ADR 0004 of inventory-app).
 - **Email + password** sign-in is two steps: password, then a **6-digit Sign-in code** emailed (10 min, 5 tries, resend after 60 s, max 3). Sign-up also confirms with a code; no User exists until the code is confirmed; no email enumeration.
-- **Google** (Authorization Code + PKCE, server-side, redirect URI on the client domain through the `/api` rewrite). New Google users are created with role `user`. No code step.
-- **Telegram** (Login Widget opened from our own button, HMAC data check, `auth_date` ≤ 5 min). Works only for accounts that connected Telegram in Profile. No code step.
+- **Google** (Authorization Code + PKCE, server-side, redirect URI on the client domain through the `/api` rewrite). New Google users are created with role `user`; an existing account with the same email is linked. No code step. Any failure lands on `/login` with an error toast, in the language they left.
+- **Telegram** (Telegram's current login library opened from our own button; the server checks the ID token it returns: Telegram's signature, our bot's id, at most 5 min old; ADR 0002, not inventory-app's legacy widget). Works only for accounts that connected Telegram in Profile. No code step.
 - **Forgot / reset password** (30-min single-use link, revokes all sessions), **email change** with verification link, **sessions list**, sign out / sign out everywhere, rate limits (Mongo fixed window) — all as in inventory-app.
 - **Differences**:
   - No invites (no `invited` status, no invite endpoints). Roles come from a Request (§4.23) or an admin changing a role.
@@ -786,6 +786,12 @@ Built in 1B (sign-up):
 - `Challenge.purpose` is `"sign_in"` or `"sign_up"`.
 - `POST /auth/signup { name, email, password }` → `202 { data: { challenge } }` and the sign-up code email. The answer is the same when the email has an account: its owner gets a notice instead of a code, and that challenge can never be confirmed. `422 VALIDATION_ERROR` for a bad name, email or password (policy in §5); `502 EMAIL_FAILED` as for login. Limits: 3 an hour per email, 10 an hour per IP.
 - `POST /auth/code/verify` on a `sign_up` challenge creates the User (role `user`, email verified) and signs them in; `401 CODE_EXPIRED` if the email got an account meanwhile.
+
+Built in 1C (Google and Telegram):
+
+- `GET /auth/google?returnTo&locale` → `302` to Google. A page navigation, not a fetch; sets the signed HttpOnly `oauth_google` cookie (10 minutes).
+- `GET /auth/google/callback` → the session cookies and `302` to `returnTo` in that `locale`, which is saved on the user. Every failure, the rate limit included, is a `302` to `/login?error=oauth_failed` (with `returnTo`). Limit: 20 per 15 minutes per IP, both routes together.
+- `POST /auth/telegram { idToken }` → `{ data: { user } }` and the session cookies; saves the page's language on the user. `401 TELEGRAM_NOT_LINKED` when no account connected this Telegram; `401 TELEGRAM_AUTH_FAILED` for a bad or old token or an inactive account. Counts towards the login limit per IP.
 
 **Catalog (public)**
 
@@ -1228,7 +1234,7 @@ Status (2026-12-13): the auth pages, desktop and phone, are **approved by the ow
 - **Sign-in code**: "Check your email" + masked address (`yo•••@example.com`) + "Change email" link; 6 separate digit boxes (58px tall, Plus Jakarta 22px/700; typing moves forward, Backspace goes back, arrows move, pasting fills all); "Resend code in m:ss" timer (60 s) that turns into a "Resend code" link; "Expires in 10 minutes"; "Verify and sign in" is `aria-disabled` with the tooltip "Enter all 6 digits" until complete; a wrong code shakes the boxes and says "That code is wrong. N tries left." Under the form a grey note: "Didn't get it? Check your spam or junk folder, or wait a minute and resend." (no demo text: real email delivery is used).
 - **Forgot password** never reveals whether the account exists ("If an account exists for …, a reset link is on its way. It works once, for 30 minutes."). Success screens use a green check (sign-in) or red mail tile (reset) that pops in.
 - **Link pages** (approved 2026-12-15, boards `AuthReset`, `AuthResetDone`, `AuthEmailChanged`, `AuthLinkExpired` + `Mobile…`): **Set a new password** (new + repeat, strength bars, "Update password"), **Password changed** (green check, "Sign in"), **Email changed** (the confirm link from §4.19, "Continue"), **Link expired** (used or older than 30 minutes, "Send a new link"). On phones their buttons sit in the bottom bar like the other auth screens.
-- Buttons show a spinner while waiting; steps change with a short fade/slide.
+- Buttons show the spinner while waiting (§14.1); in the Google and Telegram buttons it takes the logo's place and the name stays; steps change with a short fade/slide.
 
 ### 12.10 Stores `/stores`, `/stores/[slug]` (approved design 2026-12-14)
 
@@ -1314,6 +1320,8 @@ As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.
 - **Shape**: cards 12px, inputs and buttons 10px, dialogs 16px, chips full pill; hairline borders, no drop shadows except one soft shadow on floating layers (menus, popovers, dialogs, sticky bars). **Icon buttons are never fully round** (approved 2026-12-13): back, bell, ⋯ and other icon buttons keep a 44px hit area and show a 36px rounded-square (10px radius) hover fill and focus ring. Joined tiles (e.g. the order tiles) hover as plain squares; only the outer corners follow the card.
 - **Type**: **Bricolage Grotesque** (700, `next/font/google`, OFL) for bold titles only: page and section headings, card titles of department/category cards, the "Categories" menu label, dialog titles. **Plus Jakarta Sans** (500/600/700/800, `next/font/google`, OFL; `--font-price`) for **price numbers only**: current and old prices and the discount pill, everywhere a price is shown (cards, product page buy box, cart, checkout, panels), with tabular lining numbers; the current price is 800 weight. **Geist** for everything else (body, buttons, product titles, counts, timers). RTL uses Yekan Bakh for body text and **every number** (Persian digits; price numbers use the owner's `YekanBakh-Bold.ttf`, set as the 400 face) and **Rokh** (`next/font/local`, the owner's `client/app/fonts/Rokh-Bold.otf`, set as the 400 face) for titles; digits inside titles still render in Yekan Bakh (a digits-only Yekan face leads the title stack via `unicode-range`). **Regular only: no font weights at all in RTL** (owner, 2026-12-15; a global `font-weight: 400 !important` under `[dir="rtl"]`, so bold, semibold and the 800 price render regular; LTR islands like the wordmark keep theirs). Hierarchy in RTL comes from size and color. Titles get their weight from the Rokh Bold file itself. Struck old prices in RTL draw their own centered line (the fonts' line-through sits off center). 14–15px body, tabular numbers for prices, counts and timers. The wordmark stays Geist.
 - **Icons**: smooth, soft and rounded, from one set only: **Hugeicons, free "stroke rounded" style** (`@hugeicons/react` + `@hugeicons/core-free-icons`, MIT, ~4,600 icons). 24px grid, rounded caps and joins, stroke 1.75 (the owner's icon reference). Sizes: 20px in headers and buttons, 16px inline with text, 22px in the phone tab bar. Never mix in another set, hand-drawn SVGs or emoji; if an icon is missing, pick the nearest Hugeicons one. **Exception: third-party sign-in buttons use the real brand logos** (Google's 4-color "G", Telegram's blue circle), §12.9. Filled only for "on" states (saved heart, active tab, your vote).
+- **Spinner** (owner, 2026-12-19): one for the whole app, `ui/spinner.tsx`: the open arc of inventory-app, turning once a second, in the text's color. In a button with an icon it crossfades with the icon, the label stays and the button dims to 70%; disabled, that icon turns grey at 40% and the label faint; in a text-only button it crossfades with the label.
+- **Language names** (the language menu) are in Yekan Bakh for Persian, Arabic and Kurdish on English pages too (owner, 2026-12-19).
 - **Equal heights** (§14.6): cards and tiles in the same row are always the same height, and the same parts sit at the same line in every card.
 - **Logo**: a rounded red square with a white "V" whose two strokes meet like an open shopping bag, and a small dot above it like a price-tag hole; wordmark lowercase **vendora** in Geist 700 next to it. Drawn as SVG; the square alone is the app icon and favicon.
 - **Panels**: start-side sidebar with icon + label items, collapsible groups, user card at the top; content in white cards.
@@ -1462,7 +1470,7 @@ Boards `Toasts` (every scenario, playable, with the rules), `MobileToasts`, `Mob
 - **Toaster**: `position="bottom-center"`, `visibleToasts={3}`, `gap={10}`, `offset={24}`, `mobileOffset` from a `--toast-offset` CSS variable the layout sets (12px above the tab bar, 96px; above a sticky action bar, 92px; plus the safe area), `closeButton` (hidden on phones), `icons` = Hugeicons, `dir` from the locale.
 - **Calls**: `toast.success` · `toast.error` · `toast.warning` · `toast.info`; slow work uses `toast.loading()` then `toast.success(msg, { id })` to replace it in place (or `toast.promise`); at most one `action: { label, onClick }`.
 - **Look**: dark `#0F1012`, 14px radius, soft shadow; desktop 400px wide; phones full width minus 16px. 16px padding (10px before the ×); the icon, text, action and × share **one vertical center**, 12px gaps. Title 14/20 semibold, optional grey line 13/18. Action = small white button (32px). × = 28px ghost button.
-- **Icons**: plain 20px outline Hugeicons, tinted: CheckmarkCircle02 green (done), AlertCircle red (error), Alert02 amber (warning), InformationCircle grey (info), a ring spinner (loading). No filled badges.
+- **Icons**: plain 20px outline Hugeicons, tinted: CheckmarkCircle02 green (done), AlertCircle red (error), Alert02 amber (warning), InformationCircle grey (info), the shared spinner (loading, §14.1). No filled badges.
 - **Durations**: 4 s; with an action 6 s; Undo 5 s with a 2px line draining along the bottom (CSS on top of Sonner, paused while the stack is spread); errors 8 s; loading until it resolves.
 - **Stack**: Sonner's: newest in front, the ones behind peek 10px, shrink 5% each, take the front toast's height and hide their content (lighter greys); hover (desktop) or tap (phone) spreads them; timers pause while spread.
 - **Scenarios**: Added to cart (+ View cart) · Changes saved · Undo (remove from cart, delete an address, move to Saved for later) · Sent for review (§4.15.1) · Error (+ Retry) · Warning (cart changed) · Realtime notification (order shipped… + View → Account → Notifications, §4.19) · Loading → done (pay, upload, translate) · Copied.
@@ -1499,16 +1507,16 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 
 All keys for local development are collected once in **task 0H**, with a click-by-click guide per service (`bash scripts/doc.sh task 0H`). "When" is the phase that first uses them.
 
-| Service        | When                    | What                                                                                                   |
-| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                           |
-| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                  |
-| Telegram       | Phase 1                 | bot from @BotFather with its Login Widget allowed URLs (localhost, or a tunnel if refused; later prod) |
-| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                         |
-| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                               |
-| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook)  |
-| Gemini         | Translation step        | Google AI Studio API key                                                                               |
-| Vercel         | Deploy phase            | CLI login or scoped token                                                                              |
+| Service        | When                    | What                                                                                                  |
+| -------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                          |
+| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                 |
+| Telegram       | Phase 1                 | bot from @BotFather; its Login Widget allowed URL is the production one only (localhost is refused)   |
+| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                        |
+| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                              |
+| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook) |
+| Gemini         | Translation step        | Google AI Studio API key                                                                              |
+| Vercel         | Deploy phase            | CLI login or scoped token                                                                             |
 
 ## 16. Environments and deployment
 
@@ -1530,11 +1538,12 @@ All keys for local development are collected once in **task 0H**, with a click-b
 
 No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
-### 16.3 Deployment phase (last phase, 3 tasks)
+### 16.3 Deployment phase (last phase, 4 tasks)
 
-- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, then move each key from 0H to production (table in task 13A).
+- **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, with each key from 0H as an env var.
 - **Task B — client**: create the Vercel project from `client/`, set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
-- **Task C — verify and owner handoff**: production Google redirect URI, Telegram Allowed URLs with the production domain, Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
+- **Task C — outside services**: every change a third-party service needs for production (Google redirect URI, Telegram Allowed URLs, MockGateway URLs…), each one tried live (table in task 13C).
+- **Task D — verify and owner handoff**: Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
 
 ## 17. Repository, tooling and workflow
 

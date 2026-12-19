@@ -9,6 +9,7 @@ import {
   logout,
   resendCode,
   signup,
+  telegramSignIn,
   verifyCode,
 } from "./api";
 import type { User } from "./types";
@@ -73,11 +74,11 @@ export function useCodeChallenge() {
   });
 }
 
-/** Step two: the code. Signs in, and drops what was cached as a guest. */
-export function useVerifyCode() {
+/** A call that signs in: drops what was cached as a guest. */
+function useSignIn(mutationFn: (input: string) => Promise<{ user: User }>) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: verifyCode,
+    mutationFn,
     onSuccess: ({ user }) => {
       queryClient.removeQueries({
         predicate: ({ queryKey }) => queryKey[0] !== authKeys.all[0],
@@ -86,6 +87,11 @@ export function useVerifyCode() {
     },
   });
 }
+
+/** Step two: the code. */
+export const useVerifyCode = () => useSignIn(verifyCode);
+
+export const useTelegramSignIn = () => useSignIn(telegramSignIn);
 
 export function useResendCode() {
   const queryClient = useQueryClient();

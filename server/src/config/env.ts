@@ -1,7 +1,7 @@
 // The only place the server reads configuration (PRD §15.1).
 // Every variable is validated at boot; the process exits with a clear list of
 // what is missing or invalid instead of failing later at first use.
-// Variables the server doesn't read yet (OAuth, Pusher, QStash, Gemini,
+// Variables the server doesn't read yet (Pusher, QStash, Gemini,
 // MockGateway) join this schema in the task that first uses them.
 import { z } from "zod";
 
@@ -38,6 +38,12 @@ const schema = z
     JWT_SECRET: secret,
     CSRF_SECRET: secret,
     CODE_HMAC_SECRET: secret,
+    OAUTH_COOKIE_SECRET: secret,
+    GOOGLE_CLIENT_ID: z.string().min(1),
+    GOOGLE_CLIENT_SECRET: z.string().min(1),
+    TELEGRAM_BOT_TOKEN: z
+      .string()
+      .regex(/^\d+:./, "Must be the token @BotFather sent, like 123456:AA…"),
     COOKIE_SECURE: z.enum(["true", "false"]).transform((v) => v === "true"),
 
     // Drivers (PRD §8.3). Each lists only the drivers built so far: the real

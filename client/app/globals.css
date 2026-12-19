@@ -133,6 +133,12 @@
   font-synthesis: none;
 }
 
+/* A Persian, Arabic or Kurdish name on an English page (the language menu):
+ * Geist has no such letters and its Arial fallback would draw them. */
+[dir="ltr"] :is([lang="fa"], [lang="ar"], [lang="ckb"]) {
+  font-family: var(--font-yekan), system-ui, sans-serif;
+}
+
 /* RTL text has no weights at all (owner, 2026-12-15): everything is Yekan
    Bakh Regular. LTR islands inside (`dir="ltr"`, e.g. the wordmark) keep
    theirs; `!important` beats utilities and Sonner. (Not `:dir()`: Lightning
@@ -427,11 +433,6 @@
 }
 [data-sonner-toast].toast-undo[data-expanded="true"] {
   animation-play-state: paused;
-}
-@keyframes toast-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 @keyframes toast-icon-pop {
   from {

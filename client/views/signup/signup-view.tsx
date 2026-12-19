@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
+import { GoogleButton } from "~/modules/auth/components/google-button";
 import { useSignup } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { signupSchema, type SignupValues } from "~/modules/auth/schemas";
@@ -16,6 +17,7 @@ import { useReturnTo } from "~/modules/auth/use-return-to";
 import { Button } from "~/ui/button";
 import { AuthField } from "~/widgets/auth-shell/auth-field";
 import { AuthScreen } from "~/widgets/auth-shell/auth-screen";
+import { AuthSocial } from "~/widgets/auth-shell/auth-social";
 import { AuthSwitch } from "~/widgets/auth-shell/auth-switch";
 import { NewPasswordField } from "~/widgets/auth-shell/new-password-field";
 
@@ -66,6 +68,8 @@ export function SignupView() {
     return key && t(`fields.${key}`);
   };
 
+  const social = <GoogleButton>{t("signUp.google")}</GoogleButton>;
+
   return (
     <AuthScreen
       title={t("signUp.title")}
@@ -76,6 +80,7 @@ export function SignupView() {
           <Button type="submit" size="lg" loading={busy} className="w-full">
             {t("signUp.submit")}
           </Button>
+          <AuthSocial className="-mt-2 max-lg:hidden">{social}</AuthSocial>
           <AuthSwitch
             question={t("signUp.haveAccount")}
             href={withReturnTo("/login", returnTo)}
@@ -110,6 +115,7 @@ export function SignupView() {
           {...register("password")}
         />
       </div>
+      <AuthSocial className="lg:hidden">{social}</AuthSocial>
     </AuthScreen>
   );
 }

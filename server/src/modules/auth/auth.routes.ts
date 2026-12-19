@@ -12,15 +12,22 @@ import {
   refreshController,
   resendCodeController,
   signupController,
+  telegramController,
   verifyCodeController,
 } from "./auth.controller.js";
 import {
   loginBody,
   signupBody,
+  telegramBody,
   verifyCodeBody,
   type LoginBody,
   type SignupBody,
 } from "./auth.schemas.js";
+import {
+  googleCallbackController,
+  googleErrorRedirect,
+  googleStartController,
+} from "./google.controller.js";
 
 const QUARTER_HOUR = 15 * 60;
 
@@ -52,6 +59,13 @@ const codeVerifyPerIp = rateLimit({
   limit: 10,
   windowSeconds: QUARTER_HOUR,
 });
+/** Both Google routes share one counter: each callback costs a call to
+ * Google's token endpoint. */
+const googlePerIp = rateLimit({
+  name: "google:ip",
+  limit: 20,
+  windowSeconds: QUARTER_HOUR,
+});
 const refreshPerIp = rateLimit({
   name: "refresh:ip",
   limit: 30,
@@ -68,7 +82,7 @@ export const authRoutes = Router();
 
 authRoutes.use(["/auth", "/me"], noStore);
 
-// Login, sign-up, the code steps and refresh are exempt from the CSRF token (no usable
+// Login, sign-up, Telegram, the code steps and refresh are exempt from the CSRF token (no usable
 // session in the browser yet); `checkOrigin` still covers them. `authenticate`
 // checks the token on the rest.
 authRoutes.post(
@@ -94,6 +108,19 @@ authRoutes.post(
 );
 // Limited by the challenge itself and the per-email code limit.
 authRoutes.post("/auth/code/resend", resendCodeController);
+// Google sign-in: page navigations, so GETs that answer with redirects. Not
+// CSRF-checked: the callback is protected by `state`, and the start only sets
+// a cookie and leaves for Google.
+authRoutes.get("/auth/google", googlePerIp, googleStartController);
+authRoutes.get("/auth/google/callback", googlePerIp, googleCallbackController);
+authRoutes.use("/auth/google", googleErrorRedirect);
+// Telegram sign-in: anonymous like login, and counted with it.
+authRoutes.post(
+  "/auth/telegram",
+  loginPerIp,
+  validate({ body: telegramBody }),
+  telegramController,
+);
 authRoutes.post("/auth/refresh", refreshPerIp, refreshController);
 authRoutes.get("/auth/csrf", authenticate, csrfController);
 authRoutes.post("/auth/logout", authenticate, logoutController);
