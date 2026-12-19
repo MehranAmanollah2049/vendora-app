@@ -418,6 +418,28 @@
       "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again."
     }
   },
+  "search": {
+    "close": "Close search",
+    "clear": "Clear",
+    "recent": "Recent searches",
+    "remove": "Remove {q}",
+    "trending": "Trending searches",
+    "inCategory": "in {name}",
+    "count": "<n></n> {count, plural, one {product} other {products}}",
+    "all": "See all results for “{q}”",
+    "none": "No matches for “{q}”",
+    "noneHint": "Check the spelling, or try a shorter or more general word.",
+    "voice": {
+      "start": "Search by voice",
+      "stop": "Stop listening",
+      "listening": "Speak in English",
+      "blocked": "The microphone is blocked. Allow it in your browser's site settings.",
+      "silent": "We didn't hear anything. Try again.",
+      "offline": "No connection. Check your internet and try again.",
+      "working": "Writing down what you said…",
+      "busy": "Voice search is busy. Try again in a minute, or type it."
+    }
+  },
   "notFound": {
     "eyebrow": "Page not found",
     "title": "We can't find this page",

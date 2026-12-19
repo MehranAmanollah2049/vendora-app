@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Suspense } from "react";
 
+import { EarlyClicks } from "~/components/early-clicks";
 import { HeadScript } from "~/components/head-script";
 import { PageProgress } from "~/components/page-progress";
 import { getT } from "~/i18n/get-t";
@@ -64,6 +65,7 @@ export default async function LocaleLayout({
       <head>
         <SessionScript />
         <HeadScript code={FIRST_LOAD_SCRIPT} />
+        <EarlyClicks />
       </head>
       <body className="flex min-h-full flex-col">
         {/* It reads the address, which a static page doesn't know. */}

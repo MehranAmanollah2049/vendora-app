@@ -12,6 +12,7 @@ import "../modules/catalog/offer.model.js";
 import "../modules/catalog/product.model.js";
 import "../modules/catalog/variant.model.js";
 import "../modules/notifications/notification.model.js";
+import "../modules/search/search-term.model.js";
 import "../modules/users/user.model.js";
 import "../modules/visits/visit.model.js";
 

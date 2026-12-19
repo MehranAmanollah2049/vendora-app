@@ -12,6 +12,8 @@ const CSRF_HEADER = "X-CSRF-Token";
 
 /** Endpoints called without a usable Session: no CSRF token (PRD §5.11). */
 const CSRF_EXEMPT = new Set([
+  // Guests search by voice too, and it changes nothing of an account.
+  "/search/voice",
   "/auth/login",
   "/auth/signup",
   "/auth/telegram",
@@ -283,18 +285,19 @@ async function send(
     ...(await csrfHeader(method, path)),
   };
   // A FormData body (a file upload) sets its own multipart Content-Type,
-  // boundary included; everything else is JSON.
-  const multipart = options.body instanceof FormData;
-  if (options.body !== undefined && !multipart) {
+  // boundary included, and a Blob its own type; everything else is JSON.
+  const raw =
+    options.body instanceof FormData || options.body instanceof Blob
+      ? options.body
+      : undefined;
+  if (options.body !== undefined && !raw) {
     headers["Content-Type"] = "application/json";
   }
 
   const body =
     options.body === undefined
       ? undefined
-      : multipart
-        ? (options.body as FormData)
-        : JSON.stringify(options.body);
+      : (raw ?? JSON.stringify(options.body));
 
   let res: Response;
   try {

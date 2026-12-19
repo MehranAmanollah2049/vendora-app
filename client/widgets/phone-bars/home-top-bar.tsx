@@ -4,9 +4,9 @@ import { LanguageButton } from "~/components/language-button";
 import { Logo } from "~/components/logo";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
 import { useSaveLocale } from "~/modules/auth/queries";
+import { SearchBox } from "~/widgets/search/search-box";
 import { DeliveryPlace } from "~/widgets/site-header/delivery-place";
 import { NotificationsMenu } from "~/widgets/site-header/notifications-menu";
-import { SearchForm } from "~/widgets/site-header/search-form";
 
 /** 36px wide, so the three sit tightly together (PRD §14.4). */
 const NARROW = "w-9 before:inset-x-0 [&>[data-ripple]]:inset-x-0";
@@ -28,7 +28,11 @@ export function HomeTopBar() {
           />
         </div>
       </div>
-      <SearchForm className="h-11 gap-2 rounded-lg px-3 text-base [&_input]:placeholder:text-sm" />
+      <SearchBox
+        as="field"
+        full
+        className="h-11 gap-2 rounded-lg px-3 text-sm"
+      />
     </div>
   );
 }

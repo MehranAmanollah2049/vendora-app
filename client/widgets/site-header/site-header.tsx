@@ -3,11 +3,11 @@ import { QUICK_LINKS } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
+import { SearchBox } from "~/widgets/search/search-box";
 
 import { DeliveryPlace } from "./delivery-place";
 import { HeaderActions } from "./header-actions";
 import { MegaMenu } from "./mega-menu";
-import { SearchForm } from "./search-form";
 
 const LINK =
   "text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset max-lg:px-1";
@@ -29,7 +29,10 @@ export function SiteHeader() {
         >
           <Logo size={34} />
         </Link>
-        <SearchForm className="h-[42px] min-w-0 flex-[0_1_450px] gap-2.5 rounded-full px-4 text-sm" />
+        <SearchBox
+          as="field"
+          className="h-[42px] min-w-0 flex-[0_1_450px] gap-2.5 rounded-full px-4 text-sm"
+        />
         <HeaderActions />
       </div>
       <nav

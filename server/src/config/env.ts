@@ -1,7 +1,7 @@
 // The only place the server reads configuration (PRD §15.1).
 // Every variable is validated at boot; the process exits with a clear list of
 // what is missing or invalid instead of failing later at first use.
-// Variables the server doesn't read yet (QStash, Gemini, MockGateway)
+// Variables the server doesn't read yet (QStash, MockGateway)
 // join this schema in the task that first uses them.
 import { z } from "zod";
 
@@ -64,6 +64,9 @@ const schema = z
     PUSHER_CLUSTER: z.string().optional(),
     PAYMENT_DRIVER: z.enum(["fake"]),
     TRANSLATE_DRIVER: z.enum(["fake"]),
+    // Kurdish voice search; without a key it says it is busy.
+    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_MODEL: z.string().default("gemini-helium"),
 
     LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
 

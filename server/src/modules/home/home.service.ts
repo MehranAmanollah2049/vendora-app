@@ -31,7 +31,10 @@ const DEAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const collection = <T extends object>(name: string) =>
   Category.db.collection<T>(name);
 
-async function homeBanners(locale: Locale): Promise<PublicBanner[]> {
+export async function activeBanners(
+  placement: "home" | "search",
+  locale: Locale,
+): Promise<PublicBanner[]> {
   const banners = await collection<{
     _id: Types.ObjectId;
     placement: string;
@@ -41,7 +44,7 @@ async function homeBanners(locale: Locale): Promise<PublicBanner[]> {
     order: number;
     isActive: boolean;
   }>("banners")
-    .find({ placement: "home", isActive: true })
+    .find({ placement, isActive: true })
     .sort({ order: 1, _id: 1 })
     .toArray();
   return banners.map((b) => ({
@@ -230,7 +233,7 @@ function departmentTiles(
 /** The home page's data in one answer (PRD §4.21). */
 export async function homePage(locale: Locale): Promise<PublicHome> {
   const [banners, tree, live, deals, stores, settings] = await Promise.all([
-    homeBanners(locale),
+    activeBanners("home", locale),
     categoryTree(locale),
     inStockProducts(),
     flashDeals(new Date()),
