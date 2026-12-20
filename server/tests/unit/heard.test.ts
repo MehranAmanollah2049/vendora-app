@@ -14,6 +14,7 @@ const SHOP = [
   "puma suede پوما کفش shoes",
   "mattel card set toys",
   "tropical fish ماهی food",
+  "fourth wing rebecca yarros books",
 ];
 const heard = (...guesses: string[]) =>
   understand(guesses.map(normalizeSearch), SHOP)?.text ?? null;

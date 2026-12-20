@@ -124,7 +124,8 @@ export function understand(
       }
     }
     // "18" for "eighteen": only the number itself, not what begins with it.
-    const meant = found.size === 0 && SPOKEN.get(heard);
+    // Also when some word begins like it: "four" is in "fourth".
+    const meant = SPOKEN.get(heard);
     if (meant) {
       for (const { word } of vocabulary) {
         if (word === meant) found.set(word, { cost: 0.1, as: meant });
