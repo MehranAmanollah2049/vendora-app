@@ -11,6 +11,7 @@ import {
   PlusSignIcon,
 } from "@hugeicons/core-free-icons";
 import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
@@ -22,7 +23,6 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
-import { Swap } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { Button } from "~/ui/button";
@@ -38,6 +38,7 @@ const MAX_LISTS = 20;
 const ROW = "relative flex min-h-16 items-center gap-3 rounded-xl px-2 py-2";
 const MENU_ROW =
   "hover:bg-muted focus-visible:ring-ring relative flex h-10 w-full items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-9 md:text-[13px]";
+const EASE = [0.2, 0.8, 0.2, 1] as const;
 const TILE =
   "bg-muted grid size-12 shrink-0 place-items-center overflow-hidden rounded-[10px]";
 
@@ -68,22 +69,28 @@ export function SaveToList({
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader title={t("title")} />
-        <ResponsiveDialogBody className="gap-1 px-3 py-3">
-          {lists.map((list) => (
-            <ListRow
-              key={list.id}
-              list={list}
-              checked={picked.includes(list.id)}
-              onCheck={(on) =>
-                onPick(
-                  on
-                    ? [...picked, list.id]
-                    : picked.filter((id) => id !== list.id),
-                )
-              }
-              onDeleted={() => onPick(picked.filter((id) => id !== list.id))}
-            />
-          ))}
+        <ResponsiveDialogBody className="gap-0 px-3 py-3">
+          <AnimatePresence initial={false}>
+            {lists.map((list) => (
+              <Grow key={list.id}>
+                <ListRow
+                  key={list.id}
+                  list={list}
+                  checked={picked.includes(list.id)}
+                  onCheck={(on) =>
+                    onPick(
+                      on
+                        ? [...picked, list.id]
+                        : picked.filter((id) => id !== list.id),
+                    )
+                  }
+                  onDeleted={() =>
+                    onPick(picked.filter((id) => id !== list.id))
+                  }
+                />
+              </Grow>
+            ))}
+          </AnimatePresence>
           {lists.length < MAX_LISTS && (
             <NewList onCreated={(list) => onPick([...picked, list.id])} />
           )}
@@ -99,6 +106,52 @@ export function SaveToList({
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
+  );
+}
+
+/** A row that opens its height when it comes and closes it when it goes
+ * (a new list, a deleted one), so the rows under it slide. */
+function Grow({ children }: { children: ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      initial={{ height: 0 }}
+      animate={{ height: "auto" }}
+      exit={{ height: 0 }}
+      transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
+      className="shrink-0 overflow-hidden"
+    >
+      {/* The gap lives inside, so it closes with the row. */}
+      <div className="pb-1">{children}</div>
+    </motion.div>
+  );
+}
+
+/** One row's states (the list, renaming, deleting) roll in its place: up
+ * into an action, back down out of it. No fade (PRD §14.1). */
+function Roll({ mode, children }: { mode: string; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const dir = mode === "view" ? -1 : 1;
+  return (
+    <div className="relative overflow-hidden rounded-xl">
+      <AnimatePresence initial={false} mode="popLayout" custom={dir}>
+        <motion.div
+          key={mode}
+          custom={dir}
+          variants={{
+            from: (d: number) => ({ y: `${d * 100}%` }),
+            at: { y: 0 },
+            to: (d: number) => ({ y: `${d * -100}%` }),
+          }}
+          initial="from"
+          animate="at"
+          exit="to"
+          transition={{ duration: reduce ? 0 : 0.28, ease: EASE }}
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -161,7 +214,7 @@ function ListRow({
   const [mode, setMode] = useState<"view" | "rename" | "delete">("view");
   const name = list.isDefault ? t("favorites") : list.name;
   return (
-    <Swap id={mode}>
+    <Roll mode={mode}>
       {mode === "rename" ? (
         <Rename list={list} onClose={() => setMode("view")} />
       ) : mode === "delete" ? (
@@ -206,7 +259,7 @@ function ListRow({
           <CheckBox className="pointer-events-none relative me-1" />
         </div>
       )}
-    </Swap>
+    </Roll>
   );
 }
 
@@ -423,7 +476,7 @@ function NewList({ onCreated }: { onCreated: (list: FavoriteList) => void }) {
     </span>
   );
   return (
-    <Swap id={String(naming)}>
+    <Roll mode={naming ? "name" : "view"}>
       {naming ? (
         <NameForm
           busy={isPending}
@@ -454,6 +507,6 @@ function NewList({ onCreated }: { onCreated: (list: FavoriteList) => void }) {
           {t("newList")}
         </button>
       )}
-    </Swap>
+    </Roll>
   );
 }
