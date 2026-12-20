@@ -461,18 +461,20 @@ function Review({
           ))}
         </ul>
       )}
-      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs md:text-[13px]">
-        <span dir="auto">{author}</span>
-        {review.isBuyer && (
-          <StatusBadge tone="ok" size="sm">
-            {t("reviews.buyer")}
-          </StatusBadge>
-        )}
+      <div className="text-muted-foreground mt-1 flex flex-col gap-1 text-xs md:text-[13px]">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span dir="auto">{author}</span>
+          {review.isBuyer && (
+            <StatusBadge tone="ok" size="sm">
+              {t("reviews.buyer")}
+            </StatusBadge>
+          )}
+        </span>
         <span>
-          {about.map((part) => (
+          {about.map((part, i) => (
             <span key={part}>
-              {"· "}
-              <bdi>{part}</bdi>{" "}
+              {i > 0 && " · "}
+              <bdi>{part}</bdi>
             </span>
           ))}
         </span>
@@ -503,10 +505,12 @@ function ReviewsSkeleton({ count }: { count: number }) {
             <Skeleton className="h-3 w-full" />
             <Skeleton className="h-3 w-4/5" />
           </div>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-5 w-14 rounded-full" />
-            <Skeleton className="h-3 w-24" />
+          <div className="mt-1 flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-5 w-14 rounded-full" />
+            </div>
+            <Skeleton className="h-3 w-44" />
           </div>
         </div>
       ))}
