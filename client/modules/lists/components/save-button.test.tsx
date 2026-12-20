@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
+import { Toaster } from "~/ui/sonner";
 import { useSignOut } from "~/modules/auth/queries";
 
 import type { FavoriteList } from "../types";
@@ -60,6 +61,7 @@ function show() {
       <NextIntlClientProvider locale="en" messages={messages}>
         <SaveButton productId="p1" label="Save Phone" />
         <SignOut />
+        <Toaster dir="ltr" closeLabel="Close" />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -138,6 +140,21 @@ describe("SaveButton", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1");
     expect(calls).toContain("DELETE /api/v1/lists/gifts/items/p1");
+  });
+
+  it("opens Change from the toast with the saved list ticked", async () => {
+    // Sonner captures the pointer on press; jsdom has no such thing.
+    Element.prototype.setPointerCapture ??= () => undefined;
+    const user = show();
+    await ready();
+    await user.click(heart());
+    // Earlier tests' toasts may still be up: the newest is first.
+    const changes = await screen.findAllByRole("button", { name: "Change" });
+    await user.click(changes[0]!);
+    const favorites = await screen.findByRole("checkbox", {
+      name: "Favorites",
+    });
+    expect(favorites.getAttribute("aria-checked")).toBe("true");
   });
 
   it("renames and deletes a list in place", async () => {

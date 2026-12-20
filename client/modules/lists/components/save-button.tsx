@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +12,7 @@ import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
-import { isMember, useChangeLists, useLists } from "../queries";
+import { isMember, listKeys, useChangeLists, useLists } from "../queries";
 import type { FavoriteList } from "../types";
 import { SaveToList } from "./save-to-list";
 
@@ -33,6 +34,7 @@ export function SaveButton({
   const hydrated = useHydrated();
   const router = useRouter();
   const pathname = usePathname();
+  const client = useQueryClient();
   const { data: lists, refetch } = useLists();
   const errorText = useErrorText();
   const { mutate, isPending } = useChangeLists(productId);
@@ -43,8 +45,13 @@ export function SaveButton({
   const nameOf = (list: FavoriteList) =>
     list.isDefault ? t("favorites") : list.name;
 
+  // Read when it opens: the toast's "Change" runs after the save, and must
+  // tick the lists that hold the product now.
   const openSheet = () => {
-    setPicked(holding.map((l) => l.id));
+    const now = client.getQueryData<FavoriteList[]>(listKeys.all) ?? [];
+    setPicked(
+      now.filter((l) => l.productIds.includes(productId)).map((l) => l.id),
+    );
     setOpen(true);
   };
   const announce = (list: FavoriteList) =>
