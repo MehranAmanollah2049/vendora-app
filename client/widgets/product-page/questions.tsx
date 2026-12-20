@@ -58,7 +58,7 @@ const NODE =
 /** The name row of an answer is as tall as its vote buttons. */
 const ANSWER_NODE = cn(NODE, "[--ty:18px] max-md:[--ty:22px]");
 const ROW =
-  "border-border flex flex-col gap-3 border-t pt-[18px] max-md:gap-2 max-md:py-3";
+  "border-border flex flex-col gap-3 border-t py-[18px] max-md:gap-2 max-md:py-3";
 const BADGES: Record<NonNullable<AnswerBadge>, StatusTone> = {
   admin: "danger",
   seller: "progress",
