@@ -16,6 +16,7 @@ import "../modules/notifications/notification.model.js";
 import "../modules/orders/order.model.js";
 import "../modules/orders/shipment.model.js";
 import "../modules/reviews/review.model.js";
+import "../modules/reviews/vote.model.js";
 import "../modules/search/search-term.model.js";
 import "../modules/stores/store-like.model.js";
 import "../modules/stores/store.model.js";
