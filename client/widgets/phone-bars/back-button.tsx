@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowLeft01Icon, ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowLeft01Icon,
+  ArrowLeft02Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons";
 
 import { Link, useRouter } from "~/i18n/navigation";
 import { stripLocale } from "~/i18n/routing";
@@ -30,11 +34,14 @@ function canGoBack(): boolean {
 export function BackButton({
   href,
   long = false,
+  close = false,
   className,
 }: {
   href: string;
   /** The arrow with a tail, on the sign-in pages. */
   long?: boolean;
+  /** A cross, on the product page. */
+  close?: boolean;
   className?: string;
 }) {
   const t = useT("common");
@@ -42,7 +49,7 @@ export function BackButton({
   return (
     <Link
       href={href}
-      aria-label={t("back")}
+      aria-label={t(close ? "close" : "back")}
       onClick={(event) => {
         // A new tab starts at the page above.
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -54,9 +61,9 @@ export function BackButton({
     >
       <Ripple />
       <Icon
-        icon={long ? ArrowLeft02Icon : ArrowLeft01Icon}
+        icon={close ? Cancel01Icon : long ? ArrowLeft02Icon : ArrowLeft01Icon}
         size={long ? undefined : 22}
-        flip
+        flip={!close}
       />
     </Link>
   );

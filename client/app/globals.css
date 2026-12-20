@@ -414,6 +414,16 @@
   }
 }
 
+/* A page's own bottom bar takes the tab bar's place (§14.4). */
+@media (width < 768px) {
+  :root:has([data-action-bar]) {
+    --toast-offset: calc(92px + env(safe-area-inset-bottom));
+  }
+  :root:has([data-action-bar]) [data-tab-bar] {
+    display: none;
+  }
+}
+
 /* Before React runs, the static HTML holds both the guest and the signed-in
    version (modules/auth/components/by-viewer.tsx); show the right one. */
 :root[data-session] [data-viewer="guest"],

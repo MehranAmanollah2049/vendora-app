@@ -85,3 +85,72 @@ export type AttributeFacet = { key: string; name: string } & (
   | { type: "number"; unit: string | null; min: number; max: number }
   | { type: "boolean"; count: number }
 );
+
+/** One seller's offer on the product page. */
+export type ProductOffer = {
+  id: string;
+  /** Cents, as `oldPrice`, which is `null` when it isn't on sale. */
+  price: number;
+  oldPrice: number | null;
+  discountPct: number;
+  /** While on sale. */
+  saleEndsAt: string | null;
+  flashDeal: boolean;
+  /** While on sale: how much of its stock is gone, 0–99. */
+  soldPct: number | null;
+  stock: number;
+  /** 0: none. */
+  warrantyMonths: number;
+  shipsInDays: number;
+  note: string | null;
+  store: {
+    slug: string;
+    name: string;
+    isPlatform: boolean;
+    logo: string | null;
+    rating: { avg: number; count: number };
+    salesCount: number;
+    /** 0: no returns. */
+    returnDays: number;
+  };
+};
+
+export type ProductVariant = {
+  id: string;
+  /** Axis key → option value. */
+  attrs: Record<string, string>;
+  /** Its photo's place in `images`. */
+  image: number | null;
+  /** In stock, the buy-box one first. */
+  offers: ProductOffer[];
+};
+
+export type ProductSpec = { key: string; name: string } & (
+  | { type: "number"; value: number; unit: string | null }
+  | { type: "boolean"; value: boolean }
+  | { type: "text"; values: string[] }
+);
+
+/** `GET /products/:idOrSlug`. */
+export type ProductDetail = {
+  id: string;
+  slug: string;
+  title: string;
+  titleEn: string;
+  description: string;
+  images: string[];
+  brand: { slug: string; name: string } | null;
+  /** From the top down to its own. */
+  categories: { slug: string; name: string }[];
+  rating: { avg: number; count: number };
+  axes: {
+    key: string;
+    name: string;
+    type: "color" | "select";
+    options: { value: string; label: string; hex: string | null }[];
+  }[];
+  variants: ProductVariant[];
+  specGroups: { name: string; specs: ProductSpec[] }[];
+  /** When the first of the running sales ends; `null` without any. */
+  nextSaleEnd: string | null;
+};

@@ -11,9 +11,9 @@ Branch `feat/5a-product-top` · PR `Gallery, variants and buy box`
 
 Boards: `Product`, `MobileProduct`
 
-- [ ] **5A.1** `server`: `GET /products/:idOrSlug` (localized, variants, offers per variant with the best offer first, stats, breadcrumbs; a merged product answers `308` to its new slug).
-- [ ] **5A.2** `server`: The cached product stats service (§4.5: `minPrice`, `maxDiscountPct`, `inStock`, `sellerCount`, rating, sales), called in the same transaction by every later change (offers 9B/9D, paid orders 7D, approved reviews 10E).
-- [ ] **5A.3** `client`: Records the visit when signed in (`POST /visits`, 3B), then refreshes "Recently viewed". `/p/[id]/[slug]`: gallery, title + rating row, variant pickers (no layout shift), buy box with seller radio rows, "+N sellers", Add to cart placeholder (wired in 7A), phone sticky bar and section order.
+- [x] **5A.1** `server`: `GET /products/:idOrSlug` (localized, variants, offers per variant with the best offer first, stats, breadcrumbs; a merged product answers `308` to its new slug).
+- [x] **5A.2** `server`: The cached product stats service (§4.5: `minPrice`, `maxDiscountPct`, `inStock`, `sellerCount`, rating, sales), called in the same transaction by every later change (offers 9B/9D, paid orders 7D, approved reviews 10E).
+- [x] **5A.3** `client`: Records the visit when signed in (`POST /visits`, 3B), then refreshes "Recently viewed". `/p/[id]/[slug]`: gallery, title + rating row, variant pickers (no layout shift), buy box with seller radio rows, "+N sellers", Add to cart placeholder (wired in 7A), phone sticky bar and section order.
 
 **Done when:** picking a variant or seller updates price, stock and URL; matches both boards.
 
@@ -24,6 +24,8 @@ Boards: `Product`, `MobileProduct`
 Branch `feat/5b-product-details` · PR `Specs, description, price history and similar`
 
 Boards: `Product`, `MobileProduct`
+
+> From 5A: the action rail still needs its price history button, and "Key features" its "All specifications ⌄" link. `specGroups` already comes with `GET /products/:idOrSlug`. `viewCount` (§4.5) isn't counted anywhere yet; that response is publicly cached, so it needs its own request.
 
 - [ ] **5B.1** `server`: Price history (`PricePoint`, ranges), similar products.
 - [ ] **5B.2** `client`: Sticky section tabs, Description, grouped Specifications, the price history chart (hover, ranges, animated numbers), Similar products row.
@@ -40,6 +42,8 @@ Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductRevie
 
 > From 6B: the Review model, `PUT /products/:id/reviews/me` (create only, stays `pending`) and the form's fields (`client/modules/reviews`) already exist. Left here: editing and deleting a review, votes, the list and summary, recalculating product and store ratings.
 
+> From 5A: the rating row still needs the "N reviews ›" and "Review summary" pills. Approving a review calls `refreshRating` (`server/src/modules/catalog/product-stats.service.ts`).
+
 - [ ] **5C.1** `server`: Review model with `pending | approved | rejected | hidden` (§3.16, §4.15.1), list + summary (approved only, plus the caller's own as `mine`), `PUT/DELETE /reviews/me`, votes, Buyer badge rule, rating recalculation on approval.
 - [ ] **5C.2** `client`: Summary + histogram, sort and star filter, review list with votes, write / edit / delete dialogs (`ResponsiveDialog`), the posted toast, the **Your review · In review** card on top.
 
@@ -52,6 +56,8 @@ Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductRevie
 Branch `feat/5d-questions` · PR `Questions and answers with approval`
 
 Boards: `Product` (questions), `ProductQuestion`, `ProductQuestionInReview` + their `Mobile…`
+
+> From 5A: the rating row still needs the "N questions ›" pill.
 
 - [ ] **5D.1** `server`: Question / Answer with the same states, embedded first 2 answers, more answers paging, votes, answer badges; notifications per §4.15.1.
 - [ ] **5D.2** `server`: Delete your own question or answer (`DELETE /questions/:id`, `/answers/:id`).
@@ -67,6 +73,8 @@ Branch `feat/5e-save-to-list` · PR `Heart and save to list`
 
 Boards: `ProductCard`, `Product`, `MobileProduct`, `Toasts`
 
+> From 5A: the product page's heart is a disabled placeholder, like the cards'; the rail still needs the save to list button.
+
 - [ ] **5E.1** `server`: `FavoriteList` (Favorites default + custom lists), save / remove endpoints.
 - [ ] **5E.2** `client`: The heart on every card and on the product page (pop + burst after saving), "Save to list" sheet when custom lists exist, the "Saved to Favorites · Change" toast; signed out → sign in and back.
 
@@ -79,6 +87,8 @@ Boards: `ProductCard`, `Product`, `MobileProduct`, `Toasts`
 Branch `feat/5f-compare` · PR `Compare tray and page`
 
 Boards: `ProductCompareTray`, `Compare`, `MobileCompare`
+
+> From 5A: the rail still needs the compare button.
 
 - [ ] **5F.1** `server`: `GET /products/compare?ids` (§7.3).
 - [ ] **5F.2** `client`: The Compare toggle on cards and the product page's action rail, the compare tray (localStorage, same leaf category, 4 desktop / 3 phone, replace prompt), `/compare` (framed table on desktop, grey tiles on phones, Best markers).
