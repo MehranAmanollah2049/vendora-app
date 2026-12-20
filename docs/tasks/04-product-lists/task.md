@@ -73,7 +73,7 @@ Branch `feat/4e-deals` · PR `Flash deals page`
 
 Boards: `Deals`, `MobileDeals`
 
-- [ ] **4E.1** `server`: Deals query (active sales, ending first).
-- [ ] **4E.2** `client`: `/deals` with the flat hero band, countdowns and the list.
+- [x] **4E.1** `server`: Deals query (active sales, ending first).
+- [x] **4E.2** `client`: `/deals` with the flat hero band, countdowns and the list.
 
 **Done when:** `/deals` matches its boards; ended deals drop out live.
