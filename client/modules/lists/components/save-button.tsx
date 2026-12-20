@@ -32,7 +32,7 @@ const MAX_LISTS = 20;
 /**
  * The heart on cards and the product page (PRD §4.6). With Favorites only it
  * saves at once; with lists of one's own it opens "Save to list" first. The
- * heart fills (and bursts) once the save is done.
+ * heart fills (and bursts) once the save is done; a filled one empties.
  */
 export function SaveButton({
   productId,
@@ -81,8 +81,9 @@ export function SaveButton({
       return;
     }
     const favorites = lists[0]!;
-    if (holding.length === 1 && holding[0]!.isDefault) {
-      mutate({ add: [], remove: [favorites.id] });
+    // A filled heart empties at once, from every list (owner, 2026-12-20).
+    if (holding.length > 0) {
+      mutate({ add: [], remove: holding.map((l) => l.id) });
     } else if (holding.length === 0 && lists.length === 1) {
       mutate(
         { add: [favorites.id], remove: [] },

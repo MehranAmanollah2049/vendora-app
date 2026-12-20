@@ -105,6 +105,27 @@ describe("SaveButton", () => {
     );
   });
 
+  it("takes a filled heart out of every list, with no sheet", async () => {
+    lists[0]!.productIds = ["p1"];
+    lists.push({
+      id: "gifts",
+      name: "Gifts",
+      isDefault: false,
+      productIds: ["p1"],
+    });
+    const user = show();
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("true"),
+    );
+    await user.click(heart());
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("false"),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1");
+    expect(calls).toContain("DELETE /api/v1/lists/gifts/items/p1");
+  });
+
   it("sends a guest to sign in and back", async () => {
     document.cookie = "csrf_token=; path=/; max-age=0";
     const user = show();
