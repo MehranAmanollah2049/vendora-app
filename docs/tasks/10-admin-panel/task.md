@@ -64,6 +64,8 @@ Branch `feat/10e-admin-moderation` · PR `Reviews and Q&A approval`
 
 Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, `AdminModerationEmpty`, `MobileAdminModeration`, `MobileAdminModerationEmpty`
 
+> From 5C: after a status change call `refreshRatings` (`server/src/modules/reviews/review.service.ts`) in the same transaction; it updates the product's and the store's rating. `review.approved` notifications still store the English product title (note in `notification.types.ts`).
+
 - [ ] **10E.1** `server`: `/admin/moderation/:type` list + approve / reject / hide / show, reports, notifications, rating and count updates (§4.15.1).
 - [ ] **10E.2** `client`: Reviews / Questions / Answers tabs with counts, Pending / Approved / Rejected / Hidden filter, item cards with reports, Reject (reason presets) + Approve, both 36px.
 

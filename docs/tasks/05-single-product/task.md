@@ -48,8 +48,8 @@ Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductRevie
 
 > From 5A: the rating row still needs the "N reviews ›" and "Review summary" pills. Approving a review calls `refreshRating` (`server/src/modules/catalog/product-stats.service.ts`).
 
-- [ ] **5C.1** `server`: Review model with `pending | approved | rejected | hidden` (§3.16, §4.15.1), list + summary (approved only, plus the caller's own as `mine`), `PUT/DELETE /reviews/me`, votes, Buyer badge rule, rating recalculation on approval.
-- [ ] **5C.2** `client`: Summary + histogram, sort and star filter, review list with votes, write / edit / delete dialogs (`ResponsiveDialog`), the posted toast, the **Your review · In review** card on top.
+- [x] **5C.1** `server`: Review model with `pending | approved | rejected | hidden` (§3.16, §4.15.1), list + summary (approved only, plus the caller's own as `mine`), `PUT/DELETE /reviews/me`, votes, Buyer badge rule, rating recalculation on approval.
+- [x] **5C.2** `client`: Summary + histogram, sort and star filter, review list with votes, write / edit / delete dialogs (`ResponsiveDialog`), the posted toast, the **Your review · In review** card on top.
 
 **Done when:** a new review shows only to its author as In review; seeded approved reviews show to everyone.
 
@@ -100,3 +100,18 @@ Boards: `ProductCompareTray`, `Compare`, `MobileCompare`
 - [ ] **5F.2** `client`: The Compare toggle on cards and the product page's action rail, the compare tray (localStorage, same leaf category, 4 desktop / 3 phone, replace prompt), `/compare` (framed table on desktop, grey tiles on phones, Best markers).
 
 **Done when:** 2–4 products of one leaf category compare like the boards; the add control hides when full.
+
+---
+
+## Task 5G: AI review summary
+
+Branch `feat/5g-review-summary` · PR `AI review summary`
+
+Boards: `Product`, `MobileProduct` (reviews)
+
+> From 5C: the boards show a lavender "Review summary" pill in the rating row and a "Written by AI from N reviews" card, but the PRD has no rule, endpoint or data for it. The owner decides first: build it (with Gemini, §8.3) or drop it from the boards.
+
+- [ ] **5G.1** `docs`: How it is made, when it is refreshed, its API (§4.15, §7.3).
+- [ ] **5G.2** `server` `client`: The summary, the pill and the card.
+
+**Done when:** the pill opens a summary made from the product's approved reviews.

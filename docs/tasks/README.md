@@ -34,7 +34,7 @@ Every task lists:
 | 02  | [Storefront shell](02-storefront-shell/task.md)      | 2A–2F   | Done                 |
 | 03  | [Home](03-home/task.md)                              | 3A–3B   | Done                 |
 | 04  | [Product lists and search](04-product-lists/task.md) | 4A–4E   | Done                 |
-| 05  | [Single product](05-single-product/task.md)          | 5A–5F   | In progress (task C) |
+| 05  | [Single product](05-single-product/task.md)          | 5A–5G   | In progress (task D) |
 | 06  | [Stores](06-stores/task.md)                          | 6A–6B   | Done                 |
 | 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | Not started          |
 | 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | Not started          |

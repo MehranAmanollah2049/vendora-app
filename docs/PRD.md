@@ -924,10 +924,13 @@ Built in 6A (stores list):
 
 **Reviews & Q&A**
 
-- New or edited reviews, questions and answers return `status: "pending"` (§4.15.1); the public lists return approved posts only, plus the caller's own pending posts as `mine`.
-- `GET /products/:id/reviews?sort&stars&cursor` (+ summary), `PUT /products/:id/reviews/me { rating, recommend?, title, pros?, cons?, body, store? }` → `201 { id, status: "pending" }` (`store`: the slug of the store it was bought from, for a product bought in two; until 5C adds editing, a second review answers `409 CONFLICT`), `DELETE /products/:id/reviews/me`
-- `GET /products/:id/questions?cursor` (each question embeds its first 2 answers + `answerCount`), `POST /products/:id/questions`, `GET /questions/:id/answers?cursor`, `POST /questions/:id/answers`, `PUT|DELETE /votes/:targetType/:targetId { value }` (review, question, answer), `DELETE /questions/:id`, `DELETE /answers/:id` (own)
-- `PUT /votes { targetType, targetId, value }`
+- New or edited reviews, questions and answers return `status: "pending"` (§4.15.1); the public lists return approved posts only; the caller's own pending post comes apart from them (reviews: `GET /products/:id/reviews/me`).
+- `GET /products/:id/reviews?sort=helpful|newest|buyers&stars=1…5&limit&cursor` (5C; `limit` 1–10, 3 by default) → `{ id, rating, recommend, title, pros, cons, body, author, isBuyer, variantLabel, store, likes, dislikes, createdAt }[]`, `meta: { nextCursor, total, avg, stars: { "5"…"1" } }` (the summary of every approved review, whatever the filter). Never cached, so a person who edits or deletes their public review sees it gone at once
+- `GET /products/:id/reviews/me` (5C; signed in) → `{ review: { id, rating, recommend, title, pros, cons, body, status } | null, votes: { id, value, likes, dislikes }[] }`: the caller's own review (`mine`) and their votes on this product's reviews. Apart from the list, which is the same for everyone
+- `PUT /products/:id/reviews/me { rating, recommend?, title, pros?, cons?, body, store? }` → `201`, or `200` for an edit, `{ id, status: "pending" }`. An edit replaces every field and takes a public review out of the ratings until it is approved again. `store`: the slug of the store whose page it is written on (for a product bought in two); it only adds: with a review already there it answers `409 CONFLICT`
+- `DELETE /products/:id/reviews/me` → `204`, also when there is none; its votes go with it
+- `PUT /votes/:targetType/:targetId { value: 1 | -1 }`, `DELETE /votes/:targetType/:targetId` → `{ id, value, likes, dislikes }` (idempotent; `value` is 0 after a delete; approved posts only, else `404`). `review` since 5C; `question` and `answer` come with 5D
+- `GET /products/:id/questions?cursor` (each question embeds its first 2 answers + `answerCount`), `POST /products/:id/questions`, `GET /questions/:id/answers?cursor`, `POST /questions/:id/answers`, `DELETE /questions/:id`, `DELETE /answers/:id` (own)
 
 **Shopping**
 
@@ -1213,7 +1216,8 @@ Status (2026-12-13): the product page design, desktop and phone, is **approved b
 - **Updates approved 2026-12-14**:
   - **Section tabs have icons** (desktop sticky tab bar): a 16px Hugeicons icon before each label, grey, red when the tab is active or hovered, like the store page tabs (§12.10).
   - **Price history chart** is a **smooth curve** (monotone cubic, never overshoots the data) with a soft red gradient area under it. Above it a stats row: Today · Lowest (green, with its date) · Highest · Change ("−8.7% since Nov 15"); phones show 3 stats and a 150px chart. Y axis uses round steps ($1,000, $1,050…), grid lines are hairlines. Hover (tap on phones) shows a vertical line, a dot on the curve and a dark tooltip above it (date + price); today's point pulses. Changing 30/90/180 days redraws the line left to right (clip-path, ~0.6s; none with reduced motion).
-  - **Built in 5B**: the chart runs left to right in every language; a mouse, a finger or the arrow keys mark a day. The price now is the last point; a sold-out variant says "Last price" instead of "Today". The tabs show the sections that exist (Reviews and Questions come with 5C and 5D). Descriptions draw paragraphs, `- ` lists and `**bold**`; anything else stays text.
+  - **Built in 5B**: the chart runs left to right in every language; a mouse, a finger or the arrow keys mark a day. The price now is the last point; a sold-out variant says "Last price" instead of "Today". The tabs show the sections that exist (Questions come with 5D). Descriptions draw paragraphs, `- ` lists and `**bold**`; anything else stays text.
+  - **Built in 5C**: tabs in the order Description · Price history · Specifications · Reviews (owner, 2026-12-20). Sort and star filter stay in the URL (`?reviews=newest&stars=5`): sort pills and a star select on desktop, two selects on phones. Phones show 3 lines of a review's text, then "Read more". There is no "See all N ›" on phones: "Show more reviews" does it. The AI "Review summary" pill and card wait for task 5G.
   - **Phone photo slider** is **4:3** (not square), so the title and price show sooner.
   - **Compare tray** (desktop): "Add to compare" in the action rail turns red when on and opens a tray fixed at the bottom centre: "Compare · Cell Phones · N products", the picked products' thumbnails (each with a ×) and empty dashed slots, a **"Compare N"** button (→ `/compare`) and "Clear".
   - **Review states** (§14.7): after posting, the review button reads **"Edit your review"**; edit and delete flows and the toasts are in §14.7.
