@@ -64,6 +64,8 @@ Branch `feat/10e-admin-moderation` · PR `Reviews and Q&A approval`
 
 Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, `AdminModerationEmpty`, `MobileAdminModeration`, `MobileAdminModerationEmpty`
 
+> From 5D: approving a question or an answer is `approveQuestion` / `approveAnswer` (`server/src/modules/questions/question-approval.service.ts`; they notify and update `answerCount`). Rejecting or hiding a public answer must call `refreshAnswerCount`. Still to send: "someone answered a question you answered" (§4.19).
+
 > From 5C: after a status change call `refreshRatings` (`server/src/modules/reviews/review.service.ts`) in the same transaction; it updates the product's and the store's rating. `review.approved` notifications still store the English product title (note in `notification.types.ts`).
 
 - [ ] **10E.1** `server`: `/admin/moderation/:type` list + approve / reject / hide / show, reports, notifications, rating and count updates (§4.15.1).

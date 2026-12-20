@@ -65,11 +65,13 @@ Boards: `Product` (questions), `ProductQuestion`, `ProductQuestionInReview` + th
 
 > From 5B: add the "Questions" tab to `TABS` in `client/widgets/product-page/section-tabs.tsx`.
 
-- [ ] **5D.1** `server`: Question / Answer with the same states, embedded first 2 answers, more answers paging, votes, answer badges; notifications per §4.15.1.
-- [ ] **5D.2** `server`: Delete your own question or answer (`DELETE /questions/:id`, `/answers/:id`).
-- [ ] **5D.3** `client`: Delete in your own post's menu; ask and answer dialogs, the thread rail (**one continuous line ending at the last elbow**, §12.4), votes, "Show more answers", the **Your question · In review** card.
+- [x] **5D.1** `server`: Question / Answer with the same states, embedded first 2 answers, more answers paging, votes, answer badges; notifications per §4.15.1.
+- [x] **5D.2** `server`: Delete your own question or answer (`DELETE /questions/:id`, `/answers/:id`).
+- [x] **5D.3** `client`: Delete in your own post's menu; ask and answer dialogs, the thread rail (**one continuous line ending at the last elbow**, §12.4), votes, "Show more answers", the **Your question · In review** card.
 
 **Done when:** the rail looks right at 3× zoom on both boards; new questions and answers stay In review for their author.
+
+> Left for later: "someone answered a question you answered" (§4.19 `qa`) is not sent yet; add it with the approval queue (10E).
 
 ---
 
@@ -115,3 +117,18 @@ Boards: `Product`, `MobileProduct` (reviews)
 - [ ] **5G.2** `server` `client`: The summary, the pill and the card.
 
 **Done when:** the pill opens a summary made from the product's approved reviews.
+
+---
+
+## Task 5H: Translated reviews, questions and answers
+
+Branch `feat/5h-post-translations` · PR `Translate reviews, questions and answers into every language`
+
+> Owner, 2026-12-20: people write reviews, questions and answers in any language; the server translates each into the 4 locales with Gemini, and the product page shows them in the page's language.
+
+- [ ] **5H.1** `docs`: PRD §3.16, §4.15, §4.16, §7.3: which fields are translated (review title, pros, cons, body; question and answer body), when (on save, after commit), what shows until it is done (the original), and whether a "Translated · Show original" toggle is wanted.
+- [ ] **5H.2** `server`: a Gemini `TRANSLATE_DRIVER` (only `fake` exists), stored `L10n` text plus the original language, lists resolved to the page's language, an edit translates again, a failure keeps the original; seed data in all 4 locales.
+- [ ] **5H.3** `owner`: `GEMINI_API_KEY` in `server/.env` (PRD §15.3).
+- [ ] **5H.4** `client`: lists and the own-post cards show the page's language (and the toggle, if 5H.1 wants it).
+
+**Done when:** a review written in Persian reads in English on `/p/…` and in Persian on `/fa/p/…`.
