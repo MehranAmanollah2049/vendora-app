@@ -20,6 +20,16 @@ const TWO_DIGITS = { minimumIntegerDigits: 2 };
 
 export const SELLERS_ID = "sellers";
 export const BUY_BOX_ID = "buy-box";
+export const ABOUT_ID = "about";
+export const SPECS_ID = "specs";
+export const HISTORY_ID = "history";
+
+/** A section of the lower page: under the phone's top bar and the desktop's
+ * tabs when a link scrolls to it. */
+export const SECTION =
+  "flex flex-col gap-3 max-md:border-t-8 max-md:border-muted max-md:p-4 scroll-mt-[calc(52px+env(safe-area-inset-top))] md:scroll-mt-16 md:gap-4 md:pt-2";
+export const SECTION_TITLE =
+  "text-base font-bold md:text-xl ltr:tracking-[-0.02em]";
 
 /** Glides to a part of the page, unless motion is reduced. */
 export function scrollToPart(id: string, block: ScrollLogicalPosition) {
@@ -29,15 +39,19 @@ export function scrollToPart(id: string, block: ScrollLogicalPosition) {
     ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block });
 }
 
-/** A link to the sellers further down this page. */
-export function ToSellers({ onClick, ...props }: ComponentProps<"a">) {
+/** A link to another part of this page. */
+export function ToPart({
+  part,
+  onClick,
+  ...props
+}: ComponentProps<"a"> & { part: string }) {
   return (
     <a
       {...props}
-      href={`#${SELLERS_ID}`}
+      href={`#${part}`}
       onClick={(event) => {
         event.preventDefault();
-        scrollToPart(SELLERS_ID, "start");
+        scrollToPart(part, "start");
         onClick?.(event);
       }}
     />

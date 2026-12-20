@@ -15,7 +15,7 @@ import { cn } from "~/lib/utils";
 import type { ProductOffer, ProductVariant } from "~/modules/products/types";
 import { Icon } from "~/ui/icon";
 
-import { LINK, LinkChevron, SellerLogo, SELLERS_ID } from "./parts";
+import { LINK, LinkChevron, SECTION, SellerLogo, SELLERS_ID } from "./parts";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 const COLUMNS =
@@ -42,7 +42,7 @@ export function Sellers({
     <section
       id={SELLERS_ID}
       aria-labelledby={`${group}title`}
-      className="mx-auto flex w-full max-w-[1320px] scroll-mt-[calc(57px+env(safe-area-inset-top))] flex-col gap-3 p-4 md:scroll-mt-4 md:gap-1.5 md:px-6 md:pt-8 md:pb-14"
+      className={cn(SECTION, "order-3 md:scroll-mt-4 md:gap-1.5 md:pt-8")}
     >
       <h2
         id={`${group}title`}

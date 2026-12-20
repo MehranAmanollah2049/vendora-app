@@ -153,11 +153,14 @@ function fetchCsrfToken(): Promise<void> {
   return csrfRequest;
 }
 
+/** A product's view counter: guests count too. */
+const VIEWS = /^\/products\/\w+\/views$/;
+
 async function csrfHeader(
   method: Method,
   path: string,
 ): Promise<Record<string, string>> {
-  if (method === "GET" || CSRF_EXEMPT.has(path)) return {};
+  if (method === "GET" || CSRF_EXEMPT.has(path) || VIEWS.test(path)) return {};
   if (!readCookie(CSRF_COOKIE)) await fetchCsrfToken();
   const token = readCookie(CSRF_COOKIE);
   return token ? { [CSRF_HEADER]: token } : {};

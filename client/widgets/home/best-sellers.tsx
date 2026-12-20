@@ -7,18 +7,8 @@ import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
 import type { BestSellers as Row } from "~/modules/home/types";
-import { ProductCard } from "~/modules/products/components/product-card";
+import { ProductStrip } from "~/modules/products/components/product-strip";
 import { Button } from "~/ui/button";
-
-/** Phones show 2 × 2, tablets 4 in a row, desktops 5: each card's outer
- * corners. */
-const CORNERS = [
-  "max-md:rounded-ss-[13px] md:rounded-s-[11px]",
-  "max-md:rounded-se-[13px]",
-  "max-md:rounded-es-[13px]",
-  "max-md:rounded-ee-[13px] md:max-lg:rounded-e-[11px]",
-  "rounded-e-[11px]",
-];
 
 /** "Best sellers": the whole shop's, or one main category's (desktop). */
 export function BestSellers({ rows }: { rows: Row[] }) {
@@ -63,16 +53,7 @@ export function BestSellers({ rows }: { rows: Row[] }) {
         </span>
       </div>
       <Swap id={slugOf(row)}>
-        <ul className="bg-border grid grid-cols-2 gap-px rounded-[14px] p-px md:grid-cols-4 md:rounded-xl lg:grid-cols-5">
-          {row.products.map((product, i) => (
-            <li
-              key={product.id}
-              className={i === 4 ? "min-w-0 max-lg:hidden" : "min-w-0"}
-            >
-              <ProductCard product={product} className={CORNERS[i]} />
-            </li>
-          ))}
-        </ul>
+        <ProductStrip products={row.products} />
       </Swap>
     </section>
   );
