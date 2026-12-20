@@ -2,6 +2,7 @@ import { trusted } from "mongoose";
 
 import { NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
+import { Question } from "../questions/question.model.js";
 import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
@@ -40,26 +41,28 @@ export async function productDetail(
   }
 
   const productId = product._id;
-  const [category, brand, variants, offers, stores] = await Promise.all([
-    Category.findById(product.categoryId)
-      .select("name slug ancestors attributes")
-      .lean(),
-    product.brandId
-      ? Brand.findById(product.brandId).select("name slug").lean()
-      : null,
-    Variant.find({ productId }).sort({ sku: 1 }).lean(),
-    Offer.find({
-      productId,
-      status: "active",
-      stock: trusted({ $gt: 0 }),
-    })
-      .sort({ _id: 1 })
-      .lean(),
-    // A suspended store sells nothing (PRD §2.3).
-    Store.find({ status: "active" })
-      .select("name slug isPlatform logo rating stats.salesCount returnDays")
-      .lean(),
-  ]);
+  const [category, brand, variants, offers, stores, questionCount] =
+    await Promise.all([
+      Category.findById(product.categoryId)
+        .select("name slug ancestors attributes")
+        .lean(),
+      product.brandId
+        ? Brand.findById(product.brandId).select("name slug").lean()
+        : null,
+      Variant.find({ productId }).sort({ sku: 1 }).lean(),
+      Offer.find({
+        productId,
+        status: "active",
+        stock: trusted({ $gt: 0 }),
+      })
+        .sort({ _id: 1 })
+        .lean(),
+      // A suspended store sells nothing (PRD §2.3).
+      Store.find({ status: "active" })
+        .select("name slug isPlatform logo rating stats.salesCount returnDays")
+        .lean(),
+      Question.countDocuments({ productId, status: "approved" }),
+    ]);
   const above = await Category.find({
     _id: trusted({ $in: category?.ancestors ?? [] }),
   })
@@ -132,6 +135,7 @@ export async function productDetail(
       name: localize(c.name, locale),
     })),
     rating: { avg: product.stats.ratingAvg, count: product.stats.ratingCount },
+    questionCount,
     axes: product.variantAxes.map((key) => {
       const def = defs.get(key);
       const used = new Set(variants.map((v) => v.attrs[key]!));

@@ -31,6 +31,7 @@ vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("~/widgets/search/search-box", () => ({ SearchBox: () => null }));
 // They have their own tests.
 vi.mock("~/widgets/product-page/reviews", () => ({ Reviews: () => null }));
+vi.mock("~/widgets/product-page/questions", () => ({ Questions: () => null }));
 vi.mock("~/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: number }) => value,
 }));
@@ -74,6 +75,7 @@ const PRODUCT: ProductDetail = {
   brand: { slug: "acme", name: "Acme" },
   categories: [{ slug: "phones", name: "Phones" }],
   rating: { avg: 4.5, count: 2 },
+  questionCount: 0,
   axes: [
     {
       key: "storage",

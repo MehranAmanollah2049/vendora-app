@@ -1,7 +1,6 @@
 import { model, Schema, type Types } from "mongoose";
 
-/** Questions and answers join with their own task (5D). */
-export const VOTE_TARGETS = ["review"] as const;
+export const VOTE_TARGETS = ["review", "question", "answer"] as const;
 
 /** A like or a dislike (PRD §3.16), counted in the post itself. */
 export type VoteFields = {

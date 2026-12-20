@@ -1,0 +1,63 @@
+import type { RequestHandler } from "express";
+
+import { authOf } from "../../middleware/authenticate.js";
+import type {
+  IdParams,
+  ListAnswersQuery,
+  ListQuestionsQuery,
+  PostBody,
+} from "./question.schemas.js";
+import {
+  answerQuestion,
+  askQuestion,
+  deleteAnswer,
+  deleteQuestion,
+  listAnswers,
+  listQuestions,
+  ownQuestions,
+} from "./question.service.js";
+
+export const listQuestionsController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  const { cursor } = req.query as ListQuestionsQuery;
+  const { items, ...meta } = await listQuestions(id, cursor);
+  res.json({ data: items, meta });
+};
+
+export const listAnswersController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  const { cursor } = req.query as ListAnswersQuery;
+  const { items, ...meta } = await listAnswers(id, cursor);
+  res.json({ data: items, meta });
+};
+
+export const ownQuestionsController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  res.json({ data: await ownQuestions(authOf(req).user._id, id) });
+};
+
+export const askQuestionController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  const { body } = req.body as PostBody;
+  const data = await askQuestion(authOf(req).user._id, id, body);
+  res.status(201).json({ data });
+};
+
+export const answerQuestionController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  const { body } = req.body as PostBody;
+  const data = await answerQuestion(authOf(req).user, id, body);
+  res.status(201).json({ data });
+};
+
+export const deleteQuestionController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  await deleteQuestion(authOf(req).user._id, id);
+  res.status(204).end();
+};
+
+export const deleteAnswerController: RequestHandler = async (req, res) => {
+  const { id } = req.params as IdParams;
+  await deleteAnswer(authOf(req).user._id, id);
+  res.status(204).end();
+};

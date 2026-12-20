@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BubbleChatQuestionIcon,
   ChartLineData02Icon,
   File02Icon,
   LeftToRightListBulletIcon,
@@ -11,13 +12,21 @@ import { useEffect, useState } from "react";
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
 
-import { ABOUT_ID, HISTORY_ID, REVIEWS_ID, SPECS_ID, ToPart } from "./parts";
+import {
+  ABOUT_ID,
+  HISTORY_ID,
+  QUESTIONS_ID,
+  REVIEWS_ID,
+  SPECS_ID,
+  ToPart,
+} from "./parts";
 
 const TABS = [
   { id: ABOUT_ID, icon: File02Icon, label: "description" },
   { id: HISTORY_ID, icon: ChartLineData02Icon, label: "priceHistory" },
   { id: SPECS_ID, icon: LeftToRightListBulletIcon, label: "specs" },
   { id: REVIEWS_ID, icon: StarIcon, label: "reviews" },
+  { id: QUESTIONS_ID, icon: BubbleChatQuestionIcon, label: "questions" },
 ] as const;
 
 /** Desktop: links to the parts of the lower page that stay on top of it; the

@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  type QueryKey,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -149,13 +150,24 @@ export function useReviewVote(
   productId: string,
   review: Pick<ProductReview, "id" | "likes" | "dislikes">,
 ) {
+  const { data } = useOwnReviews(productId);
+  return useVote("review", review, reviewKeys.own(productId), data);
+}
+
+/** The person's vote on a post, kept with their other votes there (`own`,
+ * under `ownKey`), and the counts with it. */
+export function useVote(
+  target: "review" | "question" | "answer",
+  post: { id: string; likes: number; dislikes: number },
+  ownKey: QueryKey,
+  own: { votes: ReviewVote[] } | undefined,
+) {
   const client = useQueryClient();
   const errorText = useErrorText();
   const toLogin = useToLogin();
-  const { data } = useOwnReviews(productId);
   const { mutate, isPending } = useMutation({
     mutationFn: (value: ReviewVote["value"]) => {
-      const path = `/votes/review/${review.id}`;
+      const path = `/votes/${target}/${post.id}`;
       return withProgress(
         value
           ? api.put<ReviewVote>(path, { value })
@@ -163,31 +175,30 @@ export function useReviewVote(
       );
     },
     onSuccess: (vote) => {
-      const key = reviewKeys.own(productId);
       // Not known yet: then all of them are asked for.
-      if (!client.getQueryData(key)) {
-        return client.invalidateQueries({ queryKey: key });
+      if (!client.getQueryData(ownKey)) {
+        return client.invalidateQueries({ queryKey: ownKey });
       }
-      client.setQueryData<OwnReviews>(
-        key,
-        (own) =>
-          own && {
-            ...own,
-            votes: [...own.votes.filter((v) => v.id !== vote.id), vote],
+      client.setQueryData<{ votes: ReviewVote[] }>(
+        ownKey,
+        (mine) =>
+          mine && {
+            ...mine,
+            votes: [...mine.votes.filter((v) => v.id !== vote.id), vote],
           },
       );
     },
     onError: (error) =>
       toast.error(errorText(error), { duration: TOAST_MS.error }),
   });
-  const own = data?.votes.find((v) => v.id === review.id);
-  const value = own?.value ?? 0;
+  const mine = own?.votes.find((v) => v.id === post.id);
+  const value = mine?.value ?? 0;
   return {
     /** Whether the person's votes are known. */
-    known: data !== undefined,
+    known: own !== undefined,
     value,
-    likes: own?.likes ?? review.likes,
-    dislikes: own?.dislikes ?? review.dislikes,
+    likes: mine?.likes ?? post.likes,
+    dislikes: mine?.dislikes ?? post.dislikes,
     /** The same vote again takes it back. */
     vote: (next: 1 | -1) => {
       if (!isMember()) toLogin();
@@ -195,3 +206,6 @@ export function useReviewVote(
     },
   };
 }
+
+/** What `useVote` gives. */
+export type VoteState = ReturnType<typeof useVote>;

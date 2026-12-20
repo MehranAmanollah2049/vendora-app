@@ -20,7 +20,6 @@ import { Textarea } from "~/ui/textarea";
 
 import {
   BODY_MAX,
-  BODY_MIN,
   isPoint,
   MAX_POINTS,
   RATINGS,
@@ -50,7 +49,6 @@ export function ReviewFields({ form }: { form: UseFormReturn<ReviewValues> }) {
   const id = useId();
   const { control, register } = form;
   const [title, body] = useWatch({ control, name: ["title", "body"] });
-  const short = body.trim().length > 0 && body.trim().length < BODY_MIN;
   return (
     <>
       <Controller
@@ -127,14 +125,9 @@ export function ReviewFields({ form }: { form: UseFormReturn<ReviewValues> }) {
           placeholder={t("bodyHint")}
           maxLength={BODY_MAX}
           aria-required
-          aria-describedby={`${id}-short`}
           {...register("body")}
         />
-        <Count length={body.length} max={BODY_MAX}>
-          <span id={`${id}-short`}>
-            {short && t("bodyShort", { count: BODY_MIN })}
-          </span>
-        </Count>
+        <Count length={body.length} max={BODY_MAX} />
       </div>
     </>
   );

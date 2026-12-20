@@ -223,7 +223,9 @@
     "showLess": "Show less",
     "similar": "Similar products",
     "reviews": "Reviews",
-    "reviewCount": "{count, plural, one {<n></n> review} other {<n></n> reviews}}"
+    "reviewCount": "{count, plural, one {<n></n> review} other {<n></n> reviews}}",
+    "questions": "Questions",
+    "questionCount": "{count, plural, one {<n></n> question} other {<n></n> questions}}"
   },
   "list": {
     "results": "Results for “{q}”",
@@ -450,7 +452,6 @@
     "remove": "Remove {item}",
     "body": "Your review",
     "bodyHint": "What did you like or dislike? How do you use it?",
-    "bodyShort": "At least {count} characters",
     "count": "{length} / {max}",
     "post": "Post review",
     "rules": "By posting you agree to the Vendora community rules",
@@ -511,6 +512,10 @@
         "created": {
           "title": "New answer to your question",
           "body": "{author} answered your question about {product}."
+        },
+        "approved": {
+          "title": "Your answer is published",
+          "body": "Your answer about {product} is now on the product page."
         }
       },
       "session": {
@@ -523,6 +528,16 @@
         "reset": {
           "title": "Your password was changed",
           "body": "You were signed out on every device. Not you? Reset it again."
+        }
+      },
+      "question": {
+        "approved": {
+          "title": "Your question is published",
+          "body": "Your question about {product} is now on the product page."
+        },
+        "created": {
+          "title": "New question on your product",
+          "body": "Someone asked about {product}."
         }
       }
     }
@@ -702,5 +717,52 @@
     "reference": "Reference",
     "copy": "Copy",
     "copied": "Copied"
+  },
+  "questions": {
+    "title": "Questions & answers",
+    "titleShort": "Questions",
+    "intro": "Have a question about this product? Sellers, buyers and the Vendora team answer here.",
+    "ask": "Ask a question",
+    "answer": "Answer this question",
+    "answerShort": "Answer",
+    "questionNote": "Ask anything about this product. Sellers, buyers and the Vendora team can answer, and we notify you when they do.",
+    "answerNote": "Share what you know. Sellers and buyers get a badge next to their name.",
+    "questionLabel": "Your question",
+    "answerLabel": "Your answer",
+    "questionHint": "e.g. Does it come with a case?",
+    "answerHint": "Write your answer",
+    "questionPost": "Post question",
+    "answerPost": "Post answer",
+    "questionPosted": "Thanks! Your question is in review. We will notify you once it is published.",
+    "answerPosted": "Thanks! Your answer is in review. We will notify you once it is published.",
+    "questionOwn": "Your question",
+    "answerOwn": "Your answer",
+    "menu": "More actions",
+    "keep": "Keep it",
+    "questionDelete": "Delete question",
+    "answerDelete": "Delete answer",
+    "questionDeleteTitle": "Delete your question?",
+    "answerDeleteTitle": "Delete your answer?",
+    "questionDeleteText": "It is removed with its answers. You can ask again later.",
+    "answerDeleteText": "It is removed from this question. You can answer again later.",
+    "questionDeleted": "Your question is deleted.",
+    "answerDeleted": "Your answer is deleted.",
+    "badges": {
+      "admin": "Admin",
+      "seller": "Seller",
+      "buyer": "Buyer"
+    },
+    "moreAnswers": "{count, plural, one {Show # more answer} other {Show # more answers}}",
+    "moreAnswersAny": "Show more answers",
+    "more": "Show more questions",
+    "loading": "Loading questions",
+    "loadingAnswers": "Loading more answers",
+    "loadFailed": "Couldn't load the questions",
+    "emptyTitle": "No questions yet",
+    "emptyText": "Ask anything about this product.",
+    "likeQuestion": "Like this question ({count})",
+    "dislikeQuestion": "Dislike this question ({count})",
+    "likeAnswer": "Like this answer ({count})",
+    "dislikeAnswer": "Dislike this answer ({count})"
   }
 }

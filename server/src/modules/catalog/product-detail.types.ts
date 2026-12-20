@@ -48,6 +48,7 @@ export type PublicProductDetail = {
   /** From the top down to its own. */
   categories: { slug: string; name: string }[];
   rating: { avg: number; count: number };
+  questionCount: number;
   /** What its variants differ in, in picker order. */
   axes: {
     key: string;

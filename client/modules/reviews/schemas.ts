@@ -4,7 +4,6 @@ export const RATINGS = [1, 2, 3, 4, 5] as const;
 export const RECOMMENDS = ["yes", "unsure", "no"] as const;
 export const MAX_POINTS = 5;
 export const TITLE_MAX = 80;
-export const BODY_MIN = 10;
 export const BODY_MAX = 2000;
 
 const point = z.string().trim().min(2).max(80);
@@ -19,7 +18,7 @@ export const reviewSchema = z.object({
   title: z.string().trim().min(3).max(TITLE_MAX),
   pros: points,
   cons: points,
-  body: z.string().trim().min(BODY_MIN).max(BODY_MAX),
+  body: z.string().trim().min(1).max(BODY_MAX),
 });
 export type ReviewValues = z.infer<typeof reviewSchema>;
 

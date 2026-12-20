@@ -223,7 +223,9 @@
     "showLess": "عرض أقل",
     "similar": "منتجات مشابهة",
     "reviews": "المراجعات",
-    "reviewCount": "{count, plural, one {مراجعة واحدة} two {مراجعتان} few {<n></n> مراجعات} other {<n></n> مراجعة}}"
+    "reviewCount": "{count, plural, one {مراجعة واحدة} two {مراجعتان} few {<n></n> مراجعات} other {<n></n> مراجعة}}",
+    "questions": "الأسئلة",
+    "questionCount": "{count, plural, one {سؤال واحد} two {سؤالان} few {<n></n> أسئلة} other {<n></n> سؤال}}"
   },
   "list": {
     "results": "نتائج «{q}»",
@@ -450,7 +452,6 @@
     "remove": "إزالة {item}",
     "body": "مراجعتك",
     "bodyHint": "ما الذي أعجبك أو لم يعجبك؟",
-    "bodyShort": "{count} أحرف على الأقل",
     "count": "{length} / {max}",
     "post": "نشر المراجعة",
     "rules": "بالنشر توافق على قواعد مجتمع فندورا",
@@ -511,6 +512,10 @@
         "created": {
           "title": "إجابة جديدة على سؤالك",
           "body": "أجاب {author} على سؤالك عن {product}."
+        },
+        "approved": {
+          "title": "نُشرت إجابتك",
+          "body": "إجابتك عن {product} على صفحة المنتج الآن."
         }
       },
       "session": {
@@ -523,6 +528,16 @@
         "reset": {
           "title": "تغيرت كلمة المرور",
           "body": "خرجت من كل الأجهزة. لست أنت؟ غيّرها مجددًا."
+        }
+      },
+      "question": {
+        "approved": {
+          "title": "نُشر سؤالك",
+          "body": "سؤالك عن {product} على صفحة المنتج الآن."
+        },
+        "created": {
+          "title": "سؤال جديد عن منتجك",
+          "body": "سأل أحدهم عن {product}."
         }
       }
     }
@@ -702,5 +717,52 @@
     "reference": "الرمز",
     "copy": "نسخ",
     "copied": "تم النسخ"
+  },
+  "questions": {
+    "title": "أسئلة وأجوبة",
+    "titleShort": "الأسئلة",
+    "intro": "عندك سؤال عن هذا المنتج؟ يجيب هنا البائعون والمشترون وفريق فندورا.",
+    "ask": "اطرح سؤالًا",
+    "answer": "أجب عن هذا السؤال",
+    "answerShort": "أجب",
+    "questionNote": "اسأل ما شئت عن هذا المنتج. يجيب البائعون والمشترون وفريق فندورا، ونخبرك حين يجيبون.",
+    "answerNote": "شارك ما تعرفه. يظهر وسم بجانب اسم البائعين والمشترين.",
+    "questionLabel": "سؤالك",
+    "answerLabel": "إجابتك",
+    "questionHint": "مثلًا: هل يأتي مع غطاء؟",
+    "answerHint": "اكتب إجابتك",
+    "questionPost": "نشر السؤال",
+    "answerPost": "نشر الإجابة",
+    "questionPosted": "شكرًا! سؤالك قيد التدقيق. سنخبرك فور نشره.",
+    "answerPosted": "شكرًا! إجابتك قيد التدقيق. سنخبرك فور نشرها.",
+    "questionOwn": "سؤالك",
+    "answerOwn": "إجابتك",
+    "menu": "المزيد",
+    "keep": "إبقاؤه",
+    "questionDelete": "حذف السؤال",
+    "answerDelete": "حذف الإجابة",
+    "questionDeleteTitle": "حذف سؤالك؟",
+    "answerDeleteTitle": "حذف إجابتك؟",
+    "questionDeleteText": "يُزال مع إجاباته. يمكنك السؤال مجددًا لاحقًا.",
+    "answerDeleteText": "تُزال من هذا السؤال. يمكنك الإجابة مجددًا لاحقًا.",
+    "questionDeleted": "حُذف سؤالك.",
+    "answerDeleted": "حُذفت إجابتك.",
+    "badges": {
+      "admin": "مشرف",
+      "seller": "بائع",
+      "buyer": "مشترٍ"
+    },
+    "moreAnswers": "{count, plural, one {إجابة أخرى} two {إجابتان أخريان} few {# إجابات أخرى} other {# إجابة أخرى}}",
+    "moreAnswersAny": "المزيد من الإجابات",
+    "more": "المزيد من الأسئلة",
+    "loading": "جارٍ تحميل الأسئلة",
+    "loadingAnswers": "جارٍ تحميل الإجابات",
+    "loadFailed": "تعذر تحميل الأسئلة",
+    "emptyTitle": "لا أسئلة بعد",
+    "emptyText": "اسأل ما شئت عن هذا المنتج.",
+    "likeQuestion": "أعجبني السؤال ({count})",
+    "dislikeQuestion": "لم يعجبني السؤال ({count})",
+    "likeAnswer": "أعجبتني الإجابة ({count})",
+    "dislikeAnswer": "لم تعجبني الإجابة ({count})"
   }
 }

@@ -52,6 +52,7 @@ import {
   DealTimer,
   HISTORY_ID,
   LinkChevron,
+  QUESTIONS_ID,
   REVIEWS_ID,
   scrollToPart,
   SECTION,
@@ -59,6 +60,7 @@ import {
   ToPart,
 } from "~/widgets/product-page/parts";
 import { PriceHistory } from "~/widgets/product-page/price-history";
+import { Questions } from "~/widgets/product-page/questions";
 import { Reviews } from "~/widgets/product-page/reviews";
 import { SectionTabs } from "~/widgets/product-page/section-tabs";
 import { Sellers } from "~/widgets/product-page/sellers";
@@ -111,6 +113,12 @@ export function ProductView({
       .find((axis) => axis.type === "color")
       ?.options.find((o) => o.value === variant.attrs.color)?.hex ?? null;
   const leaf = categories.at(-1);
+  // What a review or a question would be about, as the page shows it now.
+  const item = {
+    title,
+    image: images[variant.image ?? 0] ?? images[0]!,
+    variantLabel: name,
+  };
   const path = categories.map(({ slug, name }) => ({
     href: `/categories/${slug}`,
     name,
@@ -195,14 +203,14 @@ export function ProductView({
             </p>
           )}
           <div className="pt-1 md:hidden">
-            <Rating rating={product.rating} />
+            <Rating product={product} />
           </div>
         </>
       }
       details={
         <>
           <div className="max-md:hidden">
-            <Rating rating={product.rating} />
+            <Rating product={product} />
           </div>
           <VariantPickers
             product={product}
@@ -244,14 +252,8 @@ export function ProductView({
                 {product.specGroups.length > 0 && (
                   <Specifications groups={product.specGroups} />
                 )}
-                <Reviews
-                  product={product}
-                  item={{
-                    title,
-                    image: images[variant.image ?? 0] ?? images[0]!,
-                    variantLabel: name,
-                  }}
-                />
+                <Reviews product={product} item={item} />
+                <Questions product={product} item={item} />
               </div>
               {offer && (
                 <SummaryBox
@@ -354,7 +356,13 @@ function Frame({
   );
 }
 
-function Rating({ rating }: Pick<ProductDetail, "rating">) {
+/** The score, then links to the reviews and the questions, there even when
+ * there are none (owner, 2026-12-20). */
+function Rating({
+  product: { rating, questionCount },
+}: {
+  product: Pick<ProductDetail, "rating" | "questionCount">;
+}) {
   const t = useT("product");
   const locale = useLocale() as Locale;
   return (
@@ -386,17 +394,22 @@ function Rating({ rating }: Pick<ProductDetail, "rating">) {
           </>
         )}
       </span>
-      {rating.count > 0 && (
-        <ToPart part={REVIEWS_ID} className={BADGE}>
+      {(
+        [
+          [REVIEWS_ID, "reviewCount", rating.count],
+          [QUESTIONS_ID, "questionCount", questionCount],
+        ] as const
+      ).map(([part, label, count]) => (
+        <ToPart key={part} part={part} className={BADGE}>
           <span>
-            {t.rich("reviewCount", {
-              count: rating.count,
-              n: () => <AnimatedNumber value={rating.count} />,
+            {t.rich(label, {
+              count,
+              n: () => <AnimatedNumber value={count} />,
             })}
           </span>
           <LinkChevron size={13} />
         </ToPart>
-      )}
+      ))}
     </div>
   );
 }

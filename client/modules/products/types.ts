@@ -143,6 +143,8 @@ export type ProductDetail = {
   /** From the top down to its own. */
   categories: { slug: string; name: string }[];
   rating: { avg: number; count: number };
+  /** Public questions. */
+  questionCount: number;
   axes: {
     key: string;
     name: string;
