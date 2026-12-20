@@ -188,6 +188,12 @@
   body {
     @apply bg-background text-foreground text-sm;
   }
+  /* A press on a photo drags its slider, never the photo (owner,
+     2026-12-20). */
+  img {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
   h1,
   h2,
   h3 {
@@ -262,6 +268,7 @@
 @utility snap-row {
   /* Holds its cards' screen-reader text, which would widen the page. */
   position: relative;
+  user-select: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 16px;
@@ -580,6 +587,22 @@
   .reaction-glow,
   .reaction-particle {
     display: none;
+  }
+}
+
+/* The price chart (§12.4): a new range draws its line from the left. */
+@keyframes price-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@utility price-draw {
+  animation: price-draw 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 

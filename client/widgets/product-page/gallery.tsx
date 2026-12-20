@@ -41,7 +41,7 @@ export function Gallery({
       className="flex flex-col md:gap-3"
     >
       <div className="relative">
-        <div ref={ref} className="overflow-hidden">
+        <div ref={ref} className="overflow-hidden select-none">
           <ul className="flex">
             {images.map((src, i) => (
               <li
