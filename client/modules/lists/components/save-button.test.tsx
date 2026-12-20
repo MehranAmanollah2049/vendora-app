@@ -1,0 +1,115 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { makeQueryClient } from "~/lib/query-client";
+import messages from "~/messages/en.json";
+import { useSignOut } from "~/modules/auth/queries";
+
+import type { FavoriteList } from "../types";
+import { SaveButton } from "./save-button";
+
+const push = vi.fn();
+vi.mock("~/i18n/navigation", () => ({
+  usePathname: () => "/p/1/phone",
+  useRouter: () => ({ push }),
+}));
+
+let lists: FavoriteList[];
+const calls: string[] = [];
+beforeEach(() => {
+  calls.length = 0;
+  push.mockClear();
+  document.cookie = "csrf_token=t; path=/";
+  lists = [{ id: "fav", name: "Favorites", isDefault: true, productIds: [] }];
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    calls.push(`${method} ${url}`);
+    if (method !== "GET")
+      return Promise.resolve(new Response(null, { status: 204 }));
+    return Promise.resolve(Response.json({ data: lists }));
+  });
+});
+
+function SignOut() {
+  const { mutate } = useSignOut();
+  return (
+    <button type="button" onClick={() => mutate()}>
+      Sign out
+    </button>
+  );
+}
+
+function show() {
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <SaveButton productId="p1" label="Save Phone" />
+        <SignOut />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+const heart = () => screen.getByRole("button", { name: "Save Phone" });
+const ready = () => waitFor(() => expect(calls).toContain("GET /api/v1/lists"));
+
+describe("SaveButton", () => {
+  it("with Favorites only, saves at once and removes on the next tap", async () => {
+    const user = show();
+    await ready();
+    await user.click(heart());
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("true"),
+    );
+    expect(calls).toContain("PUT /api/v1/lists/fav/items/p1");
+    await user.click(heart());
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("false"),
+    );
+    expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1");
+  });
+
+  it("with lists of one's own, saves only the picks on Done", async () => {
+    lists.push({
+      id: "gifts",
+      name: "Gifts",
+      isDefault: false,
+      productIds: [],
+    });
+    const user = show();
+    await ready();
+    await user.click(heart());
+    await user.click(await screen.findByRole("checkbox", { name: "Gifts" }));
+    expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("true"),
+    );
+    expect(calls).toContain("PUT /api/v1/lists/gifts/items/p1");
+    expect(calls).not.toContain("PUT /api/v1/lists/fav/items/p1");
+  });
+
+  it("empties the heart at once on signing out", async () => {
+    lists[0]!.productIds = ["p1"];
+    const user = show();
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("true"),
+    );
+    document.cookie = "csrf_token=; path=/; max-age=0";
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("false"),
+    );
+  });
+
+  it("sends a guest to sign in and back", async () => {
+    document.cookie = "csrf_token=; path=/; max-age=0";
+    const user = show();
+    await user.click(heart());
+    expect(push).toHaveBeenCalledWith(expect.stringContaining("/login?"));
+    expect(calls).toEqual([]);
+  });
+});

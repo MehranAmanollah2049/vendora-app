@@ -147,11 +147,12 @@ export function CheckRow({
 }: {
   label: string;
   badge?: string;
-  count: number;
+  /** None: never off (a list to save to, PRD §4.6). */
+  count?: number;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
-  const off = isOff(count, checked);
+  const off = count !== undefined && isOff(count, checked);
   return (
     <Reason off={off}>
       <Checkbox.Root
@@ -180,7 +181,7 @@ export function CheckRow({
             {badge}
           </span>
         )}
-        <RowCount value={count} />
+        {count !== undefined && <RowCount value={count} />}
       </Checkbox.Root>
     </Reason>
   );

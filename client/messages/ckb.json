@@ -764,5 +764,15 @@
     "dislikeQuestion": "ئەم پرسیارەم بەدڵ نییە ({count})",
     "likeAnswer": "ئەم وەڵامەم بەدڵە ({count})",
     "dislikeAnswer": "ئەم وەڵامەم بەدڵ نییە ({count})"
+  },
+  "lists": {
+    "title": "پاشەکەوت لە لیست",
+    "favorites": "دڵخوازەکان",
+    "newList": "لیستی نوێ",
+    "name": "ناوی لیست",
+    "create": "دروستکردن",
+    "done": "تەواو",
+    "savedTo": "لە {name} پاشەکەوت کرا",
+    "change": "گۆڕین"
   }
 }

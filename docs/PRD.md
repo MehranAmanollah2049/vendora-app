@@ -448,7 +448,7 @@ Recomputed in the same transaction as the change that affects them (offer change
   - The user has **other lists** → the tap opens **"Save to list"** (bottom sheet on phones, popover on desktop): every list with an animated checkbox (Favorites first), "New list" at the bottom, then "Done". The heart animates only after the pick is saved (product in at least one list). Closing without a pick changes nothing.
   - Tapping a filled heart: if the product is only in Favorites it's removed (heart empties, no burst); if it's in other lists the same sheet opens so the user unticks the lists they want.
   - A short toast confirms: "Saved to Favorites" (or the list name) with a "Change" action that opens the sheet.
-  - The heart is filled whenever the product is in any list (`GET /lists/contains/:productId`).
+  - The heart is filled whenever the product is in any list (from `GET /lists`).
 - **Heart animation** (shared `ReactionButton`, owner-tuned 2026-12-15: smooth, modern, a small explosion, not showy): no press effect besides the button ripple (§14.1). On save the red fill eases in from 50% (0.45s), the icon pops softly (1 → 1.16 → 1, 0.6s), a faint red glow blooms behind it (0.8s), and **8 small filled hearts** (5–9px) burst out in a loose circle: a very fast launch that glides to a stop 18–28px away (`cubic-bezier(.1,.8,.25,1)`, 0.85–1.1s, up to 50ms delay), each with a little spin, shrinking and fading over the last half; sizes and places vary per burst. No ring, no squash. Each new save replays it. Unsave: the fill shrinks and fades, no burst. No layout shift. Reduced motion: color change only.
 - Lists are private. Account → Lists: create, rename, delete (not Favorites; deleting a list deletes its items, after a confirm), open a list (product grid). Inside any list each product can be **removed** or **moved to another list** (a "Move to…" sheet listing the other lists; the item leaves this list and joins the target, with an animated exit).
 
@@ -946,7 +946,10 @@ Built in 6A (stores list):
 
 **Account**
 
-- Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items?cursor`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`, `GET /lists/contains/:productId` (which lists hold it)
+- Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items?cursor`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`
+  - `GET /lists` (5E; signed in) → `{ id, name, isDefault, productIds }[]`, Favorites first (made on this first read, so it always has an id), then the oldest first; `productIds` newest first. One call fills every heart on a page and the "Save to list" ticks, so there is no per-product `contains` endpoint
+  - `POST /lists { name }` (5E; 1–40 chars, trimmed) → `201` the list; a 21st list → `409 CONFLICT`
+  - `PUT /lists/:id/items/:productId` (5E) → `204`, idempotent; approved products only, else `404`; another person's list → `404`; a full list (200) → `409 CONFLICT`. `DELETE` → `204`, idempotent
 - Visits: `GET /visits`, `POST /visits { productId }` (the product page calls it when signed in: `GET /products/:idOrSlug` is cached for everyone, so it can't record), `DELETE /visits`, `DELETE /visits/:productId`
 - Addresses: `GET|POST /addresses`, `PATCH|DELETE /addresses/:id`, `POST /addresses/:id/default`; `GET /geo/search?q`, `GET /geo/reverse?lat&lng`, `GET /geo/cities`
 - Notifications: `GET /notifications?unread&category&cursor`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET|PUT /notifications/settings`

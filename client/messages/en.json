@@ -764,5 +764,15 @@
     "dislikeQuestion": "Dislike this question ({count})",
     "likeAnswer": "Like this answer ({count})",
     "dislikeAnswer": "Dislike this answer ({count})"
+  },
+  "lists": {
+    "title": "Save to list",
+    "favorites": "Favorites",
+    "newList": "New list",
+    "name": "List name",
+    "create": "Create",
+    "done": "Done",
+    "savedTo": "Saved to {name}",
+    "change": "Change"
   }
 }

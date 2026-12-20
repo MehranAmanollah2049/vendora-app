@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 import { AnimatedNumber } from "~/components/animated-number";
 import { Breadcrumb } from "~/components/breadcrumb";
 import { Collapse } from "~/components/collapse";
-import { ReactionButton } from "~/components/reaction-button";
 import { ShareButton } from "~/components/share-button";
 import { useSlider } from "~/components/slider";
 import { Link } from "~/i18n/navigation";
@@ -20,6 +19,7 @@ import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatNumber, localizeDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
+import { SaveButton } from "~/modules/lists/components/save-button";
 import { choiceOf, choiceParsers } from "~/modules/products/choice";
 import { useLiveDeals } from "~/modules/products/live-deals";
 import { ProductStrip } from "~/modules/products/components/product-strip";
@@ -125,13 +125,7 @@ export function ProductView({
   }));
   const actions = (
     <>
-      {/* shortcut: a placeholder, until saving to lists exists (5E). */}
-      <ReactionButton
-        kind="save"
-        on={false}
-        label={t("save", { title })}
-        disabled
-      />
+      <SaveButton productId={product.id} label={t("save", { title })} />
       <ShareButton name={title} label={t("share")} variant="icon" />
     </>
   );

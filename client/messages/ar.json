@@ -764,5 +764,15 @@
     "dislikeQuestion": "لم يعجبني السؤال ({count})",
     "likeAnswer": "أعجبتني الإجابة ({count})",
     "dislikeAnswer": "لم تعجبني الإجابة ({count})"
+  },
+  "lists": {
+    "title": "حفظ في قائمة",
+    "favorites": "المفضلة",
+    "newList": "قائمة جديدة",
+    "name": "اسم القائمة",
+    "create": "إنشاء",
+    "done": "تم",
+    "savedTo": "حُفظ في {name}",
+    "change": "تغيير"
   }
 }
