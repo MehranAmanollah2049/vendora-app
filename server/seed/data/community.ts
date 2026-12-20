@@ -1,5 +1,5 @@
-// Approved reviews and Q&A (PRD §3.16) on the best sellers. No orders exist
-// yet, so reviewers aren't marked as buyers; votes start at zero.
+// Approved reviews and Q&A (PRD §3.16) on the best sellers; votes start at
+// zero. `orders.ts` makes most of the reviewers buyers.
 import type { Types } from "mongoose";
 
 import type { SeedContext } from "../context.js";
@@ -22,7 +22,9 @@ export type ReviewDoc = {
   pros: string[];
   cons: string[];
   body: string;
-  isBuyer: false;
+  isBuyer: boolean;
+  storeId?: Types.ObjectId;
+  variantLabel?: string;
   likes: number;
   dislikes: number;
   status: Status;

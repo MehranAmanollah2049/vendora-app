@@ -51,11 +51,7 @@ export function fillStats(
       (o) => o.storeId.equals(s._id) && o.status === "active",
     );
     const productIds = new Set(active.map((o) => o.productId.toHexString()));
-    // shortcut: every review of what the store sells, until reviewers are
-    // buyers of a store (12A).
-    const rated = reviews.filter((r) =>
-      productIds.has(r.productId.toHexString()),
-    );
+    const rated = reviews.filter((r) => r.storeId?.equals(s._id));
     s.rating = {
       avg: averageRating(rated),
       count: rated.length,
