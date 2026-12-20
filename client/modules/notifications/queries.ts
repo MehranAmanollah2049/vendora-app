@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { withProgress } from "~/lib/progress";
 import { readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
@@ -19,6 +20,7 @@ export function useLatestNotifications() {
     queryKey: notificationKeys.latest(),
     queryFn: ({ signal }) => listLatest(signal),
     enabled,
+    meta: PERSONAL,
   });
 }
 
@@ -27,6 +29,7 @@ export function useUnreadCount() {
     queryKey: notificationKeys.unreadCount(),
     queryFn: async ({ signal }) => (await countUnread(signal)).count,
     enabled,
+    meta: PERSONAL,
   });
 }
 

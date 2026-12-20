@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 
 import { listAddresses, listCities } from "./api";
 
@@ -20,6 +21,7 @@ export function useAddresses() {
     queryKey: addressKeys.list(),
     queryFn: ({ signal }) => listAddresses(signal),
     enabled: signedIn,
+    meta: PERSONAL,
   });
 }
 
@@ -28,6 +30,7 @@ export function useCities() {
     queryKey: addressKeys.cities(useLocale()),
     queryFn: ({ signal }) => listCities(signal),
     enabled: () => !signedIn(),
+    meta: PERSONAL,
     staleTime: Infinity,
   });
 }

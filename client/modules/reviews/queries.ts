@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { usePathname, useRouter } from "~/i18n/navigation";
 import { api, readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 import { withProgress } from "~/lib/progress";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -60,6 +61,7 @@ export function useReviewable(slug: string) {
     queryFn: ({ signal }) =>
       api.get<Reviewable[]>(`/stores/${slug}/reviewable`, { signal }),
     enabled: () => readCookie("csrf_token") !== undefined,
+    meta: PERSONAL,
   });
 }
 
@@ -108,6 +110,7 @@ export function useOwnReviews(productId: string) {
     queryFn: ({ signal }) =>
       api.get<OwnReviews>(`/products/${productId}/reviews/me`, { signal }),
     enabled: isMember,
+    meta: PERSONAL,
   });
 }
 

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 
 import { api, readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 import { useVote } from "~/modules/reviews/queries";
 
 import type { Answer, OwnQuestions, Question, QuestionsMeta } from "./types";
@@ -59,6 +60,7 @@ export function useOwnQuestions(productId: string) {
     queryFn: ({ signal }) =>
       api.get<OwnQuestions>(`/products/${productId}/questions/me`, { signal }),
     enabled: isMember,
+    meta: PERSONAL,
   });
 }
 

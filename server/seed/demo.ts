@@ -9,6 +9,7 @@ import { buildBanners } from "./data/banners.js";
 import { buildBrands } from "./data/brands.js";
 import { buildCategories } from "./data/categories.js";
 import { buildCommunity } from "./data/community.js";
+import { buildLists } from "./data/lists.js";
 import { buildNotifications } from "./data/notifications.js";
 import { buildOrders } from "./data/orders.js";
 import { buildOffers, buildPriceHistory } from "./data/offers.js";
@@ -42,6 +43,7 @@ export const DEMO_COLLECTIONS = {
   notifications: "notifications",
   banners: "banners",
   visits: "visits",
+  favoriteLists: "favoritelists",
   searchTerms: "searchterms",
 } as const;
 
@@ -111,6 +113,7 @@ export function buildDemoData(ctx: SeedContext) {
     }),
     banners: buildBanners(ctx, products),
     visits: buildVisits(ctx, users, products),
+    favoriteLists: buildLists(ctx, users, products),
     searchTerms: buildSearchTerms(ctx),
   };
 }

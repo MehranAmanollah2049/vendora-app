@@ -764,5 +764,25 @@
     "dislikeQuestion": "نپسندیدن این سؤال ({count})",
     "likeAnswer": "پسندیدن این جواب ({count})",
     "dislikeAnswer": "نپسندیدن این جواب ({count})"
+  },
+  "lists": {
+    "title": "ذخیره در فهرست",
+    "favorites": "علاقه‌مندی‌ها",
+    "newList": "فهرست تازه",
+    "name": "نام فهرست",
+    "create": "بساز",
+    "done": "تمام",
+    "savedTo": "در {name} ذخیره شد",
+    "change": "تغییر",
+    "count": "{count, plural, other {<n></n> کالا}}",
+    "empty": "هنوز کالایی ندارد",
+    "menu": "کارهای فهرست",
+    "rename": "تغییر نام",
+    "delete": "حذف",
+    "save": "ذخیره",
+    "cancel": "انصراف",
+    "deleteAsk": "«{name}» حذف شود؟",
+    "deleteText": "کالاهایش هم حذف می‌شوند.",
+    "keep": "بماند"
   }
 }

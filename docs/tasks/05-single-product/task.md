@@ -83,8 +83,8 @@ Boards: `ProductCard`, `Product`, `MobileProduct`, `Toasts`
 
 > From 5A: the product page's heart is a disabled placeholder, like the cards'; the rail still needs the save to list button.
 
-- [ ] **5E.1** `server`: `FavoriteList` (Favorites default + custom lists), save / remove endpoints.
-- [ ] **5E.2** `client`: The heart on every card and on the product page (pop + burst after saving), "Save to list" sheet when custom lists exist, the "Saved to Favorites · Change" toast; signed out → sign in and back.
+- [x] **5E.1** `server`: `FavoriteList` (Favorites default + custom lists), save / remove endpoints.
+- [x] **5E.2** `client`: The heart on every card and on the product page (pop + burst after saving), "Save to list" sheet when custom lists exist, the "Saved to Favorites · Change" toast; signed out → sign in and back.
 
 **Done when:** saving works from cards and the product page; the list page itself comes in 8F.
 

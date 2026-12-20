@@ -6,12 +6,12 @@ import { useLocale } from "next-intl";
 import { memo } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
-import { ReactionButton } from "~/components/reaction-button";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
+import { SaveButton } from "~/modules/lists/components/save-button";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 
@@ -202,12 +202,9 @@ export const ProductCard = memo(function ProductCard({
           )}
         </div>
       </div>
-      {/* shortcut: a placeholder, until saving to lists exists (5E). */}
-      <ReactionButton
-        kind="save"
-        on={false}
+      <SaveButton
+        productId={product.id}
         label={t("save", { title })}
-        disabled
         className="absolute end-1.5 top-1.5 @max-[200px]:end-0 @max-[200px]:top-0"
       />
     </article>

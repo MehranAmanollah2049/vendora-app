@@ -764,5 +764,25 @@
     "dislikeQuestion": "ئەم پرسیارەم بەدڵ نییە ({count})",
     "likeAnswer": "ئەم وەڵامەم بەدڵە ({count})",
     "dislikeAnswer": "ئەم وەڵامەم بەدڵ نییە ({count})"
+  },
+  "lists": {
+    "title": "پاشەکەوت لە لیست",
+    "favorites": "دڵخوازەکان",
+    "newList": "لیستی نوێ",
+    "name": "ناوی لیست",
+    "create": "دروستکردن",
+    "done": "تەواو",
+    "savedTo": "لە {name} پاشەکەوت کرا",
+    "change": "گۆڕین",
+    "count": "{count, plural, other {<n></n> کاڵا}}",
+    "empty": "هێشتا کاڵای تێدا نییە",
+    "menu": "کردارەکانی لیست",
+    "rename": "گۆڕینی ناو",
+    "delete": "سڕینەوە",
+    "save": "پاشەکەوت",
+    "cancel": "پاشگەزبوونەوە",
+    "deleteAsk": "«{name}» بسڕدرێتەوە؟",
+    "deleteText": "کاڵاکانیشی دەسڕدرێنەوە.",
+    "keep": "بمێنێتەوە"
   }
 }
