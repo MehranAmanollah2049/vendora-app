@@ -55,12 +55,12 @@ export function buildNotifications(
     productId: Types.ObjectId,
     content: (title: string) => NotificationContent,
   ): NotificationDoc => {
-    const { slug, title } = product.get(String(productId))!;
+    const { _id, slug, title } = product.get(String(productId))!;
     return {
       ...content(title.en),
       _id: timedId(`notification:${String(source._id)}`, source.createdAt),
       userId,
-      link: `/products/${slug}`,
+      link: `/p/${_id.toHexString()}/${slug}`,
       readAt: source.createdAt,
       createdAt: source.createdAt,
     };

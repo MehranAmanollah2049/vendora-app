@@ -22,6 +22,17 @@ export type NotificationContent =
       params: { author: string; product: string };
     }
   | {
+      category: "qa";
+      type: "question.approved" | "answer.approved";
+      params: { product: string };
+    }
+  | {
+      /** To the sellers of the product it is about. */
+      category: "seller";
+      type: "question.created";
+      params: { product: string };
+    }
+  | {
       category: "security";
       type: "session.created";
       /** `device` is the new Session's label, "Chrome on Windows". */
