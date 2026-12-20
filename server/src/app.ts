@@ -28,6 +28,7 @@ import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
 import { storeRoutes } from "./modules/stores/store.routes.js";
 import { uploadRoutes } from "./modules/uploads/upload.routes.js";
+import { listRoutes } from "./modules/lists/list.routes.js";
 import { visitRoutes } from "./modules/visits/visit.routes.js";
 
 export function createApp() {
@@ -89,6 +90,7 @@ export function createApp() {
   api.use(reviewRoutes);
   api.use(questionRoutes);
   api.use(visitRoutes);
+  api.use(listRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);
