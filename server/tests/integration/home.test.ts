@@ -104,6 +104,16 @@ describe("GET /home", () => {
     }
   });
 
+  it("says when the first of all the deals ends, as the deals page", async () => {
+    const { deals, dealsEndAt } = await home();
+    const res = await request(app).get("/api/v1/deals").expect(200);
+    const { meta } = res.body as {
+      meta: { deals: { nextEndsAt: string } };
+    };
+    expect(dealsEndAt).toBe(meta.deals.nextEndsAt);
+    for (const d of deals) expect(d.saleEndsAt >= dealsEndAt!).toBe(true);
+  });
+
   it("says how much of a sale is gone, 0% included", async () => {
     await offers().updateMany({}, { $set: { stock: 25, saleSold: 75 } });
     expect((await home()).deals.map((d) => d.soldPct)).toEqual(
@@ -127,8 +137,10 @@ describe("GET /home", () => {
       await offers().deleteMany({});
       await offers().insertMany(data.offers);
       expect((await home()).deals.length).toBeGreaterThan(0);
-      await offers().updateMany(onSale, { $set: change });
-      expect((await home()).deals).toEqual([]);
+      await offers().updateMany(onSale, {
+        $set: { ...change, saleRepeats: false },
+      });
+      expect(await home()).toMatchObject({ deals: [], dealsEndAt: null });
     }
   });
 
@@ -254,6 +266,7 @@ it("an empty database is an empty page, not an error", async () => {
     categories: [],
     departments: [],
     deals: [],
+    dealsEndAt: null,
     brands: [],
     bestSellers: [],
     stores: [],

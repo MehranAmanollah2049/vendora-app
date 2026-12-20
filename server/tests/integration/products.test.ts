@@ -5,9 +5,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { effectivePrice } from "../../seed/data/offers.js";
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
-import type { PublicProductCard } from "../../src/modules/catalog/product-card.types.js";
+import type {
+  PublicDealCard,
+  PublicProductCard,
+} from "../../src/modules/catalog/product-card.types.js";
 import type { PublicFacets } from "../../src/modules/catalog/product-facets.types.js";
-import { PRODUCT_SORTS } from "../../src/modules/catalog/product-list.schemas.js";
+import {
+  DEAL_SORTS,
+  PRODUCT_SORTS,
+} from "../../src/modules/catalog/product-list.schemas.js";
 import { useTestDb } from "../helpers/db.js";
 
 useTestDb();
@@ -411,4 +417,143 @@ it("an empty shop is an empty list, not an error", async () => {
     data: [],
     meta: { nextCursor: null, total: 0 },
   });
+});
+
+describe("GET /deals", () => {
+  beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+  const DAY = 24 * 60 * 60 * 1000;
+  type Deals = {
+    data: PublicDealCard[];
+    meta: Page["meta"] & {
+      deals: {
+        total: number;
+        maxDiscountPct: number;
+        nextEndsAt: string | null;
+      };
+      facets?: PublicFacets;
+    };
+  };
+  const deals = async (query: Record<string, string> = {}) => {
+    const res = await request(app)
+      .get("/api/v1/deals")
+      .query(query)
+      .expect(200);
+    return res.body as Deals;
+  };
+  const allDeals = async (query: Record<string, string> = {}) => {
+    const cards: PublicDealCard[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Deals = await deals({ ...query, ...(cursor && { cursor }) });
+      cards.push(...page.data);
+      cursor = page.meta.nextCursor;
+    } while (cursor);
+    return cards;
+  };
+  const live = data.offers.filter(
+    (o) =>
+      o.status === "active" &&
+      o.stock > 0 &&
+      effectivePrice(o, now) < o.price &&
+      o.saleEndsAt!.getTime() <= now.getTime() + 7 * DAY,
+  );
+  const products = new Set(live.map((o) => String(o.productId)));
+
+  it.each(DEAL_SORTS)("pages through every deal once by %s", async (sort) => {
+    const cards = await allDeals({ sort });
+    expect(cards.length).toBeGreaterThan(24);
+    expect(new Set(cards.map((c) => c.id))).toEqual(products);
+    expect(cards).toHaveLength(products.size);
+    const value = {
+      "biggest-discount": (c: PublicDealCard) => -c.discountPct,
+      "ending-soon": (c: PublicDealCard) => Date.parse(c.saleEndsAt),
+      "best-selling": (c: PublicDealCard) => -byId.get(c.id)!.stats.salesCount,
+      "lowest-price": (c: PublicDealCard) => c.price,
+      newest: (c: PublicDealCard) => -byId.get(c.id)!.createdAt.getTime(),
+    }[sort];
+    const values = cards.map(value);
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
+
+  it("puts the biggest discount first, and sums up all of them", async () => {
+    const { data: cards, meta } = await deals({ rating: "4" });
+    const every = await allDeals();
+    expect(meta.total).toBeLessThan(every.length);
+    expect(cards[0]!.discountPct).toBe(
+      Math.max(...cards.map((c) => c.discountPct)),
+    );
+    expect(meta.deals).toEqual({
+      total: every.length,
+      maxDiscountPct: every[0]!.discountPct,
+      nextEndsAt: every.map((c) => c.saleEndsAt).sort()[0],
+    });
+  });
+
+  it("filters by the offers on sale alone, with their counts", async () => {
+    const { meta } = await deals({ facets: "1" });
+    const seller = meta.facets!.sellers.find((s) => s.count > 0)!;
+    const store = data.stores.find((s) => s.slug === seller.slug)!;
+    const own = new Set(
+      live.filter((o) => o.storeId.equals(store._id)).map((o) => o.productId),
+    );
+    const ids = new Set([...own].map(String));
+    const cards = await allDeals({ seller: seller.slug });
+    expect(new Set(cards.map((c) => c.id))).toEqual(ids);
+    expect(seller.count).toBe(ids.size);
+  });
+
+  it("drops a deal as it ends, also from the caches", async () => {
+    const [first] = (await deals()).data;
+    const productId = new mongoose.Types.ObjectId(first!.id);
+    await collection("offers").updateMany(
+      { productId },
+      { $set: { saleEndsAt: new Date(Date.now() + 5000) } },
+    );
+    const res = await request(app).get("/api/v1/deals").expect(200);
+    expect(res.headers["cache-control"]).toMatch(/s-maxage=[1-5],/);
+    await collection("offers").updateMany(
+      { productId },
+      { $set: { saleEndsAt: new Date(Date.now() - 1), saleRepeats: false } },
+    );
+    const left = await allDeals();
+    expect(left.map((c) => c.id)).not.toContain(first!.id);
+    expect(left).toHaveLength(products.size - 1);
+  });
+
+  it("starts a repeating sale again when it ends, within 7 days", async () => {
+    const [first] = (await deals()).data;
+    const productId = new mongoose.Types.ObjectId(first!.id);
+    // Two whole windows and an hour ago: the next end is in 6 days, 23 hours.
+    const ended = Date.now() - 14 * DAY - DAY / 24;
+    await collection("offers").updateMany(
+      { productId, salePrice: { $exists: true } },
+      { $set: { saleEndsAt: new Date(ended) } },
+    );
+    // At once, as two visitors would.
+    const [a, b] = await Promise.all([deals(), deals()]);
+    for (const page of [a, b]) {
+      const again = page.data.find((c) => c.id === first!.id)!;
+      expect(Date.parse(again.saleEndsAt)).toBe(ended + 21 * DAY);
+      expect(again).toMatchObject({ price: first!.price, soldPct: 0 });
+    }
+  });
+
+  it("is empty without sales", async () => {
+    await collection("offers").updateMany({}, { $unset: { salePrice: 1 } });
+    expect(await deals({ facets: "1" })).toMatchObject({
+      data: [],
+      meta: {
+        total: 0,
+        nextCursor: null,
+        deals: { total: 0, maxDiscountPct: 0, nextEndsAt: null },
+      },
+    });
+  });
+
+  it.each([{ q: "sony" }, { sort: "top-rated" }, { cursor: "x" }])(
+    "refuses %o",
+    async (query) => {
+      await request(app).get("/api/v1/deals").query(query).expect(422);
+    },
+  );
 });

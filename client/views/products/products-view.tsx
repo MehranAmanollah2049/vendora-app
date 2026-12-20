@@ -16,6 +16,8 @@ import { startProgress } from "~/lib/progress";
 import type { BrandDetail } from "~/modules/brands/types";
 import { knownAttrs } from "~/modules/products/attributes";
 import {
+  DEAL_SORTS,
+  dealsOf,
   listOf,
   listParsers,
   NO_FILTERS,
@@ -24,6 +26,7 @@ import {
   type Filters,
   type ProductSort,
 } from "~/modules/products/params";
+import { useLiveDeals } from "~/modules/products/live-deals";
 import {
   usePrefetchProducts,
   useProducts,
@@ -38,6 +41,7 @@ import {
   BrandHeader,
   BrandHeaderSkeleton,
 } from "~/widgets/product-list/brand-header";
+import { DealsHeader } from "~/widgets/product-list/deals-header";
 import {
   FilterChips,
   PhoneFilterChips,
@@ -56,14 +60,16 @@ const serialize = createSerializer(listParsers);
 
 /** The list's state: all of it in the query, but for the category of
  * `/categories/[slug]`, which is in the path, and a brand page's brand. */
-function useList(brand: BrandDetail | undefined) {
+function useList(brand: BrandDetail | undefined, deals: boolean) {
   const locale = useLocale();
   const [params, setParams] = useQueryStates(listParsers);
   const inPath = CATEGORY_PATH.exec(usePathname())?.[1];
-  const list = listOf(params, {
-    ...(inPath && { category: inPath }),
-    ...(brand && { brand: [brand.slug] }),
-  });
+  const list = deals
+    ? dealsOf(params)
+    : listOf(params, {
+        ...(inPath && { category: inPath }),
+        ...(brand && { brand: [brand.slug] }),
+      });
   const change = (next: Partial<Filters>) => {
     if (!inPath || next.category === undefined) {
       void setParams(paramsOf(next));
@@ -87,13 +93,25 @@ function useList(brand: BrandDetail | undefined) {
 
 /** `/products` (PRD §12.3, boards `Products`, `ProductsClothing` and their
  * phone versions), also the search results, `/categories/[slug]` and, with a
- * `brand`, `/brands/[slug]` (PRD §12.13). */
-export function ProductsView({ brand }: { brand?: BrandDetail }) {
+ * `brand`, `/brands/[slug]` (PRD §12.13) or, with `deals`, `/deals`
+ * (PRD §12.11). */
+export function ProductsView({
+  brand,
+  deals = false,
+}: {
+  brand?: BrandDetail;
+  deals?: boolean;
+}) {
   const t = useT();
-  const { list, change, setParams, inPath } = useList(brand);
+  const { list, change, setParams, inPath } = useList(brand, deals);
   const { q, filters } = list;
   const query = useProducts(list);
-  const { total, facets: found } = query.data?.pages[0]?.meta ?? {};
+  const {
+    total,
+    facets: found,
+    deals: summary,
+  } = query.data?.pages[0]?.meta ?? {};
+  useLiveDeals(summary?.nextEndsAt, query.refetch);
   // On its own page a brand isn't a filter.
   const facets = brand && found ? { ...found, brands: [] } : found;
   const shown = brand ? { ...filters, brand: [] } : filters;
@@ -124,9 +142,9 @@ export function ProductsView({ brand }: { brand?: BrandDetail }) {
   const { name, parents } = placeOf(filters.category, facets?.category);
   const everything = brand
     ? t("brands.allOf", { name: brand.name })
-    : t("shell.allProducts");
+    : t(deals ? "deals.all" : "shell.allProducts");
   const title = q ? t("list.results", { q }) : (name ?? everything);
-  const sorts = sortsFor(list.q);
+  const sorts = deals ? DEAL_SORTS : sortsFor(list.q);
   const sort = {
     sorts,
     value: list.sort,
@@ -150,11 +168,12 @@ export function ProductsView({ brand }: { brand?: BrandDetail }) {
       parents={
         brand
           ? [{ href: "/brands", name: t("shell.brands") }]
-          : q
+          : q || deals
             ? []
             : parents
       }
-      crumb={brand?.name}
+      crumb={deals ? t("shell.deals") : brand?.name}
+      toolbarOnTop={deals}
       back={
         brand
           ? "/brands"
@@ -163,12 +182,16 @@ export function ProductsView({ brand }: { brand?: BrandDetail }) {
             : "/"
       }
       header={
-        brand && (
-          <BrandHeader
-            brand={brand}
-            category={filters.category}
-            onCategory={(category) => change({ category })}
-          />
+        deals ? (
+          <DealsHeader deals={summary ?? (query.isError ? null : undefined)} />
+        ) : (
+          brand && (
+            <BrandHeader
+              brand={brand}
+              category={filters.category}
+              onCategory={(category) => change({ category })}
+            />
+          )
         )
       }
       count={
@@ -176,7 +199,7 @@ export function ProductsView({ brand }: { brand?: BrandDetail }) {
           !query.isError && <Skeleton className="h-3.5 w-20" />
         ) : (
           <span>
-            {t.rich("list.count", {
+            {t.rich(deals ? "deals.count" : "list.count", {
               count: total,
               n: () => <AnimatedNumber value={total} />,
             })}
@@ -199,7 +222,13 @@ export function ProductsView({ brand }: { brand?: BrandDetail }) {
         </>
       }
       phoneChips={
-        <PhoneFilterChips chips={chips} filters={shown} onChange={change} />
+        <PhoneFilterChips
+          chips={chips}
+          filters={shown}
+          facets={facets}
+          deals={deals}
+          onChange={change}
+        />
       }
       sidebar={
         <>
@@ -223,6 +252,7 @@ export function ProductsView({ brand }: { brand?: BrandDetail }) {
       <ProductResults
         q={q}
         filtered={chips.length > 0}
+        deals={deals}
         onClear={clearAll}
         query={query}
       />
@@ -293,21 +323,28 @@ function SidebarSkeleton() {
 }
 
 /** The page while the server prepares it. */
-export function ProductsSkeleton({ brand = false }: { brand?: boolean }) {
-  const t = useT("list");
+export function ProductsSkeleton({
+  brand = false,
+  deals = false,
+}: {
+  brand?: boolean;
+  deals?: boolean;
+}) {
+  const t = useT();
   return (
     <>
       <p role="status" className="sr-only">
-        {t("loading")}
+        {t("list.loading")}
       </p>
       <Frame
         title={<Skeleton className="h-5 w-32 md:h-6 md:w-40" />}
-        crumb={<Skeleton className="h-3.5 w-20" />}
-        header={brand && <BrandHeaderSkeleton />}
+        crumb={deals ? t("shell.deals") : <Skeleton className="h-3.5 w-20" />}
+        toolbarOnTop={deals}
+        header={deals ? <DealsHeader /> : brand && <BrandHeaderSkeleton />}
         count={<Skeleton className="h-3.5 w-20" />}
         pills={
           <div className="border-border flex h-[47px] items-center gap-2 overflow-hidden border-b pb-3">
-            {Array.from({ length: 8 }, (_, i) => (
+            {Array.from({ length: deals ? 5 : 8 }, (_, i) => (
               <Skeleton
                 key={i}
                 className="h-[34px] w-24 shrink-0 rounded-full"
@@ -335,7 +372,7 @@ export function ProductsSkeleton({ brand = false }: { brand?: boolean }) {
           </>
         }
       >
-        <ProductGridSkeleton />
+        <ProductGridSkeleton deals={deals} />
       </Frame>
     </>
   );
@@ -347,6 +384,7 @@ function Frame({
   crumb,
   back = "/",
   header,
+  toolbarOnTop = !header,
   count,
   pills,
   sheet,
@@ -364,6 +402,9 @@ function Frame({
   back?: string;
   /** Above the list, with the page's main heading. */
   header?: ReactNode;
+  /** On phones, the filter and sort buttons in the page's bar; otherwise they
+   * are between the header and the list. */
+  toolbarOnTop?: boolean;
   count: ReactNode;
   /** The sorts on desktop; the filter and sort buttons on phones. */
   pills: ReactNode;
@@ -401,7 +442,7 @@ function Frame({
           )}
           <SearchBox as="icon" full />
         </div>
-        {!header && toolbar}
+        {toolbarOnTop && toolbar}
       </div>
       <div
         className={cn(
@@ -416,9 +457,15 @@ function Frame({
       </div>
       <div
         id={header ? LIST_ID : undefined}
-        className="scroll-mt-[calc(57px+env(safe-area-inset-top))] md:scroll-mt-0"
+        // Below the phone's bar, with or without the toolbar in it.
+        className={cn(
+          "md:scroll-mt-0",
+          toolbarOnTop
+            ? "max-md:scroll-mt-[calc(151px+env(safe-area-inset-top))]"
+            : "max-md:scroll-mt-[calc(57px+env(safe-area-inset-top))]",
+        )}
       >
-        {header && (
+        {!toolbarOnTop && (
           <div className="bg-background border-border sticky top-[calc(57px+env(safe-area-inset-top))] z-20 border-b pt-4 md:hidden">
             {toolbar}
           </div>

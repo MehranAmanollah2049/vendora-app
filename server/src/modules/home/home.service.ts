@@ -5,9 +5,8 @@ import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { categoryTree } from "../catalog/category.service.js";
 import type { PublicCategory } from "../catalog/category.types.js";
-import { Offer, SALE_PERCENT } from "../catalog/offer.model.js";
+import { dealCards, dealOffers, nextEnd } from "../catalog/deal.service.js";
 import { cardOffers, productCards } from "../catalog/product-card.service.js";
-import type { CardOffer } from "../catalog/product-card.types.js";
 import { Product } from "../catalog/product.model.js";
 import { popularStores } from "../stores/store-card.service.js";
 import type {
@@ -24,7 +23,6 @@ const BEST_SELLERS = 5;
 /** Next to "All" in the best sellers' title row. */
 const BEST_SELLER_TABS = 4;
 const POPULAR_STORES = 10;
-const DEAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 // shortcut: raw collections, until banners and settings have models (the admin
 // phase).
@@ -53,66 +51,6 @@ export async function activeBanners(
     image: localize(b.image, locale),
     link: b.link,
   }));
-}
-
-/** Offers on sale that end within 7 days, the biggest discount first; one per
- * product. */
-async function flashDeals(now: Date) {
-  return Offer.aggregate<CardOffer & { saleEndsAt: Date; soldPct: number }>([
-    {
-      $match: {
-        status: "active",
-        stock: { $gt: 0 },
-        salePrice: { $gt: 0 },
-        saleStartsAt: { $lte: now },
-        saleEndsAt: {
-          $gt: now,
-          $lte: new Date(now.getTime() + DEAL_WINDOW_MS),
-        },
-      },
-    },
-    { $set: { discountPct: SALE_PERCENT } },
-    { $sort: { discountPct: -1, salePrice: 1, _id: 1 } },
-    { $group: { _id: "$productId", offer: { $first: "$$ROOT" } } },
-    {
-      $lookup: {
-        from: "products",
-        localField: "_id",
-        foreignField: "_id",
-        as: "product",
-      },
-    },
-    { $match: { "product.status": "approved" } },
-    { $sort: { "offer.discountPct": -1, "offer.saleEndsAt": 1, _id: 1 } },
-    { $limit: DEALS },
-    {
-      $project: {
-        _id: 0,
-        productId: "$_id",
-        price: "$offer.salePrice",
-        oldPrice: "$offer.price",
-        discountPct: "$offer.discountPct",
-        stock: "$offer.stock",
-        // Of what the sale started with. `stock` is above 0 here.
-        soldPct: {
-          $floor: {
-            $multiply: [
-              100,
-              {
-                $divide: [
-                  { $ifNull: ["$offer.saleSold", 0] },
-                  {
-                    $add: [{ $ifNull: ["$offer.saleSold", 0] }, "$offer.stock"],
-                  },
-                ],
-              },
-            ],
-          },
-        },
-        saleEndsAt: "$offer.saleEndsAt",
-      },
-    },
-  ]);
 }
 
 type LiveProduct = {
@@ -236,14 +174,14 @@ export async function homePage(locale: Locale): Promise<PublicHome> {
     activeBanners("home", locale),
     categoryTree(locale),
     inStockProducts(),
-    flashDeals(new Date()),
+    dealOffers(new Date()),
     popularStores(POPULAR_STORES, locale),
     collection<{ freeShippingOver: number | null }>("settings").findOne(),
   ]);
   const productsOf = (c: PublicCategory) =>
     live.bySlug.get(c.slug)?.products ?? [];
-  const [cards, brands, best] = await Promise.all([
-    productCards(deals, locale),
+  const [dealsShown, brands, best] = await Promise.all([
+    dealCards(deals.slice(0, DEALS), locale),
     featuredBrands(live.products, locale),
     bestSellers(
       [
@@ -279,14 +217,8 @@ export async function homePage(locale: Locale): Promise<PublicHome> {
       const card = departmentTiles(top, inStock, newest);
       return card ? [{ slug: top.slug, name: top.shortName, tiles: card }] : [];
     }),
-    deals: cards.map((card) => {
-      const deal = deals.find((d) => d.productId.toHexString() === card.id)!;
-      return {
-        ...card,
-        soldPct: deal.soldPct,
-        saleEndsAt: deal.saleEndsAt.toISOString(),
-      };
-    }),
+    deals: dealsShown,
+    dealsEndAt: nextEnd(deals),
     brands,
     bestSellers: best.slice(0, 1 + BEST_SELLER_TABS),
     stores,

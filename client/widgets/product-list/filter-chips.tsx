@@ -202,20 +202,29 @@ export function FilterChips({
 export function PhoneFilterChips({
   chips,
   filters,
+  facets,
+  deals,
   onChange,
 }: {
   chips: Chip[];
   filters: Filters;
+  facets: Facets | undefined;
+  /** On sale already: the big discounts are offered instead. */
+  deals: boolean;
   onChange: (change: Change) => void;
 }) {
   const t = useT("filters");
+  const text = useFilterText();
   const hydrated = useHydrated();
+  const discount = deals ? 50 : 1;
   const quick = [
-    !filters.discount_min && {
-      id: "quick.sale",
-      label: t("onSale"),
-      add: { discount_min: 1 },
-    },
+    !filters.discount_min &&
+      // Not a way to an empty page.
+      (!deals || Boolean(facets?.discount[discount])) && {
+        id: "quick.sale",
+        label: text.discount(discount),
+        add: { discount_min: discount },
+      },
     !filters.ships_within && {
       id: "quick.ships",
       label: t("shipsWithin"),

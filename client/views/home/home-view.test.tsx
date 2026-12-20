@@ -73,6 +73,7 @@ const HOME: Home = {
     },
   ],
   deals: [],
+  dealsEndAt: null,
   brands: [],
   bestSellers: [],
   stores: [],
@@ -117,14 +118,36 @@ it("counts down to the first deal to end, then shows the next one", async () => 
   );
   expect(band.queryByRole("link", { name: "Deal e" })).toBeNull();
 
-  await act(() => vi.advanceTimersByTimeAsync(2000));
+  // It stays a moment: a fresh answer could have its next sale.
+  await act(() => vi.advanceTimersByTimeAsync(11_000));
   expect(band.getByRole("timer")).toHaveAccessibleName(
-    "Ends in 1 days 1 hours 0 minutes 59 seconds",
+    "Ends in 1 days 1 hours 0 minutes 50 seconds",
   );
   expect(band.getByRole("link", { name: "Deal e" })).toBeInTheDocument();
   await waitFor(() =>
     expect(band.queryByRole("link", { name: "Deal a" })).toBeNull(),
   );
+});
+
+it("counts to the end of a deal that isn't shown, then asks again", async () => {
+  const endsIn = (s: number) => new Date(NOW + s * 1000).toISOString();
+  const home = { ...HOME, deals: [deal("a", 9000)] };
+  const fetch = vi.fn(() =>
+    Promise.resolve(
+      Response.json({ data: { ...home, dealsEndAt: endsIn(600) } }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  show({ ...home, dealsEndAt: endsIn(3) });
+  const timer = screen.getByRole("timer");
+  expect(timer).toHaveAccessibleName(/ 0 minutes [23] seconds$/);
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  expect(fetch.mock.calls).toContainEqual([
+    expect.stringContaining("/home"),
+    expect.anything(),
+  ]);
+  await waitFor(() => expect(timer).toHaveAccessibleName(/ 9 minutes /));
+  expect(screen.getByRole("link", { name: "Deal a" })).toBeInTheDocument();
 });
 
 it("still opens with a cached answer from before the rows existed", () => {
@@ -137,7 +160,7 @@ it("still opens with a cached answer from before the rows existed", () => {
 });
 
 it("drops the band without deals", () => {
-  show({ ...HOME, deals: [deal("a", -5)] });
+  show({ ...HOME, deals: [deal("a", -15)] });
   expect(screen.queryByRole("region", { name: "Flash deals" })).toBeNull();
   expect(
     screen.getByRole("region", { name: "Shop by department" }),

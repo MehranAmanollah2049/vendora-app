@@ -20,11 +20,8 @@ export type Department = {
   tiles: CategoryTile[];
 };
 
-export type Deal = ProductCardData & {
-  saleEndsAt: string;
-  /** How much of the sale's stock is gone, 0–99. */
-  soldPct: number;
-};
+export type Deal = ProductCardData &
+  Required<Pick<ProductCardData, "saleEndsAt" | "soldPct">>;
 
 export type FeaturedBrand = { slug: string; name: string };
 
@@ -40,6 +37,8 @@ export type Home = {
   categories: FeaturedCategory[];
   departments: Department[];
   deals: Deal[];
+  /** When the first of all the flash deals ends, also one not in `deals`. */
+  dealsEndAt: string | null;
   brands: FeaturedBrand[];
   bestSellers: BestSellers[];
   stores: StoreCardData[];

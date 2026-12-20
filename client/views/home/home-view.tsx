@@ -7,6 +7,7 @@ import { Swap } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
 import { useHome } from "~/modules/home/queries";
 import type { Home } from "~/modules/home/types";
+import { useLiveDeals } from "~/modules/products/live-deals";
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { BestSellers } from "~/widgets/home/best-sellers";
@@ -30,6 +31,7 @@ const SIDE = "grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-1 lg:grid-rows-2";
 export function HomeView() {
   const t = useT();
   const { data, isError, isFetching, refetch } = useHome();
+  useLiveDeals(data?.dealsEndAt, refetch);
   return (
     <>
       <HomeTopBar />
@@ -84,7 +86,7 @@ function Sections({ home }: { home: Home }) {
           description={t("emptyText")}
         />
       )}
-      <FlashDeals deals={deals} />
+      <FlashDeals deals={deals} endsAt={home.dealsEndAt} />
       {departments.length > 0 && <Departments departments={departments} />}
       <div>
         <RecentlyViewed />

@@ -12,6 +12,7 @@ import {
   StarIcon,
   Target02Icon,
   Tick02Icon,
+  Timer01Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { useId, useRef, useState } from "react";
@@ -40,6 +41,7 @@ const ICONS: Record<ProductSort, IconSvgElement> = {
   "lowest-price": SortByUp01Icon,
   "highest-price": SortByDown01Icon,
   "biggest-discount": DiscountIcon,
+  "ending-soon": Timer01Icon,
 };
 
 type Props = {

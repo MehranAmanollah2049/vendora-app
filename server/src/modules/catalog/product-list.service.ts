@@ -1,10 +1,18 @@
 import type { Locale } from "../../lib/locale.js";
 import { normalizeSearch, wordPatterns } from "../../lib/search.js";
+import { dealCards, dealOffers, nextEnd } from "./deal.service.js";
 import { productCards } from "./product-card.service.js";
-import type { PublicProductCard } from "./product-card.types.js";
+import type {
+  PublicDealCard,
+  PublicProductCard,
+} from "./product-card.types.js";
 import type { PublicFacets } from "./product-facets.types.js";
 import { filterProducts, type ProductRow } from "./product-filter.service.js";
-import type { ListProductsQuery, ProductSort } from "./product-list.schemas.js";
+import type {
+  ListDealsQuery,
+  ListProductsQuery,
+  ProductSort,
+} from "./product-list.schemas.js";
 
 const PAGE = 24;
 
@@ -23,6 +31,10 @@ const SORTS: Record<
   "lowest-price": [(row) => row.card.price, sales],
   "highest-price": [(row) => -row.card.price, sales],
   "biggest-discount": [(row) => -row.card.discountPct, sales],
+  "ending-soon": [
+    (row) => row.card.saleEndsAt?.getTime() ?? 0,
+    (row) => -row.card.discountPct,
+  ],
 };
 
 /** A product's place in the list, compared part by part. */
@@ -71,7 +83,15 @@ export async function rankProducts(query: ListProductsQuery, locale: Locale) {
   };
   const [by, tie] = sort === "relevance" ? [inTitle, sales] : SORTS[sort];
 
-  const ranked = rows
+  return { ranked: rank(rows, by, tie), facets };
+}
+
+function rank(
+  rows: ProductRow[],
+  by: (row: ProductRow) => number,
+  tie: (row: ProductRow) => number,
+) {
+  return rows
     .map((row) => ({
       row,
       rank: [
@@ -82,7 +102,19 @@ export async function rankProducts(query: ListProductsQuery, locale: Locale) {
       ] satisfies Rank,
     }))
     .sort((a, b) => compare(a.rank, b.rank));
-  return { ranked, facets };
+}
+
+/** The page after `cursor`, and where the next one starts. */
+function pageOf(ranked: ReturnType<typeof rank>, cursor: string | undefined) {
+  const after = cursor && fromCursor(cursor);
+  const left = after
+    ? ranked.filter(({ rank }) => compare(rank, after) > 0)
+    : ranked;
+  const shown = left.slice(0, PAGE);
+  return {
+    rows: shown.map(({ row }) => row),
+    nextCursor: left.length > PAGE ? toCursor(shown.at(-1)!.rank) : null,
+  };
 }
 
 /** One page of them, as cards. */
@@ -96,18 +128,48 @@ export async function listProducts(
   facets?: PublicFacets;
 }> {
   const { ranked, facets } = await rankProducts(query, locale);
-  const after = query.cursor && fromCursor(query.cursor);
-  const left = after
-    ? ranked.filter(({ rank }) => compare(rank, after) > 0)
-    : ranked;
-  const shown = left.slice(0, PAGE);
+  const { rows, nextCursor } = pageOf(ranked, query.cursor);
   return {
     items: await productCards(
-      shown.map(({ row }) => row.card),
+      rows.map((row) => row.card),
       locale,
     ),
-    nextCursor: left.length > PAGE ? toCursor(shown.at(-1)!.rank) : null,
+    nextCursor,
     total: ranked.length,
     ...(query.facets && { facets: facets() }),
+  };
+}
+
+/** One page of the flash deals (PRD §12.11), filtered as any list. `deals` is
+ * about all of them, whatever the filters. */
+export async function listDeals(
+  query: ListDealsQuery,
+  locale: Locale,
+): Promise<{
+  items: PublicDealCard[];
+  nextCursor: string | null;
+  total: number;
+  facets?: PublicFacets;
+  deals: { total: number; maxDiscountPct: number; nextEndsAt: string | null };
+}> {
+  const deals = await dealOffers(new Date());
+  const filtered = await filterProducts({}, query, locale, deals);
+  const ranked = rank(filtered.rows, ...SORTS[query.sort]);
+  const { rows, nextCursor } = pageOf(ranked, query.cursor);
+  const dealOf = new Map(deals.map((d) => [String(d.productId), d]));
+  return {
+    items: await dealCards(
+      rows.map((row) => dealOf.get(String(row._id))!),
+      locale,
+    ),
+    nextCursor,
+    total: ranked.length,
+    ...(query.facets && { facets: filtered.facets() }),
+    deals: {
+      total: deals.length,
+      // The biggest comes first.
+      maxDiscountPct: deals[0]?.discountPct ?? 0,
+      nextEndsAt: nextEnd(deals),
+    },
   };
 }

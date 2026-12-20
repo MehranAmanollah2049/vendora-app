@@ -6,7 +6,7 @@ import { Category } from "./category.model.js";
 import type { AttributeDef } from "./category.types.js";
 import { Offer } from "./offer.model.js";
 import { cardOffers } from "./product-card.service.js";
-import type { CardOffer } from "./product-card.types.js";
+import type { CardOffer, DealOffer } from "./product-card.types.js";
 import type {
   PublicAttributeFacet,
   PublicFacets,
@@ -14,7 +14,7 @@ import type {
 import {
   DISCOUNT_STEPS,
   RATING_STEPS,
-  type ListProductsQuery,
+  type ProductFilters,
 } from "./product-list.schemas.js";
 import { Product } from "./product.model.js";
 import type { ProductFields } from "./product.types.js";
@@ -48,7 +48,7 @@ export type ProductRow = Pick<
   brand: string;
   category: CategoryNode | undefined;
   /** What its card shows. */
-  card: CardOffer;
+  card: CardOffer & Partial<DealOffer>;
   offers: RowOffer[];
 };
 
@@ -96,10 +96,18 @@ async function loadCategories(): Promise<Map<string, CategoryNode>> {
 async function loadRows(
   match: Record<string, unknown>,
   categories: Map<string, CategoryNode>,
+  deals: DealOffer[] | undefined,
 ): Promise<ProductRow[]> {
+  const dealOf = new Map(deals?.map((d) => [String(d.productId), d]));
   // An aggregation: `match` holds operators the server wrote itself.
   const products = await Product.aggregate<ProductFields>([
-    { $match: { ...match, status: "approved" } },
+    {
+      $match: {
+        ...match,
+        ...(deals && { _id: { $in: deals.map((d) => d.productId) } }),
+        status: "approved",
+      },
+    },
     {
       $project: {
         title: 1,
@@ -114,11 +122,19 @@ async function loadRows(
   ]);
   const ofThese = { productId: trusted({ $in: idsOf(products) }) };
   const [offers, variants, cards] = await Promise.all([
-    Offer.find({ ...ofThese, status: "active" })
+    Offer.find({
+      ...ofThese,
+      ...(deals && {
+        _id: trusted({ $in: deals.flatMap((d) => d.offerIds) }),
+      }),
+      status: "active",
+    })
       .select("productId storeId variantId stock shipsInDays warranty.months")
       .lean(),
     Variant.find(ofThese).select("attrs").lean(),
-    cardOffers(idsOf(products)),
+    deals
+      ? products.map((p) => dealOf.get(String(p._id))!)
+      : cardOffers(idsOf(products)),
   ]);
   const attrsOf = new Map(variants.map((v) => [String(v._id), v.attrs]));
   const offersOf = Map.groupBy(offers, (o) => String(o.productId));
@@ -173,7 +189,7 @@ const inRange = (value: unknown, min?: number, max?: number) =>
 /** What the query asks of an attribute; `undefined` when nothing it knows. */
 function attributeTest(
   def: AttributeDef,
-  asked: ListProductsQuery["attrs"],
+  asked: ProductFilters["attrs"],
 ): ((value: unknown) => boolean) | undefined {
   if (def.type === "number") {
     const [min, max] = ["min", "max"].map((end) => {
@@ -197,7 +213,7 @@ function attributeTest(
  * be counted for a choice that would drop this filter. */
 const attributeFilter = (
   { key }: AttributeDef,
-  asked: ListProductsQuery["attrs"],
+  asked: ProductFilters["attrs"],
 ): Filter => ({
   key: `attr.${key}`,
   test: (row, offer) => {
@@ -233,19 +249,20 @@ function filtersOf(category: CategoryNode | undefined): AttributeDef[] {
 /**
  * The products a query asks for (PRD §4.17), and the facets to narrow them
  * further. Both come from the same rows and the same tests, so a count is
- * always what its choice shows.
+ * always what its choice shows. With `deals`, only those offers count.
  */
 export async function filterProducts(
   match: Record<string, unknown>,
-  query: ListProductsQuery,
+  query: ProductFilters,
   locale: Locale,
+  deals?: DealOffer[],
 ): Promise<{ rows: ProductRow[]; facets: () => PublicFacets }> {
   const [categories, brands, stores] = await Promise.all([
     loadCategories(),
     Brand.find({ isActive: true }).select("name slug").lean(),
     loadStores(),
   ]);
-  const all = await loadRows(match, categories);
+  const all = await loadRows(match, categories, deals);
   const nodes = [...categories.values()];
   const selected = nodes.find((c) => c.slug === query.category);
 

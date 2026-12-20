@@ -175,7 +175,8 @@
       "top-rated": "Top rated",
       "lowest-price": "Lowest price",
       "highest-price": "Highest price",
-      "biggest-discount": "Biggest discount"
+      "biggest-discount": "Biggest discount",
+      "ending-soon": "Ending soon"
     },
     "loading": "Loading products",
     "seenAll": "{count, plural, one {You've seen the only product} other {You've seen all <n></n> products}}",
@@ -235,6 +236,15 @@
       "pages": "pages",
       "pcs": "pcs"
     }
+  },
+  "deals": {
+    "text": "Sales that end within {days} days, biggest discounts first. When a deal ends or sells out, it leaves this page.",
+    "count": "{count, plural, one {<n></n> deal} other {<n></n> deals}}",
+    "upTo": "Up to <n></n> off",
+    "next": "Next deal ends in",
+    "all": "All deals",
+    "emptyTitle": "No deals right now",
+    "emptyText": "New ones show up here as soon as a sale starts."
   },
   "store": {
     "official": "Official",

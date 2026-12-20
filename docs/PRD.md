@@ -242,6 +242,7 @@ Indexes: `{ categoryId, status, 'stats.minPrice' }`, `{ brandId }`, `{ 'specs.<f
 | salePrice                 | int?                           | < price                                                                     |
 | saleStartsAt / saleEndsAt | Date?                          | sale active only in the window; `saleEndsAt` drives the countdown (§4.21)   |
 | saleSold                  | int?                           | units sold in the current sale, the "N% sold" bar (§14.5); 0 for a new sale |
+| saleRepeats               | boolean?                       | demo seed only: the sale starts again when it ends (§18.3)                  |
 | stock                     | int                            | ≥ 0                                                                         |
 | reserved                  | int                            | held by unpaid orders (§4.9)                                                |
 | warranty                  | `{ months: int, text?: L10n }` | 0 = no warranty                                                             |
@@ -836,7 +837,7 @@ Built in 3A (home, top half):
   - `banners: { id, title, image, link }[]`: the active `home` banners in order.
   - `categories: { slug, name, image, productCount }[]`: the main (top) categories with stock, in menu order, with their short names.
   - `departments: { slug, name, tiles: { slug, name, image }[] }[]`: always 4 tiles (§4.21).
-  - `deals`: up to 8 `ProductCard`s with `saleEndsAt` and `soldPct` (0–99, `saleSold` of `saleSold + stock`): sales ending within 7 days, the biggest discount first, one per product.
+  - `deals`: up to 8 `ProductCard`s with `saleEndsAt` and `soldPct` (0–99, `saleSold` of `saleSold + stock`): sales ending within 7 days, the biggest discount first, one per product. `dealsEndAt` (4E): when the first of **all** the deals ends, also one that isn't among the 8, or `null`.
   - `freeShippingOver`: cents, or `null` when shipping is never free.
 - `GET /uploads/:file` (public, local storage driver): the stored WebP, cached for good.
 
@@ -881,6 +882,14 @@ Built in 4C (search), public; the two `GET /search/…` are cached like `GET /ca
 - `POST /search/voice` (Kurdish voice search, §4.18; no sign-in or CSRF token, 20 an hour per IP): the recording itself as the body (`audio/webm`, `audio/mp4` or `audio/ogg`, at most 1 MB, else `415 UNSUPPORTED_MEDIA` / `413`) → `{ data: { text } }`, `""` when nothing was said. Not cached or stored. `503 VOICE_UNAVAILABLE` when Gemini can't answer.
 - `GET /products?q` counts the search in `SearchTerm` when it found something, on the first page without filters or another sort.
 
+Built in 4E (flash deals):
+
+- `GET /deals` (public) → `{ data: (ProductCard & { saleEndsAt, soldPct })[], meta: { nextCursor, total, deals } }`, 24 per page: offers in stock on a running sale that ends within 7 days, one per product (its biggest discount), as the home page's `deals`.
+  - `sort`: `biggest-discount` (the default) · `ending-soon` · `best-selling` · `lowest-price` · `newest`.
+  - The filters and `facets=1` of `GET /products` (4B), without `q`; they look only at the offers with a deal.
+  - `meta.deals: { total, maxDiscountPct, nextEndsAt }` is about every deal, whatever the filters; `nextEndsAt` is `null` without any.
+  - Cached like `GET /categories`, but never longer than until `nextEndsAt`.
+
 **Catalog (public)**
 
 - `GET /categories` (the whole tree: menu + filters, see 2D above), `GET /categories/:slug` (with inherited attributes, brands)
@@ -892,7 +901,7 @@ Built in 4C (search), public; the two `GET /search/…` are cached like `GET /ca
 - `GET /products/compare?ids=a,b,c` (2–4 ids, same leaf category, else `422 VALIDATION`) → per product: card fields, `stats.ratingAvg/ratingCount/sales30d`, specs, and the review-summary pros/cons (§12.12); plus the shared attribute groups with each attribute's `better`
 - `GET /search/suggest?q`, `GET /search/trending`, `GET /search/heard?q`, `POST /search/voice`: see 4C above
 - `GET /home` (banners, flash deals, best sellers, rows, top brands, top stores — one call, cached 60 s; see 3A above)
-- `GET /deals?cursor`
+- `GET /deals?sort&cursor&…`: see 4E above
 - `GET /stores?cat&country&rating&type&deals&fast1d&q&sort&cursor` (sort: `popular` (sales, default) · `liked` · `rating` · `products` · `newest`; facet counts per filter like §4.17)
 - `GET /stores/:slug` (includes `likes` and, signed in, `liked`), `GET /stores/:slug/products?…` (same filters as `/products`, plus `q`)
 - `GET /stores/:slug/reviews?cursor` (buyer reviews of items bought from this store, §4.15), `GET /stores/:slug/reviewable` (signed in: your delivered items from this store, each with `reviewed`)
@@ -1348,7 +1357,9 @@ Status (2026-12-14): approved by the owner (canvas boards "Stores list", "Store 
 
 ### 12.11 Flash deals `/deals` (approved design 2026-12-14)
 
-The product-list page (§12.3) with a **plain red hero** on top (flat `#D61F3A`, 20px radius, no decorative circles or gradients): "Flash deals" (display font), one line, "N deals" and "Up to N% off" pills, and "Next deal ends in" with the day/hr/min/sec boxes of the home band (§4.21). The list holds only offers with an active sale; sorts **Biggest discount** (default) · **Ending soon** (Timer icon) · Best selling · Lowest price · Newest; cards show the sold bar (§14.5). Phone: the hero shrinks to a title + timer block, and the quick chip "On sale" becomes **"50% off or more"**.
+The product-list page (§12.3) with a **plain red hero** on top (flat `#D61F3A`, 20px radius, no decorative circles or gradients): "Flash deals" (display font), one line, "N deals" and "Up to N% off" pills, and "Next deal ends in" with the day/hr/min/sec boxes of the home band (§4.21). The list holds only offers with an active sale that ends within 7 days (the same deals as the home band, §4.21), one per product; sorts **Biggest discount** (default) · **Ending soon** (Timer icon) · Best selling · Lowest price · Newest; cards show the sold bar (§14.5). Phone: the hero shrinks to a title + timer block, and the quick chip "On sale" becomes **"50% off or more"** (hidden while no deal is that big).
+
+The home band's timer shows the same next end as this page, even when that deal isn't one of its cards (owner, 2026-12-20). The band's numbers are about all deals; the count by the title follows the filters. When a sale ends the page asks the server again: the card leaves, or stays with its next sale (§18.3), and the counts and the next end follow. An ended card also leaves by itself after 8 seconds without an answer. Without any deal the pills and the timer close and the list says "No deals right now".
 
 ### 12.12 Compare `/compare` (approved design 2026-12-14)
 
@@ -1674,6 +1685,8 @@ Vitest + Supertest against mongodb-memory-server (replica set). Every endpoint h
 Vitest + Testing Library for components with logic (filters ↔ URL, variant picker, cart line warnings, l10n field, countdown, money/number formatting per locale). `i18n:check` for message keys. Playwright smoke tests (local, not in CI): browse → add to cart → wallet checkout → status advances; become seller → create offer.
 
 ### 18.3 Demo seed
+
+**Demo sales never run out** (owner, 2026-12-20): seeded sales have `saleRepeats`; when one ends, the next request for the deals starts it again with an end within 7 days. A sale a seller sets never repeats.
 
 `pnpm db:seed:demo` resets to deterministic demo data: **categories and brands modeled on Amazon.com's public department tree and real brand names** (e.g. Electronics → Cell Phones / Laptops / Headphones / Cameras / Wearables; Clothing, Shoes & Jewelry → Men / Women / Shoes; Home & Kitchen; Beauty; Sports & Outdoors; Toys & Games; Books), ~8 top categories / ~30 leaf categories with attributes (built: the 7 top / 26 leaf tree of the canvas board `MobileCategories`, plus a TVs leaf under Electronics the owner added 2026-12-18), ~20 real brands (built: 22, e.g. Apple, Samsung, Nike, Puma, Panasonic, Bosch, Olay, Mattel; names only, no logos), ~300 real products whose photos are the brands' own product shots, transparent WebP with sources in `server/seed/images/LICENSES.md` (owner decision 2026-12-15, §19.3 q3; built: 313, each with two images, the cover and a second view or close-up; brands whose sites refuse automated downloads are left out until their photos exist), ~300 products with variants and translations (all 4 locales for categories/brands and the top ~50 products), Vendora + 6 seller stores with offers and price history, sales windows (some ending soon), users with orders in every status, reviews, Q&A, lists, notifications, discount codes, banners. Demo logins printed by the seed and listed in the README (`admin@…`, `seller@example.com`, `user@example.com`, password `Password123!`).
 
