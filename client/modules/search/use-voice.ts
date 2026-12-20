@@ -5,6 +5,7 @@ import { api, ApiError } from "~/lib/api-client";
 
 import { MAX_QUERY } from "./queries";
 import { canRecord, recordVoice, watchLevel } from "./record-voice";
+import { spokenNumbers } from "./spoken-numbers";
 import { stripFillers } from "./strip-fillers";
 
 /** What the browser listens for. Kurdish: no browser recognizes `ckb-IQ`
@@ -149,7 +150,14 @@ export function useVoice({
     const session = { release: () => undefined, abort: () => undefined };
     current.current = session;
     setState("working");
-    const asked = [...new Set(guesses.map((g) => stripFillers(g, locale)))];
+    // As words too: "seven" is in a book's title.
+    const asked = [
+      ...new Set(
+        guesses
+          .flatMap((guess) => [spokenNumbers(guess), guess])
+          .map((guess) => stripFillers(guess, locale)),
+      ),
+    ];
     const query = asked
       .slice(0, GUESSES)
       .map((guess) => `q=${encodeURIComponent(guess.slice(0, MAX_QUERY))}`);
@@ -250,7 +258,7 @@ export function useVoice({
           Array.from(part, (guess) => guess.transcript),
         ).reduce<string[]>(goOn, []);
         const [best] = goOn(before, guesses);
-        if (best) onText(best);
+        if (best) onText(spokenNumbers(best));
       };
       session.onerror = ({ error }) => {
         // The others just end it.
@@ -294,7 +302,7 @@ export function useVoice({
           .then(({ text }) => {
             if (current.current !== handle) return;
             if (!text) return finish("unclear");
-            onText(text);
+            onText(spokenNumbers(text));
             understand([text]);
           })
           .catch((error: unknown) => {
