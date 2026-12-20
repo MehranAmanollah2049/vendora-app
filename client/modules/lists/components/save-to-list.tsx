@@ -12,7 +12,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { CheckBox } from "~/components/filter-controls";
@@ -133,7 +139,9 @@ function Roll({ mode, children }: { mode: string; children: ReactNode }) {
   const reduce = useReducedMotion();
   const dir = mode === "view" ? -1 : 1;
   return (
-    <div className="relative overflow-hidden rounded-xl">
+    // `clip`, not `hidden`: a field focused while rolling in can't scroll
+    // this box and make it jump.
+    <div className="relative overflow-clip rounded-xl">
       <AnimatePresence initial={false} mode="popLayout" custom={dir}>
         <motion.div
           key={mode}
@@ -333,6 +341,9 @@ function NameForm({
   const t = useT("lists");
   const [name, setName] = useState(initial);
   const clean = name.trim();
+  const field = useRef<HTMLInputElement>(null);
+  // Focused without scrolling: it is still rolling in.
+  useEffect(() => field.current?.focus({ preventScroll: true }), []);
   const send = (event: FormEvent) => {
     event.preventDefault();
     if (clean && !busy) submit.run(clean);
@@ -341,7 +352,7 @@ function NameForm({
     <form onSubmit={send} className={cn(ROW, "bg-muted gap-2")}>
       {lead}
       <Input
-        autoFocus
+        ref={field}
         aria-label={t("name")}
         placeholder={t("name")}
         maxLength={40}
