@@ -52,7 +52,7 @@ export function Votes({
           disabled={!hydrated}
           onClick={() => vote(of)}
           className={cn(
-            "text-muted-foreground h-9 gap-[5px] px-2 text-[13px] font-normal max-md:h-11 [&_svg]:size-4",
+            "text-muted-foreground h-9 gap-[5px] px-2 text-[13px] font-normal max-md:h-8 max-md:px-1.5 [&_svg]:size-4",
             value === of && on,
           )}
         >

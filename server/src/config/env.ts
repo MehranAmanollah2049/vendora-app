@@ -64,7 +64,7 @@ const schema = z
     PUSHER_CLUSTER: z.string().optional(),
     PAYMENT_DRIVER: z.enum(["fake"]),
     TRANSLATE_DRIVER: z.enum(["fake"]),
-    // Kurdish voice search; without a key it says it is busy.
+    // Voice search and review summaries; without a key there are none.
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default("gemini-helium"),
 

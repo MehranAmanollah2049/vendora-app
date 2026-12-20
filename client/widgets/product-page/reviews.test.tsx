@@ -1,5 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -7,6 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
+import type { ProductDetail } from "~/modules/products/types";
 import type { OwnReviews, ProductReview } from "~/modules/reviews/types";
 
 import { Reviews } from "./reviews";
@@ -98,13 +105,13 @@ afterEach(() => {
   document.cookie = "csrf_token=; max-age=0; path=/";
 });
 
-const show = () =>
+const show = (reviewSummary: ProductDetail["reviewSummary"] = null) =>
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <NuqsTestingAdapter hasMemory>
         <NextIntlClientProvider locale="en" messages={messages}>
           <Reviews
-            product={{ id: "p1", rating: { avg: 4, count: 3 } }}
+            product={{ id: "p1", rating: { avg: 4, count: 3 }, reviewSummary }}
             item={{ title: "Phone", image: "/a.webp", variantLabel: "Black" }}
           />
         </NextIntlClientProvider>
@@ -112,6 +119,16 @@ const show = () =>
     </QueryClientProvider>,
   );
 const signedIn = () => (document.cookie = "csrf_token=t; path=/");
+
+it("shows the AI summary only when there is one", () => {
+  show({ text: "Buyers love it.", count: 3 });
+  const card = screen.getByRole("complementary", { name: "Review summary" });
+  expect(card.textContent).toContain("Buyers love it.");
+  expect(card.textContent).toContain("Written by AI from 3 reviews");
+  cleanup();
+  show();
+  expect(screen.queryByText("Review summary")).toBeNull();
+});
 
 it("shows more reviews, none of them twice", async () => {
   show();

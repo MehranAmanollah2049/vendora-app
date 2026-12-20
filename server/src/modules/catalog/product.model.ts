@@ -36,6 +36,13 @@ const productSchema = new Schema<ProductFields>(
       inStock: { type: Boolean, default: false },
       sellerCount: count,
     },
+    reviewSummary: {
+      type: new Schema(
+        { text: l10nSchema, count: Number, madeAt: Date },
+        { _id: false },
+      ),
+      default: null,
+    },
     searchText: { type: String, default: "" },
   },
   { timestamps: true, minimize: false },

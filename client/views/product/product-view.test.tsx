@@ -76,6 +76,7 @@ const PRODUCT: ProductDetail = {
   categories: [{ slug: "phones", name: "Phones" }],
   rating: { avg: 4.5, count: 2 },
   questionCount: 0,
+  reviewSummary: null,
   axes: [
     {
       key: "storage",

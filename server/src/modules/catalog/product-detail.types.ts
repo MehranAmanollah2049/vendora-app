@@ -49,6 +49,8 @@ export type PublicProductDetail = {
   categories: { slug: string; name: string }[];
   rating: { avg: number; count: number };
   questionCount: number;
+  /** PRD §4.15.2; `null` until one is made. */
+  reviewSummary: { text: string; count: number } | null;
   /** What its variants differ in, in picker order. */
   axes: {
     key: string;

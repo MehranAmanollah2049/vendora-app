@@ -113,8 +113,10 @@ Boards: `Product`, `MobileProduct` (reviews)
 
 > From 5C: the boards show a lavender "Review summary" pill in the rating row and a "Written by AI from N reviews" card, but the PRD has no rule, endpoint or data for it. The owner decides first: build it (with Gemini, §8.3) or drop it from the boards.
 
-- [ ] **5G.1** `docs`: How it is made, when it is refreshed, its API (§4.15, §7.3).
-- [ ] **5G.2** `server` `client`: The summary, the pill and the card.
+- [x] **5G.1** `docs`: How it is made, when it is refreshed, its API (§4.15, §7.3).
+- [x] **5G.2** `server` `client`: The summary, the pill and the card.
+
+- [x] **5G.3** `client`: Owner (2026-12-20): like/dislike move to the top end of reviews and questions, with a smaller phone hover; on phones "Write a review" and "Ask a question" move into their section title rows.
 
 **Done when:** the pill opens a summary made from the product's approved reviews.
 

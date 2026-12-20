@@ -58,7 +58,7 @@ const NODE =
 /** The name row of an answer is as tall as its vote buttons. */
 const ANSWER_NODE = cn(NODE, "[--ty:18px] max-md:[--ty:22px]");
 const ROW =
-  "border-border flex flex-col gap-3 border-t pt-[18px] max-md:gap-2 max-md:pt-3";
+  "border-border flex flex-col gap-3 border-t py-[18px] max-md:gap-2 max-md:py-3";
 const BADGES: Record<NonNullable<AnswerBadge>, StatusTone> = {
   admin: "danger",
   seller: "progress",
@@ -119,7 +119,7 @@ export function Questions({
       aria-labelledby="questions-title"
       className={cn(SECTION, "order-6 md:order-none")}
     >
-      <div className="flex items-end gap-4">
+      <div className="flex items-center gap-4 md:items-end">
         <div className="flex flex-col gap-1">
           <h2 id="questions-title" className={SECTION_TITLE}>
             <span className="md:hidden">{t("questions.titleShort")}</span>
@@ -129,7 +129,9 @@ export function Questions({
             {t("questions.intro")}
           </p>
         </div>
-        {askButton("ms-auto h-11 px-[18px] max-md:hidden")}
+        {askButton(
+          "ms-auto h-11 px-[18px] max-md:-my-1 max-md:h-9 max-md:gap-1.5 max-md:px-3 max-md:text-[13px]",
+        )}
       </div>
       <Glide
         on={
@@ -205,7 +207,6 @@ export function Questions({
           </>
         )}
       </Glide>
-      {askButton("h-11 w-full md:hidden")}
       <QuestionDialog
         productId={product.id}
         item={item}
@@ -336,7 +337,7 @@ function Thread({
               {formatDate(question.createdAt, locale)}
             </span>
           </div>
-          <span className="-mt-1.5 flex items-center max-md:hidden">
+          <span className="-mt-1.5 flex items-center">
             {votes}
             {menu}
           </span>
@@ -403,10 +404,6 @@ function Thread({
             </Button>
           </div>
         </div>
-      </div>
-      <div className="ms-[26px] flex items-center md:hidden">
-        {votes}
-        {menu && <span className="ms-auto">{menu}</span>}
       </div>
     </article>
   );

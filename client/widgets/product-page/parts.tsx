@@ -25,6 +25,7 @@ export const SPECS_ID = "specs";
 export const HISTORY_ID = "history";
 export const REVIEWS_ID = "reviews";
 export const QUESTIONS_ID = "questions";
+export const SUMMARY_ID = "review-summary";
 
 /** A section of the lower page: under the phone's top bar and the desktop's
  * tabs when a link scrolls to it. */

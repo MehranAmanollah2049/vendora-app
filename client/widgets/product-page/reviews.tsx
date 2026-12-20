@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AiMagicIcon,
   AlertCircleIcon,
   HelpCircleIcon,
   InformationCircleIcon,
@@ -53,7 +54,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { SortPills } from "~/widgets/product-list/sort-control";
 
 import { Clamp } from "./clamp";
-import { REVIEWS_ID, SECTION, SECTION_TITLE } from "./parts";
+import { REVIEWS_ID, SECTION, SECTION_TITLE, SUMMARY_ID } from "./parts";
 import { ReviewDialog } from "./review-dialog";
 import { Votes } from "./votes";
 
@@ -73,7 +74,7 @@ export function Reviews({
   product,
   item,
 }: {
-  product: Pick<ProductDetail, "id" | "rating">;
+  product: Pick<ProductDetail, "id" | "rating" | "reviewSummary">;
   /** What a review would be about, as the page shows it now. */
   item: Pick<Reviewable, "title" | "image" | "variantLabel">;
 }) {
@@ -114,12 +115,12 @@ export function Reviews({
     if (!own.data && !(await own.refetch()).data) return;
     setWriting(true);
   };
-  const writeButton = (
+  const writeButton = (className?: string) => (
     <Button
       variant="secondary"
       disabled={!hydrated || asking}
       onClick={() => void write()}
-      className="font-semibold"
+      className={cn("font-semibold", className)}
     >
       <Icon icon={PencilEdit02Icon} size={17} />
       {t(mine ? "reviews.edit" : "reviews.write")}
@@ -137,9 +138,16 @@ export function Reviews({
       aria-labelledby="reviews-title"
       className={cn(SECTION, "order-6 md:order-none")}
     >
-      <h2 id="reviews-title" className={SECTION_TITLE}>
-        {t("product.reviews")}
-      </h2>
+      <div className="flex items-center gap-4">
+        <h2 id="reviews-title" className={SECTION_TITLE}>
+          {t("product.reviews")}
+        </h2>
+        {!none && (
+          <div className="-my-1 ms-auto md:hidden">
+            {writeButton("h-9 gap-1.5 px-3 text-[13px]")}
+          </div>
+        )}
+      </div>
       <div
         className={cn(
           "grid gap-x-8 gap-y-3",
@@ -155,10 +163,13 @@ export function Reviews({
               stars={meta?.stars}
               compact
             />
-            <div className="grid max-md:hidden">{writeButton}</div>
+            <div className="grid max-md:hidden">{writeButton()}</div>
           </div>
         )}
         <div className="min-w-0">
+          {product.reviewSummary && (
+            <ReviewSummary summary={product.reviewSummary} />
+          )}
           {!none && (
             <div className="flex flex-wrap items-center gap-2 pb-3">
               <SortPills
@@ -234,7 +245,7 @@ export function Reviews({
                 icon={StarIcon}
                 title={t("reviews.emptyTitle")}
                 description={t("reviews.productEmpty")}
-                action={writeButton}
+                action={writeButton()}
               />
             ) : reviews?.length === 0 ? (
               <EmptyState
@@ -284,7 +295,6 @@ export function Reviews({
             )}
           </Glide>
         </div>
-        {!none && <div className="grid md:hidden">{writeButton}</div>}
       </div>
       <ReviewDialog
         productId={product.id}
@@ -294,6 +304,35 @@ export function Reviews({
         onOpenChange={setWriting}
       />
     </section>
+  );
+}
+
+/** What the reviews say, written by AI (PRD §4.15.2). The rating row's
+ * "Review summary" pill scrolls here. */
+function ReviewSummary({
+  summary: { text, count },
+}: {
+  summary: NonNullable<ProductDetail["reviewSummary"]>;
+}) {
+  const t = useT("reviews");
+  return (
+    <aside
+      id={SUMMARY_ID}
+      aria-labelledby="review-summary-title"
+      className="bg-ai-card mb-3 flex scroll-mt-[calc(68px+env(safe-area-inset-top))] flex-col gap-1.5 rounded-xl p-3 md:mb-4 md:scroll-mt-20 md:p-4"
+    >
+      <h3
+        id="review-summary-title"
+        className="text-ai flex items-center gap-1.5 font-sans text-[13px] font-semibold md:text-sm"
+      >
+        <Icon icon={AiMagicIcon} size={16} />
+        {t("summary")}
+      </h3>
+      <p className="text-ai-text text-[13px] leading-[1.55] wrap-break-word md:text-sm">
+        <bdi>{text}</bdi>
+      </p>
+      <p className="text-faint text-xs">{t("summaryBy", { count })}</p>
+    </aside>
   );
 }
 
@@ -368,11 +407,19 @@ function Review({
   ].filter(Boolean);
   return (
     <article className={ROW}>
-      <div className="flex gap-x-2.5 gap-y-1 max-md:flex-col md:items-center">
-        <Stars rating={rating} size={14} />
-        <h3 className="min-w-0 font-sans text-sm font-semibold wrap-break-word md:text-[15px]">
-          <bdi>{title}</bdi>
-        </h3>
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 gap-x-2.5 gap-y-1 max-md:flex-col md:items-center md:self-center">
+          <Stars rating={rating} size={14} />
+          <h3 className="min-w-0 font-sans text-sm font-semibold wrap-break-word md:text-[15px]">
+            <bdi>{title}</bdi>
+          </h3>
+        </div>
+        <Votes
+          state={useReviewVote(productId, review)}
+          label={(kind, count) => t(`reviews.${kind}`, { count })}
+          title={t("reviews.helpful")}
+          className="text-muted-foreground -me-2 shrink-0 text-[13px] max-md:-mt-[9px]"
+        />
       </div>
       {says && (
         <span
@@ -414,27 +461,23 @@ function Review({
           ))}
         </ul>
       )}
-      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs md:text-[13px]">
-        <span dir="auto">{author}</span>
-        {review.isBuyer && (
-          <StatusBadge tone="ok" size="sm">
-            {t("reviews.buyer")}
-          </StatusBadge>
-        )}
+      <div className="text-muted-foreground mt-1 flex flex-col gap-1 text-xs md:text-[13px]">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span dir="auto">{author}</span>
+          {review.isBuyer && (
+            <StatusBadge tone="ok" size="sm">
+              {t("reviews.buyer")}
+            </StatusBadge>
+          )}
+        </span>
         <span>
-          {about.map((part) => (
+          {about.map((part, i) => (
             <span key={part}>
-              {"· "}
-              <bdi>{part}</bdi>{" "}
+              {i > 0 && " · "}
+              <bdi>{part}</bdi>
             </span>
           ))}
         </span>
-        <Votes
-          state={useReviewVote(productId, review)}
-          label={(kind, count) => t(`reviews.${kind}`, { count })}
-          title={t("reviews.helpful")}
-          className="ms-auto -me-2"
-        />
       </div>
     </article>
   );
@@ -449,21 +492,25 @@ function ReviewsSkeleton({ count }: { count: number }) {
       </p>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} aria-hidden className={ROW}>
-          <div className="flex gap-x-2.5 gap-y-1 max-md:flex-col md:items-center">
-            <Skeleton className="h-3.5 w-20" />
-            <Skeleton className="h-4 w-2/5" />
+          <div className="flex items-center gap-2">
+            <div className="flex flex-1 gap-x-2.5 gap-y-1 max-md:flex-col md:items-center">
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-4 w-2/5" />
+            </div>
+            <Skeleton className="h-7 w-11" />
+            <Skeleton className="h-7 w-11" />
           </div>
           <Skeleton className="h-3.5 w-40" />
           <div className="flex flex-col gap-2 py-1">
             <Skeleton className="h-3 w-full" />
             <Skeleton className="h-3 w-4/5" />
           </div>
-          <div className="flex h-9 items-center gap-2 max-md:h-11">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-5 w-14 rounded-full" />
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="ms-auto h-7 w-11" />
-            <Skeleton className="h-7 w-11" />
+          <div className="mt-1 flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-5 w-14 rounded-full" />
+            </div>
+            <Skeleton className="h-3 w-44" />
           </div>
         </div>
       ))}

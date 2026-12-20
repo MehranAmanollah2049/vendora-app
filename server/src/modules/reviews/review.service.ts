@@ -1,6 +1,6 @@
 import { trusted, Types, type ClientSession } from "mongoose";
 
-import { inTransaction } from "../../lib/after-commit.js";
+import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import {
   ConflictError,
   isDuplicateKeyError,
@@ -14,6 +14,7 @@ import { deliveredItems } from "../orders/delivered-items.service.js";
 import { activeStore } from "../stores/store-page.service.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
+import { scheduleSummary } from "./review-summary.service.js";
 import { Review, type ReviewFields } from "./review.model.js";
 import type { ListReviewsQuery, PostReviewBody } from "./review.schemas.js";
 import type {
@@ -259,12 +260,14 @@ export async function ownReview(
 }
 
 /** After a review was approved, or an approved one changed or left: the
- * product's rating and, for a buyer's, the store's (PRD §4.15). */
+ * product's rating and, for a buyer's, the store's (PRD §4.15), and later its
+ * AI summary (§4.15.2). */
 export async function refreshRatings(
   { productId, storeId }: Pick<ReviewFields, "productId" | "storeId">,
   session: ClientSession,
 ): Promise<void> {
   await refreshRating(productId, session);
+  afterCommit(session, "review summary", () => scheduleSummary(productId));
   if (!storeId) return;
   const rated = await Review.find({
     storeId,
