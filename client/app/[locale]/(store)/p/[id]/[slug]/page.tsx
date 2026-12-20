@@ -5,7 +5,7 @@ import { createLoader } from "nuqs/server";
 import { localePath, type Locale } from "~/i18n/routing";
 import { fetchPublic } from "~/lib/api-server";
 import { choiceParsers, withChoice } from "~/modules/products/choice";
-import type { ProductDetail } from "~/modules/products/types";
+import type { ProductCardData, ProductDetail } from "~/modules/products/types";
 import { ProductView } from "~/views/product/product-view";
 
 const loadChoice = createLoader(choiceParsers);
@@ -22,10 +22,14 @@ export default async function ProductPage({
   const product = await fetchPublic<ProductDetail>(`/products/${id}`, locale);
   // The error page offers to try again.
   if (!product) throw new Error("The product couldn't be loaded");
+  const similar = await fetchPublic<ProductCardData[]>(
+    `/products/${product.id}/similar`,
+    locale,
+  );
   const choice = await loadChoice(searchParams);
   if (product.id !== id || product.slug !== slug) {
     const path = localePath(locale, `/p/${product.id}/${product.slug}`);
     permanentRedirect(withChoice(path, choice));
   }
-  return <ProductView key={id} product={product} />;
+  return <ProductView key={id} product={product} similar={similar ?? []} />;
 }

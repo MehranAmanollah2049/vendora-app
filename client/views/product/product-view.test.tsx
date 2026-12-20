@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
@@ -7,7 +14,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
-import type { ProductDetail, ProductOffer } from "~/modules/products/types";
+import type {
+  PricePoint,
+  ProductDetail,
+  ProductOffer,
+} from "~/modules/products/types";
 
 import { ProductView } from "./product-view";
 
@@ -88,9 +99,17 @@ const PRODUCT: ProductDetail = {
   nextSaleEnd: null,
 };
 
-const fetched = vi.fn<typeof fetch>(() =>
-  Promise.resolve(new Response(null, { status: 204 })),
+/** What the price history answers with. */
+let points: PricePoint[] = [];
+const fetched = vi.fn<typeof fetch>((input) =>
+  Promise.resolve(
+    String(input).includes("/price-history")
+      ? Response.json({ data: { points } })
+      : new Response(null, { status: 204 }),
+  ),
 );
+const calls = (path: RegExp) =>
+  fetched.mock.calls.filter(([input]) => path.test(String(input)));
 const url = vi.fn<(event: UrlUpdateEvent) => void>();
 beforeEach(() => {
   vi.stubGlobal("fetch", fetched);
@@ -105,6 +124,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => undefined;
 });
 afterEach(() => {
+  points = [];
   fetched.mockClear();
   url.mockClear();
   document.cookie = "csrf_token=; max-age=0; path=/";
@@ -119,7 +139,7 @@ const show = (product = PRODUCT, searchParams = "") =>
         hasMemory
       >
         <NextIntlClientProvider locale="en" messages={messages}>
-          <ProductView product={product} />
+          <ProductView product={product} similar={[]} />
         </NextIntlClientProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
@@ -161,17 +181,66 @@ it("a product nobody has says so, without sellers", () => {
   expect(screen.queryByRole("heading", { name: /Sellers/ })).toBeNull();
 });
 
-it("records the visit of signed-in people only", async () => {
+it("counts everyone's view, and records signed-in people's visit", async () => {
   show();
-  expect(fetched).not.toHaveBeenCalled();
+  await waitFor(() => expect(calls(/\/views$/)).toHaveLength(1));
+  expect(calls(/\/visits$/)).toHaveLength(0);
   cleanup();
   document.cookie = "csrf_token=t; path=/";
   show();
-  await waitFor(() => expect(fetched).toHaveBeenCalledOnce());
-  const [path, init] = fetched.mock.lastCall!;
-  expect(String(path)).toMatch(/\/visits$/);
+  await waitFor(() => expect(calls(/\/visits$/)).toHaveLength(1));
+  const [, init] = calls(/\/visits$/)[0]!;
   expect(init).toMatchObject({
     method: "POST",
     body: JSON.stringify({ productId: PRODUCT.id }),
   });
+});
+
+it("the price history names its lowest day and follows the arrow keys", async () => {
+  points = [
+    { day: "2026-11-01", price: 60_000 },
+    { day: "2026-12-01", price: 45_000 },
+    { day: "2026-12-20", price: 50_000 },
+  ];
+  show();
+  const chart = await screen.findByRole("slider");
+  const lowest = screen.getByText("Lowest").parentElement!;
+  expect(lowest).toHaveTextContent("45000Dec 1");
+  expect(chart).toHaveAttribute("aria-valuetext", "Today: $500.00");
+  fireEvent.keyDown(chart, { key: "ArrowLeft" });
+  expect(chart).toHaveAttribute("aria-valuetext", "Dec 1: $450.00");
+  fireEvent.blur(chart);
+  expect(chart).toHaveAttribute("aria-valuetext", "Today: $500.00");
+  await userEvent.click(screen.getByRole("button", { name: "30 days" }));
+  expect(calls(/days=30$/).length).toBeGreaterThan(0);
+});
+
+it("a price history of one day says so", async () => {
+  points = [{ day: "2026-12-20", price: 50_000 }];
+  show();
+  expect(await screen.findByText("No price changes yet")).toBeVisible();
+  expect(screen.queryByRole("slider")).toBeNull();
+});
+
+it("lists every spec under its group", () => {
+  show({
+    ...PRODUCT,
+    specGroups: [
+      {
+        name: "Battery",
+        specs: [
+          {
+            key: "battery",
+            name: "Capacity",
+            type: "number",
+            value: 5000,
+            unit: "mAh",
+          },
+        ],
+      },
+    ],
+  });
+  const table = within(screen.getByRole("table"));
+  expect(table.getByRole("columnheader", { name: "Battery" })).toBeVisible();
+  expect(table.getByRole("row", { name: "Capacity 5000 mAh" })).toBeVisible();
 });

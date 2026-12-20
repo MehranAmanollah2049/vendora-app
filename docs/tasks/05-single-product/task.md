@@ -27,8 +27,10 @@ Boards: `Product`, `MobileProduct`
 
 > From 5A: the action rail still needs its price history button, and "Key features" its "All specifications ⌄" link. `specGroups` already comes with `GET /products/:idOrSlug`. `viewCount` (§4.5) isn't counted anywhere yet; that response is publicly cached, so it needs its own request.
 
-- [ ] **5B.1** `server`: Price history (`PricePoint`, ranges), similar products.
-- [ ] **5B.2** `client`: Sticky section tabs, Description, grouped Specifications, the price history chart (hover, ranges, animated numbers), Similar products row.
+- [x] **5B.1** `server`: Price history (`PricePoint`, ranges), similar products.
+- [x] **5B.2** `client`: Sticky section tabs, Description, grouped Specifications, the price history chart (hover, ranges, animated numbers), Similar products row.
+
+- [x] **5B.3** `client`: Sliders, snap rows and photos can't be selected or dragged off, on every page (owner, 2026-12-20).
 
 **Done when:** the lower page matches both boards; the chart works with touch on phones.
 
@@ -41,6 +43,8 @@ Branch `feat/5c-reviews` · PR `Reviews with approval`
 Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductReviewDelete`, `ProductPosted`, `ProductReviewInReview` + their `Mobile…`
 
 > From 6B: the Review model, `PUT /products/:id/reviews/me` (create only, stays `pending`) and the form's fields (`client/modules/reviews`) already exist. Left here: editing and deleting a review, votes, the list and summary, recalculating product and store ratings.
+
+> From 5B: add the "Reviews" tab to `TABS` in `client/widgets/product-page/section-tabs.tsx`.
 
 > From 5A: the rating row still needs the "N reviews ›" and "Review summary" pills. Approving a review calls `refreshRating` (`server/src/modules/catalog/product-stats.service.ts`).
 
@@ -58,6 +62,8 @@ Branch `feat/5d-questions` · PR `Questions and answers with approval`
 Boards: `Product` (questions), `ProductQuestion`, `ProductQuestionInReview` + their `Mobile…`
 
 > From 5A: the rating row still needs the "N questions ›" pill.
+
+> From 5B: add the "Questions" tab to `TABS` in `client/widgets/product-page/section-tabs.tsx`.
 
 - [ ] **5D.1** `server`: Question / Answer with the same states, embedded first 2 answers, more answers paging, votes, answer badges; notifications per §4.15.1.
 - [ ] **5D.2** `server`: Delete your own question or answer (`DELETE /questions/:id`, `/answers/:id`).

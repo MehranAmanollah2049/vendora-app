@@ -1,6 +1,10 @@
 "use client";
 
-import { ShoppingCart01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import {
+  ChartLineData02Icon,
+  ShoppingCart01Icon,
+  StarIcon,
+} from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import { useQueryStates } from "nuqs";
 import type { ReactNode } from "react";
@@ -18,8 +22,10 @@ import { formatNumber, localizeDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { choiceOf, choiceParsers } from "~/modules/products/choice";
 import { useLiveDeals } from "~/modules/products/live-deals";
-import { useProduct } from "~/modules/products/queries";
+import { ProductStrip } from "~/modules/products/components/product-strip";
+import { useCountView, useProduct } from "~/modules/products/queries";
 import type {
+  ProductCardData,
   ProductDetail,
   ProductOffer,
   ProductVariant,
@@ -36,15 +42,23 @@ import {
   BuyBox,
   BuyBoxSkeleton,
   SellerRow,
+  SummaryBox,
 } from "~/widgets/product-page/buy-box";
+import { Description, Specifications } from "~/widgets/product-page/details";
 import { Gallery } from "~/widgets/product-page/gallery";
 import { KeyFeatures } from "~/widgets/product-page/key-features";
 import {
   BUY_BOX_ID,
   DealTimer,
+  HISTORY_ID,
   LinkChevron,
   scrollToPart,
+  SECTION,
+  SECTION_TITLE,
+  ToPart,
 } from "~/widgets/product-page/parts";
+import { PriceHistory } from "~/widgets/product-page/price-history";
+import { SectionTabs } from "~/widgets/product-page/section-tabs";
 import { Sellers } from "~/widgets/product-page/sellers";
 import { VariantPickers } from "~/widgets/product-page/variant-pickers";
 import { SearchBox } from "~/widgets/search/search-box";
@@ -57,12 +71,19 @@ const PERCENT = { style: "percent" } as const;
 
 /** `/p/[id]/[slug]` (PRD §12.4, boards `Product` and `MobileProduct`). The
  * chosen variant and seller are in the URL. */
-export function ProductView({ product: loaded }: { product: ProductDetail }) {
+export function ProductView({
+  product: loaded,
+  similar,
+}: {
+  product: ProductDetail;
+  similar: ProductCardData[];
+}) {
   const t = useT("product");
   const locale = useLocale() as Locale;
   const { data: product, refetch } = useProduct(loaded);
   useLiveDeals(product.nextSaleEnd, refetch);
   useRecordVisit(product.id);
+  useCountView(product.id);
   const [params, setParams] = useQueryStates(choiceParsers);
   const { variant, offer } = choiceOf(product, params);
   const { title, titleEn, brand, categories, images } = product;
@@ -82,6 +103,11 @@ export function ProductView({ product: loaded }: { product: ProductDetail }) {
     const option = options.find((o) => o.value === variant.attrs[key]);
     return option ? [localizeDigits(option.label, locale)] : [];
   });
+  const name = labels.join(" · ");
+  const hex =
+    product.axes
+      .find((axis) => axis.type === "color")
+      ?.options.find((o) => o.value === variant.attrs.color)?.hex ?? null;
   const leaf = categories.at(-1);
   const path = categories.map(({ slug, name }) => ({
     href: `/categories/${slug}`,
@@ -113,7 +139,19 @@ export function ProductView({ product: loaded }: { product: ProductDetail }) {
             title={title}
             slider={slider}
             deal={offer?.flashDeal ?? false}
-            rail={actions}
+            rail={
+              <>
+                {actions}
+                <ToPart
+                  part={HISTORY_ID}
+                  aria-label={t("priceHistory")}
+                  className={buttonVariants({ variant: "icon" })}
+                >
+                  <Ripple />
+                  <Icon icon={ChartLineData02Icon} size={20} />
+                </ToPart>
+              </>
+            }
           />
           <div className="md:hidden">
             <Collapse show={offer?.flashDeal ?? false}>
@@ -175,29 +213,64 @@ export function ProductView({ product: loaded }: { product: ProductDetail }) {
       pickers={product.axes.length > 0}
       box={<BuyBox offer={offer} offers={variant.offers} />}
       below={
-        offer && (
-          <>
-            <Band />
-            <div className="md:hidden">
-              <SellerRow offer={offer} offers={variant.offers} />
+        // One column on phones, where the specs come before the sellers.
+        <div className="mx-auto flex w-full max-w-[1320px] flex-col md:px-6 md:pb-14">
+          {offer && (
+            <>
+              <div className="border-muted order-1 border-t-8 md:hidden">
+                <SellerRow offer={offer} offers={variant.offers} />
+              </div>
+              <Sellers
+                variant={variant}
+                name={name}
+                chosen={offer}
+                onPick={pickOffer}
+              />
+            </>
+          )}
+          <div className="max-md:contents md:order-4">
+            <SectionTabs />
+            <div
+              className={cn(
+                "max-md:contents md:grid md:items-start md:gap-10 md:pt-4",
+                offer && "lg:grid-cols-[minmax(0,1fr)_296px]",
+              )}
+            >
+              <div className="max-md:contents md:flex md:min-w-0 md:flex-col md:gap-6">
+                <Description text={product.description} />
+                <PriceHistory productId={product.id} variant={variant} />
+                {product.specGroups.length > 0 && (
+                  <Specifications groups={product.specGroups} />
+                )}
+              </div>
+              {offer && (
+                <SummaryBox
+                  offer={offer}
+                  title={title}
+                  image={images[variant.image ?? 0]}
+                  name={name}
+                  hex={hex}
+                />
+              )}
             </div>
-            <Band />
-            <Sellers
-              variant={variant}
-              name={labels.join(" · ")}
-              chosen={offer}
-              onPick={pickOffer}
-            />
-          </>
-        )
+          </div>
+          {similar.length > 0 && (
+            <section
+              aria-labelledby="similar"
+              className={cn(SECTION, "order-6 md:pt-10")}
+            >
+              <h2 id="similar" className={SECTION_TITLE}>
+                {t("similar")}
+              </h2>
+              <ProductStrip products={similar} />
+            </section>
+          )}
+        </div>
       }
       bar={<BuyBar offer={offer} />}
     />
   );
 }
-
-/** Between the phone's sections. */
-const Band = () => <div aria-hidden className="bg-muted h-2 md:hidden" />;
 
 /** Where everything goes: one column on phones; on desktop the title over the
  * photos, the details and the buy box. */

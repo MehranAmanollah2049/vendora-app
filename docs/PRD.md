@@ -370,7 +370,7 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 
 ### 3.21 PricePoint (price history)
 
-`{ variantId, productId, day: "YYYY-MM-DD", minPrice }`, unique `{ variantId, day }`. Upserted with `$min` whenever an offer's effective price changes and once a day for active offers when someone views the product (lazy, no cron). Kept 180 days (TTL on a `date` field).
+`{ variantId, productId, day: "YYYY-MM-DD", minPrice }`, unique `{ variantId, day }`. Upserted with `$min` whenever an offer's effective price changes and once a day for active offers when someone views the product (lazy, no cron). Kept 181 days (TTL on a `date` field), so the longest range is whole. Built in 5B: the request that counts a view (§4.5) calls `recordPrices` (`catalog/price-history.service.ts`); whatever changes an offer's price calls it too.
 
 ### 3.22 Settings (singleton)
 
@@ -438,7 +438,7 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 
 ### 4.5 Product cached stats
 
-Recomputed in the same transaction as the change that affects them (offer change, paid order, review): `minPrice` (min effective price over active in-stock offers), `maxDiscountPct`, `inStock`, `sellerCount`, `ratingAvg/Count`, `salesCount`. `viewCount` is incremented on product view (one per user/IP per hour; a tiny RateLimit key); **not built yet**: `GET /products/:idOrSlug` is publicly cached, so it can't count. The functions are in `catalog/product-stats.service.ts` (5A): `refreshOfferStats`, `refreshRating` and `addSales`, each taking the change's transaction session.
+Recomputed in the same transaction as the change that affects them (offer change, paid order, review): `minPrice` (min effective price over active in-stock offers), `maxDiscountPct`, `inStock`, `sellerCount`, `ratingAvg/Count`, `salesCount`. `viewCount` is incremented on product view (one per IP, product and hour; a tiny RateLimit key) by its own request, `POST /products/:id/views`, as `GET /products/:idOrSlug` is publicly cached. The functions are in `catalog/product-stats.service.ts` (5A): `refreshOfferStats`, `refreshRating` and `addSales`, each taking the change's transaction session.
 
 ### 4.6 Favorites lists
 
@@ -908,7 +908,9 @@ Built in 6A (stores list):
   - `axes`: `{ key, name, type, options: { value, label, hex }[] }`; a variant's `attrs` maps each axis key to an option's value, `image` is an index in `images` or `null`.
   - A variant's `offers` are the active ones in stock of open stores, the buy box winner first (§4.3): `{ id, price, oldPrice, discountPct, saleEndsAt, flashDeal, soldPct, stock, warrantyMonths, shipsInDays, note, store: { slug, name, isPlatform, logo, rating, salesCount, returnDays } }`.
   - A merged product answers `308` with `Location: /api/v1/products/<new slug>`. The web page `/p/[id]/[slug]` redirects to the current id and slug too; because its skeleton is streamed first, browsers and crawlers get that as a 0-second redirect inside a `200`.
-- `GET /products/:id/price-history?variantId&days=30|90|180`
+- `GET /products/:id/price-history?variantId&days=30|90|180` (5B; `days` is 90 by default) → `{ data: { points: { day, price }[] } }`, the oldest first, days in UTC, only those a price was seen on. It starts with the price the range began at, when known, and ends with today's price now (the buy box's), unless the variant is sold out. Cached like the product, until a running sale ends at the latest. `404` for another product's variant
+- `GET /products/:id/similar` (5B) → `{ data: ProductCard[] }`, up to 5: the best sellers of the same category in stock, then of the categories beside it. Cached like `GET /categories`
+- `POST /products/:id/views` (5B, guests too) → `204`: counts a view (§4.5) and keeps today's prices (§3.21)
 - `GET /products/compare?ids=a,b,c` (2–4 ids, same leaf category, else `422 VALIDATION`) → per product: card fields, `stats.ratingAvg/ratingCount/sales30d`, specs, and the review-summary pros/cons (§12.12); plus the shared attribute groups with each attribute's `better`
 - `GET /search/suggest?q`, `GET /search/trending`, `GET /search/heard?q`, `POST /search/voice`: see 4C above
 - `GET /home` (banners, flash deals, best sellers, rows, top brands, top stores — one call, cached 60 s; see 3A above)
@@ -1211,6 +1213,7 @@ Status (2026-12-13): the product page design, desktop and phone, is **approved b
 - **Updates approved 2026-12-14**:
   - **Section tabs have icons** (desktop sticky tab bar): a 16px Hugeicons icon before each label, grey, red when the tab is active or hovered, like the store page tabs (§12.10).
   - **Price history chart** is a **smooth curve** (monotone cubic, never overshoots the data) with a soft red gradient area under it. Above it a stats row: Today · Lowest (green, with its date) · Highest · Change ("−8.7% since Nov 15"); phones show 3 stats and a 150px chart. Y axis uses round steps ($1,000, $1,050…), grid lines are hairlines. Hover (tap on phones) shows a vertical line, a dot on the curve and a dark tooltip above it (date + price); today's point pulses. Changing 30/90/180 days redraws the line left to right (clip-path, ~0.6s; none with reduced motion).
+  - **Built in 5B**: the chart runs left to right in every language; a mouse, a finger or the arrow keys mark a day. The price now is the last point; a sold-out variant says "Last price" instead of "Today". The tabs show the sections that exist (Reviews and Questions come with 5C and 5D). Descriptions draw paragraphs, `- ` lists and `**bold**`; anything else stays text.
   - **Phone photo slider** is **4:3** (not square), so the title and price show sooner.
   - **Compare tray** (desktop): "Add to compare" in the action rail turns red when on and opens a tray fixed at the bottom centre: "Compare · Cell Phones · N products", the picked products' thumbnails (each with a ×) and empty dashed slots, a **"Compare N"** button (→ `/compare`) and "Clear".
   - **Review states** (§14.7): after posting, the review button reads **"Edit your review"**; edit and delete flows and the toasts are in §14.7.

@@ -23,7 +23,7 @@ export function Hero({ banners }: { banners: Banner[] }) {
     >
       <div
         ref={ref}
-        className="bg-primary text-primary-foreground flex-1 overflow-hidden rounded-2xl"
+        className="bg-primary text-primary-foreground flex-1 overflow-hidden rounded-2xl select-none"
       >
         <ul className="flex h-full">
           {banners.map(({ id, title, image, link }, i) => (

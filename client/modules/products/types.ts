@@ -154,3 +154,12 @@ export type ProductDetail = {
   /** When the first of the running sales ends; `null` without any. */
   nextSaleEnd: string | null;
 };
+
+/** `GET /products/:id/price-history`: a variant's lowest price, the oldest
+ * day first. It ends with today, unless the variant is sold out. */
+export type PricePoint = {
+  /** "2026-12-20", in UTC. */
+  day: string;
+  /** Cents. */
+  price: number;
+};

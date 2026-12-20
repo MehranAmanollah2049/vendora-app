@@ -6,6 +6,9 @@ export const productKeys = {
     ["products", "list", locale, list] as const,
   detail: (locale: string, id: string) =>
     ["products", "detail", locale, id] as const,
+  /** `price`: the variant's now, so a sale's end asks again. */
+  prices: (variantId: string, days: number, price: number | undefined) =>
+    ["products", "prices", variantId, days, price] as const,
 };
 
 /** One page of a list. The first, without a cursor, brings the facets. */

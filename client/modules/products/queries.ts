@@ -1,17 +1,25 @@
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useEffect } from "react";
 
 import { api } from "~/lib/api-client";
 
 import { productKeys, productsPath } from "./keys";
 import type { ProductList } from "./params";
-import type { ProductCardData, ProductDetail, ProductListMeta } from "./types";
+import type {
+  PricePoint,
+  ProductCardData,
+  ProductDetail,
+  ProductListMeta,
+  ProductVariant,
+} from "./types";
 
 const listQuery = (locale: string, list: ProductList) =>
   infiniteQueryOptions({
@@ -62,4 +70,48 @@ export function useProduct(product: ProductDetail) {
     initialData: product,
     staleTime: 60_000,
   });
+}
+
+export const PRICE_RANGES = [30, 90, 180] as const;
+export type PriceRange = (typeof PRICE_RANGES)[number];
+
+/** What a variant cost over the last `days`. The other ranges load with it, so
+ * they open at once; while another variant loads, the old one's stay. */
+export function usePriceHistory(
+  productId: string,
+  variant: ProductVariant,
+  days: PriceRange,
+) {
+  const client = useQueryClient();
+  const { id } = variant;
+  const price = variant.offers[0]?.price;
+  const query = (range: PriceRange) =>
+    queryOptions({
+      queryKey: productKeys.prices(id, range, price),
+      queryFn: async ({ signal }) => {
+        const path = `/products/${productId}/price-history?variantId=${id}&days=${range}`;
+        return (await api.get<{ points: PricePoint[] }>(path, { signal }))
+          .points;
+      },
+      staleTime: 60_000,
+    });
+  const result = useQuery({
+    ...query(days),
+    placeholderData: keepPreviousData,
+  });
+  const { isSuccess } = result;
+  useEffect(() => {
+    if (!isSuccess) return;
+    for (const range of PRICE_RANGES) void client.prefetchQuery(query(range));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `query` follows these
+  }, [client, isSuccess, productId, id, price]);
+  return result;
+}
+
+/** Counts the visit in the product's views, for guests too. In the
+ * background: when it fails, nothing is said. */
+export function useCountView(productId: string) {
+  useEffect(() => {
+    api.post(`/products/${productId}/views`).catch(() => undefined);
+  }, [productId]);
 }

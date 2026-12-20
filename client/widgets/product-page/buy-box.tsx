@@ -5,6 +5,7 @@ import {
   DeliveryTruck01Icon,
   SecurityCheckIcon,
 } from "@hugeicons/core-free-icons";
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
@@ -26,7 +27,8 @@ import {
   OldPrice,
   Performance,
   SellerLogo,
-  ToSellers,
+  SELLERS_ID,
+  ToPart,
 } from "./parts";
 
 const LOW_STOCK = 3;
@@ -58,10 +60,10 @@ export function BuyBox({ offer, offers }: Props) {
               {t("seller")}
             </h2>
             {others.length > 0 && (
-              <ToSellers className={LINK}>
+              <ToPart part={SELLERS_ID} className={LINK}>
                 {t("otherSellers", { count: others.length })}
                 <LinkChevron />
-              </ToSellers>
+              </ToPart>
             )}
           </div>
           <Swap id={offer.id} className="flex flex-col gap-4">
@@ -85,7 +87,10 @@ export function BuyBox({ offer, offers }: Props) {
           </div>
           <AddToCart />
           {others.length > 0 && (
-            <ToSellers className="group/link bg-muted hover:bg-border focus-visible:ring-ring flex items-center justify-between gap-2 rounded-lg px-3.5 py-3 text-[13px] transition-colors duration-200 outline-none focus-visible:ring-2">
+            <ToPart
+              part={SELLERS_ID}
+              className="group/link bg-muted hover:bg-border focus-visible:ring-ring flex items-center justify-between gap-2 rounded-lg px-3.5 py-3 text-[13px] transition-colors duration-200 outline-none focus-visible:ring-2"
+            >
               <span>
                 {t.rich("otherFrom", {
                   n: () => (
@@ -99,7 +104,7 @@ export function BuyBox({ offer, offers }: Props) {
                 })}
               </span>
               <LinkChevron />
-            </ToSellers>
+            </ToPart>
           )}
         </>
       ) : (
@@ -207,6 +212,106 @@ function Stock({ offer }: { offer: ProductOffer }) {
   );
 }
 
+/** The chosen offer again, beside the long lower page on desktop. */
+export function SummaryBox({
+  offer,
+  title,
+  image,
+  name,
+  hex,
+}: {
+  offer: ProductOffer;
+  title: string;
+  image: string | undefined;
+  /** "Black · 256 GB"; empty for a product without variants. */
+  name: string;
+  /** Its color, when it has one. */
+  hex: string | null;
+}) {
+  const t = useT("product");
+  const { store, warrantyMonths, shipsInDays } = offer;
+  return (
+    <aside
+      aria-label={t("summary")}
+      className="border-border bg-background sticky top-16 flex flex-col gap-3.5 rounded-2xl border p-4 max-lg:hidden"
+    >
+      <Collapse show={offer.flashDeal}>
+        {offer.flashDeal && (
+          <span className="text-link text-[13px] font-semibold">
+            {t("flashDeal")}
+            {" · "}
+            <DealTimer endsAt={offer.saleEndsAt!} />
+          </span>
+        )}
+      </Collapse>
+      <div className="flex items-center gap-3">
+        <span className="bg-muted relative size-14 shrink-0 overflow-hidden rounded-lg">
+          {image && (
+            <Image
+              src={image}
+              alt=""
+              fill
+              sizes="56px"
+              draggable={false}
+              className="object-contain p-1.5"
+            />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-col gap-1">
+          <strong className="line-clamp-2 text-[13px] leading-[1.4] font-semibold">
+            {title}
+          </strong>
+          {name && (
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              {hex && (
+                <span
+                  aria-hidden
+                  style={{ backgroundColor: hex }}
+                  className="ring-foreground/18 size-2.5 shrink-0 rounded-full ring-1 transition-colors duration-200"
+                />
+              )}
+              <span className="truncate">{name}</span>
+            </span>
+          )}
+        </span>
+      </div>
+      <ul className="border-border flex flex-col gap-[9px] border-y py-3 text-[13px]">
+        <li className="flex items-center gap-2.5">
+          <SellerLogo store={store} size={18} />
+          <span className="truncate">{store.name}</span>
+        </li>
+        <Term
+          icon={SecurityCheckIcon}
+          className={warrantyMonths > 0 ? "text-like" : "text-faint"}
+        >
+          {warrantyMonths > 0
+            ? t("warrantyFor", { count: warrantyMonths })
+            : t("noWarranty")}
+        </Term>
+        <Term icon={DeliveryTruck01Icon}>
+          {t("ships", { count: shipsInDays })}
+        </Term>
+      </ul>
+      <div className="flex flex-col">
+        <Collapse show={offer.oldPrice !== null}>
+          <OldPrice
+            offer={offer}
+            className="gap-2 pb-1 text-[13px]"
+            pillClassName="h-5 px-2 text-[11px]"
+          />
+        </Collapse>
+        <strong className="font-price text-2xl leading-[1.1] font-extrabold tracking-[-0.03em]">
+          {offer.oldPrice !== null && (
+            <span className="sr-only">{t("now")}</span>
+          )}
+          <AnimatedNumber value={offer.price} money />
+        </strong>
+      </div>
+      <AddToCart className="h-10" />
+    </aside>
+  );
+}
+
 /** shortcut: a placeholder, until the cart exists (7A). */
 const AddToCart = ({ className }: { className?: string }) => {
   const t = useT("product");
@@ -293,7 +398,10 @@ export function SellerRow({ offer, offers }: Props) {
   const t = useT("product");
   if (!offer) return null;
   return (
-    <ToSellers className="focus-visible:ring-ring relative flex items-center gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset">
+    <ToPart
+      part={SELLERS_ID}
+      className="focus-visible:ring-ring relative flex items-center gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    >
       <SellerLogo store={offer.store} size={36} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <strong className="truncate text-sm font-semibold">
@@ -313,6 +421,6 @@ export function SellerRow({ offer, offers }: Props) {
           : t("seller")}
         <LinkChevron />
       </span>
-    </ToSellers>
+    </ToPart>
   );
 }

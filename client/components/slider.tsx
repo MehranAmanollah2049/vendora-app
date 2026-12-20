@@ -175,7 +175,7 @@ export function SliderSection({
       <div
         ref={ref}
         className={cn(
-          "max-md:snap-row relative md:overflow-hidden",
+          "max-md:snap-row relative select-none md:overflow-hidden",
           viewportClassName,
         )}
       >

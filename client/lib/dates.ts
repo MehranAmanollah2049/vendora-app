@@ -31,10 +31,15 @@ export function formatDateTime(
 }
 
 /** A day without its year, e.g. "Dec 12" (en), "۲۱ آذر" (fa). */
-export function formatDayMonth(iso: string, locale: Locale): string {
+export function formatDayMonth(
+  iso: string,
+  locale: Locale,
+  timeZone?: string,
+): string {
   return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     month: "short",
     day: "numeric",
+    timeZone,
   }).format(new Date(iso));
 }
 
