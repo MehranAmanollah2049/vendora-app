@@ -17,6 +17,7 @@ import { useHydrated } from "~/hooks/use-hydrated";
 import { usePathname, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { withReturnTo } from "~/modules/auth/return-to";
+import { useErrorText } from "~/modules/auth/use-error-text";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
@@ -46,7 +47,8 @@ export function SaveButton({
   const hydrated = useHydrated();
   const router = useRouter();
   const pathname = usePathname();
-  const { data: lists } = useLists();
+  const { data: lists, refetch } = useLists();
+  const errorText = useErrorText();
   const { mutate, isPending } = useChangeLists(productId);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -70,7 +72,14 @@ export function SaveButton({
       router.push(withReturnTo("/login", pathname + window.location.search));
       return;
     }
-    if (!lists || isPending) return;
+    if (isPending) return;
+    if (!lists) {
+      // Not loaded, or it failed: ask again, and never fail in silence.
+      void refetch().then(({ error }) => {
+        if (error) toast.error(errorText(error), { duration: TOAST_MS.error });
+      });
+      return;
+    }
     const favorites = lists[0]!;
     if (holding.length === 1 && holding[0]!.isDefault) {
       mutate({ add: [], remove: [favorites.id] });
