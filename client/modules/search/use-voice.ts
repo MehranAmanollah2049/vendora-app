@@ -93,9 +93,10 @@ const ERRORS: Record<string, VoiceState> = {
   network: "offline",
 };
 
-/** What can be meant: something the shop sells, one of its brands, or whatever
- * picks from the guesses, the likeliest first. */
-export type Meaning = "products" | "brands" | ((guesses: string[]) => string);
+/** What can be meant: something the shop sells, one of its brands or stores, or
+ * whatever picks from the guesses, the likeliest first. */
+export type Meaning =
+  "products" | "brands" | "stores" | ((guesses: string[]) => string);
 
 type Session = { release: () => void; abort: () => void };
 
@@ -152,7 +153,7 @@ export function useVoice({
     const query = asked
       .slice(0, GUESSES)
       .map((guess) => `q=${encodeURIComponent(guess.slice(0, MAX_QUERY))}`);
-    if (meaning === "brands") query.push("in=brands");
+    if (meaning !== "products") query.push(`in=${meaning}`);
     api
       .get<{ text: string | null }>(`/search/heard?${query.join("&")}`)
       // The results page can still say it.

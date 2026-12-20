@@ -117,18 +117,18 @@ export const NO_FILTERS: Filters = {
 };
 
 /** A change of filters as URL parameters: what is off leaves the URL. */
-export const paramsOf = (change: Partial<Filters>) =>
+export const paramsOf = <C extends object>(change: C) =>
   Object.fromEntries(
     Object.entries(change).map(([key, value]) => [
       key,
       value === false ||
       (typeof value === "object" &&
         value !== null &&
-        Object.keys(value).length === 0)
+        Object.keys(value as object).length === 0)
         ? null
-        : value,
+        : (value as unknown),
     ]),
-  ) as Partial<ListParams>;
+  ) as { [K in keyof C]: C[K] | null };
 
 const MAX_CENTS = 9_999_999_999;
 const slugs = (list: string[] | null) => [...new Set(list)].filter(isSlug);

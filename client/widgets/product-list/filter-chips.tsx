@@ -21,13 +21,16 @@ import { Ripple } from "~/ui/ripple";
 import { priceBounds, useFilterText } from "./use-filter-text";
 
 type Change = Partial<Filters>;
-type Chip = { id: string; label: string; remove: Change };
+/** An active value, and the change that takes it off. */
+export type Chip<C> = { id: string; label: string; remove: C };
+/** A filter to add with one tap. */
+export type QuickChip<C> = { id: string; label: string; add: C };
 
 /** One chip per active value, the category first (PRD §4.17). */
 export function useFilterChips(
   filters: Filters,
   facets: Facets | undefined,
-): Chip[] {
+): Chip<Change>[] {
   const t = useT("filters");
   const text = useFilterText();
   const { attrs } = filters;
@@ -41,7 +44,7 @@ export function useFilterChips(
 
   const { category } = filters;
   const level = facets?.category;
-  const chips: Chip[] = [
+  const chips: Chip<Change>[] = [
     ...(category
       ? [
           {
@@ -139,15 +142,46 @@ export function useFilterChips(
   return chips;
 }
 
+/** The filters phones offer to add. */
+export function useQuickFilters(
+  filters: Filters,
+  facets: Facets | undefined,
+  /** On sale already: the big discounts are offered instead. */
+  deals: boolean,
+): QuickChip<Change>[] {
+  const t = useT("filters");
+  const text = useFilterText();
+  const discount = deals ? 50 : 1;
+  return [
+    !filters.discount_min &&
+      // Not a way to an empty page.
+      (!deals || Boolean(facets?.discount[discount])) && {
+        id: "quick.sale",
+        label: text.discount(discount),
+        add: { discount_min: discount },
+      },
+    !filters.ships_within && {
+      id: "quick.ships",
+      label: t("shipsWithin"),
+      add: { ships_within: true },
+    },
+    !filters.in_stock && {
+      id: "quick.stock",
+      label: t("inStock"),
+      add: { in_stock: true },
+    },
+  ].filter((chip) => chip !== false) as QuickChip<Change>[];
+}
+
 const CHIP =
   "focus-visible:ring-ring data-disabled:text-faint relative inline-flex shrink-0 items-center gap-1.5 rounded-full border text-[13px] leading-none whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2";
 
-function ActiveChip({
+function ActiveChip<C>({
   chip: { label, remove },
   onChange,
 }: {
-  chip: Chip;
-  onChange: (change: Change) => void;
+  chip: Chip<C>;
+  onChange: (change: C) => void;
 }) {
   const t = useT("filters");
   return (
@@ -172,12 +206,12 @@ function ActiveChip({
 }
 
 /** Desktop: above the grid, only while something is active. */
-export function FilterChips({
+export function FilterChips<C>({
   chips,
   onChange,
 }: {
-  chips: Chip[];
-  onChange: (change: Change) => void;
+  chips: Chip<C>[];
+  onChange: (change: C) => void;
 }) {
   const t = useT("filters");
   return (
@@ -199,43 +233,17 @@ export function FilterChips({
 }
 
 /** Phones: a row that scrolls sideways, with a few filters to add. */
-export function PhoneFilterChips({
+export function PhoneFilterChips<C>({
   chips,
-  filters,
-  facets,
-  deals,
+  quick,
   onChange,
 }: {
-  chips: Chip[];
-  filters: Filters;
-  facets: Facets | undefined;
-  /** On sale already: the big discounts are offered instead. */
-  deals: boolean;
-  onChange: (change: Change) => void;
+  chips: Chip<C>[];
+  quick: QuickChip<C>[];
+  onChange: (change: C) => void;
 }) {
   const t = useT("filters");
-  const text = useFilterText();
   const hydrated = useHydrated();
-  const discount = deals ? 50 : 1;
-  const quick = [
-    !filters.discount_min &&
-      // Not a way to an empty page.
-      (!deals || Boolean(facets?.discount[discount])) && {
-        id: "quick.sale",
-        label: text.discount(discount),
-        add: { discount_min: discount },
-      },
-    !filters.ships_within && {
-      id: "quick.ships",
-      label: t("shipsWithin"),
-      add: { ships_within: true },
-    },
-    !filters.in_stock && {
-      id: "quick.stock",
-      label: t("inStock"),
-      add: { in_stock: true },
-    },
-  ].filter((chip) => chip !== false);
   return (
     <ul
       aria-label={t("active")}
@@ -253,7 +261,7 @@ export function PhoneFilterChips({
               type="button"
               disabled={!hydrated}
               data-disabled={hydrated ? undefined : ""}
-              onClick={() => onChange(add as Change)}
+              onClick={() => onChange(add)}
               className={cn(CHIP, "border-border bg-background h-8 px-3")}
             >
               <Ripple />

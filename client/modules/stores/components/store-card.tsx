@@ -18,6 +18,7 @@ import { cn } from "~/lib/utils";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+import { Skeleton } from "~/ui/skeleton";
 
 import { storeInitials } from "../store-initials";
 import type { StoreCardData } from "../types";
@@ -133,6 +134,40 @@ export function StoreCard({ store }: { store: StoreCardData }) {
         </Button>
       </div>
     </article>
+  );
+}
+
+/** A card before its store is there: the same boxes at the same heights. */
+export function StoreCardSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="border-border bg-background flex h-full flex-col gap-3.5 rounded-2xl border p-4"
+    >
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-13 shrink-0 rounded-[15px]" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-4 w-3/5" />
+          <Skeleton className="h-3 w-2/5" />
+        </div>
+      </div>
+      <div className="flex h-10 flex-col justify-evenly">
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-2/3" />
+      </div>
+      <div className="border-border grid grid-cols-3 gap-3 border-t pt-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="flex h-[39.5px] flex-col justify-evenly">
+            <Skeleton className="h-3.5 w-10" />
+            <Skeleton className="h-2.5 w-14" />
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="h-10 flex-1 rounded-lg" />
+        <Skeleton className="h-10 w-14 rounded-lg" />
+      </div>
+    </div>
   );
 }
 

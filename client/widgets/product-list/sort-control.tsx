@@ -32,7 +32,8 @@ import { Ripple } from "~/ui/ripple";
 
 import { scrollToList } from "./scroll-to-list";
 
-const ICONS: Record<ProductSort, IconSvgElement> = {
+/** The product lists' own. */
+export const PRODUCT_SORT_ICONS: Record<ProductSort, IconSvgElement> = {
   relevance: Target02Icon,
   "best-selling": FireIcon,
   newest: SparklesIcon,
@@ -44,19 +45,23 @@ const ICONS: Record<ProductSort, IconSvgElement> = {
   "ending-soon": Timer01Icon,
 };
 
-type Props = {
-  sorts: readonly ProductSort[];
-  value: ProductSort;
-  onChange: (sort: ProductSort) => void;
+type Props<S extends string> = {
+  sorts: { value: S; label: string; icon: IconSvgElement }[];
+  value: S;
+  onChange: (sort: S) => void;
 };
 
 /** Desktop: every sort as a pill (PRD §4.17). */
-export function SortPills({ sorts, value, onChange }: Props) {
+export function SortPills<S extends string>({
+  sorts,
+  value,
+  onChange,
+}: Props<S>) {
   const t = useT("list");
   const id = useId();
   const hydrated = useHydrated();
   return (
-    <RadioGroup<ProductSort>
+    <RadioGroup<S>
       aria-labelledby={id}
       value={value}
       onValueChange={(next) => onChange(next)}
@@ -72,14 +77,14 @@ export function SortPills({ sorts, value, onChange }: Props) {
       </span>
       {sorts.map((sort) => (
         <Radio.Root
-          key={sort}
-          value={sort}
+          key={sort.value}
+          value={sort.value}
           nativeButton
           render={<button type="button" />}
           className="text-muted-foreground hover:bg-muted hover:text-foreground data-checked:border-brand/16 data-checked:bg-brand-soft data-checked:text-link focus-visible:ring-ring data-disabled:not-data-checked:text-faint relative inline-flex h-[34px] items-center rounded-full border border-transparent px-3.5 text-[13px] leading-none font-medium transition-colors duration-200 outline-none focus-visible:ring-2 data-disabled:cursor-not-allowed"
         >
           <Ripple />
-          {t(`sorts.${sort}`)}
+          {sort.label}
         </Radio.Root>
       ))}
     </RadioGroup>
@@ -87,10 +92,15 @@ export function SortPills({ sorts, value, onChange }: Props) {
 }
 
 /** Phones: a button with the current sort that opens a bottom sheet. */
-export function SortSheet({ sorts, value, onChange }: Props) {
+export function SortSheet<S extends string>({
+  sorts,
+  value,
+  onChange,
+}: Props<S>) {
   const t = useT("list");
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
+  const current = sorts.find((sort) => sort.value === value)?.label;
   const changed = useRef(false);
   return (
     <>
@@ -98,14 +108,12 @@ export function SortSheet({ sorts, value, onChange }: Props) {
         variant="secondary"
         disabled={!hydrated}
         aria-haspopup="dialog"
-        aria-label={`${t("sortBy")}: ${t(`sorts.${value}`)}`}
+        aria-label={`${t("sortBy")}: ${current}`}
         onClick={() => setOpen(true)}
         className="h-10 min-w-0 flex-1"
       >
         <Icon icon={Sorting05Icon} size={16} />
-        <span className="text-muted-foreground truncate">
-          {t(`sorts.${value}`)}
-        </span>
+        <span className="text-muted-foreground truncate">{current}</span>
       </Button>
       <ResponsiveDialog
         open={open}
@@ -121,7 +129,7 @@ export function SortSheet({ sorts, value, onChange }: Props) {
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader title={t("sortBy")} />
           <ResponsiveDialogBody className="px-2 py-2">
-            <RadioGroup<ProductSort>
+            <RadioGroup<S>
               aria-label={t("sortBy")}
               value={value}
               onValueChange={(next) => {
@@ -132,8 +140,8 @@ export function SortSheet({ sorts, value, onChange }: Props) {
             >
               {sorts.map((sort) => (
                 <Radio.Root
-                  key={sort}
-                  value={sort}
+                  key={sort.value}
+                  value={sort.value}
                   nativeButton
                   render={<button type="button" />}
                   // Also on the current one, which changes nothing.
@@ -142,9 +150,9 @@ export function SortSheet({ sorts, value, onChange }: Props) {
                 >
                   <Ripple />
                   <span className="bg-muted text-muted-foreground group-data-checked/row:bg-brand-soft group-data-checked/row:text-brand grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-200">
-                    <Icon icon={ICONS[sort]} size={18} />
+                    <Icon icon={sort.icon} size={18} />
                   </span>
-                  <span className="flex-1 truncate">{t(`sorts.${sort}`)}</span>
+                  <span className="flex-1 truncate">{sort.label}</span>
                   <Icon
                     icon={Tick02Icon}
                     className="text-brand opacity-0 transition-opacity duration-200 group-data-checked/row:opacity-100"

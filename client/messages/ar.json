@@ -257,6 +257,39 @@
     "view": "عرض المتجر",
     "like": "إعجاب بـ {name}، عدد الإعجابات {count}"
   },
+  "stores": {
+    "search": "ابحث باسم المتجر",
+    "sells": "ماذا تبيع",
+    "location": "الموقع",
+    "searchCountries": "ابحث في الدول ({count})",
+    "showAllCountries": "عرض كل الدول ({count})",
+    "noCountry": "لا دولة مطابقة",
+    "rating": "تقييم المتجر",
+    "type": "نوع المتجر",
+    "types": {
+      "company": "شركة",
+      "individual": "فرد"
+    },
+    "delivery": "العروض والتوصيل",
+    "hasDeals": "لديه عروض الآن",
+    "unavailable": "لا متاجر مع فلاترك الأخرى",
+    "quoted": "«{q}»",
+    "show": "{count, plural, few {عرض <n></n> متاجر} many {عرض <n></n> متجرًا} other {عرض <n></n> متجر}}",
+    "sorts": {
+      "popular": "الأكثر رواجًا",
+      "liked": "الأكثر إعجابًا",
+      "rating": "الأعلى تقييمًا",
+      "products": "الأكثر منتجات",
+      "newest": "الأحدث"
+    },
+    "loading": "جارٍ تحميل المتاجر",
+    "seenAll": "{count, plural, other {شاهدت كل المتاجر (<n></n>)}}",
+    "noMatch": "لا متاجر بهذه الفلاتر",
+    "noMatchText": "أزل فلترًا أو امسحها كلها لترى كل المتاجر.",
+    "emptyTitle": "لا متاجر بعد",
+    "emptyText": "ستظهر هنا فور افتتاحها.",
+    "loadFailed": "تعذر تحميل المتاجر"
+  },
   "brands": {
     "intro": "ابحث عن علامة وتسوّق كل منتجاتها من كل المتاجر في مكان واحد.",
     "search": "ابحث عن علامة",

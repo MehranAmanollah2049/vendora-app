@@ -3,7 +3,6 @@
 import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useRef, useState, type ReactNode } from "react";
 
-import { AnimatedNumber } from "~/components/animated-number";
 import { CountPill } from "~/components/filter-controls";
 import {
   ResponsiveDialog,
@@ -17,25 +16,26 @@ import { useT } from "~/i18n/use-t";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 
-import { FilterPanel, type FilterProps } from "./filter-panel";
 import { scrollToList } from "./scroll-to-list";
 
 /** Phones: a button that opens the filters over the whole screen. They apply
  * at once; the button at the bottom says what is left. */
 export function FilterSheet({
-  facets,
   filters,
-  onChange,
-  onAim,
   active,
-  total,
   clear,
-}: Omit<FilterProps, "facets"> & {
-  facets: FilterProps["facets"] | undefined;
+  done,
+  children,
+}: {
+  /** What is on; another object once it changes. */
+  filters: object;
   /** How many filters are on. */
   active: number;
-  total: number;
   clear: ReactNode;
+  /** The closing button: "Show 12 products". */
+  done: ReactNode;
+  /** The filters, once they are there. */
+  children: ReactNode;
 }) {
   const t = useT("filters");
   const hydrated = useHydrated();
@@ -45,7 +45,7 @@ export function FilterSheet({
     <>
       <Button
         variant="secondary"
-        disabled={!hydrated || !facets}
+        disabled={!hydrated || !children}
         aria-haspopup="dialog"
         onClick={() => {
           before.current = filters;
@@ -70,23 +70,11 @@ export function FilterSheet({
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader title={t("title")} actions={clear} />
           <ResponsiveDialogBody className="px-4 py-0">
-            {facets && (
-              <FilterPanel
-                facets={facets}
-                filters={filters}
-                onChange={onChange}
-                onAim={onAim}
-              />
-            )}
+            {children}
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
             <Button size="lg" onClick={() => setOpen(false)}>
-              <span>
-                {t.rich("show", {
-                  count: total,
-                  n: () => <AnimatedNumber value={total} />,
-                })}
-              </span>
+              <span>{done}</span>
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
