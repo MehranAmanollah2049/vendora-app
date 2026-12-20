@@ -1,10 +1,8 @@
 "use client";
 
-import {
-  ArrowLeft01Icon,
-  FilterHorizontalIcon,
-} from "@hugeicons/core-free-icons";
-import { useQueryStates } from "nuqs";
+import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
+import { useLocale } from "next-intl";
+import { createSerializer, useQueryStates } from "nuqs";
 import { useEffect, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
@@ -12,9 +10,10 @@ import { Breadcrumb } from "~/components/breadcrumb";
 import { Collapse } from "~/components/collapse";
 import { CountPill } from "~/components/filter-controls";
 import { Swap } from "~/components/swap";
-import { Link } from "~/i18n/navigation";
+import { getPathname, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { startProgress } from "~/lib/progress";
+import type { BrandDetail } from "~/modules/brands/types";
 import { knownAttrs } from "~/modules/products/attributes";
 import {
   listOf,
@@ -31,10 +30,14 @@ import {
   useSameProducts,
 } from "~/modules/products/queries";
 import type { Facets } from "~/modules/products/types";
-import { buttonVariants } from "~/ui/button";
+import { cn } from "~/lib/utils";
 import { Icon } from "~/ui/icon";
-import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
+import { BackButton } from "~/widgets/phone-bars/back-button";
+import {
+  BrandHeader,
+  BrandHeaderSkeleton,
+} from "~/widgets/product-list/brand-header";
 import {
   FilterChips,
   PhoneFilterChips,
@@ -44,23 +47,60 @@ import { FilterPanel } from "~/widgets/product-list/filter-panel";
 import { FilterSheet } from "~/widgets/product-list/filter-sheet";
 import { ProductGridSkeleton } from "~/widgets/product-list/product-grid";
 import { ProductResults } from "~/widgets/product-list/product-results";
+import { LIST_ID } from "~/widgets/product-list/scroll-to-list";
 import { SearchBox } from "~/widgets/search/search-box";
 import { SortPills, SortSheet } from "~/widgets/product-list/sort-control";
 
-/** `/products` (PRD §12.3, boards `Products`, `ProductsClothing` and their
- * phone versions), also the search results. */
-export function ProductsView() {
-  const t = useT();
+const CATEGORY_PATH = /^\/categories\/([^/]+)$/;
+const serialize = createSerializer(listParsers);
+
+/** The list's state: all of it in the query, but for the category of
+ * `/categories/[slug]`, which is in the path, and a brand page's brand. */
+function useList(brand: BrandDetail | undefined) {
+  const locale = useLocale();
   const [params, setParams] = useQueryStates(listParsers);
-  const list = listOf(params);
+  const inPath = CATEGORY_PATH.exec(usePathname())?.[1];
+  const list = listOf(params, {
+    ...(inPath && { category: inPath }),
+    ...(brand && { brand: [brand.slug] }),
+  });
+  const change = (next: Partial<Filters>) => {
+    if (!inPath || next.category === undefined) {
+      void setParams(paramsOf(next));
+      return;
+    }
+    // Another category is another path. Without a request to the server, so
+    // the list changes in place, as it does on `/products`.
+    const path = getPathname({
+      locale,
+      href: next.category ? `/categories/${next.category}` : "/products",
+    });
+    const rest = paramsOf({ ...next, category: null });
+    window.history.replaceState(
+      null,
+      "",
+      path + serialize(window.location.search, rest),
+    );
+  };
+  return { list, change, setParams, inPath };
+}
+
+/** `/products` (PRD §12.3, boards `Products`, `ProductsClothing` and their
+ * phone versions), also the search results, `/categories/[slug]` and, with a
+ * `brand`, `/brands/[slug]` (PRD §12.13). */
+export function ProductsView({ brand }: { brand?: BrandDetail }) {
+  const t = useT();
+  const { list, change, setParams, inPath } = useList(brand);
   const { q, filters } = list;
   const query = useProducts(list);
-  const { total, facets } = query.data?.pages[0]?.meta ?? {};
+  const { total, facets: found } = query.data?.pages[0]?.meta ?? {};
+  // On its own page a brand isn't a filter.
+  const facets = brand && found ? { ...found, brands: [] } : found;
+  const shown = brand ? { ...filters, brand: [] } : filters;
   const waiting = query.isPlaceholderData;
   useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
-  const change = (next: Partial<Filters>) => void setParams(paramsOf(next));
   const clearAll = () => change(NO_FILTERS);
-  const chips = useFilterChips(filters, facets);
+  const chips = useFilterChips(shown, facets);
 
   const prefetch = usePrefetchProducts();
   const aim = (next: Partial<Filters>) =>
@@ -82,7 +122,10 @@ export function ProductsView() {
   }, [stale, setParams]);
 
   const { name, parents } = placeOf(filters.category, facets?.category);
-  const title = q ? t("list.results", { q }) : (name ?? t("shell.allProducts"));
+  const everything = brand
+    ? t("brands.allOf", { name: brand.name })
+    : t("shell.allProducts");
+  const title = q ? t("list.results", { q }) : (name ?? everything);
   const sorts = sortsFor(list.q);
   const sort = {
     sorts,
@@ -104,7 +147,30 @@ export function ProductsView() {
   return (
     <Frame
       title={title}
-      parents={q ? [] : parents}
+      parents={
+        brand
+          ? [{ href: "/brands", name: t("shell.brands") }]
+          : q
+            ? []
+            : parents
+      }
+      crumb={brand?.name}
+      back={
+        brand
+          ? "/brands"
+          : inPath
+            ? `/categories?category=${facets?.category.path[0]?.slug ?? inPath}`
+            : "/"
+      }
+      header={
+        brand && (
+          <BrandHeader
+            brand={brand}
+            category={filters.category}
+            onCategory={(category) => change({ category })}
+          />
+        )
+      }
       count={
         total === undefined ? (
           !query.isError && <Skeleton className="h-3.5 w-20" />
@@ -122,7 +188,7 @@ export function ProductsView() {
         <>
           <FilterSheet
             facets={facets}
-            filters={filters}
+            filters={shown}
             onChange={change}
             onAim={aim}
             active={chips.length}
@@ -133,7 +199,7 @@ export function ProductsView() {
         </>
       }
       phoneChips={
-        <PhoneFilterChips chips={chips} filters={filters} onChange={change} />
+        <PhoneFilterChips chips={chips} filters={shown} onChange={change} />
       }
       sidebar={
         <>
@@ -142,7 +208,7 @@ export function ProductsView() {
             {facets ? (
               <FilterPanel
                 facets={facets}
-                filters={filters}
+                filters={shown}
                 onChange={change}
                 onAim={aim}
               />
@@ -174,7 +240,7 @@ function placeOf(slug: string | null, level: Facets["category"] | undefined) {
   return {
     name: at < 0 ? option?.name : level.path[at]!.name,
     parents: above.map((c) => ({
-      href: `/products?category=${c.slug}`,
+      href: `/categories/${c.slug}`,
       name: c.name,
     })),
   };
@@ -227,7 +293,7 @@ function SidebarSkeleton() {
 }
 
 /** The page while the server prepares it. */
-export function ProductsSkeleton() {
+export function ProductsSkeleton({ brand = false }: { brand?: boolean }) {
   const t = useT("list");
   return (
     <>
@@ -237,6 +303,7 @@ export function ProductsSkeleton() {
       <Frame
         title={<Skeleton className="h-5 w-32 md:h-6 md:w-40" />}
         crumb={<Skeleton className="h-3.5 w-20" />}
+        header={brand && <BrandHeaderSkeleton />}
         count={<Skeleton className="h-3.5 w-20" />}
         pills={
           <div className="border-border flex h-[47px] items-center gap-2 overflow-hidden border-b pb-3">
@@ -278,6 +345,8 @@ function Frame({
   title,
   parents,
   crumb,
+  back = "/",
+  header,
   count,
   pills,
   sheet,
@@ -291,6 +360,10 @@ function Frame({
   parents?: { href: string; name: string }[];
   /** In the breadcrumb, instead of the title. */
   crumb?: ReactNode;
+  /** Where the phone's back arrow goes. */
+  back?: string;
+  /** Above the list, with the page's main heading. */
+  header?: ReactNode;
   count: ReactNode;
   /** The sorts on desktop; the filter and sort buttons on phones. */
   pills: ReactNode;
@@ -301,38 +374,62 @@ function Frame({
   chips?: ReactNode;
   children: ReactNode;
 }) {
-  const t = useT("common");
+  const Title = header ? "h2" : "h1";
+  const toolbar = (
+    <>
+      <div className="flex gap-2 px-4 pb-2.5">{sheet}</div>
+      {phoneChips}
+    </>
+  );
   return (
     <>
       <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-14 items-center gap-1 px-2">
-          <Link
-            href="/"
-            aria-label={t("back")}
-            className={buttonVariants({ variant: "icon" })}
-          >
-            <Ripple />
-            <Icon icon={ArrowLeft01Icon} size={22} flip />
-          </Link>
-          <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold">
-            {title}
-          </h1>
+          <BackButton href={back} />
+          {header ? (
+            // The header below says it as the heading.
+            <div
+              aria-hidden
+              className="font-display min-w-0 flex-1 truncate text-[17px] font-bold"
+            >
+              {crumb}
+            </div>
+          ) : (
+            <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold">
+              {title}
+            </h1>
+          )}
           <SearchBox as="icon" full />
         </div>
-        <div className="flex gap-2 px-4 pb-2.5">{sheet}</div>
-        {phoneChips}
+        {!header && toolbar}
       </div>
-      <div className="mx-auto flex w-full max-w-[1320px] flex-col px-4 pt-3 md:gap-[18px] md:px-6 md:pt-[18px] md:pb-14">
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-[1320px] flex-col gap-[18px] px-4 md:px-6 md:pt-[18px]",
+          header ? "pt-4 md:pb-3" : "max-md:hidden",
+        )}
+      >
         <div className="max-md:hidden">
           <Breadcrumb parents={parents} page={crumb ?? title} />
         </div>
-        <div className="flex items-start gap-8">
+        {header}
+      </div>
+      <div
+        id={header ? LIST_ID : undefined}
+        className="scroll-mt-[calc(57px+env(safe-area-inset-top))] md:scroll-mt-0"
+      >
+        {header && (
+          <div className="bg-background border-border sticky top-[calc(57px+env(safe-area-inset-top))] z-20 border-b pt-4 md:hidden">
+            {toolbar}
+          </div>
+        )}
+        <div className="mx-auto flex w-full max-w-[1320px] items-start gap-8 px-4 pt-3 md:px-6 md:pt-[18px] md:pb-14">
           <aside className="w-68 shrink-0 max-md:hidden">{sidebar}</aside>
           <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-3.5">
             <div className="flex items-baseline gap-3 md:h-8">
-              <h1 className="min-w-0 truncate text-2xl leading-8 font-bold max-md:hidden ltr:tracking-[-0.03em]">
+              <Title className="min-w-0 truncate text-2xl leading-8 font-bold max-md:hidden ltr:tracking-[-0.03em]">
                 {title}
-              </h1>
+              </Title>
               <div className="text-muted-foreground flex h-5 shrink-0 items-center text-[13px] md:text-sm">
                 {count}
               </div>

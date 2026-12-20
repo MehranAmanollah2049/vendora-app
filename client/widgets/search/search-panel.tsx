@@ -1,13 +1,10 @@
 "use client";
 
 import {
-  AlertCircleIcon,
   ArrowLeft02Icon,
   Cancel01Icon,
-  Mic01Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
-import { useLocale } from "next-intl";
 import {
   useEffect,
   useState,
@@ -16,10 +13,7 @@ import {
   type SubmitEvent,
 } from "react";
 
-import { Collapse } from "~/components/collapse";
 import { Glide } from "~/components/glide";
-import { useRouter } from "~/i18n/navigation";
-import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { startProgress } from "~/lib/progress";
 import { cn } from "~/lib/utils";
@@ -29,17 +23,14 @@ import {
   useSuggestions,
   useTrending,
 } from "~/modules/search/queries";
-import { addRecentSearch } from "~/modules/search/recent-searches";
 import type { Suggestions } from "~/modules/search/types";
-import { stripFillers } from "~/modules/search/strip-fillers";
-import { hasVoice, useVoice } from "~/modules/search/use-voice";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
-import { Spinner } from "~/ui/spinner";
 
 import { ClearButton, ROUND } from "./clear-button";
-import { resultsPath, SearchStart } from "./search-start";
+import { SearchStart } from "./search-start";
 import { SearchSuggestions, SuggestionsSkeleton } from "./search-suggestions";
+import { VoiceButton, VoiceStatus, type VoiceField } from "./voice";
 
 const DEBOUNCE_MS = 250;
 
@@ -97,21 +88,30 @@ const stillFits = (
 export function SearchPanel({
   full,
   input,
+  mic,
   text,
   setText,
+  scope,
+  voice,
+  search,
+  leave,
   onClose,
 }: {
   full: boolean;
   input: RefObject<HTMLInputElement | null>;
+  mic: RefObject<HTMLButtonElement | null>;
   text: string;
   setText: (text: string) => void;
+  scope: (element: HTMLElement | null) => void;
+  voice: VoiceField;
+  search: (term: string) => void;
+  /** Every way to the results ends here: remembered, then closed. */
+  leave: (term?: string) => void;
   onClose: () => void;
 }) {
   const t = useT();
-  const locale = useLocale() as Locale;
-  const router = useRouter();
-  const canSpeak = hasVoice(locale);
-  const q = text.trim();
+  // Half a sentence finds nothing: what is said is looked up when it is all said.
+  const q = voice.busy ? "" : text.trim();
   const settled = useSettled(q);
   const found = useSuggestions(settled);
   const trending = useTrending();
@@ -121,29 +121,6 @@ export function SearchPanel({
   // Old suggestions stay while the next load; the skeleton speaks for itself.
   const waiting = found.isFetching && !loading;
   useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
-
-  /** Every way to the results ends here: remembered, then closed. */
-  const leave = (term?: string) => {
-    if (term) {
-      addRecentSearch(term);
-      setText(term);
-    }
-    onClose();
-  };
-  const search = (term: string) => {
-    const asked = term.trim().slice(0, MAX_QUERY).trim();
-    if (!asked) return;
-    leave(asked);
-    router.push(resultsPath(asked));
-  };
-
-  const voice = useVoice(locale, setText, (heard) => {
-    const asked = stripFillers(heard, locale);
-    setText(asked);
-    search(asked);
-  });
-  const listening = voice.state === "listening";
-  const hearing = listening || voice.state === "working";
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
@@ -155,7 +132,13 @@ export function SearchPanel({
       variant="icon"
       aria-label={t(full ? "common.back" : "search.close")}
       onClick={onClose}
-      className={cn("search-pop", !full && ["text-muted-foreground", ROUND])}
+      className={cn(
+        "search-pop",
+        full
+          ? // As high as the field.
+            "before:inset-0 [&>[data-ripple]]:inset-0"
+          : ["text-muted-foreground", ROUND],
+      )}
     >
       <Icon
         icon={full ? ArrowLeft02Icon : Cancel01Icon}
@@ -173,6 +156,7 @@ export function SearchPanel({
       : `found:${answer?.q ?? ""}`;
   return (
     <div
+      ref={scope}
       onKeyDown={(event) => onKeyDown(event, input.current)}
       className={cn(
         "search-shape bg-background flex min-h-0 flex-1 flex-col",
@@ -233,39 +217,20 @@ export function SearchPanel({
                 setText("");
                 input.current?.focus();
               }}
-              className={cn("search-clear", !canSpeak && "[--to-end:-4px]")}
             />
           )}
-          {canSpeak && (
-            <Button
-              variant="icon"
-              aria-label={t(
-                hearing ? "search.voice.stop" : "search.voice.start",
-              )}
-              onClick={() => {
-                if (hearing) return voice.stop();
-                setText("");
-                voice.start();
-              }}
-              className={cn(
-                "text-muted-foreground",
-                ROUND,
-                "search-pop",
-                listening &&
-                  "text-brand before:bg-brand-soft hover:before:bg-brand-soft before:animate-[dot-pulse_1.4s_ease-out_infinite] motion-reduce:before:animate-none",
-              )}
-            >
-              <Icon icon={Mic01Icon} size={18} />
-            </Button>
-          )}
+          <VoiceButton
+            ref={mic}
+            voice={voice}
+            className={cn(!full && "search-pop")}
+          />
           {!full && close}
         </div>
       </form>
-      <div role="status" className="shrink-0">
-        <Collapse show={voice.state !== "idle"}>
-          <VoiceLine state={voice.state} full={full} />
-        </Collapse>
-      </div>
+      <VoiceStatus
+        state={voice.state}
+        className={full ? "px-4 pt-1.5" : "px-2"}
+      />
       <div
         className={cn(
           "min-h-0 [scrollbar-width:none] overflow-y-auto",
@@ -288,37 +253,5 @@ export function SearchPanel({
         </Glide>
       </div>
     </div>
-  );
-}
-
-/** "Speak in English", or why it didn't work. */
-function VoiceLine({
-  state,
-  full,
-}: {
-  state: ReturnType<typeof useVoice>["state"];
-  full: boolean;
-}) {
-  const t = useT("search.voice");
-  // Kept while it closes.
-  const [shown, setShown] = useState(state);
-  if (state !== "idle" && state !== shown) setShown(state);
-  if (shown === "idle") return null;
-  const failed = shown !== "listening" && shown !== "working";
-  return (
-    <p
-      className={cn(
-        "flex items-center gap-2 text-[13px] leading-5",
-        full ? "px-4 pt-3" : "px-2 pt-1 pb-1",
-        failed ? "text-link" : "text-foreground font-medium",
-      )}
-    >
-      {shown === "working" ? (
-        <Spinner className="size-4" />
-      ) : (
-        <Icon icon={failed ? AlertCircleIcon : Mic01Icon} size={16} />
-      )}
-      {t(shown)}
-    </p>
   );
 }

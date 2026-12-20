@@ -1,16 +1,11 @@
 "use client";
 
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import type { ReactNode } from "react";
 
-import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
-import { useT } from "~/i18n/use-t";
 import { formatNumber } from "~/lib/numbers";
-import { buttonVariants } from "~/ui/button";
-import { Icon } from "~/ui/icon";
-import { Ripple } from "~/ui/ripple";
+import { BackButton } from "~/widgets/phone-bars/back-button";
 import { useNoActiveTab } from "~/widgets/phone-bars/no-active-tab";
 
 /** The two actions: side by side, sharing the width on phones. */
@@ -33,21 +28,13 @@ export function StatusPage({
   text: string;
   children: ReactNode;
 }) {
-  const t = useT("common");
   const locale = useLocale() as Locale;
   useNoActiveTab();
   return (
     <>
       <div className="bg-background border-border sticky top-0 z-30 border-b px-2 pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-14 items-center">
-          <Link
-            href="/"
-            aria-label={t("back")}
-            className={buttonVariants({ variant: "icon" })}
-          >
-            <Ripple />
-            <Icon icon={ArrowLeft01Icon} size={22} flip />
-          </Link>
+          <BackButton href="/" />
         </div>
       </div>
       <section

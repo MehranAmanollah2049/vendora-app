@@ -58,8 +58,10 @@ Branch `feat/4d-category-brand` · PR `Category and brand pages`
 
 Boards: `Brands`, `BrandPage`, `MobileBrands`, `MobileBrandPage`, `MobileCategories`
 
-- [ ] **4D.1** `server`: Brand index (live brands only, letters with brands), brand page data.
-- [ ] **4D.2** `client`: `/categories/[slug]` and `/brands/[slug]` on the 4A/4B list, `/brands` index with the A–Z bar.
+- [x] **4D.1** `server`: Brand index (live brands only, letters with brands), brand page data.
+- [x] **4D.2** `client`: `/categories/[slug]` and `/brands/[slug]` on the 4A/4B list, `/brands` index with the A–Z bar.
+- [x] **4D.3** Voice search (owner, 2026-12-20): hold to talk with live words, a line that always says what is going on, a microphone that moves with the voice, matching by sound against the catalog (Gemini when words are left over), in every search field.
+- [x] **4D.4** `client` (owner, 2026-12-20): the phone tab bar fits every page, and back arrows lead to the page the visitor came from.
 
 **Done when:** links from the mega menu, Categories tab and brand strips open the right lists.
 

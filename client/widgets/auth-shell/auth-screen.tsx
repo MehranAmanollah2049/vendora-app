@@ -1,12 +1,7 @@
-import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import type { ReactNode, SubmitEventHandler } from "react";
 
-import { Link } from "~/i18n/navigation";
-import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
-import { buttonVariants } from "~/ui/button";
-import { Icon } from "~/ui/icon";
-import { Ripple } from "~/ui/ripple";
+import { BackButton } from "~/widgets/phone-bars/back-button";
 
 export function AuthTitle({
   title,
@@ -68,7 +63,6 @@ export function AuthScreen({
   actions: ReactNode;
   onSubmit?: SubmitEventHandler<HTMLFormElement>;
 }) {
-  const t = useT("common");
   return (
     <form
       noValidate
@@ -77,17 +71,7 @@ export function AuthScreen({
     >
       <div className="flex min-h-0 flex-1 flex-col gap-6 max-lg:overflow-y-auto max-lg:px-4 max-lg:pt-2 max-lg:pb-6">
         {backHref && (
-          <Link
-            href={backHref}
-            aria-label={t("back")}
-            className={buttonVariants({
-              variant: "icon",
-              className: "-ms-3 -mt-2 -mb-2",
-            })}
-          >
-            <Ripple />
-            <Icon icon={ArrowLeft02Icon} flip />
-          </Link>
+          <BackButton href={backHref} long className="-ms-3 -mt-2 -mb-2" />
         )}
         <AuthTitle title={title} lead={lead} />
         {children}

@@ -59,7 +59,7 @@ export function FlashDeals({ deals }: { deals: Deal[] }) {
         className="h-[400px] max-lg:hidden"
       />
       <div className="relative mx-auto grid max-w-[1320px] items-start lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-7 lg:px-13 lg:pt-19 lg:pb-8">
-        <div className="text-brand-foreground flex items-center gap-2.5 px-4 pb-4 md:px-6 lg:flex-col lg:items-start lg:gap-[18px] lg:p-0 lg:pt-10">
+        <div className="text-brand-foreground flex items-center gap-1.5 gap-y-2 px-4 pb-4 max-lg:flex-wrap min-[380px]:gap-2.5 md:px-6 lg:flex-col lg:items-start lg:gap-[18px] lg:p-0 lg:pt-10">
           <h2 className="text-xl leading-none font-bold max-lg:whitespace-nowrap lg:w-min lg:text-[34px] lg:leading-[1.05] ltr:tracking-[-0.03em] rtl:lg:leading-[1.3]">
             {t("shell.deals")}
           </h2>

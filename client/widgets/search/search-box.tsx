@@ -3,19 +3,23 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
-import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 
+import { useRouter } from "~/i18n/navigation";
 import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
-import { useTrending } from "~/modules/search/queries";
+import { MAX_QUERY, useTrending } from "~/modules/search/queries";
+import { addRecentSearch } from "~/modules/search/recent-searches";
 import { Button } from "~/ui/button";
 import { DialogOverlay, DialogPortal } from "~/ui/dialog";
 import { Icon } from "~/ui/icon";
 
 import { ClearButton } from "./clear-button";
 import { SearchPanel } from "./search-panel";
+import { resultsPath } from "./search-start";
+import { useVoiceField, VoiceButton } from "./voice";
 
 /** Around the field: the panel's padding, and its distance to the window. */
 const PAD = 12;
@@ -75,33 +79,65 @@ export function SearchBox({
   const [text, setText] = useState("");
   const [place, setPlace] = useState<CSSProperties>();
   const input = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const mic = useRef<HTMLButtonElement>(null);
+  const [byVoice, setByVoice] = useState(false);
+  const router = useRouter();
   // Loaded with the field, so it opens straight into them.
   useTrending();
 
-  const show = (event: MouseEvent<HTMLElement>) => {
-    setPlace(placeOf(event.currentTarget.getBoundingClientRect(), full, rtl));
+  const leave = (term?: string) => {
+    if (term) {
+      addRecentSearch(term);
+      setText(term);
+    }
+    close();
+  };
+  const search = (term: string) => {
+    const asked = term.trim().slice(0, MAX_QUERY).trim();
+    if (!asked) return;
+    leave(asked);
+    router.push(resultsPath(asked));
+  };
+  const [scope, voice] = useVoiceField({ onText: setText, onDone: search });
+  const close = () => {
+    voice.stop();
+    setOpen(false);
+  };
+
+  const show = (from: HTMLElement, speaking = false) => {
+    setPlace(placeOf(from.getBoundingClientRect(), full, rtl));
     // Phones bring up the keyboard only for a focus inside the tap itself.
-    flushSync(() => setOpen(true));
+    flushSync(() => {
+      setByVoice(speaking);
+      setOpen(true);
+    });
+    // No keyboard for who speaks.
+    if (speaking) return voice.press();
     input.current?.focus();
     // A mouse has no × for the text: typing replaces it.
     if (!full) input.current?.select();
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => (next ? setOpen(true) : close())}
+    >
       {as === "icon" ? (
         <Button
           variant="icon"
           aria-label={t("search")}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={show}
+          onClick={(event) => show(event.currentTarget)}
           className={className}
         >
           <Icon icon={Search01Icon} />
         </Button>
       ) : (
         <div
+          ref={field}
           className={cn(
             "bg-muted text-muted-foreground relative flex items-center",
             className,
@@ -110,8 +146,8 @@ export function SearchBox({
           <Icon icon={Search01Icon} size={18} className="text-faint" />
           <span
             className={cn(
-              "min-w-0 flex-1 truncate",
-              text && ["text-foreground", full && "pe-7 text-base"],
+              "min-w-0 flex-1 truncate pe-6",
+              text && ["text-foreground", full && "pe-15 text-base"],
             )}
           >
             {text || t("searchHint")}
@@ -121,16 +157,23 @@ export function SearchBox({
             aria-label={t("search")}
             aria-haspopup="dialog"
             aria-expanded={open}
-            onClick={show}
+            onClick={(event) => show(event.currentTarget)}
             className="focus-visible:ring-ring absolute inset-0 cursor-text! rounded-[inherit] outline-none focus-visible:ring-2"
           />
-          {full && (
-            <ClearButton
-              shown={text !== ""}
-              onClick={() => setText("")}
-              className="absolute end-1"
+          <div
+            className={cn(
+              "absolute inset-y-0 flex items-center",
+              full ? "end-1" : "end-[3px]",
+            )}
+          >
+            {full && (
+              <ClearButton shown={text !== ""} onClick={() => setText("")} />
+            )}
+            <VoiceButton
+              voice={voice}
+              onPress={() => field.current && show(field.current, true)}
             />
-          )}
+          </div>
         </div>
       )}
       <DialogPortal>
@@ -138,7 +181,7 @@ export function SearchBox({
           <DialogOverlay className="bg-foreground/45 duration-400 data-ending-style:duration-300" />
         )}
         <Dialog.Popup
-          initialFocus={input}
+          initialFocus={byVoice ? mic : input}
           style={place}
           className={cn(
             "search-morph fixed z-50 flex flex-col outline-none",
@@ -149,9 +192,14 @@ export function SearchBox({
           <SearchPanel
             full={full}
             input={input}
+            mic={mic}
             text={text}
             setText={setText}
-            onClose={() => setOpen(false)}
+            scope={scope}
+            voice={voice}
+            search={search}
+            leave={leave}
+            onClose={close}
           />
         </Dialog.Popup>
       </DialogPortal>

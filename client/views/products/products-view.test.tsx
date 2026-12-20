@@ -4,14 +4,19 @@ import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import type { BrandDetail } from "~/modules/brands/types";
 import type { Facets } from "~/modules/products/types";
 import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
 
 import { ProductsView } from "./products-view";
 
+let pathname: string;
 vi.mock("~/i18n/navigation", () => ({
+  useRouter: () => ({ back: vi.fn<() => void>() }),
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
+  usePathname: () => pathname,
+  getPathname: ({ href }: { href: string }) => href,
 }));
 vi.mock("~/widgets/search/search-box", () => ({ SearchBox: () => null }));
 vi.mock("next/image", () => ({ default: () => null }));
@@ -88,6 +93,7 @@ const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>();
 
 beforeEach(() => {
   onUrlUpdate.mockClear();
+  pathname = "/products";
   reachEnd = () => undefined;
   vi.stubGlobal(
     "IntersectionObserver",
@@ -106,6 +112,7 @@ beforeEach(() => {
 function show(
   search: string,
   answer: (query: URLSearchParams) => Response | Promise<Response>,
+  brand?: BrandDetail,
 ) {
   const fetch = vi.fn((url: string) =>
     Promise.resolve(answer(new URL(url, "http://x").searchParams)),
@@ -121,7 +128,7 @@ function show(
     >
       <NextIntlClientProvider locale="en" messages={messages}>
         <QueryClientProvider client={client}>
-          <ProductsView />
+          <ProductsView brand={brand} />
         </QueryClientProvider>
       </NextIntlClientProvider>
     </NuqsTestingAdapter>,
@@ -304,4 +311,73 @@ it("says when the filters leave nothing", async () => {
   ).toBeVisible();
   act(() => screen.getByRole("button", { name: "Clear all filters" }).click());
   await waitFor(() => expect(url().has("rating")).toBe(false));
+});
+
+it("keeps the category in the path of its own page", async () => {
+  pathname = "/categories/shirts";
+  window.history.replaceState(null, "", "/categories/shirts?attrs=size:m");
+  const replace = vi.spyOn(window.history, "replaceState");
+  const fetch = show("?brand=nike", () => page(["a"], null, 1));
+  await screen.findByText("Product a");
+  expect(fetch.mock.calls[0]![0]).toContain("category=shirts&brand=nike");
+  // What is above it, as its own page.
+  expect(screen.getByRole("link", { name: "Men's" })).toHaveAttribute(
+    "href",
+    "/categories/men",
+  );
+
+  click(/^Shoes/);
+  expect(replace).toHaveBeenLastCalledWith(
+    null,
+    "",
+    "/categories/shoes?attrs=size:m",
+  );
+  // Other filters go in the query, as everywhere.
+  click(/Nike/, "checkbox");
+  await waitFor(() => expect(url().has("brand")).toBe(false));
+  // Nothing chosen: every product.
+  click("Clear all");
+  expect(replace).toHaveBeenLastCalledWith(null, "", "/products");
+  replace.mockRestore();
+});
+
+it("shows a brand's own list, without brand as a filter", async () => {
+  pathname = "/brands/nike";
+  const category = (slug: string, name: string) => ({
+    slug,
+    name,
+    shortName: name,
+    icon: null,
+    productCount: 2,
+  });
+  const fetch = show("", () => page(["a"], null, 1), {
+    slug: "nike",
+    name: "Nike",
+    letter: "N",
+    productCount: 9,
+    storeCount: 2,
+    hasDeals: true,
+    departments: [{ slug: "men", name: "Men's" }],
+    categories: [category("shirts", "Shirts"), category("shoes", "Shoes")],
+    description: "Shoes for every day.",
+    rating: { avg: 4.5, count: 12 },
+    dealCount: 3,
+  });
+  await screen.findByText("Product a");
+  expect(fetch.mock.calls[0]![0]).toContain("&brand=nike");
+  expect(screen.getByRole("heading", { level: 1, name: "Nike" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "All Nike products" }),
+  ).toBeVisible();
+  expect(sidebar().queryByRole("checkbox", { name: /Nike/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove Nike" })).toBeNull();
+
+  const header = within(screen.getByRole("region", { name: "Nike" }));
+  const shoes = header.getByRole("button", { name: /^Shoes/ });
+  act(() => shoes.click());
+  await waitFor(() => expect(url().toString()).toBe("category=shoes"));
+  expect(shoes).toHaveAttribute("aria-pressed", "true");
+  expect(fetch.mock.lastCall![0]).toContain("category=shoes&brand=nike");
+  act(() => shoes.click());
+  await waitFor(() => expect(url().has("category")).toBe(false));
 });

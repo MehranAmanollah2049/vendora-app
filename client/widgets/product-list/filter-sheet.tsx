@@ -14,11 +14,11 @@ import {
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
-import { scrollToTop } from "~/lib/scroll-to-top";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 
 import { FilterPanel, type FilterProps } from "./filter-panel";
+import { scrollToList } from "./scroll-to-list";
 
 /** Phones: a button that opens the filters over the whole screen. They apply
  * at once; the button at the bottom says what is left. */
@@ -64,7 +64,7 @@ export function FilterSheet({
         // The open sheet locks the page, so the new list is shown from its
         // top once it has closed.
         onOpenChangeComplete={(opened) => {
-          if (!opened && before.current !== filters) scrollToTop();
+          if (!opened && before.current !== filters) scrollToList();
         }}
       >
         <ResponsiveDialogContent>

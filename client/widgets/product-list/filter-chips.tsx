@@ -1,10 +1,10 @@
 "use client";
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
 
 import { Collapse } from "~/components/collapse";
+import { Moving } from "~/components/moving";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
@@ -142,24 +142,6 @@ export function useFilterChips(
 const CHIP =
   "focus-visible:ring-ring data-disabled:text-faint relative inline-flex shrink-0 items-center gap-1.5 rounded-full border text-[13px] leading-none whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2";
 
-/** Chips come, go and slide over without a jump. */
-function Moving({ id, children }: { id: string; children: ReactNode }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.li
-      key={id}
-      layout={reduce ? false : "position"}
-      initial={{ scale: 0 }}
-      animate={{ scale: 1 }}
-      exit={{ scale: 0 }}
-      transition={{ duration: reduce ? 0 : 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-      className="shrink-0"
-    >
-      {children}
-    </motion.li>
-  );
-}
-
 function ActiveChip({
   chip: { label, remove },
   onChange,
@@ -206,7 +188,7 @@ export function FilterChips({
       >
         <AnimatePresence initial={false} mode="popLayout">
           {chips.map((chip) => (
-            <Moving key={chip.id} id={chip.id}>
+            <Moving key={chip.id}>
               <ActiveChip chip={chip} onChange={onChange} />
             </Moving>
           ))}
@@ -252,12 +234,12 @@ export function PhoneFilterChips({
     >
       <AnimatePresence initial={false} mode="popLayout">
         {chips.map((chip) => (
-          <Moving key={chip.id} id={chip.id}>
+          <Moving key={chip.id}>
             <ActiveChip chip={chip} onChange={onChange} />
           </Moving>
         ))}
         {quick.map(({ id, label, add }) => (
-          <Moving key={id} id={id}>
+          <Moving key={id}>
             <button
               type="button"
               disabled={!hydrated}

@@ -24,11 +24,12 @@ import {
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
-import { scrollToTop } from "~/lib/scroll-to-top";
 import type { ProductSort } from "~/modules/products/params";
 import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+
+import { scrollToList } from "./scroll-to-list";
 
 const ICONS: Record<ProductSort, IconSvgElement> = {
   relevance: Target02Icon,
@@ -112,7 +113,7 @@ export function SortSheet({ sorts, value, onChange }: Props) {
         onOpenChangeComplete={(opened) => {
           if (opened || !changed.current) return;
           changed.current = false;
-          scrollToTop();
+          scrollToList();
         }}
       >
         <ResponsiveDialogContent>

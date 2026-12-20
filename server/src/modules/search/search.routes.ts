@@ -3,11 +3,12 @@ import express, { Router } from "express";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  heardController,
   suggestController,
   trendingController,
   voiceController,
 } from "./search.controller.js";
-import { suggestQuery } from "./search.schemas.js";
+import { heardQuery, suggestQuery } from "./search.schemas.js";
 
 export const searchRoutes = Router();
 
@@ -29,4 +30,9 @@ searchRoutes.get(
   suggestController,
 );
 searchRoutes.get("/search/trending", trendingController);
+searchRoutes.get(
+  "/search/heard",
+  validate({ query: heardQuery }),
+  heardController,
+);
 searchRoutes.post("/search/voice", voicePerIp, recording, voiceController);
