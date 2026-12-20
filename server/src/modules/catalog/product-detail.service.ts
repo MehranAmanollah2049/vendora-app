@@ -1,8 +1,14 @@
 import { trusted } from "mongoose";
 
+import { getEnv } from "../../config/env.js";
+import { afterResponse } from "../../lib/after-response.js";
 import { NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { Question } from "../questions/question.model.js";
+import {
+  scheduleSummary,
+  SUMMARY_MIN_REVIEWS,
+} from "../reviews/review-summary.service.js";
 import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
@@ -41,6 +47,15 @@ export async function productDetail(
   }
 
   const productId = product._id;
+  const summary = product.reviewSummary;
+  // The first summary is made when the page is first opened (PRD §4.15.2).
+  if (
+    !summary &&
+    product.stats.ratingCount >= SUMMARY_MIN_REVIEWS &&
+    getEnv().GEMINI_API_KEY
+  ) {
+    afterResponse("review summary", () => scheduleSummary(productId, 0));
+  }
   const [category, brand, variants, offers, stores, questionCount] =
     await Promise.all([
       Category.findById(product.categoryId)
@@ -136,6 +151,9 @@ export async function productDetail(
     })),
     rating: { avg: product.stats.ratingAvg, count: product.stats.ratingCount },
     questionCount,
+    reviewSummary: summary
+      ? { text: localize(summary.text, locale), count: summary.count }
+      : null,
     axes: product.variantAxes.map((key) => {
       const def = defs.get(key);
       const used = new Set(variants.map((v) => v.attrs[key]!));

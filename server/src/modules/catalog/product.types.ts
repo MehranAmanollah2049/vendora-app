@@ -39,6 +39,8 @@ export type ProductFields = {
     inStock: boolean;
     sellerCount: number;
   };
+  /** Written by AI from the approved reviews (PRD §4.15.2). */
+  reviewSummary?: { text: L10n; count: number; madeAt: Date } | null;
   searchText: string;
   createdAt: Date;
   updatedAt: Date;

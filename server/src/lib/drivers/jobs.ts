@@ -3,7 +3,7 @@
 // auto-process engine, calling the same handlers through signed callbacks.
 import { logger } from "../logger.js";
 
-export type JobName = "advance" | "expire-order";
+export type JobName = "advance" | "expire-order" | "review-summary";
 export type JobHandler = (body: Record<string, unknown>) => Promise<void>;
 
 export type JobDriver = {
