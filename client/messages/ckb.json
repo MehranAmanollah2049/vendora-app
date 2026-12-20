@@ -224,6 +224,7 @@
     "similar": "کاڵای هاوشێوە",
     "reviews": "ڕاکان",
     "reviewCount": "{count, plural, other {<n></n> ڕا}}",
+    "reviewSummary": "پوختەی ڕاکان",
     "questions": "پرسیارەکان",
     "questionCount": "{count, plural, other {<n></n> پرسیار}}"
   },
@@ -488,7 +489,9 @@
     "from": "لە {name}",
     "helpful": "بەسوود بوو؟",
     "like": "بەدڵمە ({count})",
-    "dislike": "بەدڵم نییە ({count})"
+    "dislike": "بەدڵم نییە ({count})",
+    "summary": "پوختەی ڕاکان",
+    "summaryBy": "نووسراوە بە زیرەکی دەستکرد لە {count, plural, other {# ڕا}}"
   },
   "notifications": {
     "withUnread": "ئاگادارکردنەوەکان، {count} نەخوێندراوە",

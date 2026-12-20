@@ -224,6 +224,7 @@
     "similar": "منتجات مشابهة",
     "reviews": "المراجعات",
     "reviewCount": "{count, plural, one {مراجعة واحدة} two {مراجعتان} few {<n></n> مراجعات} other {<n></n> مراجعة}}",
+    "reviewSummary": "ملخص المراجعات",
     "questions": "الأسئلة",
     "questionCount": "{count, plural, one {سؤال واحد} two {سؤالان} few {<n></n> أسئلة} other {<n></n> سؤال}}"
   },
@@ -488,7 +489,9 @@
     "from": "من {name}",
     "helpful": "مفيدة؟",
     "like": "أعجبتني المراجعة ({count})",
-    "dislike": "لم تعجبني المراجعة ({count})"
+    "dislike": "لم تعجبني المراجعة ({count})",
+    "summary": "ملخص المراجعات",
+    "summaryBy": "كتبه الذكاء الاصطناعي من {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}}"
   },
   "notifications": {
     "withUnread": "الإشعارات، {count} غير مقروءة",

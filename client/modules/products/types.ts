@@ -145,6 +145,8 @@ export type ProductDetail = {
   rating: { avg: number; count: number };
   /** Public questions. */
   questionCount: number;
+  /** Written by AI from `count` approved reviews (PRD §4.15.2). */
+  reviewSummary: { text: string; count: number } | null;
   axes: {
     key: string;
     name: string;

@@ -224,6 +224,7 @@
     "similar": "کالاهای مشابه",
     "reviews": "نظرها",
     "reviewCount": "{count, plural, other {<n></n> نظر}}",
+    "reviewSummary": "خلاصه نظرها",
     "questions": "پرسش‌ها",
     "questionCount": "{count, plural, other {<n></n> پرسش}}"
   },
@@ -488,7 +489,9 @@
     "from": "از {name}",
     "helpful": "مفید بود؟",
     "like": "پسندیدن این نظر ({count})",
-    "dislike": "نپسندیدن این نظر ({count})"
+    "dislike": "نپسندیدن این نظر ({count})",
+    "summary": "خلاصه نظرها",
+    "summaryBy": "نوشته‌شده با هوش مصنوعی از {count, plural, other {# نظر}}"
   },
   "notifications": {
     "withUnread": "اعلان‌ها، {count} خوانده‌نشده",

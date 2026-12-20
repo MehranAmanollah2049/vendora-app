@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AiMagicIcon,
   ChartLineData02Icon,
   ShoppingCart01Icon,
   StarIcon,
@@ -57,6 +58,7 @@ import {
   scrollToPart,
   SECTION,
   SECTION_TITLE,
+  SUMMARY_ID,
   ToPart,
 } from "~/widgets/product-page/parts";
 import { PriceHistory } from "~/widgets/product-page/price-history";
@@ -353,9 +355,9 @@ function Frame({
 /** The score, then links to the reviews and the questions, there even when
  * there are none (owner, 2026-12-20). */
 function Rating({
-  product: { rating, questionCount },
+  product: { rating, questionCount, reviewSummary },
 }: {
-  product: Pick<ProductDetail, "rating" | "questionCount">;
+  product: Pick<ProductDetail, "rating" | "questionCount" | "reviewSummary">;
 }) {
   const t = useT("product");
   const locale = useLocale() as Locale;
@@ -388,6 +390,18 @@ function Rating({
           </>
         )}
       </span>
+      {reviewSummary && (
+        <ToPart
+          part={SUMMARY_ID}
+          className={cn(
+            BADGE,
+            "bg-ai-soft text-ai hover:bg-ai-soft-hover gap-1 ps-2 pe-2.5",
+          )}
+        >
+          <Icon icon={AiMagicIcon} size={13} />
+          {t("reviewSummary")}
+        </ToPart>
+      )}
       {(
         [
           [REVIEWS_ID, "reviewCount", rating.count],

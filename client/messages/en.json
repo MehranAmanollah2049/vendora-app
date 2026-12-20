@@ -224,6 +224,7 @@
     "similar": "Similar products",
     "reviews": "Reviews",
     "reviewCount": "{count, plural, one {<n></n> review} other {<n></n> reviews}}",
+    "reviewSummary": "Review summary",
     "questions": "Questions",
     "questionCount": "{count, plural, one {<n></n> question} other {<n></n> questions}}"
   },
@@ -488,7 +489,9 @@
     "from": "from {name}",
     "helpful": "Helpful?",
     "like": "Like this review ({count})",
-    "dislike": "Dislike this review ({count})"
+    "dislike": "Dislike this review ({count})",
+    "summary": "Review summary",
+    "summaryBy": "Written by AI from {count, plural, one {# review} other {# reviews}}"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",
