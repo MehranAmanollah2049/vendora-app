@@ -18,4 +18,6 @@ export type PublicList = {
   isDefault: boolean;
   /** Newest first. The hearts come from these. */
   productIds: string[];
+  /** Photos of the newest products still on sale, at most 4. */
+  previews: string[];
 };

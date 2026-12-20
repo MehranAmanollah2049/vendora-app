@@ -21,7 +21,11 @@ const data = buildDemoData({
 });
 const ids = data.products.map((p) => p._id.toHexString());
 
-const send = (jar: Jar, method: "post" | "put" | "delete", path: string) =>
+const send = (
+  jar: Jar,
+  method: "post" | "put" | "patch" | "delete",
+  path: string,
+) =>
   request(app)
     [method](`/api/v1${path}`)
     .set("Origin", APP_ORIGIN)
@@ -51,6 +55,7 @@ describe("lists", () => {
       name: "Favorites",
       isDefault: true,
       productIds: [],
+      previews: [],
     });
     expect(await lists(jar)).toEqual([first]);
     expect(await FavoriteList.countDocuments({ userId })).toBe(1);
@@ -146,6 +151,66 @@ describe("lists", () => {
         { $set: { status: "hidden" } },
       );
     await save(jar, fav!.id, ids[0]!).expect(404);
+  });
+
+  it("shows the newest products' photos, only those on sale", async () => {
+    await createUser();
+    const jar = await signIn(app);
+    const [fav] = await lists(jar);
+    for (const id of ids.slice(0, 6)) await save(jar, fav!.id, id).expect(204);
+    await mongoose.connection
+      .db!.collection("products")
+      .updateOne(
+        { _id: data.products[5]!._id },
+        { $set: { status: "hidden" } },
+      );
+    const [after] = await lists(jar);
+    expect(after!.productIds).toHaveLength(6);
+    expect(after!.previews).toEqual(
+      [4, 3, 2, 1].map((i) => data.products[i]!.images[0]!.url),
+    );
+  });
+
+  it("renames and deletes own lists, never Favorites", async () => {
+    await createUser();
+    const jar = await signIn(app);
+    const [fav] = await lists(jar);
+    const res = await send(jar, "post", "/lists")
+      .send({ name: "Gifts" })
+      .expect(201);
+    const gifts = (res.body as { data: PublicList }).data;
+    await save(jar, gifts.id, ids[0]!).expect(204);
+
+    await send(jar, "patch", `/lists/${gifts.id}`)
+      .send({ name: " Presents " })
+      .expect(200, { data: { id: gifts.id, name: "Presents" } });
+    await send(jar, "patch", `/lists/${gifts.id}`)
+      .send({ name: "" })
+      .expect(422);
+    await send(jar, "patch", `/lists/${fav!.id}`)
+      .send({ name: "Mine" })
+      .expect(409);
+    await send(jar, "delete", `/lists/${fav!.id}`).expect(409);
+
+    await send(jar, "delete", `/lists/${gifts.id}`).expect(204);
+    expect((await lists(jar)).map((l) => l.name)).toEqual(["Favorites"]);
+    await send(jar, "delete", `/lists/${gifts.id}`).expect(404);
+  });
+
+  it("refuses to change another person's list", async () => {
+    await createUser({ email: "other@example.com" });
+    const other = await signIn(app, "other@example.com");
+    const res = await send(other, "post", "/lists")
+      .send({ name: "Theirs" })
+      .expect(201);
+    const theirs = (res.body as { data: PublicList }).data;
+
+    await createUser();
+    const jar = await signIn(app);
+    await send(jar, "patch", `/lists/${theirs.id}`)
+      .send({ name: "Mine" })
+      .expect(404);
+    await send(jar, "delete", `/lists/${theirs.id}`).expect(404);
   });
 
   it("seeded lists validate through the model", async () => {
