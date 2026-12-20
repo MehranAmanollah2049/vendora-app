@@ -67,3 +67,8 @@ export type PublicProductDetail = {
   /** When the first of the running sales ends; `null` without any. */
   nextSaleEnd: string | null;
 };
+
+/** The oldest first. Prices in cents, days in UTC. */
+export type PublicPriceHistory = {
+  points: { day: string; price: number }[];
+};

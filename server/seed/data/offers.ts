@@ -201,7 +201,8 @@ export function buildOffers(
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 /** One point a week for 180 days plus today, per variant with an active
- * offer. Prices drift down toward today's lowest effective price. */
+ * offer. Prices drift down toward today's lowest effective price, in stock
+ * where there is any, as in the buy box. */
 export function buildPriceHistory(
   ctx: SeedContext,
   offers: OfferDoc[],
@@ -210,18 +211,28 @@ export function buildPriceHistory(
   const today = Date.parse(dayOf(ctx.now.getTime()));
   const current = new Map<
     string,
-    { productId: Types.ObjectId; variantId: Types.ObjectId; min: number }
+    {
+      productId: Types.ObjectId;
+      variantId: Types.ObjectId;
+      min: number;
+      inStock: boolean;
+    }
   >();
   for (const o of offers) {
     if (o.status !== "active") continue;
     const key = o.variantId.toHexString();
     const price = effectivePrice(o, ctx.now);
     const seen = current.get(key);
-    if (!seen || price < seen.min) {
+    const inStock = o.stock > 0;
+    if (
+      !seen ||
+      (inStock === seen.inStock ? price < seen.min : inStock && !seen.inStock)
+    ) {
       current.set(key, {
         productId: o.productId,
         variantId: o.variantId,
         min: price,
+        inStock,
       });
     }
   }
