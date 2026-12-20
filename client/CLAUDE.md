@@ -114,7 +114,7 @@ All data comes from the server's API. Its contract is `docs/PRD.md` §7; page sp
   - focused tasks (auth, sign-in code, filters, address, checkout, variant pick) are full-screen with one full-width primary button pinned to the bottom;
   - bottom sheets instead of dialogs/dropdowns (every dialog goes through `ResponsiveDialog`: a dialog on desktop, a drawer on phones; features never import a raw Dialog or Sheet, PRD §14.7);
   - sticky bottom action bars on product and cart; horizontal snap rows; 2-column grids;
-  - safe-area insets, 44px targets, 16px inputs, no hover-only UI.
+  - safe-area insets, 44px targets, 16px inputs (their placeholders stay 14px: a global `::placeholder` rule in globals.css does it, owner 2026-12-20; never size a placeholder up), no hover-only UI.
   - the floating glass tab bar, the home top bar (location · language · bell) and the full-screen search morph follow PRD §14.4 exactly;
   - follow the PRD §14.4 "Phone spacing system" (16px edges, 28px between sections, 12px title → content, scrollers keep 16px at both ends); every desktop change must land on phones too.
 - Build every screen mobile first, then check it at 390px and 1440px and in an RTL locale before calling it done.
