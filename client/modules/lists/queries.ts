@@ -81,3 +81,35 @@ export function useCreateList() {
       toast.error(errorText(error), { duration: TOAST_MS.error }),
   });
 }
+
+export function useRenameList() {
+  const client = useQueryClient();
+  const errorText = useErrorText();
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      withProgress(
+        api.patch<{ id: string; name: string }>(`/lists/${id}`, { name }),
+      ),
+    onSuccess: ({ id, name }) =>
+      client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
+        lists.map((l) => (l.id === id ? { ...l, name } : l)),
+      ),
+    onError: (error) =>
+      toast.error(errorText(error), { duration: TOAST_MS.error }),
+  });
+}
+
+/** Its products go with it. */
+export function useDeleteList() {
+  const client = useQueryClient();
+  const errorText = useErrorText();
+  return useMutation({
+    mutationFn: (id: string) => withProgress(api.delete(`/lists/${id}`)),
+    onSuccess: (_, id) =>
+      client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
+        lists.filter((l) => l.id !== id),
+      ),
+    onError: (error) =>
+      toast.error(errorText(error), { duration: TOAST_MS.error }),
+  });
+}

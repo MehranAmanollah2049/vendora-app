@@ -135,6 +135,20 @@ const rowState = (off: boolean) =>
 const BOX =
   "border-faint/50 bg-background text-brand-foreground group-hover/row:group-not-data-checked/row:border-faint group-data-checked/row:border-brand group-data-checked/row:bg-brand grid size-5 shrink-0 place-items-center border-[1.5px] transition-[background-color,border-color,box-shadow] duration-200 group-data-checked/row:shadow-[0_3px_8px_-2px_rgb(214_31_58/0.45)] motion-reduce:transition-none";
 
+/** The square of a checkbox row (`group/row`, `data-checked`): its tick
+ * draws itself. */
+export function CheckBox({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn(BOX, "rounded-sm", className)}>
+      <Icon
+        icon={Tick02Icon}
+        size={14}
+        className="[&_path]:stroke-3 [&_path]:transition-[stroke-dashoffset] [&_path]:duration-300 [&_path]:ease-[cubic-bezier(.65,0,.35,1)] [&_path]:[stroke-dasharray:22] [&_path]:[stroke-dashoffset:22] group-data-checked/row:[&_path]:[stroke-dashoffset:0] motion-reduce:[&_path]:transition-none"
+      />
+    </span>
+  );
+}
+
 /** Nothing would be left: off, unless it is what's on now. */
 const isOff = (count: number, on: boolean) => count === 0 && !on;
 
@@ -164,17 +178,7 @@ export function CheckRow({
         className={cn(ROW, rowState(off))}
       >
         {!off && <Ripple />}
-        <span
-          aria-hidden
-          className={cn(BOX, "rounded-sm", off && "bg-muted border-border")}
-        >
-          {/* The tick draws itself. */}
-          <Icon
-            icon={Tick02Icon}
-            size={14}
-            className="[&_path]:stroke-3 [&_path]:transition-[stroke-dashoffset] [&_path]:duration-300 [&_path]:ease-[cubic-bezier(.65,0,.35,1)] [&_path]:[stroke-dasharray:22] [&_path]:[stroke-dashoffset:22] group-data-checked/row:[&_path]:[stroke-dashoffset:0] motion-reduce:[&_path]:transition-none"
-          />
-        </span>
+        <CheckBox className={cn(off && "bg-muted border-border")} />
         <span className="min-w-0 truncate">{label}</span>
         {badge && (
           <span className="bg-brand-soft text-link pill-center h-[18px] shrink-0 rounded-full px-1.5 text-[11px] font-semibold">

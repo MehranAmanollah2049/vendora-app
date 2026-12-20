@@ -23,10 +23,22 @@ beforeEach(() => {
   calls.length = 0;
   push.mockClear();
   document.cookie = "csrf_token=t; path=/";
-  lists = [{ id: "fav", name: "Favorites", isDefault: true, productIds: [] }];
+  lists = [
+    {
+      id: "fav",
+      name: "Favorites",
+      isDefault: true,
+      productIds: [],
+      previews: [],
+    },
+  ];
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push(`${method} ${url}`);
+    if (method === "PATCH") {
+      const { name } = JSON.parse(init!.body as string) as { name: string };
+      return Promise.resolve(Response.json({ data: { id: "gifts", name } }));
+    }
     if (method !== "GET")
       return Promise.resolve(new Response(null, { status: 204 }));
     return Promise.resolve(Response.json({ data: lists }));
@@ -78,6 +90,7 @@ describe("SaveButton", () => {
       name: "Gifts",
       isDefault: false,
       productIds: [],
+      previews: [],
     });
     const user = show();
     await ready();
@@ -112,6 +125,7 @@ describe("SaveButton", () => {
       name: "Gifts",
       isDefault: false,
       productIds: ["p1"],
+      previews: [],
     });
     const user = show();
     await waitFor(() =>
@@ -124,6 +138,36 @@ describe("SaveButton", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1");
     expect(calls).toContain("DELETE /api/v1/lists/gifts/items/p1");
+  });
+
+  it("renames and deletes a list in place", async () => {
+    lists.push({
+      id: "gifts",
+      name: "Gifts",
+      isDefault: false,
+      productIds: [],
+      previews: [],
+    });
+    const user = show();
+    await ready();
+    await user.click(heart());
+    await user.click(
+      await screen.findByRole("button", { name: "List actions" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Rename" }));
+    const field = await screen.findByRole("textbox", { name: "List name" });
+    await user.clear(field);
+    await user.type(field, "Presents{Enter}");
+    await screen.findByRole("checkbox", { name: "Presents" });
+    expect(calls).toContain("PATCH /api/v1/lists/gifts");
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("checkbox", { name: "Presents" })).toBeNull(),
+    );
+    expect(calls).toContain("DELETE /api/v1/lists/gifts");
   });
 
   it("sends a guest to sign in and back", async () => {

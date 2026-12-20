@@ -773,6 +773,16 @@
     "create": "Create",
     "done": "Done",
     "savedTo": "Saved to {name}",
-    "change": "Change"
+    "change": "Change",
+    "count": "{count, plural, one {<n></n> product} other {<n></n> products}}",
+    "empty": "No products yet",
+    "menu": "List actions",
+    "rename": "Rename",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "deleteAsk": "Delete “{name}”?",
+    "deleteText": "Its products go with it.",
+    "keep": "Keep"
   }
 }

@@ -773,6 +773,16 @@
     "create": "بساز",
     "done": "تمام",
     "savedTo": "در {name} ذخیره شد",
-    "change": "تغییر"
+    "change": "تغییر",
+    "count": "{count, plural, other {<n></n> کالا}}",
+    "empty": "هنوز کالایی ندارد",
+    "menu": "کارهای فهرست",
+    "rename": "تغییر نام",
+    "delete": "حذف",
+    "save": "ذخیره",
+    "cancel": "انصراف",
+    "deleteAsk": "«{name}» حذف شود؟",
+    "deleteText": "کالاهایش هم حذف می‌شوند.",
+    "keep": "بماند"
   }
 }

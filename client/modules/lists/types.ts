@@ -5,4 +5,6 @@ export type FavoriteList = {
   isDefault: boolean;
   /** Newest first. */
   productIds: string[];
+  /** Up to 4 product photos, newest first. */
+  previews: string[];
 };

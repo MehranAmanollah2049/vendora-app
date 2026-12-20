@@ -445,7 +445,7 @@ Recomputed in the same transaction as the change that affects them (offer change
 - **Favorites** is the default list (one per user, created lazily, can't be renamed or deleted).
 - **Heart button** (cards and product page):
   - The user has **no list besides Favorites** → one tap saves straight to Favorites, no question asked, and the heart animates (below).
-  - The user has **other lists** → the tap opens **"Save to list"** (bottom sheet on phones, popover on desktop): every list with an animated checkbox (Favorites first), "New list" at the bottom, then "Done". The heart animates only after the pick is saved (product in at least one list). Closing without a pick changes nothing.
+  - The user has **other lists** → the tap opens **"Save to list"** (bottom sheet on phones, popover on desktop): every list as a row with a 2×2 mosaic of its newest product photos, its name, "N products" and an animated checkbox (Favorites first); own lists have a ⋯ menu to rename (the row turns into a name field) or delete (the row asks first) in place (owner, 2026-12-20); "New list" at the bottom, then "Done". The heart animates only after the pick is saved (product in at least one list). Closing without a pick changes nothing.
   - Tapping a filled heart removes the product from every list that holds it, with no sheet (owner, 2026-12-20); the heart empties, no burst. The toast's "Change" is the way to pick lists again.
   - A short toast confirms: "Saved to Favorites" (or the list name) with a "Change" action that opens the sheet.
   - The heart is filled whenever the product is in any list (from `GET /lists`).
@@ -947,8 +947,9 @@ Built in 6A (stores list):
 **Account**
 
 - Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items?cursor`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`
-  - `GET /lists` (5E; signed in) → `{ id, name, isDefault, productIds }[]`, Favorites first (made on this first read, so it always has an id), then the oldest first; `productIds` newest first. One call fills every heart on a page and the "Save to list" ticks, so there is no per-product `contains` endpoint
+  - `GET /lists` (5E; signed in) → `{ id, name, isDefault, productIds, previews }[]`, Favorites first (made on this first read, so it always has an id), then the oldest first; `productIds` newest first; `previews`: the cover photos of up to 4 of the newest products still on sale. One call fills every heart on a page and the "Save to list" ticks, so there is no per-product `contains` endpoint
   - `POST /lists { name }` (5E; 1–40 chars, trimmed) → `201` the list; a 21st list → `409 CONFLICT`
+  - `PATCH /lists/:id { name }` (5E) → `{ id, name }`; `DELETE /lists/:id` (5E) → `204`, its products with it. Favorites → `409 CONFLICT`; another person's list → `404`
   - `PUT /lists/:id/items/:productId` (5E) → `204`, idempotent; approved products only, else `404`; another person's list → `404`; a full list (200) → `409 CONFLICT`. `DELETE` → `204`, idempotent
 - Visits: `GET /visits`, `POST /visits { productId }` (the product page calls it when signed in: `GET /products/:idOrSlug` is cached for everyone, so it can't record), `DELETE /visits`, `DELETE /visits/:productId`
 - Addresses: `GET|POST /addresses`, `PATCH|DELETE /addresses/:id`, `POST /addresses/:id/default`; `GET /geo/search?q`, `GET /geo/reverse?lat&lng`, `GET /geo/cities`

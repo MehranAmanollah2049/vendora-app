@@ -773,6 +773,16 @@
     "create": "إنشاء",
     "done": "تم",
     "savedTo": "حُفظ في {name}",
-    "change": "تغيير"
+    "change": "تغيير",
+    "count": "{count, plural, one {<n></n> منتج} other {<n></n> منتجات}}",
+    "empty": "لا منتجات بعد",
+    "menu": "إجراءات القائمة",
+    "rename": "إعادة تسمية",
+    "delete": "حذف",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "deleteAsk": "حذف «{name}»؟",
+    "deleteText": "ستُحذف منتجاتها معها.",
+    "keep": "إبقاء"
   }
 }
