@@ -3,6 +3,7 @@ import { Router } from "express";
 import { validate } from "../../middleware/validate.js";
 import { listDealsQuery, listProductsQuery } from "./product-list.schemas.js";
 import {
+  getProductController,
   listDealsController,
   listProductsController,
 } from "./product.controller.js";
@@ -20,3 +21,5 @@ productRoutes.get(
   validate({ query: listDealsQuery }),
   listDealsController,
 );
+
+productRoutes.get("/products/:idOrSlug", getProductController);

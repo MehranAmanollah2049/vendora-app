@@ -1,7 +1,7 @@
 import { trusted, type Types } from "mongoose";
 
 import { localize, type Locale } from "../../lib/locale.js";
-import { Store } from "../stores/store.model.js";
+import { Store, type StoreFields } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
 import { Offer, type OfferFields } from "./offer.model.js";
@@ -16,9 +16,30 @@ type PricedOffer = Pick<
   "storeId" | "price" | "salePrice" | "saleStartsAt" | "saleEndsAt"
 >;
 
-/** The buy-box offer of each product, in the given order (PRD §4.3): the
- * lowest price now, then the better rated store, then Vendora. On a store's
- * page, its own cheapest. */
+/** What an offer costs at `now`. */
+export const priceAt = (now: Date, o: Omit<PricedOffer, "storeId">): number =>
+  o.salePrice && o.saleStartsAt! <= now && now < o.saleEndsAt!
+    ? o.salePrice
+    : o.price;
+
+/** Buy-box order (PRD §4.3): the lowest price now, then the better rated
+ * store, then Vendora. */
+export const buyBoxOrder =
+  (
+    now: Date,
+    storeOf: Map<string, Pick<StoreFields, "isPlatform" | "rating">>,
+  ) =>
+  (a: PricedOffer, b: PricedOffer) => {
+    const [x, y] = [a, b].map((o) => storeOf.get(String(o.storeId)));
+    return (
+      priceAt(now, a) - priceAt(now, b) ||
+      (y?.rating.avg ?? 0) - (x?.rating.avg ?? 0) ||
+      Number(y?.isPlatform ?? false) - Number(x?.isPlatform ?? false)
+    );
+  };
+
+/** The buy-box offer of each product, in the given order. On a store's page,
+ * its own cheapest. */
 export async function cardOffers(
   productIds: Types.ObjectId[],
   storeId?: Types.ObjectId,
@@ -34,28 +55,19 @@ export async function cardOffers(
       .select("productId storeId price salePrice saleStartsAt saleEndsAt stock")
       .sort({ _id: 1 })
       .lean(),
-    Store.find().select("isPlatform rating.avg").lean(),
+    Store.find().select("isPlatform rating").lean(),
   ]);
-  const storeOf = new Map(stores.map((s) => [String(s._id), s]));
-  const priceNow = (o: PricedOffer) =>
-    o.salePrice && o.saleStartsAt! <= now && now < o.saleEndsAt!
-      ? o.salePrice
-      : o.price;
-  const better = (a: PricedOffer, b: PricedOffer) => {
-    const [x, y] = [a, b].map((o) => storeOf.get(String(o.storeId)));
-    return (
-      priceNow(a) - priceNow(b) ||
-      (y?.rating.avg ?? 0) - (x?.rating.avg ?? 0) ||
-      Number(y?.isPlatform ?? false) - Number(x?.isPlatform ?? false)
-    );
-  };
+  const better = buyBoxOrder(
+    now,
+    new Map(stores.map((s) => [String(s._id), s])),
+  );
   const byProduct = Map.groupBy(offers, (o) => String(o.productId));
   return productIds.map((productId) => {
     const best = byProduct.get(String(productId))?.sort(better)[0];
     if (!best) {
       return { productId, price: 0, oldPrice: null, discountPct: 0, stock: 0 };
     }
-    const price = priceNow(best);
+    const price = priceAt(now, best);
     const onSale = price < best.price;
     return {
       productId,
