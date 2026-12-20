@@ -1,0 +1,391 @@
+"use client";
+
+import { ShoppingCart01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import { useLocale } from "next-intl";
+import { useQueryStates } from "nuqs";
+import type { ReactNode } from "react";
+
+import { AnimatedNumber } from "~/components/animated-number";
+import { Breadcrumb } from "~/components/breadcrumb";
+import { Collapse } from "~/components/collapse";
+import { ReactionButton } from "~/components/reaction-button";
+import { ShareButton } from "~/components/share-button";
+import { useSlider } from "~/components/slider";
+import { Link } from "~/i18n/navigation";
+import type { Locale } from "~/i18n/routing";
+import { useT } from "~/i18n/use-t";
+import { formatNumber, localizeDigits } from "~/lib/numbers";
+import { cn } from "~/lib/utils";
+import { choiceOf, choiceParsers } from "~/modules/products/choice";
+import { useLiveDeals } from "~/modules/products/live-deals";
+import { useProduct } from "~/modules/products/queries";
+import type {
+  ProductDetail,
+  ProductOffer,
+  ProductVariant,
+} from "~/modules/products/types";
+import { useRecordVisit } from "~/modules/visits/queries";
+import { buttonVariants } from "~/ui/button";
+import { Icon } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
+import { Skeleton } from "~/ui/skeleton";
+import { BackButton } from "~/widgets/phone-bars/back-button";
+import {
+  BuyBar,
+  BuyBarSkeleton,
+  BuyBox,
+  BuyBoxSkeleton,
+  SellerRow,
+} from "~/widgets/product-page/buy-box";
+import { Gallery } from "~/widgets/product-page/gallery";
+import { KeyFeatures } from "~/widgets/product-page/key-features";
+import {
+  BUY_BOX_ID,
+  DealTimer,
+  LinkChevron,
+  scrollToPart,
+} from "~/widgets/product-page/parts";
+import { Sellers } from "~/widgets/product-page/sellers";
+import { VariantPickers } from "~/widgets/product-page/variant-pickers";
+import { SearchBox } from "~/widgets/search/search-box";
+
+const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+/** The grey badges of the brand and the category (PRD §12.4). */
+const BADGE =
+  "group/link bg-muted text-badge-text hover:bg-border focus-visible:ring-ring relative inline-flex h-[26px] min-w-0 items-center gap-0.5 rounded-full ps-2.5 pe-1.5 text-xs font-medium transition-colors duration-200 outline-none before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:ring-2";
+const PERCENT = { style: "percent" } as const;
+
+/** `/p/[id]/[slug]` (PRD §12.4, boards `Product` and `MobileProduct`). The
+ * chosen variant and seller are in the URL. */
+export function ProductView({ product: loaded }: { product: ProductDetail }) {
+  const t = useT("product");
+  const locale = useLocale() as Locale;
+  const { data: product, refetch } = useProduct(loaded);
+  useLiveDeals(product.nextSaleEnd, refetch);
+  useRecordVisit(product.id);
+  const [params, setParams] = useQueryStates(choiceParsers);
+  const { variant, offer } = choiceOf(product, params);
+  const { title, titleEn, brand, categories, images } = product;
+  const slider = useSlider(images.length, { startIndex: variant.image ?? 0 });
+
+  const pickVariant = (next: ProductVariant) => {
+    void setParams({ variant: next.id, offer: null });
+    if (next.image !== null) slider.go(next.image);
+  };
+  const pickOffer = (next: ProductOffer) => {
+    void setParams({ variant: variant.id, offer: next.id });
+    // On phones the price is in the bar, always in sight.
+    scrollToPart(BUY_BOX_ID, "center");
+  };
+
+  const labels = product.axes.flatMap(({ key, options }) => {
+    const option = options.find((o) => o.value === variant.attrs[key]);
+    return option ? [localizeDigits(option.label, locale)] : [];
+  });
+  const leaf = categories.at(-1);
+  const path = categories.map(({ slug, name }) => ({
+    href: `/categories/${slug}`,
+    name,
+  }));
+  const actions = (
+    <>
+      {/* shortcut: a placeholder, until saving to lists exists (5E). */}
+      <ReactionButton
+        kind="save"
+        on={false}
+        label={t("save", { title })}
+        disabled
+      />
+      <ShareButton name={title} label={t("share")} variant="icon" />
+    </>
+  );
+  return (
+    <Frame
+      back={leaf ? `/categories/${leaf.slug}` : "/products"}
+      phoneCrumbs={
+        <Breadcrumb parents={path.slice(-2, -1)} page={leaf?.name ?? title} />
+      }
+      crumbs={<Breadcrumb parents={path} page={title} />}
+      gallery={
+        <>
+          <Gallery
+            images={images}
+            title={title}
+            slider={slider}
+            deal={offer?.flashDeal ?? false}
+            rail={actions}
+          />
+          <div className="md:hidden">
+            <Collapse show={offer?.flashDeal ?? false}>
+              {offer?.flashDeal && <DealStrip offer={offer} />}
+            </Collapse>
+          </div>
+        </>
+      }
+      heading={
+        <>
+          <div className="flex min-h-[26px] items-center gap-1.5">
+            {brand && (
+              <Link
+                href={`/brands/${brand.slug}`}
+                className={cn(BADGE, "shrink-0")}
+              >
+                {brand.name}
+                <LinkChevron size={13} />
+              </Link>
+            )}
+            {leaf && (
+              <Link href={`/categories/${leaf.slug}`} className={BADGE}>
+                <span className="truncate">{leaf.name}</span>
+                <LinkChevron size={13} />
+              </Link>
+            )}
+            <span className="ms-auto -me-3 flex md:hidden">{actions}</span>
+          </div>
+          <h1 className="text-[17px] leading-normal font-bold md:text-[30px] md:leading-[1.2] md:ltr:tracking-[-0.04em]">
+            {title}
+          </h1>
+          {title !== titleEn && (
+            <p
+              lang="en"
+              dir="ltr"
+              className="text-muted-foreground text-[13px] md:text-sm rtl:text-end"
+            >
+              {titleEn}
+            </p>
+          )}
+          <div className="pt-1 md:hidden">
+            <Rating rating={product.rating} />
+          </div>
+        </>
+      }
+      details={
+        <>
+          <div className="max-md:hidden">
+            <Rating rating={product.rating} />
+          </div>
+          <VariantPickers
+            product={product}
+            variant={variant}
+            onPick={pickVariant}
+          />
+          <KeyFeatures groups={product.specGroups} />
+        </>
+      }
+      pickers={product.axes.length > 0}
+      box={<BuyBox offer={offer} offers={variant.offers} />}
+      below={
+        offer && (
+          <>
+            <Band />
+            <div className="md:hidden">
+              <SellerRow offer={offer} offers={variant.offers} />
+            </div>
+            <Band />
+            <Sellers
+              variant={variant}
+              name={labels.join(" · ")}
+              chosen={offer}
+              onPick={pickOffer}
+            />
+          </>
+        )
+      }
+      bar={<BuyBar offer={offer} />}
+    />
+  );
+}
+
+/** Between the phone's sections. */
+const Band = () => <div aria-hidden className="bg-muted h-2 md:hidden" />;
+
+/** Where everything goes: one column on phones; on desktop the title over the
+ * photos, the details and the buy box. */
+function Frame({
+  back,
+  phoneCrumbs,
+  crumbs,
+  gallery,
+  heading,
+  details,
+  pickers,
+  box,
+  below,
+  bar,
+}: {
+  back: string;
+  phoneCrumbs: ReactNode;
+  crumbs: ReactNode;
+  gallery: ReactNode;
+  heading: ReactNode;
+  details: ReactNode;
+  /** Phones show only the pickers of the details. */
+  pickers: boolean;
+  box: ReactNode;
+  below?: ReactNode;
+  bar: ReactNode;
+}) {
+  const t = useT("shell");
+  return (
+    <>
+      <div className="bg-background sticky top-0 z-30 pt-[env(safe-area-inset-top)] md:hidden">
+        <div className="flex h-13 items-center px-1.5">
+          <BackButton href={back} close />
+          <span className="flex-1" />
+          <SearchBox as="icon" full />
+          <Link
+            href="/cart"
+            aria-label={t("cart")}
+            className={buttonVariants({ variant: "icon" })}
+          >
+            <Ripple />
+            <Icon icon={ShoppingCart01Icon} size={21} />
+          </Link>
+        </div>
+      </div>
+      <div className="overflow-hidden px-4 pb-1.5 whitespace-nowrap md:hidden">
+        {phoneCrumbs}
+      </div>
+      <div className="mx-auto flex w-full max-w-[1320px] flex-col md:grid md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-x-8 md:gap-y-6 md:px-6 md:pt-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_312px]">
+        <div className="col-span-full max-md:hidden">{crumbs}</div>
+        <div className="order-2 col-span-full flex flex-col gap-1.5 px-4 pt-3.5 pb-4 md:order-none md:-mt-2 md:p-0">
+          {heading}
+        </div>
+        <div className="order-1 md:order-none md:row-span-2 lg:row-span-1">
+          {gallery}
+        </div>
+        {pickers && <div className="bg-muted order-3 h-2 md:hidden" />}
+        <div
+          className={cn(
+            "order-4 flex min-w-0 flex-col gap-3.5 p-4 md:order-none md:gap-[18px] md:p-0",
+            !pickers && "max-md:hidden",
+          )}
+        >
+          {details}
+        </div>
+        {box}
+      </div>
+      {below}
+      {bar}
+    </>
+  );
+}
+
+function Rating({ rating }: Pick<ProductDetail, "rating">) {
+  const t = useT("product");
+  const locale = useLocale() as Locale;
+  return (
+    <span className="flex items-center gap-[3px] text-[13px] leading-5">
+      <Icon
+        icon={StarIcon}
+        size={13}
+        className="text-star [&_path]:fill-current"
+      />
+      {rating.count === 0 ? (
+        <span className="font-semibold">{t("new")}</span>
+      ) : (
+        <>
+          <span aria-hidden className="font-price flex gap-[3px]">
+            <strong className="font-bold">
+              <AnimatedNumber value={rating.avg} options={ONE_DECIMAL} />
+            </strong>
+            <span className="text-faint">
+              (<AnimatedNumber value={rating.count} />)
+            </span>
+          </span>
+          <span className="sr-only">
+            {t("rating", {
+              rating: formatNumber(rating.avg, locale, ONE_DECIMAL),
+              count: rating.count,
+            })}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** Phones: "Flash deal … 88% left · 04:12:37". */
+function DealStrip({ offer }: { offer: ProductOffer }) {
+  const t = useT("product");
+  return (
+    <div className="px-4 pt-3">
+      <div className="bg-brand-soft text-link flex h-9 items-center justify-between rounded-lg px-3 text-[13px] font-semibold">
+        <span>{t("flashDeal")}</span>
+        <span>
+          {t.rich("left", {
+            n: () => (
+              <AnimatedNumber
+                value={(100 - offer.soldPct!) / 100}
+                options={PERCENT}
+              />
+            ),
+          })}
+          {" · "}
+          <DealTimer endsAt={offer.saleEndsAt!} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The page while the server prepares it. */
+export function ProductSkeleton() {
+  const t = useT("product");
+  const crumb = <Skeleton className="h-3.5 w-28" />;
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {t("loading")}
+      </p>
+      <Frame
+        back="/products"
+        phoneCrumbs={<Breadcrumb page={crumb} />}
+        crumbs={<Breadcrumb page={crumb} />}
+        gallery={
+          <div className="flex flex-col gap-3">
+            <div className="grid aspect-4/3 place-items-center md:aspect-square">
+              <Skeleton className="h-4/5 w-3/5 rounded-xl" />
+            </div>
+            <div className="flex gap-2 max-md:hidden">
+              <Skeleton className="size-14 rounded-lg" />
+              <Skeleton className="size-14 rounded-lg" />
+            </div>
+          </div>
+        }
+        heading={
+          <>
+            <Skeleton className="my-[3px] h-3.5 w-36 max-md:my-[15px]" />
+            <Skeleton className="h-5 w-4/5 md:h-9 md:w-1/2" />
+            <Skeleton className="mt-1 h-4 w-20 md:hidden" />
+          </>
+        }
+        details={
+          <>
+            <Skeleton className="h-5 w-24 max-md:hidden" />
+            <Skeleton className="h-4 w-32" />
+            <div className="flex gap-2">
+              {[1, 2, 3].map((n) => (
+                <Skeleton key={n} className="size-7 rounded-full" />
+              ))}
+            </div>
+            <Skeleton className="h-4 w-20" />
+            <div className="flex gap-2">
+              {[1, 2, 3].map((n) => (
+                <Skeleton key={n} className="h-[30px] w-18 rounded-md" />
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 max-md:hidden xl:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <Skeleton key={n} className="h-[57px] rounded-lg" />
+              ))}
+            </div>
+          </>
+        }
+        pickers
+        box={<BuyBoxSkeleton />}
+        bar={<BuyBarSkeleton />}
+      />
+    </>
+  );
+}

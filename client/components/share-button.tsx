@@ -14,11 +14,13 @@ import { Icon } from "~/ui/icon";
 export function ShareButton({
   name,
   label,
+  variant = "secondary",
   className,
 }: {
   name: string;
   /** "Share brand". */
   label: string;
+  variant?: "secondary" | "icon";
   className?: string;
 }) {
   const t = useT("common");
@@ -39,16 +41,17 @@ export function ShareButton({
   };
   return (
     <Button
-      variant="secondary"
+      variant={variant}
       disabled={!hydrated}
       aria-label={label}
       onClick={() => void share()}
       className={cn(
-        "size-10 px-0 before:absolute before:-inset-0.5",
+        variant === "secondary" &&
+          "size-10 px-0 before:absolute before:-inset-0.5",
         className,
       )}
     >
-      <Icon icon={Share08Icon} size={18} />
+      <Icon icon={Share08Icon} size={variant === "icon" ? 20 : 18} />
     </Button>
   );
 }

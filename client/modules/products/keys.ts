@@ -4,6 +4,8 @@ import type { ProductList } from "./params";
 export const productKeys = {
   list: (locale: string, list: ProductList) =>
     ["products", "list", locale, list] as const,
+  detail: (locale: string, id: string) =>
+    ["products", "detail", locale, id] as const,
 };
 
 /** One page of a list. The first, without a cursor, brings the facets. */
