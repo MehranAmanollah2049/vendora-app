@@ -257,6 +257,39 @@
     "view": "View profile",
     "like": "Like {name}, {count, plural, one {# like} other {# likes}}"
   },
+  "stores": {
+    "search": "Search stores by name",
+    "sells": "What they sell",
+    "location": "Location",
+    "searchCountries": "Search {count} countries",
+    "showAllCountries": "Show all {count} countries",
+    "noCountry": "No country matches",
+    "rating": "Store rating",
+    "type": "Store type",
+    "types": {
+      "company": "Company",
+      "individual": "Individual"
+    },
+    "delivery": "Deals & delivery",
+    "hasDeals": "Has deals now",
+    "unavailable": "No stores match your other filters",
+    "quoted": "“{q}”",
+    "show": "{count, plural, one {Show <n></n> store} other {Show <n></n> stores}}",
+    "sorts": {
+      "popular": "Most popular",
+      "liked": "Most liked",
+      "rating": "Top rated",
+      "products": "Most products",
+      "newest": "Newest"
+    },
+    "loading": "Loading stores",
+    "seenAll": "{count, plural, one {You've seen the only store} other {You've seen all <n></n> stores}}",
+    "noMatch": "No stores match these filters",
+    "noMatchText": "Remove a filter or clear them all to see every store on Vendora.",
+    "emptyTitle": "No stores yet",
+    "emptyText": "They show up here as soon as they open.",
+    "loadFailed": "Couldn't load the stores"
+  },
   "brands": {
     "intro": "Find a brand, see what it sells, and shop all its products from every store in one place.",
     "search": "Search brands",

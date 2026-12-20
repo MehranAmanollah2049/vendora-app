@@ -1,14 +1,10 @@
 "use client";
 
-import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import { createSerializer, useQueryStates } from "nuqs";
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
-import { Breadcrumb } from "~/components/breadcrumb";
-import { Collapse } from "~/components/collapse";
-import { CountPill } from "~/components/filter-controls";
 import { Swap } from "~/components/swap";
 import { getPathname, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
@@ -33,10 +29,7 @@ import {
   useSameProducts,
 } from "~/modules/products/queries";
 import type { Facets } from "~/modules/products/types";
-import { cn } from "~/lib/utils";
-import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
-import { BackButton } from "~/widgets/phone-bars/back-button";
 import {
   BrandHeader,
   BrandHeaderSkeleton,
@@ -46,14 +39,25 @@ import {
   FilterChips,
   PhoneFilterChips,
   useFilterChips,
+  useQuickFilters,
 } from "~/widgets/product-list/filter-chips";
 import { FilterPanel } from "~/widgets/product-list/filter-panel";
 import { FilterSheet } from "~/widgets/product-list/filter-sheet";
+import {
+  ClearAll,
+  ListFrame,
+  PhoneChipsSkeleton,
+  SidebarHeader,
+  SidebarSkeleton,
+  SortPillsSkeleton,
+} from "~/widgets/product-list/list-frame";
 import { ProductGridSkeleton } from "~/widgets/product-list/product-grid";
 import { ProductResults } from "~/widgets/product-list/product-results";
-import { LIST_ID } from "~/widgets/product-list/scroll-to-list";
-import { SearchBox } from "~/widgets/search/search-box";
-import { SortPills, SortSheet } from "~/widgets/product-list/sort-control";
+import {
+  PRODUCT_SORT_ICONS,
+  SortPills,
+  SortSheet,
+} from "~/widgets/product-list/sort-control";
 
 const CATEGORY_PATH = /^\/categories\/([^/]+)$/;
 const serialize = createSerializer(listParsers);
@@ -119,6 +123,7 @@ export function ProductsView({
   useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
   const clearAll = () => change(NO_FILTERS);
   const chips = useFilterChips(shown, facets);
+  const quick = useQuickFilters(shown, facets, deals);
 
   const prefetch = usePrefetchProducts();
   const aim = (next: Partial<Filters>) =>
@@ -146,24 +151,26 @@ export function ProductsView({
   const title = q ? t("list.results", { q }) : (name ?? everything);
   const sorts = deals ? DEAL_SORTS : sortsFor(list.q);
   const sort = {
-    sorts,
+    sorts: sorts.map((value) => ({
+      value,
+      label: t(`list.sorts.${value}`),
+      icon: PRODUCT_SORT_ICONS[value],
+    })),
     value: list.sort,
     onChange: (sort: ProductSort) =>
       void setParams({ sort: sort === sorts[0] ? null : sort }),
   };
-  const clear = (
-    <Collapse show={chips.length > 0}>
-      <button
-        type="button"
-        onClick={clearAll}
-        className="text-link hover:text-link-hover focus-visible:ring-ring h-[30px] rounded-md px-1 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset"
-      >
-        {t("filters.clearAll")}
-      </button>
-    </Collapse>
+  const panel = facets && (
+    <FilterPanel
+      facets={facets}
+      filters={shown}
+      onChange={change}
+      onAim={aim}
+    />
   );
+  const clear = <ClearAll show={chips.length > 0} onClick={clearAll} />;
   return (
-    <Frame
+    <ListFrame
       title={title}
       parents={
         brand
@@ -210,40 +217,27 @@ export function ProductsView({
       sheet={
         <>
           <FilterSheet
-            facets={facets}
             filters={shown}
-            onChange={change}
-            onAim={aim}
             active={chips.length}
-            total={total ?? 0}
             clear={clear}
-          />
+            done={t.rich("filters.show", {
+              count: total ?? 0,
+              n: () => <AnimatedNumber value={total ?? 0} />,
+            })}
+          >
+            {panel}
+          </FilterSheet>
           <SortSheet {...sort} />
         </>
       }
       phoneChips={
-        <PhoneFilterChips
-          chips={chips}
-          filters={shown}
-          facets={facets}
-          deals={deals}
-          onChange={change}
-        />
+        <PhoneFilterChips chips={chips} quick={quick} onChange={change} />
       }
       sidebar={
         <>
           <SidebarHeader count={chips.length}>{clear}</SidebarHeader>
           <Swap id={facets ? "ready" : query.isError ? "error" : "loading"}>
-            {facets ? (
-              <FilterPanel
-                facets={facets}
-                filters={shown}
-                onChange={change}
-                onAim={aim}
-              />
-            ) : query.isError ? null : (
-              <SidebarSkeleton />
-            )}
+            {panel ?? (query.isError ? null : <SidebarSkeleton />)}
           </Swap>
         </>
       }
@@ -256,7 +250,7 @@ export function ProductsView({
         onClear={clearAll}
         query={query}
       />
-    </Frame>
+    </ListFrame>
   );
 }
 
@@ -276,52 +270,6 @@ function placeOf(slug: string | null, level: Facets["category"] | undefined) {
   };
 }
 
-function SidebarHeader({
-  count,
-  children,
-}: {
-  count: number;
-  children?: ReactNode;
-}) {
-  const t = useT("filters");
-  return (
-    <div className="border-border flex h-11 items-center gap-2 border-b">
-      <Icon icon={FilterHorizontalIcon} size={18} />
-      <h2 className="text-[17px] font-bold ltr:tracking-[-0.02em]">
-        {t("title")}
-      </h2>
-      <CountPill count={count} />
-      <span className="ms-auto">{children}</span>
-    </div>
-  );
-}
-
-/** Category, brand and price, as they open. */
-function SidebarSkeleton() {
-  return (
-    <div aria-hidden>
-      {[7, 6, 2].map((rows) => (
-        <div
-          key={rows}
-          className="border-border flex flex-col gap-4 border-b pt-4 pb-5"
-        >
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-[18px]" />
-            <Skeleton className="h-3.5 w-24" />
-          </div>
-          {Array.from({ length: rows }, (_, i) => (
-            <div key={i} className="flex h-5 items-center gap-2.5">
-              <Skeleton className="size-5" />
-              <Skeleton className={i % 2 ? "h-3 w-24" : "h-3 w-32"} />
-              <Skeleton className="ms-auto h-3 w-6" />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** The page while the server prepares it. */
 export function ProductsSkeleton({
   brand = false,
@@ -336,35 +284,20 @@ export function ProductsSkeleton({
       <p role="status" className="sr-only">
         {t("list.loading")}
       </p>
-      <Frame
+      <ListFrame
         title={<Skeleton className="h-5 w-32 md:h-6 md:w-40" />}
         crumb={deals ? t("shell.deals") : <Skeleton className="h-3.5 w-20" />}
         toolbarOnTop={deals}
         header={deals ? <DealsHeader /> : brand && <BrandHeaderSkeleton />}
         count={<Skeleton className="h-3.5 w-20" />}
-        pills={
-          <div className="border-border flex h-[47px] items-center gap-2 overflow-hidden border-b pb-3">
-            {Array.from({ length: deals ? 5 : 8 }, (_, i) => (
-              <Skeleton
-                key={i}
-                className="h-[34px] w-24 shrink-0 rounded-full"
-              />
-            ))}
-          </div>
-        }
+        pills={<SortPillsSkeleton count={deals ? 5 : 8} />}
         sheet={
           <>
             <Skeleton className="h-10 flex-1 rounded-lg" />
             <Skeleton className="h-10 flex-1 rounded-lg" />
           </>
         }
-        phoneChips={
-          <div className="flex gap-2 overflow-hidden px-4 pb-3">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-8 w-28 shrink-0 rounded-full" />
-            ))}
-          </div>
-        }
+        phoneChips={<PhoneChipsSkeleton />}
         sidebar={
           <>
             <SidebarHeader count={0} />
@@ -373,122 +306,7 @@ export function ProductsSkeleton({
         }
       >
         <ProductGridSkeleton deals={deals} />
-      </Frame>
-    </>
-  );
-}
-
-function Frame({
-  title,
-  parents,
-  crumb,
-  back = "/",
-  header,
-  toolbarOnTop = !header,
-  count,
-  pills,
-  sheet,
-  phoneChips,
-  sidebar,
-  chips,
-  children,
-}: {
-  title: ReactNode;
-  /** The categories above, in the breadcrumb. */
-  parents?: { href: string; name: string }[];
-  /** In the breadcrumb, instead of the title. */
-  crumb?: ReactNode;
-  /** Where the phone's back arrow goes. */
-  back?: string;
-  /** Above the list, with the page's main heading. */
-  header?: ReactNode;
-  /** On phones, the filter and sort buttons in the page's bar; otherwise they
-   * are between the header and the list. */
-  toolbarOnTop?: boolean;
-  count: ReactNode;
-  /** The sorts on desktop; the filter and sort buttons on phones. */
-  pills: ReactNode;
-  sheet: ReactNode;
-  /** The active filters, and the desktop filters themselves. */
-  phoneChips: ReactNode;
-  sidebar: ReactNode;
-  chips?: ReactNode;
-  children: ReactNode;
-}) {
-  const Title = header ? "h2" : "h1";
-  const toolbar = (
-    <>
-      <div className="flex gap-2 px-4 pb-2.5">{sheet}</div>
-      {phoneChips}
-    </>
-  );
-  return (
-    <>
-      <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
-        <div className="flex h-14 items-center gap-1 px-2">
-          <BackButton href={back} />
-          {header ? (
-            // The header below says it as the heading.
-            <div
-              aria-hidden
-              className="font-display min-w-0 flex-1 truncate text-[17px] font-bold"
-            >
-              {crumb}
-            </div>
-          ) : (
-            <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold">
-              {title}
-            </h1>
-          )}
-          <SearchBox as="icon" full />
-        </div>
-        {toolbarOnTop && toolbar}
-      </div>
-      <div
-        className={cn(
-          "mx-auto flex w-full max-w-[1320px] flex-col gap-[18px] px-4 md:px-6 md:pt-[18px]",
-          header ? "pt-4 md:pb-3" : "max-md:hidden",
-        )}
-      >
-        <div className="max-md:hidden">
-          <Breadcrumb parents={parents} page={crumb ?? title} />
-        </div>
-        {header}
-      </div>
-      <div
-        id={header ? LIST_ID : undefined}
-        // Below the phone's bar, with or without the toolbar in it.
-        className={cn(
-          "md:scroll-mt-0",
-          toolbarOnTop
-            ? "max-md:scroll-mt-[calc(151px+env(safe-area-inset-top))]"
-            : "max-md:scroll-mt-[calc(57px+env(safe-area-inset-top))]",
-        )}
-      >
-        {!toolbarOnTop && (
-          <div className="bg-background border-border sticky top-[calc(57px+env(safe-area-inset-top))] z-20 border-b pt-4 md:hidden">
-            {toolbar}
-          </div>
-        )}
-        <div className="mx-auto flex w-full max-w-[1320px] items-start gap-8 px-4 pt-3 md:px-6 md:pt-[18px] md:pb-14">
-          <aside className="w-68 shrink-0 max-md:hidden">{sidebar}</aside>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-3.5">
-            <div className="flex items-baseline gap-3 md:h-8">
-              <Title className="min-w-0 truncate text-2xl leading-8 font-bold max-md:hidden ltr:tracking-[-0.03em]">
-                {title}
-              </Title>
-              <div className="text-muted-foreground flex h-5 shrink-0 items-center text-[13px] md:text-sm">
-                {count}
-              </div>
-            </div>
-            <div className="max-md:hidden">{pills}</div>
-            <div>
-              <div className="max-md:hidden">{chips}</div>
-              {children}
-            </div>
-          </div>
-        </div>
-      </div>
+      </ListFrame>
     </>
   );
 }

@@ -12,7 +12,14 @@ import {
 } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
-import { useId, useState, type ReactElement, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -103,15 +110,18 @@ export function FilterSection({
   );
 }
 
+/** Why an option is off, for the panel around it. */
+export const Unavailable = createContext("");
+
 /** Says why an option can't be chosen (PRD §14.5). Only then: a tooltip on
  * every row of the panel is slow to draw. */
 function Reason({ off, children }: { off: boolean; children: ReactElement }) {
-  const t = useT("filters");
+  const reason = useContext(Unavailable);
   if (!off) return children;
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
-      <TooltipContent>{t("unavailable")}</TooltipContent>
+      <TooltipContent>{reason}</TooltipContent>
     </Tooltip>
   );
 }

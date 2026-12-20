@@ -179,11 +179,16 @@ describe("GET /search/heard", () => {
     expect(await understood("headphones", { in: "brands" })).toBeNull();
   });
 
+  it("finds stores alone when only they are searched", async () => {
+    expect(await understood("tech hub", { in: "stores" })).toBe("techhub");
+    expect(await understood("samsung", { in: "stores" })).toBeNull();
+  });
+
   it("refuses a bad query", async () => {
     for (const q of [undefined, " ", "x".repeat(101), Array(6).fill("a")]) {
       await get("/search/heard", { q }).expect(422);
     }
-    await get("/search/heard", { q: "a", in: "stores" }).expect(422);
+    await get("/search/heard", { q: "a", in: "cities" }).expect(422);
   });
 });
 

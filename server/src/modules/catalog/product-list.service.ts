@@ -1,4 +1,5 @@
 import type { Locale } from "../../lib/locale.js";
+import { pageOf, rankItems } from "../../lib/ranked-page.js";
 import { normalizeSearch, wordPatterns } from "../../lib/search.js";
 import { dealCards, dealOffers, nextEnd } from "./deal.service.js";
 import { productCards } from "./product-card.service.js";
@@ -37,21 +38,6 @@ const SORTS: Record<
   ],
 };
 
-/** A product's place in the list, compared part by part. */
-type Rank = [soldOut: number, by: number, tie: number, id: string];
-
-function compare(a: Rank, b: Rank): number {
-  const i = a.findIndex((part, i) => part !== b[i]);
-  return i < 0 ? 0 : a[i]! < b[i]! ? -1 : 1;
-}
-
-const toCursor = (rank: Rank) => rank.join("_");
-
-function fromCursor(cursor: string): Rank {
-  const [soldOut, by, tie, id] = cursor.split("_");
-  return [Number(soldOut), Number(by), Number(tie), id!];
-}
-
 /**
  * The products on offer a query asks for (PRD §4.17), in order. Prices and
  * discounts are filtered and sorted by what the cards show now, not by the
@@ -86,36 +72,17 @@ export async function rankProducts(query: ListProductsQuery, locale: Locale) {
   return { ranked: rank(rows, by, tie), facets };
 }
 
-function rank(
+const rank = (
   rows: ProductRow[],
   by: (row: ProductRow) => number,
   tie: (row: ProductRow) => number,
-) {
-  return rows
-    .map((row) => ({
-      row,
-      rank: [
-        row.card.stock > 0 ? 0 : 1,
-        by(row),
-        tie(row),
-        row._id.toHexString(),
-      ] satisfies Rank,
-    }))
-    .sort((a, b) => compare(a.rank, b.rank));
-}
-
-/** The page after `cursor`, and where the next one starts. */
-function pageOf(ranked: ReturnType<typeof rank>, cursor: string | undefined) {
-  const after = cursor && fromCursor(cursor);
-  const left = after
-    ? ranked.filter(({ rank }) => compare(rank, after) > 0)
-    : ranked;
-  const shown = left.slice(0, PAGE);
-  return {
-    rows: shown.map(({ row }) => row),
-    nextCursor: left.length > PAGE ? toCursor(shown.at(-1)!.rank) : null,
-  };
-}
+) =>
+  rankItems(rows, (row) => [
+    row.card.stock > 0 ? 0 : 1,
+    by(row),
+    tie(row),
+    row._id.toHexString(),
+  ]);
 
 /** One page of them, as cards. */
 export async function listProducts(
@@ -128,7 +95,7 @@ export async function listProducts(
   facets?: PublicFacets;
 }> {
   const { ranked, facets } = await rankProducts(query, locale);
-  const { rows, nextCursor } = pageOf(ranked, query.cursor);
+  const { items: rows, nextCursor } = pageOf(ranked, query.cursor, PAGE);
   return {
     items: await productCards(
       rows.map((row) => row.card),
@@ -155,7 +122,7 @@ export async function listDeals(
   const deals = await dealOffers(new Date());
   const filtered = await filterProducts({}, query, locale, deals);
   const ranked = rank(filtered.rows, ...SORTS[query.sort]);
-  const { rows, nextCursor } = pageOf(ranked, query.cursor);
+  const { items: rows, nextCursor } = pageOf(ranked, query.cursor, PAGE);
   const dealOf = new Map(deals.map((d) => [String(d.productId), d]));
   return {
     items: await dealCards(

@@ -1,25 +1,18 @@
 "use client";
 
-import {
-  AlertCircleIcon,
-  PackageSearchIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import { useEffect, useRef } from "react";
-
+import { AlertCircleIcon, PackageSearchIcon } from "@hugeicons/core-free-icons";
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
-import { Swap } from "~/components/swap";
 import { useAtNow } from "~/hooks/use-now";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import type { useProducts } from "~/modules/products/queries";
 import { Button, buttonVariants } from "~/ui/button";
-import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
 import { isOver } from "~/modules/products/live-deals";
+import { hasMore, ListEnd } from "./list-end";
 import { ProductGrid, ProductGridSkeleton } from "./product-grid";
 
 /** The list itself: skeletons, cards, "nothing found" or an error. It loads
@@ -138,14 +131,7 @@ function Loaded({
   ended: string[];
 }) {
   const t = useT();
-  const {
-    data,
-    isFetching,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    isPlaceholderData,
-    fetchNextPage,
-  } = query;
+  const { data, isFetchingNextPage, isFetchNextPageError } = query;
   const pages = data?.pages ?? [];
   // A price that changed meanwhile can bring a product back on a later page.
   const products = [
@@ -153,72 +139,19 @@ function Loaded({
   ].filter((p) => !ended.includes(p.id));
   const total = pages[0]?.meta.total ?? 0;
 
-  // Not `hasNextPage`: that is already about the list being loaded while the
-  // old one is still shown.
-  const more = Boolean(pages.at(-1)?.meta.nextCursor);
-
-  const end = useRef<HTMLDivElement>(null);
-  const ready =
-    more && !isFetching && !isFetchNextPageError && !isPlaceholderData;
-  useEffect(() => {
-    if (!ready || !end.current) return;
-    // Starts over after each page, so a tall screen keeps filling up.
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry!.isIntersecting) {
-          void fetchNextPage({ cancelRefetch: false });
-        }
-      },
-      { rootMargin: "0px 0px 600px 0px" },
-    );
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [ready, fetchNextPage]);
-
   return (
     <>
       <ProductGrid
         products={products}
-        more={more && !isFetchNextPageError}
+        more={hasMore(query) && !isFetchNextPageError}
         loading={isFetchingNextPage}
       />
-      <div
-        ref={end}
-        className="text-muted-foreground grid min-h-16 place-items-center pt-2 text-[13px]"
-      >
-        <Swap
-          id={isFetchNextPageError ? "error" : more ? "more" : "end"}
-          className="flex items-center gap-2"
-        >
-          {isFetchNextPageError ? (
-            <>
-              <span role="alert">{t("list.moreFailed")}</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={isFetchingNextPage}
-                onClick={() => void fetchNextPage()}
-              >
-                {t("auth.code.retry")}
-              </Button>
-            </>
-          ) : more ? (
-            <span role="status" className="sr-only">
-              {isFetchingNextPage && t("list.loading")}
-            </span>
-          ) : (
-            <>
-              <Icon icon={Tick02Icon} size={16} className="text-like" />
-              <span>
-                {t.rich("list.seenAll", {
-                  count: total,
-                  n: () => <AnimatedNumber value={total} />,
-                })}
-              </span>
-            </>
-          )}
-        </Swap>
-      </div>
+      <ListEnd query={query} loading={t("list.loading")}>
+        {t.rich("list.seenAll", {
+          count: total,
+          n: () => <AnimatedNumber value={total} />,
+        })}
+      </ListEnd>
     </>
   );
 }
