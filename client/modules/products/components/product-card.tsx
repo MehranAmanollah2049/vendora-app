@@ -215,7 +215,14 @@ export const ProductCard = memo(function ProductCard({
 });
 
 /** The card's own parts at their own sizes, so the card replaces it in place. */
-export function ProductCardSkeleton({ className }: { className?: string }) {
+export function ProductCardSkeleton({
+  deal = false,
+  className,
+}: {
+  /** With the "64% sold" bar. */
+  deal?: boolean;
+  className?: string;
+}) {
   return (
     <div aria-hidden className={cn(FRAME, className)}>
       <div className={BODY}>
@@ -236,6 +243,12 @@ export function ProductCardSkeleton({ className }: { className?: string }) {
             <Skeleton className="h-4 w-18" />
             <Skeleton className="h-3 w-12" />
           </span>
+          {deal && (
+            <span className="mt-2 flex h-[11px] items-center gap-2">
+              <Skeleton className="h-[3px] flex-1" />
+              <Skeleton className="h-2.5 w-12" />
+            </span>
+          )}
         </div>
       </div>
     </div>

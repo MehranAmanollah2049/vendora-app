@@ -113,6 +113,7 @@ function show(
   search: string,
   answer: (query: URLSearchParams) => Response | Promise<Response>,
   brand?: BrandDetail,
+  deals?: boolean,
 ) {
   const fetch = vi.fn((url: string) =>
     Promise.resolve(answer(new URL(url, "http://x").searchParams)),
@@ -128,7 +129,7 @@ function show(
     >
       <NextIntlClientProvider locale="en" messages={messages}>
         <QueryClientProvider client={client}>
-          <ProductsView brand={brand} />
+          <ProductsView brand={brand} deals={deals} />
         </QueryClientProvider>
       </NextIntlClientProvider>
     </NuqsTestingAdapter>,
@@ -380,4 +381,103 @@ it("shows a brand's own list, without brand as a filter", async () => {
   expect(fetch.mock.lastCall![0]).toContain("category=shoes&brand=nike");
   act(() => shoes.click());
   await waitFor(() => expect(url().has("category")).toBe(false));
+});
+
+/** A deals answer: each one's seconds left. */
+const dealsPage = (left: Record<string, number>, total?: number) => {
+  const endsAt = (s: number) => new Date(Date.now() + s * 1000).toISOString();
+  const ends = Object.values(left);
+  return Response.json({
+    data: Object.entries(left).map(([id, s]) => ({
+      ...card(id),
+      discountPct: 25,
+      soldPct: 64,
+      saleEndsAt: endsAt(s),
+    })),
+    meta: {
+      nextCursor: null,
+      total: total ?? ends.length,
+      facets: FACETS,
+      deals: {
+        total: total ?? ends.length,
+        maxDiscountPct: 35,
+        nextEndsAt: ends.length ? endsAt(Math.min(...ends)) : null,
+      },
+    },
+  });
+};
+
+it("lists the flash deals with their own sorts and quick filters", async () => {
+  pathname = "/deals";
+  const fetch = show(
+    "?q=sony&sort=top-rated",
+    () => dealsPage({ a: 95_000, b: 99_000 }),
+    undefined,
+    true,
+  );
+  await screen.findByText("Product a");
+  expect(fetch.mock.calls[0]![0]).toContain(
+    "/deals?sort=biggest-discount&facets=1",
+  );
+  expect(
+    pills()
+      .getAllByRole("radio")
+      .map((r) => r.textContent),
+  ).toEqual([
+    "Biggest discount",
+    "Ending soon",
+    "Best selling",
+    "Lowest price",
+    "Newest",
+  ]);
+  const band = within(screen.getByRole("region", { name: "Flash deals" }));
+  expect(band.getByText(/Up to/)).toHaveTextContent("Up to 0.35 off");
+  expect(band.getByRole("timer")).toHaveAccessibleName(
+    /^Ends in 1 days 2 hours/,
+  );
+  expect(screen.getAllByRole("article")[0]).toHaveTextContent("0.64 sold");
+  // Nothing is 50% off here, and everything is on sale.
+  expect(screen.queryByRole("button", { name: /^(50%|On sale)/ })).toBeNull();
+
+  act(() => pills().getByRole("radio", { name: "Ending soon" }).click());
+  await waitFor(() => expect(url().get("sort")).toBe("ending-soon"));
+  expect(fetch.mock.lastCall![0]).toContain("/deals?sort=ending-soon");
+});
+
+it("drops a deal as it ends, and asks until the server agrees", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const answers = [
+      dealsPage({ a: 3, b: 600 }),
+      // A cache that is behind.
+      dealsPage({ a: 0, b: 600 }),
+      dealsPage({ b: 600 }),
+    ];
+    const last = dealsPage({ b: 600 });
+    const fetch = show(
+      "",
+      () => answers.shift() ?? last.clone(),
+      undefined,
+      true,
+    );
+    await screen.findByText("Product a");
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(titles()).toEqual(["Product b"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("says when there are no deals", async () => {
+  show("", () => dealsPage({}), undefined, true);
+  expect(await screen.findByText("No deals right now")).toBeVisible();
+  expect(screen.getByRole("link", { name: "All products" })).toHaveAttribute(
+    "href",
+    "/products",
+  );
 });

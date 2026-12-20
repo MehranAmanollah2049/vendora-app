@@ -13,15 +13,29 @@ export type ProductCardData = {
   oldPrice: number | null;
   discountPct: number;
   stock: number;
+  /** Flash deals only. */
+  saleEndsAt?: string;
+  /** Flash deals only: how much of the sale's stock is gone, 0–99. */
+  soldPct?: number;
 };
 
-/** `meta` of `GET /products`. */
+/** All the flash deals, whatever the filters. */
+export type DealsSummary = {
+  total: number;
+  maxDiscountPct: number;
+  /** When the first of them ends; `null` without any. */
+  nextEndsAt: string | null;
+};
+
+/** `meta` of `GET /products` and `GET /deals`. */
 export type ProductListMeta = {
   /** `null` on the last page. */
   nextCursor: string | null;
   total: number;
   /** On the first page. */
   facets?: Facets;
+  /** `GET /deals` only. */
+  deals?: DealsSummary;
 };
 
 /** Every count follows all the filters except the facet's own. */

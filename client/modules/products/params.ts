@@ -20,7 +20,16 @@ export const PRODUCT_SORTS = [
   "highest-price",
   "biggest-discount",
 ] as const;
-export type ProductSort = (typeof PRODUCT_SORTS)[number];
+/** The flash deals' own, the default first (PRD §12.11). */
+export const DEAL_SORTS = [
+  "biggest-discount",
+  "ending-soon",
+  "best-selling",
+  "lowest-price",
+  "newest",
+] as const;
+export type ProductSort =
+  (typeof PRODUCT_SORTS)[number] | (typeof DEAL_SORTS)[number];
 
 /** What the server accepts. */
 const MAX_QUERY = 100;
@@ -54,7 +63,7 @@ const parseAsAttributes = createParser<Record<string, string>>({
  * with these. */
 export const listParsers = {
   q: parseAsString,
-  sort: parseAsStringLiteral(PRODUCT_SORTS),
+  sort: parseAsStringLiteral([...PRODUCT_SORTS, "ending-soon"] as const),
   category: parseAsString,
   brand: parseAsArrayOf(parseAsString),
   seller: parseAsArrayOf(parseAsString),
@@ -84,7 +93,13 @@ export type Filters = {
   attrs: Record<string, string>;
 };
 
-export type ProductList = { q: string; sort: ProductSort; filters: Filters };
+export type ProductList = {
+  q: string;
+  sort: ProductSort;
+  filters: Filters;
+  /** The flash deals instead of every product. */
+  deals?: true;
+};
 
 /** What "Clear all" leaves. */
 export const NO_FILTERS: Filters = {
@@ -148,4 +163,15 @@ export function listOf(params: ListParams, fixed: Partial<Filters> = {}) {
     params.sort && sorts.includes(params.sort) ? params.sort : sorts[0]!;
   const filters = { ...filtersOf(params), ...fixed };
   return { q, sort, filters } satisfies ProductList;
+}
+
+/** The same for `/deals`, which has its own sorts and no search. */
+export function dealsOf(params: ListParams) {
+  const sort = DEAL_SORTS.find((s) => s === params.sort) ?? DEAL_SORTS[0];
+  return {
+    q: "",
+    sort,
+    filters: filtersOf(params),
+    deals: true,
+  } satisfies ProductList;
 }

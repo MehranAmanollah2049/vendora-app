@@ -11,6 +11,7 @@ import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
 import { Swap } from "~/components/swap";
+import { useAtNow } from "~/hooks/use-now";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import type { useProducts } from "~/modules/products/queries";
@@ -18,6 +19,7 @@ import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
+import { isOver } from "~/modules/products/live-deals";
 import { ProductGrid, ProductGridSkeleton } from "./product-grid";
 
 /** The list itself: skeletons, cards, "nothing found" or an error. It loads
@@ -25,18 +27,30 @@ import { ProductGrid, ProductGridSkeleton } from "./product-grid";
 export function ProductResults({
   q,
   filtered,
+  deals,
   onClear,
   query,
 }: {
   q: string;
   /** Some filter is on. */
   filtered: boolean;
+  deals: boolean;
   onClear: () => void;
   query: ReturnType<typeof useProducts>;
 }) {
   const t = useT();
   const { data, isError, isFetching, isPlaceholderData, refetch } = query;
-  const first = data?.pages[0]?.data;
+  // The fresh answer takes an ended deal out; this is for when none comes.
+  const ended = useAtNow(
+    (now) =>
+      (data?.pages ?? [])
+        .flatMap((page) => page.data)
+        .filter((p) => isOver(p.saleEndsAt, now))
+        .map((p) => p.id)
+        .join(),
+    "",
+  ).split(",");
+  const first = data?.pages[0]?.data.filter((p) => !ended.includes(p.id));
   return (
     // The old results stay as they are until the new ones are there; the
     // progress bar says that they are coming.
@@ -52,7 +66,7 @@ export function ProductResults({
         }
       >
         {first && first.length > 0 ? (
-          <Loaded query={query} />
+          <Loaded query={query} ended={ended} />
         ) : first && filtered ? (
           <EmptyState
             icon={PackageSearchIcon}
@@ -65,10 +79,20 @@ export function ProductResults({
         ) : first ? (
           <EmptyState
             icon={PackageSearchIcon}
-            title={q ? t("list.noMatch", { q }) : t("list.emptyTitle")}
-            description={t(q ? "list.noMatchText" : "list.emptyText")}
+            title={
+              q
+                ? t("list.noMatch", { q })
+                : t(deals ? "deals.emptyTitle" : "list.emptyTitle")
+            }
+            description={t(
+              q
+                ? "list.noMatchText"
+                : deals
+                  ? "deals.emptyText"
+                  : "list.emptyText",
+            )}
             action={
-              q ? (
+              q || deals ? (
                 <Link
                   href="/products"
                   className={buttonVariants({ variant: "primary" })}
@@ -98,7 +122,7 @@ export function ProductResults({
             <p role="status" className="sr-only">
               {t("list.loading")}
             </p>
-            <ProductGridSkeleton />
+            <ProductGridSkeleton deals={deals} />
           </>
         )}
       </Glide>
@@ -106,7 +130,13 @@ export function ProductResults({
   );
 }
 
-function Loaded({ query }: { query: ReturnType<typeof useProducts> }) {
+function Loaded({
+  query,
+  ended,
+}: {
+  query: ReturnType<typeof useProducts>;
+  ended: string[];
+}) {
   const t = useT();
   const {
     data,
@@ -120,7 +150,7 @@ function Loaded({ query }: { query: ReturnType<typeof useProducts> }) {
   // A price that changed meanwhile can bring a product back on a later page.
   const products = [
     ...new Map(pages.flatMap((p) => p.data).map((p) => [p.id, p])).values(),
-  ];
+  ].filter((p) => !ended.includes(p.id));
   const total = pages[0]?.meta.total ?? 0;
 
   // Not `hasNextPage`: that is already about the list being loaded while the

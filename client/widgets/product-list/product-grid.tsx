@@ -64,10 +64,18 @@ function cornersOf(cell: number, products: number, more: boolean) {
   });
 }
 
-/** As tall as a card: its photo is square, the rest has a fixed height. */
-const CardSpace = ({ className }: { className?: string }) => (
+/** As tall as a card: its photo is square, the rest has a fixed height; a
+ * deal has the "64% sold" bar too. */
+const CardSpace = ({
+  deal,
+  className,
+}: {
+  deal: boolean;
+  className?: string;
+}) => (
   <div className={cn("bg-background @container h-full", className)}>
     <div className="pb-[calc(100%+128px)] @max-[200px]:pb-[calc(100%+114px)]" />
+    {deal && <div className="h-[19px]" />}
   </div>
 );
 
@@ -85,6 +93,7 @@ export function ProductGrid({
   loading: boolean;
 }) {
   const count = products.length;
+  const deals = products[0]?.soldPct !== undefined;
   // New results show their first cards at once; those further down are drawn
   // after that, in small steps that leave the animations their frames.
   const drawn = new Set(useDeferredValue(products));
@@ -95,10 +104,11 @@ export function ProductGrid({
           {i < FIRST_CARDS || drawn.has(product) ? (
             <ProductCard
               product={product}
+              soldPct={product.soldPct}
               className={cn(cornersOf(i, count, more))}
             />
           ) : (
-            <CardSpace className={cn(cornersOf(i, count, more))} />
+            <CardSpace deal={deals} className={cn(cornersOf(i, count, more))} />
           )}
         </li>
       ))}
@@ -117,7 +127,7 @@ export function ProductGrid({
             )}
           >
             {more ? (
-              <ProductCardSkeleton className={corners} />
+              <ProductCardSkeleton deal={deals} className={corners} />
             ) : (
               <div className={cn("bg-background h-full", corners)} />
             )}
@@ -129,11 +139,15 @@ export function ProductGrid({
 }
 
 /** Before the first answer: 12 cards fill every number of columns. */
-export function ProductGridSkeleton() {
+export function ProductGridSkeleton({ deals = false }: { deals?: boolean }) {
   return (
     <div className={GRID}>
       {Array.from({ length: 12 }, (_, i) => (
-        <ProductCardSkeleton key={i} className={cn(cornersOf(i, 12, false))} />
+        <ProductCardSkeleton
+          key={i}
+          deal={deals}
+          className={cn(cornersOf(i, 12, false))}
+        />
       ))}
     </div>
   );

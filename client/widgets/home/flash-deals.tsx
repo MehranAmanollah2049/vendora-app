@@ -2,7 +2,6 @@
 
 import { ArrowRight01Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
-import { Fragment } from "react";
 
 import { RollingText } from "~/components/rolling-text";
 import { Swap } from "~/components/swap";
@@ -12,6 +11,8 @@ import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatNumber } from "~/lib/numbers";
 import type { Deal } from "~/modules/home/types";
+import { ClockBoxes, partsOf } from "~/modules/products/components/deal-clock";
+import { isOver } from "~/modules/products/live-deals";
 import { ProductCard } from "~/modules/products/components/product-card";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
@@ -19,30 +20,29 @@ import { Ripple } from "~/ui/ripple";
 const SHOWN = 4;
 const TWO_DIGITS = { minimumIntegerDigits: 2 };
 
-const endOf = (deal: Deal) => Math.floor(Date.parse(deal.saleEndsAt) / 1000);
+const secondsOf = (time: string) => Math.floor(Date.parse(time) / 1000);
+const endOf = (deal: Deal) => secondsOf(deal.saleEndsAt);
 
-/** Seconds as the clock's four parts. */
-function partsOf(seconds: number) {
-  return {
-    days: Math.floor(seconds / 86_400),
-    hours: Math.floor(seconds / 3600) % 24,
-    minutes: Math.floor(seconds / 60) % 60,
-    seconds: seconds % 60,
-  };
-}
-
-/** The curved red band (PRD §4.21). A deal leaves as its time runs out and the
- * next one takes its place; the clock counts to the first one to end. */
-export function FlashDeals({ deals }: { deals: Deal[] }) {
+/** The curved red band (PRD §4.21). A deal leaves once its time ran out and the
+ * next one takes its place; the clock counts to the first end of all the deals, as on
+ * `/deals` (owner, 2026-12-20). */
+export function FlashDeals({
+  deals,
+  endsAt,
+}: {
+  deals: Deal[];
+  /** Missing in an answer cached before it existed. */
+  endsAt: string | null | undefined;
+}) {
   const t = useT();
   const now = useNow();
   const shown = deals
-    .filter((deal) => now === null || endOf(deal) > now)
+    .filter((deal) => now === null || !isOver(deal.saleEndsAt, now))
     .slice(0, SHOWN);
   if (shown.length === 0) return null;
 
-  const left =
-    now === null ? 0 : Math.max(0, Math.min(...shown.map(endOf)) - now);
+  const end = endsAt ? secondsOf(endsAt) : Math.min(...shown.map(endOf));
+  const left = now === null ? 0 : Math.max(0, end - now);
   return (
     <section
       aria-label={t("shell.deals")}
@@ -133,29 +133,12 @@ function Timer({ left }: { left: number }) {
   const two = (n: number) => formatNumber(n, locale, TWO_DIGITS);
   return (
     <div role="timer" aria-label={t("endsIn", parts)}>
-      <div
-        aria-hidden
-        dir="ltr"
-        className="flex items-start gap-[5px] max-lg:hidden"
-      >
-        {(["days", "hours", "minutes", "seconds"] as const).map((unit, i) => (
-          <Fragment key={unit}>
-            {i > 0 && (
-              <span className="grid h-[38px] place-items-center font-bold opacity-70">
-                :
-              </span>
-            )}
-            <span className="flex flex-col items-center gap-1">
-              <span className="bg-background text-link grid h-[38px] min-w-[38px] place-items-center rounded-lg text-[17px] leading-none font-bold">
-                <RollingText text={two(parts[unit])} />
-              </span>
-              <span className="text-[11px] font-medium opacity-85">
-                {t(unit)}
-              </span>
-            </span>
-          </Fragment>
-        ))}
-      </div>
+      <ClockBoxes
+        left={left}
+        className="gap-[5px] max-lg:hidden"
+        boxClassName="h-[38px] min-w-[38px] rounded-lg text-[17px] font-bold"
+        colonClassName="h-[38px]"
+      />
       <div
         aria-hidden
         className="font-price flex h-7 items-center gap-[5px] rounded-full bg-white/18 px-2.5 text-[13px] leading-none font-bold whitespace-nowrap lg:hidden"
