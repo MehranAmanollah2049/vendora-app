@@ -1,8 +1,11 @@
 import { Router } from "express";
 
 import { validate } from "../../middleware/validate.js";
-import { listProductsQuery } from "./product-list.schemas.js";
-import { listProductsController } from "./product.controller.js";
+import { listDealsQuery, listProductsQuery } from "./product-list.schemas.js";
+import {
+  listDealsController,
+  listProductsController,
+} from "./product.controller.js";
 
 export const productRoutes = Router();
 
@@ -10,4 +13,10 @@ productRoutes.get(
   "/products",
   validate({ query: listProductsQuery }),
   listProductsController,
+);
+
+productRoutes.get(
+  "/deals",
+  validate({ query: listDealsQuery }),
+  listDealsController,
 );

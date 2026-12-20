@@ -10,7 +10,16 @@ export const PRODUCT_SORTS = [
   "highest-price",
   "biggest-discount",
 ] as const;
-export type ProductSort = (typeof PRODUCT_SORTS)[number];
+/** The flash deals' own (PRD §12.11). */
+export const DEAL_SORTS = [
+  "biggest-discount",
+  "ending-soon",
+  "best-selling",
+  "lowest-price",
+  "newest",
+] as const;
+export type ProductSort =
+  (typeof PRODUCT_SORTS)[number] | (typeof DEAL_SORTS)[number];
 
 /** "4 stars & up", "25% off or more"; 1 is any sale (PRD §4.17). */
 export const RATING_STEPS = [4, 3] as const;
@@ -49,30 +58,42 @@ function gatherAttrs(query: unknown) {
   };
 }
 
+const filters = z.strictObject({
+  category: slug.optional(),
+  brand: slugs.optional(),
+  seller: slugs.optional(),
+  price_min: cents.optional(),
+  price_max: cents.optional(),
+  rating: step(RATING_STEPS).optional(),
+  discount_min: step(DISCOUNT_STEPS).optional(),
+  in_stock: flag.optional(),
+  ships_within: flag.optional(),
+  warranty: flag.optional(),
+  attrs: z.record(
+    z.string().regex(/^[a-z][a-z0-9_]{0,60}$/, "Bad attribute"),
+    z
+      .string()
+      .max(1000)
+      .regex(/^(\d+\.\d+|[a-z0-9_]+(,[a-z0-9_]+)*)$/, "Bad value"),
+  ),
+  cursor: cursor.optional(),
+  facets: flag.optional(),
+});
+
 export const listProductsQuery = z.preprocess(
   gatherAttrs,
-  z.strictObject({
-    category: slug.optional(),
-    brand: slugs.optional(),
-    seller: slugs.optional(),
+  filters.extend({
     q: z.string().trim().max(100).optional(),
-    price_min: cents.optional(),
-    price_max: cents.optional(),
-    rating: step(RATING_STEPS).optional(),
-    discount_min: step(DISCOUNT_STEPS).optional(),
-    in_stock: flag.optional(),
-    ships_within: flag.optional(),
-    warranty: flag.optional(),
-    attrs: z.record(
-      z.string().regex(/^[a-z][a-z0-9_]{0,60}$/, "Bad attribute"),
-      z
-        .string()
-        .max(1000)
-        .regex(/^(\d+\.\d+|[a-z0-9_]+(,[a-z0-9_]+)*)$/, "Bad value"),
-    ),
     sort: z.enum(PRODUCT_SORTS).optional(),
-    cursor: cursor.optional(),
-    facets: flag.optional(),
   }),
 );
 export type ListProductsQuery = z.infer<typeof listProductsQuery>;
+
+export const listDealsQuery = z.preprocess(
+  gatherAttrs,
+  filters.extend({ sort: z.enum(DEAL_SORTS).default("biggest-discount") }),
+);
+export type ListDealsQuery = z.infer<typeof listDealsQuery>;
+
+/** What both lists are filtered by. */
+export type ProductFilters = z.infer<typeof filters>;

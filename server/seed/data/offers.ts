@@ -77,6 +77,8 @@ export type OfferDoc = {
   saleEndsAt?: Date;
   /** Units sold in this sale (the "64% sold" bar). */
   saleSold?: number;
+  /** Starts again when it ends: the demo never runs out of deals. */
+  saleRepeats?: boolean;
   stock: number;
   reserved: number;
   warranty: { months: number };
@@ -174,6 +176,7 @@ export function buildOffers(
             saleEndsAt: new Date(now + saleHours * 60 * 60 * 1000),
             // Some sales have just started: nothing sold yet.
             saleSold: Math.max(0, Math.floor(soldRandom() * 110) - 15),
+            saleRepeats: true,
           }),
           stock:
             s < 0.07

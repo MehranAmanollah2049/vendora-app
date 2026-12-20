@@ -6,5 +6,5 @@ import { homePage } from "./home.service.js";
 
 export const homeController: RequestHandler = async (req, res) => {
   const data = await homePage(requestLocale(req));
-  cachePublicly(res).json({ data });
+  cachePublicly(res, data.dealsEndAt).json({ data });
 };

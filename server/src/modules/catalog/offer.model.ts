@@ -15,6 +15,8 @@ export type OfferFields = {
   saleStartsAt?: Date;
   saleEndsAt?: Date;
   saleSold?: number;
+  /** Demo sales only: starts again when it ends (`renewSales`). */
+  saleRepeats?: boolean;
   stock: number;
   reserved: number;
   warranty: { months: number; text?: L10n };
@@ -35,6 +37,7 @@ const offerSchema = new Schema<OfferFields>(
     saleStartsAt: Date,
     saleEndsAt: Date,
     saleSold: Number,
+    saleRepeats: Boolean,
     stock: { type: Number, required: true, min: 0 },
     reserved: { type: Number, default: 0, min: 0 },
     warranty: {

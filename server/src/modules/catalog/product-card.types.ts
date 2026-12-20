@@ -18,6 +18,13 @@ export type PublicProductCard = {
   stock: number;
 };
 
+/** A flash deal's card (PRD §12.11). */
+export type PublicDealCard = PublicProductCard & {
+  saleEndsAt: string;
+  /** How much of the sale's stock is gone, 0–99. */
+  soldPct: number;
+};
+
 /** The offer a card shows for its product. Without stock the price is 0: the
  * card hides it. */
 export type CardOffer = {
@@ -26,4 +33,12 @@ export type CardOffer = {
   oldPrice: number | null;
   discountPct: number;
   stock: number;
+};
+
+/** A product's biggest running deal. */
+export type DealOffer = CardOffer & {
+  saleEndsAt: Date;
+  soldPct: number;
+  /** All its offers with a running deal. */
+  offerIds: Types.ObjectId[];
 };

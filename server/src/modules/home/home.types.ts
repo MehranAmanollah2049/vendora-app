@@ -1,4 +1,7 @@
-import type { PublicProductCard } from "../catalog/product-card.types.js";
+import type {
+  PublicDealCard,
+  PublicProductCard,
+} from "../catalog/product-card.types.js";
 import type { PublicStoreCard } from "../stores/store-card.types.js";
 
 export type PublicBanner = {
@@ -26,8 +29,9 @@ export type PublicHome = {
     /** Always 4; one with the department's own slug stands for all of it. */
     tiles: PublicCategoryTile[];
   }[];
-  /** `soldPct`: how much of the sale's stock is gone, 0–99. */
-  deals: (PublicProductCard & { saleEndsAt: string; soldPct: number })[];
+  deals: PublicDealCard[];
+  /** When the first of all the flash deals ends, also one not in `deals`. */
+  dealsEndAt: string | null;
   brands: { slug: string; name: string }[];
   /** The whole shop (`category: null`), then the first main categories;
    * always 5 products each. */
