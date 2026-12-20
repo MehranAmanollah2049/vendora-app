@@ -49,3 +49,16 @@ export function isDayBefore(day: Date, other: Date): boolean {
   before.setDate(before.getDate() - 1);
   return isSameDay(day, before);
 }
+
+/** "March 2020" (en), "اسفند ۱۳۹۸" (fa). In UTC, so the server's HTML and the
+ * browser agree. */
+export function formatMonthYear(iso: string, locale: Locale): string {
+  const parts = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatToParts(new Date(iso));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value;
+  // Intl puts the Persian year first.
+  return `${part("month")} ${part("year")}`;
+}

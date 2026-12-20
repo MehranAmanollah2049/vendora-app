@@ -3,20 +3,15 @@
 import {
   DiscountTag01Icon,
   PackageIcon,
-  Share08Icon,
   StarIcon,
   Store01Icon,
 } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
-import { toast } from "sonner";
-
 import { AnimatedNumber } from "~/components/animated-number";
 import { CountChip } from "~/components/count-chip";
-import { useHydrated } from "~/hooks/use-hydrated";
+import { Fact, FACT, FACTS } from "~/components/fact";
+import { ShareButton } from "~/components/share-button";
 import { useT } from "~/i18n/use-t";
 import type { BrandDetail } from "~/modules/brands/types";
-import { Button } from "~/ui/button";
-import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
@@ -25,9 +20,7 @@ const FRAME = "flex flex-col gap-3.5 md:gap-[22px]";
  * they hold their screen-reader text, which would widen the page. */
 const ROW =
   "relative flex gap-2 max-md:-mx-4 max-md:[scrollbar-width:none] max-md:overflow-x-auto max-md:px-4";
-const TILES = `${ROW} max-md:snap-x max-md:snap-mandatory max-md:scroll-px-4 md:grid md:grid-cols-4 md:gap-3`;
-const TILE =
-  "rounded-[14px] max-md:w-[140px] max-md:shrink-0 max-md:snap-start";
+const TILES = `${FACTS} md:grid-cols-4`;
 
 /** What a brand is and sells, above its product list (PRD §12.13, boards
  * `BrandPage` and `MobileBrandPage`). */
@@ -54,7 +47,7 @@ export function BrandHeader({
             <About className="max-md:hidden">{description}</About>
           )}
         </div>
-        <ShareButton name={name} />
+        <ShareButton name={name} label={t("brands.share")} />
       </div>
       {description && <About className="md:hidden">{description}</About>}
       <dl className={TILES}>
@@ -135,66 +128,6 @@ const About = ({
   </p>
 );
 
-function Fact({
-  icon,
-  label,
-  note,
-  children,
-}: {
-  icon: IconSvgElement;
-  label: string;
-  note: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={`${TILE} bg-muted flex min-w-0 flex-col gap-1.5 px-4 pt-3.5 pb-[15px]`}
-    >
-      <dt className="text-muted-foreground flex items-center gap-1.5 text-xs md:text-[13px]">
-        <Icon icon={icon} size={15} className="text-faint shrink-0" />
-        {label}
-      </dt>
-      <dd className="font-display text-xl leading-[1.1] font-bold md:text-2xl ltr:tracking-[-0.02em]">
-        {children}
-      </dd>
-      <dd className="text-muted-foreground truncate text-xs md:text-[13px]">
-        {note}
-      </dd>
-    </div>
-  );
-}
-
-function ShareButton({ name }: { name: string }) {
-  const t = useT("brands");
-  const hydrated = useHydrated();
-  const share = async () => {
-    // The brand itself, without the filters.
-    const url = window.location.origin + window.location.pathname;
-    if ("share" in navigator) {
-      // It also fails when the visitor closes it.
-      await navigator.share({ title: name, url }).catch(() => undefined);
-      return;
-    }
-    try {
-      await (navigator as Navigator).clipboard.writeText(url);
-      toast.success(t("copied"));
-    } catch {
-      toast.error(t("copyFailed"));
-    }
-  };
-  return (
-    <Button
-      variant="secondary"
-      disabled={!hydrated}
-      aria-label={t("share")}
-      onClick={() => void share()}
-      className="size-10 px-0 before:absolute before:-inset-0.5"
-    >
-      <Icon icon={Share08Icon} size={18} />
-    </Button>
-  );
-}
-
 export function BrandHeaderSkeleton() {
   return (
     <div aria-hidden className={FRAME}>
@@ -204,7 +137,7 @@ export function BrandHeaderSkeleton() {
       </div>
       <div className={TILES}>
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className={`${TILE} h-[98px] md:h-[107px]`} />
+          <Skeleton key={i} className={`${FACT} h-[98px] md:h-[107px]`} />
         ))}
       </div>
       <div className="flex gap-2 overflow-hidden">

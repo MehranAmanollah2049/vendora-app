@@ -1,13 +1,16 @@
 "use client";
 
-import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import { FilterHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { Breadcrumb } from "~/components/breadcrumb";
 import { Collapse } from "~/components/collapse";
 import { CountPill } from "~/components/filter-controls";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
+import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 import { BackButton } from "~/widgets/phone-bars/back-button";
@@ -108,6 +111,7 @@ export function ListFrame({
   back = "/",
   header,
   field,
+  searching = false,
   toolbarOnTop = !header,
   count,
   pills,
@@ -115,6 +119,7 @@ export function ListFrame({
   phoneChips,
   sidebar,
   chips,
+  panel = (list) => list,
   children,
 }: {
   title: ReactNode;
@@ -126,8 +131,11 @@ export function ListFrame({
   back?: string;
   /** Above the list, with the page's main heading. */
   header?: ReactNode;
-  /** The list's own search field, instead of the whole shop's in the bar. */
+  /** The list's own search field, instead of the whole shop's in the bar.
+   * With a `header`, the phone's bar opens it from a button. */
   field?: ReactNode;
+  /** Something is searched for, so the phone's bar shows the field. */
+  searching?: boolean;
   /** On phones, the filter and sort buttons in the page's bar; otherwise they
    * are between the header and the list. */
   toolbarOnTop?: boolean;
@@ -139,19 +147,30 @@ export function ListFrame({
   phoneChips: ReactNode;
   sidebar: ReactNode;
   chips?: ReactNode;
+  /** Puts what is under the header in a tab of it. */
+  panel?: (list: ReactNode) => ReactNode;
   children: ReactNode;
 }) {
+  const t = useT("list");
+  const hydrated = useHydrated();
+  const bar = useRef<HTMLDivElement>(null);
+  const [opened, setOpened] = useState(false);
+  const inBar = field && header;
+  const open = Boolean(inBar) && (opened || searching);
   const Title = header ? "h2" : "h1";
   const toolbar = (
     <>
-      {field && <div className="px-4 pt-0.5 pb-3">{field}</div>}
+      {field && !inBar && <div className="px-4 pt-0.5 pb-3">{field}</div>}
       <div className="flex gap-2 px-4 pb-2.5">{sheet}</div>
       {phoneChips}
     </>
   );
   return (
     <>
-      <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
+      <div
+        ref={bar}
+        className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden"
+      >
         <div className="flex h-14 items-center gap-1 px-2">
           <BackButton href={back} />
           {header ? (
@@ -168,7 +187,27 @@ export function ListFrame({
             </h1>
           )}
           {!field && <SearchBox as="icon" full />}
+          {inBar && (
+            <Button
+              variant="icon"
+              disabled={!hydrated || searching}
+              aria-label={t("search")}
+              aria-expanded={open}
+              onClick={() => {
+                // Rendered within the tap, or phones don't open the keyboard.
+                flushSync(() => setOpened(!opened));
+                bar.current?.querySelector("input")?.focus();
+              }}
+            >
+              <Icon icon={Search01Icon} size={20} />
+            </Button>
+          )}
         </div>
+        {inBar && (
+          <Collapse show={open}>
+            <div className="px-4 pb-2.5">{field}</div>
+          </Collapse>
+        )}
         {toolbarOnTop && toolbar}
       </div>
       <div
@@ -182,51 +221,54 @@ export function ListFrame({
         </div>
         {header}
       </div>
-      <div
-        id={header ? LIST_ID : undefined}
-        // Below the phone's bar, with or without the toolbar in it.
-        className={cn(
-          "md:scroll-mt-0",
-          toolbarOnTop
-            ? "max-md:scroll-mt-[calc(151px+env(safe-area-inset-top))]"
-            : "max-md:scroll-mt-[calc(57px+env(safe-area-inset-top))]",
-        )}
-      >
-        {!toolbarOnTop && (
-          <div className="bg-background border-border sticky top-[calc(57px+env(safe-area-inset-top))] z-20 border-b pt-4 md:hidden">
-            {toolbar}
-          </div>
-        )}
-        <div className="mx-auto flex w-full max-w-[1320px] items-start gap-8 px-4 pt-3 md:px-6 md:pt-[18px] md:pb-14">
-          <aside className="w-68 shrink-0 max-md:hidden">{sidebar}</aside>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-3.5">
-            <div className="flex items-start gap-4">
-              <div
-                className={cn(
-                  "flex min-w-0 flex-1 items-baseline gap-3 md:h-8",
-                  // On the middle of the field.
-                  field && "md:my-[3px]",
-                )}
-              >
-                <Title className="min-w-0 truncate text-2xl leading-8 font-bold max-md:hidden ltr:tracking-[-0.03em]">
-                  {title}
-                </Title>
-                <div className="text-muted-foreground flex h-5 shrink-0 items-center text-[13px] md:text-sm">
-                  {count}
+      {panel(
+        <div
+          id={header ? LIST_ID : undefined}
+          style={{ "--bar": open ? "111px" : "57px" } as CSSProperties}
+          // Below the phone's bar, with or without the toolbar in it.
+          className={cn(
+            "md:scroll-mt-0",
+            toolbarOnTop
+              ? "max-md:scroll-mt-[calc(151px+env(safe-area-inset-top))]"
+              : "max-md:scroll-mt-[calc(var(--bar)+env(safe-area-inset-top))]",
+          )}
+        >
+          {!toolbarOnTop && (
+            <div className="bg-background border-border sticky top-[calc(var(--bar)+env(safe-area-inset-top))] z-20 border-b pt-4 md:hidden">
+              {toolbar}
+            </div>
+          )}
+          <div className="mx-auto flex w-full max-w-[1320px] items-start gap-8 px-4 pt-3 md:px-6 md:pt-[18px] md:pb-14">
+            <aside className="w-68 shrink-0 max-md:hidden">{sidebar}</aside>
+            <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-3.5">
+              <div className="flex items-start gap-4">
+                <div
+                  className={cn(
+                    "flex min-w-0 flex-1 items-baseline gap-3 md:h-8",
+                    // On the middle of the field.
+                    field && "md:my-[3px]",
+                  )}
+                >
+                  <Title className="min-w-0 truncate text-2xl leading-8 font-bold max-md:hidden ltr:tracking-[-0.03em]">
+                    {title}
+                  </Title>
+                  <div className="text-muted-foreground flex h-5 shrink-0 items-center text-[13px] md:text-sm">
+                    {count}
+                  </div>
                 </div>
+                {field && (
+                  <div className="w-75 shrink-0 max-md:hidden">{field}</div>
+                )}
               </div>
-              {field && (
-                <div className="w-75 shrink-0 max-md:hidden">{field}</div>
-              )}
-            </div>
-            <div className="max-md:hidden">{pills}</div>
-            <div>
-              <div className="max-md:hidden">{chips}</div>
-              {children}
+              <div className="max-md:hidden">{pills}</div>
+              <div>
+                <div className="max-md:hidden">{chips}</div>
+                {children}
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </div>,
+      )}
     </>
   );
 }

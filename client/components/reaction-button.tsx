@@ -5,7 +5,12 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@hugeicons/core-free-icons";
-import { useState, type ComponentProps, type CSSProperties } from "react";
+import {
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -47,11 +52,13 @@ export function particles(seed: number, count = 8) {
   });
 }
 
-type ReactionButtonProps = Omit<ComponentProps<typeof Button>, "variant"> & {
+type ReactionButtonProps = ComponentProps<typeof Button> & {
   kind: keyof typeof KINDS;
   /** Saved / liked / disliked. */
   on: boolean;
   label: string;
+  /** Beside the icon, e.g. a count. */
+  children?: ReactNode;
 };
 
 /**
@@ -65,6 +72,7 @@ export function ReactionButton({
   kind,
   on,
   label,
+  children,
   ...props
 }: ReactionButtonProps) {
   const { icon, tone, tilt } = KINDS[kind];
@@ -115,6 +123,7 @@ export function ReactionButton({
           </span>
         )}
       </span>
+      {children}
     </Button>
   );
 }

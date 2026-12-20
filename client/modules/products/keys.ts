@@ -8,7 +8,7 @@ export const productKeys = {
 
 /** One page of a list. The first, without a cursor, brings the facets. */
 export function productsPath(
-  { q, sort, filters, deals }: ProductList,
+  { q, sort, filters, deals, store }: ProductList,
   cursor: string | null,
 ) {
   const query = new URLSearchParams({ sort });
@@ -24,5 +24,6 @@ export function productsPath(
   if (q) query.set("q", q);
   if (cursor) query.set("cursor", cursor);
   else query.set("facets", "1");
-  return `/${deals ? "deals" : "products"}?${query}`;
+  const path = store ? `stores/${store}/products` : "products";
+  return `/${deals ? "deals" : path}?${query}`;
 }

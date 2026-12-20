@@ -91,7 +91,12 @@ export function StoresView() {
     <ListFrame
       title={t("shell.stores")}
       field={
-        <StoreSearch value={params.q ?? ""} onSearch={(q) => change({ q })} />
+        <StoreSearch
+          label={t("stores.search")}
+          meaning="stores"
+          value={params.q ?? ""}
+          onSearch={(q) => change({ q })}
+        />
       }
       count={
         total === undefined ? (

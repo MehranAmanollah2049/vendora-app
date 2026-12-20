@@ -2,43 +2,36 @@
 
 import {
   ArrowRight01Icon,
-  FavouriteIcon,
   Location01Icon,
   StarIcon,
 } from "@hugeicons/core-free-icons";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
-import { LogoMark } from "~/components/logo";
 import { StatusBadge } from "~/components/status-badge";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { compact } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
-import { Button, buttonVariants } from "~/ui/button";
+import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 
-import { storeInitials } from "../store-initials";
 import type { StoreCardData } from "../types";
+import { LikeButton } from "./like-button";
+import { StoreLogo } from "./store-logo";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-/** 18400 → "18.4K", from `from` up. */
-const compact = (value: number, from: number) =>
-  value >= from
-    ? ({ notation: "compact", maximumFractionDigits: 1 } as const)
-    : undefined;
-
 /** The one store card (PRD §12.10): home slider and stores index. */
 export function StoreCard({ store }: { store: StoreCardData }) {
   const t = useT("store");
-  const { name, rating, salesCount, productCount, likes } = store;
+  const { name, rating, salesCount, productCount } = store;
   const href = `/stores/${store.slug}`;
   return (
     <article className="border-border bg-background hover:border-badge-border flex h-full flex-col gap-3.5 rounded-2xl border p-4 transition-[border-color,box-shadow] duration-250 hover:shadow-[0_6px_18px_-8px_rgb(15_16_18/0.12)] motion-reduce:transition-none">
       <div className="flex min-w-0 items-center gap-3">
-        <StoreLogo store={store} />
+        <StoreLogo store={store} size={52} />
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <div className="flex min-w-0 items-center gap-1.5">
             <h3 className="min-w-0 truncate text-[15px] leading-normal font-bold">
@@ -122,16 +115,7 @@ export function StoreCard({ store }: { store: StoreCardData }) {
             className="transition-transform duration-300 group-hover/view:translate-x-[3px] motion-reduce:transition-none rtl:group-hover/view:-translate-x-[3px]"
           />
         </Link>
-        {/* shortcut: only the count, until stores can be liked (6B). */}
-        <Button
-          variant="ghost"
-          disabled
-          aria-label={t("like", { name, count: likes })}
-          className="h-10 gap-[5px] px-2.5 text-[13px] font-semibold"
-        >
-          <Icon icon={FavouriteIcon} size={18} />
-          <AnimatedNumber value={likes} options={compact(likes, 10_000)} />
-        </Button>
+        <LikeButton store={store} />
       </div>
     </article>
   );
@@ -168,30 +152,6 @@ export function StoreCardSkeleton() {
         <Skeleton className="h-10 w-14 rounded-lg" />
       </div>
     </div>
-  );
-}
-
-function StoreLogo({ store }: { store: StoreCardData }) {
-  if (store.logo) {
-    return (
-      <Image
-        src={store.logo}
-        alt=""
-        width={52}
-        height={52}
-        draggable={false}
-        className="size-13 shrink-0 rounded-[15px] object-cover"
-      />
-    );
-  }
-  if (store.isPlatform) return <LogoMark size={52} />;
-  return (
-    <span
-      aria-hidden
-      className="font-display bg-grouped text-ink-hover grid size-13 shrink-0 place-items-center rounded-[15px] text-lg font-bold"
-    >
-      {storeInitials(store.name)}
-    </span>
   );
 }
 
