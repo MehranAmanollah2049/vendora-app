@@ -221,7 +221,9 @@
     "seeAll": "See all",
     "readMore": "Read more",
     "showLess": "Show less",
-    "similar": "Similar products"
+    "similar": "Similar products",
+    "reviews": "Reviews",
+    "reviewCount": "{count, plural, one {<n></n> review} other {<n></n> reviews}}"
   },
   "list": {
     "results": "Results for “{q}”",
@@ -453,7 +455,39 @@
     "post": "Post review",
     "rules": "By posting you agree to the Vendora community rules",
     "posted": "Thanks! Your review is in review. We will notify you once it is published.",
-    "already": "You already reviewed this product"
+    "already": "You already reviewed this product",
+    "edit": "Edit your review",
+    "save": "Save changes",
+    "updated": "Your review is updated. It goes back up for review.",
+    "deleted": "Your review is deleted.",
+    "delete": "Delete review",
+    "deleteTitle": "Delete your review?",
+    "deleteText": "Your rating and review are removed from this product and its average. You can write a new one later.",
+    "keep": "Keep my review",
+    "own": "Your review",
+    "inReview": "In review",
+    "editShort": "Edit",
+    "ownNote": "Only you can see this until Vendora checks it. We will notify you once it is published.",
+    "productEmpty": "Used this product? Be the first to review it.",
+    "sorts": {
+      "helpful": "Most helpful",
+      "newest": "Newest",
+      "buyers": "Buyers first"
+    },
+    "filter": "Stars",
+    "allStars": "All stars",
+    "starCount": "{n, plural, one {# star} other {# stars}} ({count})",
+    "noMatch": "No {n}-star reviews",
+    "showAll": "Show all reviews",
+    "says": {
+      "yes": "I recommend this product",
+      "unsure": "I'm not sure",
+      "no": "I don't recommend this product"
+    },
+    "from": "from {name}",
+    "helpful": "Helpful?",
+    "like": "Like this review ({count})",
+    "dislike": "Dislike this review ({count})"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",

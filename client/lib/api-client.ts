@@ -55,6 +55,9 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/realtime/auth",
 ]);
 
+/** The same, of a product: only reading it runs in the background. */
+const OWN_REVIEWS = /^\/products\/\w+\/reviews\/me$/;
+
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export class ApiError extends Error {
@@ -356,7 +359,10 @@ async function request<T>(
   try {
     return (await sendWithRefresh(method, path, options)) as T;
   } catch (error) {
-    if (isSignedOutError(error) && !NO_SIGNED_OUT_HANDOVER.has(path)) {
+    const quiet =
+      NO_SIGNED_OUT_HANDOVER.has(path) ||
+      (method === "GET" && OWN_REVIEWS.test(path));
+    if (isSignedOutError(error) && !quiet) {
       session.onSignedOut();
     }
     throw error;

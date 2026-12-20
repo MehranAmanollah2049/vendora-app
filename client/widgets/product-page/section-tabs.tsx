@@ -4,18 +4,20 @@ import {
   ChartLineData02Icon,
   File02Icon,
   LeftToRightListBulletIcon,
+  StarIcon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 
 import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
 
-import { ABOUT_ID, HISTORY_ID, SPECS_ID, ToPart } from "./parts";
+import { ABOUT_ID, HISTORY_ID, REVIEWS_ID, SPECS_ID, ToPart } from "./parts";
 
 const TABS = [
   { id: ABOUT_ID, icon: File02Icon, label: "description" },
-  { id: SPECS_ID, icon: LeftToRightListBulletIcon, label: "specs" },
   { id: HISTORY_ID, icon: ChartLineData02Icon, label: "priceHistory" },
+  { id: SPECS_ID, icon: LeftToRightListBulletIcon, label: "specs" },
+  { id: REVIEWS_ID, icon: StarIcon, label: "reviews" },
 ] as const;
 
 /** Desktop: links to the parts of the lower page that stay on top of it; the

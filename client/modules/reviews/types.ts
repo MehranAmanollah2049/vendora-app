@@ -1,3 +1,5 @@
+import type { ReviewValues } from "./schemas";
+
 // Written from PRD §7.3, already in the page's language.
 export type StoreReview = {
   id: string;
@@ -10,6 +12,50 @@ export type StoreReview = {
   product: { slug: string; title: string };
   /** "Black · 256 GB", or empty. */
   variantLabel: string;
+};
+
+/** A review on the product's page. */
+export type ProductReview = {
+  id: string;
+  rating: number;
+  recommend: ReviewValues["recommend"] | null;
+  title: string;
+  pros: string[];
+  cons: string[];
+  body: string;
+  /** "Omar F." */
+  author: string;
+  isBuyer: boolean;
+  /** "Black · 256 GB", or empty. */
+  variantLabel: string;
+  /** Where it was bought. */
+  store: string | null;
+  likes: number;
+  dislikes: number;
+  createdAt: string;
+};
+
+/** `meta` of `GET /products/:id/reviews`: of all of them, not only what the
+ * filter leaves. */
+export type ProductReviewsMeta = StoreReviewsMeta & { avg: number };
+
+/** The person's vote, and the counts with it. */
+export type ReviewVote = {
+  id: string;
+  value: 1 | -1 | 0;
+  likes: number;
+  dislikes: number;
+};
+
+/** `GET /products/:id/reviews/me`. */
+export type OwnReviews = {
+  review:
+    | (Pick<
+        ProductReview,
+        "id" | "rating" | "recommend" | "title" | "pros" | "cons" | "body"
+      > & { status: "pending" | "approved" | "rejected" | "hidden" })
+    | null;
+  votes: ReviewVote[];
 };
 
 /** `meta` of `GET /stores/:slug/reviews`. */

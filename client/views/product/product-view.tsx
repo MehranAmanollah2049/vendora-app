@@ -52,12 +52,14 @@ import {
   DealTimer,
   HISTORY_ID,
   LinkChevron,
+  REVIEWS_ID,
   scrollToPart,
   SECTION,
   SECTION_TITLE,
   ToPart,
 } from "~/widgets/product-page/parts";
 import { PriceHistory } from "~/widgets/product-page/price-history";
+import { Reviews } from "~/widgets/product-page/reviews";
 import { SectionTabs } from "~/widgets/product-page/section-tabs";
 import { Sellers } from "~/widgets/product-page/sellers";
 import { VariantPickers } from "~/widgets/product-page/variant-pickers";
@@ -242,6 +244,14 @@ export function ProductView({
                 {product.specGroups.length > 0 && (
                   <Specifications groups={product.specGroups} />
                 )}
+                <Reviews
+                  product={product}
+                  item={{
+                    title,
+                    image: images[variant.image ?? 0] ?? images[0]!,
+                    variantLabel: name,
+                  }}
+                />
               </div>
               {offer && (
                 <SummaryBox
@@ -257,7 +267,7 @@ export function ProductView({
           {similar.length > 0 && (
             <section
               aria-labelledby="similar"
-              className={cn(SECTION, "order-6 md:pt-10")}
+              className={cn(SECTION, "order-7 md:pt-10")}
             >
               <h2 id="similar" className={SECTION_TITLE}>
                 {t("similar")}
@@ -348,33 +358,46 @@ function Rating({ rating }: Pick<ProductDetail, "rating">) {
   const t = useT("product");
   const locale = useLocale() as Locale;
   return (
-    <span className="flex items-center gap-[3px] text-[13px] leading-5">
-      <Icon
-        icon={StarIcon}
-        size={13}
-        className="text-star [&_path]:fill-current"
-      />
-      {rating.count === 0 ? (
-        <span className="font-semibold">{t("new")}</span>
-      ) : (
-        <>
-          <span aria-hidden className="font-price flex gap-[3px]">
-            <strong className="font-bold">
-              <AnimatedNumber value={rating.avg} options={ONE_DECIMAL} />
-            </strong>
-            <span className="text-faint">
-              (<AnimatedNumber value={rating.count} />)
+    <div className="flex min-h-[26px] flex-wrap items-center gap-x-2 gap-y-2">
+      <span className="flex items-center gap-[3px] text-[13px] leading-5">
+        <Icon
+          icon={StarIcon}
+          size={13}
+          className="text-star [&_path]:fill-current"
+        />
+        {rating.count === 0 ? (
+          <span className="font-semibold">{t("new")}</span>
+        ) : (
+          <>
+            <span aria-hidden className="font-price flex gap-[3px]">
+              <strong className="font-bold">
+                <AnimatedNumber value={rating.avg} options={ONE_DECIMAL} />
+              </strong>
+              <span className="text-faint">
+                (<AnimatedNumber value={rating.count} />)
+              </span>
             </span>
-          </span>
-          <span className="sr-only">
-            {t("rating", {
-              rating: formatNumber(rating.avg, locale, ONE_DECIMAL),
+            <span className="sr-only">
+              {t("rating", {
+                rating: formatNumber(rating.avg, locale, ONE_DECIMAL),
+                count: rating.count,
+              })}
+            </span>
+          </>
+        )}
+      </span>
+      {rating.count > 0 && (
+        <ToPart part={REVIEWS_ID} className={BADGE}>
+          <span>
+            {t.rich("reviewCount", {
               count: rating.count,
+              n: () => <AnimatedNumber value={rating.count} />,
             })}
           </span>
-        </>
+          <LinkChevron size={13} />
+        </ToPart>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -430,12 +453,12 @@ export function ProductSkeleton() {
           <>
             <Skeleton className="my-[3px] h-3.5 w-36 max-md:my-[15px]" />
             <Skeleton className="h-5 w-4/5 md:h-9 md:w-1/2" />
-            <Skeleton className="mt-1 h-4 w-20 md:hidden" />
+            <Skeleton className="mt-1 h-[26px] w-32 md:hidden" />
           </>
         }
         details={
           <>
-            <Skeleton className="h-5 w-24 max-md:hidden" />
+            <Skeleton className="h-[26px] w-32 max-md:hidden" />
             <Skeleton className="h-4 w-32" />
             <div className="flex gap-2">
               {[1, 2, 3].map((n) => (
