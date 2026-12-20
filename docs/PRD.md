@@ -1575,6 +1575,8 @@ On phones each dialog is a bottom sheet (grab handle, up to 92% tall, footer pin
 
 Editing your review opens the same dialog filled in (approved 2026-12-14): title **"Edit your review"**, the primary button reads **"Save changes"** and stays disabled until something changes, and a red ghost **"Delete review"** sits under it. Delete opens a confirm in the same dialog: "Delete your review?" · "Your rating and review are removed from this product and its average. You can write a new one later." · red "Delete review" + "Keep my review".
 
+**Confirm dialogs** ("Delete your review?" and every other delete): on desktop the two buttons are small (40px) and sit side by side at the end of the footer, the red one last; on phones they stay full width, one under the other (owner, 2026-12-20).
+
 **After posting** the dialog closes and a dark toast slides up for ~3 s: "Your review is posted. Thanks for sharing!" / "Your review is updated." / "Your review is deleted." / "Your question is posted. We'll notify you when someone answers." / "Your answer is posted.". The product page's review button then reads "Edit your review".
 
 **Store review with nothing to review**: "Nothing to review yet" · "You can review {store} after one of your orders from it is delivered." · "Browse {store}'s products" (closes the dialog and opens the Products tab).
