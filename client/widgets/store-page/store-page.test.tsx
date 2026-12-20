@@ -189,9 +189,9 @@ it("posts a review of a delivered product, once it is complete", async () => {
   fireEvent.change(pros, { target: { value: "Fast" } });
   fireEvent.blur(pros);
   const body = screen.getByLabelText(/^Your review/);
-  fireEvent.change(body, { target: { value: "Too short" } });
-  expect(await screen.findByText("At least 10 characters")).toBeTruthy();
-  expect(post.ariaDisabled).toBe("true");
+  // Any length will do, but not only spaces.
+  fireEvent.change(body, { target: { value: "   " } });
+  await waitFor(() => expect(post.ariaDisabled).toBe("true"));
   fireEvent.change(body, { target: { value: "Long enough now." } });
   await waitFor(() => expect(post.ariaDisabled).not.toBe("true"));
   fireEvent.click(post);

@@ -16,9 +16,7 @@ import { useEffect, useState } from "react";
 import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
-import { ReactionButton } from "~/components/reaction-button";
 import { ResponsiveSelect } from "~/components/responsive-select";
-import { RollingText } from "~/components/rolling-text";
 import { StatusBadge } from "~/components/status-badge";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { PHONE_QUERY, useMediaQuery } from "~/hooks/use-media-query";
@@ -57,6 +55,7 @@ import { SortPills } from "~/widgets/product-list/sort-control";
 import { Clamp } from "./clamp";
 import { REVIEWS_ID, SECTION, SECTION_TITLE } from "./parts";
 import { ReviewDialog } from "./review-dialog";
+import { Votes } from "./votes";
 
 /** Phones: three lines of the text, then "Read more". */
 const LINES = 67;
@@ -430,59 +429,14 @@ function Review({
             </span>
           ))}
         </span>
-        <Votes productId={productId} review={review} />
+        <Votes
+          state={useReviewVote(productId, review)}
+          label={(kind, count) => t(`reviews.${kind}`, { count })}
+          title={t("reviews.helpful")}
+          className="ms-auto -me-2"
+        />
       </div>
     </article>
-  );
-}
-
-function Votes({
-  productId,
-  review,
-}: {
-  productId: string;
-  review: ProductReview;
-}) {
-  const t = useT("reviews");
-  const locale = useLocale() as Locale;
-  const hydrated = useHydrated();
-  const { known, value, likes, dislikes, vote } = useReviewVote(
-    productId,
-    review,
-  );
-  return (
-    <span
-      role="group"
-      aria-label={t("helpful")}
-      className="ms-auto -me-2 flex items-center"
-    >
-      <span aria-hidden className="me-1 max-md:hidden">
-        {t("helpful")}
-      </span>
-      {(
-        [
-          { kind: "like", of: 1, count: likes, on: "text-like" },
-          { kind: "dislike", of: -1, count: dislikes, on: "text-link" },
-        ] as const
-      ).map(({ kind, of, count, on }) => (
-        <ReactionButton
-          // A vote from before is just there: only a new one bursts.
-          key={`${kind}:${known}`}
-          kind={kind}
-          on={value === of}
-          label={t(kind, { count })}
-          variant="ghost"
-          disabled={!hydrated}
-          onClick={() => vote(of)}
-          className={cn(
-            "text-muted-foreground h-9 gap-[5px] px-2 text-[13px] font-normal max-md:h-11 [&_svg]:size-4",
-            value === of && on,
-          )}
-        >
-          <RollingText text={formatNumber(count, locale)} />
-        </ReactionButton>
-      ))}
-    </span>
   );
 }
 

@@ -47,6 +47,7 @@
   --color-danger: var(--danger);
   --color-off: var(--off);
   --color-like: var(--like);
+  --color-rail: var(--rail);
   --color-star: var(--star);
   --color-fair: var(--fair);
   --color-fair-text: var(--fair-text);
@@ -113,6 +114,8 @@
   --danger: #dc2626;
   --off: #9ca3af;
   --like: #0f7a4b;
+  /* The Q&A thread line (PRD §12.4). */
+  --rail: #c4c7cd;
   --star: #e8a317;
   --fair: #e8891a;
   --fair-text: #c2620a;

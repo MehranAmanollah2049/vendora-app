@@ -223,7 +223,9 @@
     "showLess": "بستن",
     "similar": "کالاهای مشابه",
     "reviews": "نظرها",
-    "reviewCount": "{count, plural, other {<n></n> نظر}}"
+    "reviewCount": "{count, plural, other {<n></n> نظر}}",
+    "questions": "پرسش‌ها",
+    "questionCount": "{count, plural, other {<n></n> پرسش}}"
   },
   "list": {
     "results": "نتیجه‌های «{q}»",
@@ -450,7 +452,6 @@
     "remove": "حذف {item}",
     "body": "نظر شما",
     "bodyHint": "چه چیزش را دوست داشتید یا نداشتید؟",
-    "bodyShort": "دست‌کم {count} حرف",
     "count": "{length} / {max}",
     "post": "ثبت نظر",
     "rules": "با ثبت نظر، قوانین وندورا را می‌پذیرید",
@@ -511,6 +512,10 @@
         "created": {
           "title": "سؤالتان جواب تازه دارد",
           "body": "{author} به سؤالتان دربارهٔ {product} جواب داد."
+        },
+        "approved": {
+          "title": "جوابتان منتشر شد",
+          "body": "جوابتان دربارهٔ {product} حالا در صفحهٔ کالاست."
         }
       },
       "session": {
@@ -523,6 +528,16 @@
         "reset": {
           "title": "رمزتان عوض شد",
           "body": "از همهٔ دستگاه‌ها خارج شدید. شما نبودید؟ دوباره رمز را عوض کنید."
+        }
+      },
+      "question": {
+        "approved": {
+          "title": "سؤالتان منتشر شد",
+          "body": "سؤالتان دربارهٔ {product} حالا در صفحهٔ کالاست."
+        },
+        "created": {
+          "title": "سؤال تازه دربارهٔ کالای شما",
+          "body": "کسی دربارهٔ {product} سؤال پرسیده."
         }
       }
     }
@@ -702,5 +717,52 @@
     "reference": "کد پیگیری",
     "copy": "کپی",
     "copied": "کپی شد"
+  },
+  "questions": {
+    "title": "پرسش و پاسخ",
+    "titleShort": "پرسش‌ها",
+    "intro": "سؤالی دربارهٔ این کالا دارید؟ فروشنده‌ها، خریدارها و تیم وندورا اینجا جواب می‌دهند.",
+    "ask": "پرسیدن سؤال",
+    "answer": "جواب دادن به این سؤال",
+    "answerShort": "جواب",
+    "questionNote": "هر سؤالی دربارهٔ این کالا دارید بپرسید. فروشنده‌ها، خریدارها و تیم وندورا جواب می‌دهند و خبرتان می‌کنیم.",
+    "answerNote": "هرچه می‌دانید بگویید. فروشنده‌ها و خریدارها کنار اسمشان نشان دارند.",
+    "questionLabel": "سؤال شما",
+    "answerLabel": "جواب شما",
+    "questionHint": "مثلاً قاب هم همراهش هست؟",
+    "answerHint": "جوابتان را بنویسید",
+    "questionPost": "ثبت سؤال",
+    "answerPost": "ثبت جواب",
+    "questionPosted": "ممنون! سؤالتان در حال بررسی است. منتشر که شد، خبرتان می‌کنیم.",
+    "answerPosted": "ممنون! جوابتان در حال بررسی است. منتشر که شد، خبرتان می‌کنیم.",
+    "questionOwn": "سؤال شما",
+    "answerOwn": "جواب شما",
+    "menu": "گزینه‌های بیشتر",
+    "keep": "نگهش دارید",
+    "questionDelete": "حذف سؤال",
+    "answerDelete": "حذف جواب",
+    "questionDeleteTitle": "سؤالتان حذف شود؟",
+    "answerDeleteTitle": "جوابتان حذف شود؟",
+    "questionDeleteText": "سؤال با جواب‌هایش برداشته می‌شود. بعداً می‌توانید دوباره بپرسید.",
+    "answerDeleteText": "جوابتان از این سؤال برداشته می‌شود. بعداً می‌توانید دوباره جواب بدهید.",
+    "questionDeleted": "سؤالتان حذف شد.",
+    "answerDeleted": "جوابتان حذف شد.",
+    "badges": {
+      "admin": "مدیر",
+      "seller": "فروشنده",
+      "buyer": "خریدار"
+    },
+    "moreAnswers": "{count, plural, other {# جواب دیگر}}",
+    "moreAnswersAny": "جواب‌های بیشتر",
+    "more": "سؤال‌های بیشتر",
+    "loading": "سؤال‌ها در راه‌اند",
+    "loadingAnswers": "جواب‌ها در راه‌اند",
+    "loadFailed": "سؤال‌ها باز نشد",
+    "emptyTitle": "هنوز سؤالی نیست",
+    "emptyText": "هر سؤالی دربارهٔ این کالا دارید بپرسید.",
+    "likeQuestion": "پسندیدن این سؤال ({count})",
+    "dislikeQuestion": "نپسندیدن این سؤال ({count})",
+    "likeAnswer": "پسندیدن این جواب ({count})",
+    "dislikeAnswer": "نپسندیدن این جواب ({count})"
   }
 }
