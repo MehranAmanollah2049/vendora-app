@@ -25,6 +25,8 @@ Branch `feat/9b-seller-sell` · PR `Sell a catalog product`
 
 Boards: `SellerSell`, `SellerSellEmpty`, `SellerProduct`, `MobileSellerSell`, `MobileSellerSellEmpty`
 
+> From 5B: adding an offer or changing its price calls `recordPrices` (`server/src/modules/catalog/price-history.service.ts`), after the commit.
+
 - [ ] **9B.1** `server`: `GET /seller/catalog?q&category`, `POST /seller/offers` per variant, add a variant, add a color (admin-checked).
 - [ ] **9B.2** `client`: Search with "Try" chips → hits → pick variants → offer form per variant; Publish at the top (desktop) / bottom bar (phone); Add a color dialog.
 
@@ -51,6 +53,8 @@ Boards: `SellerNewProduct`, `MobileSellerNewProduct`
 Branch `feat/9d-seller-offers` · PR `My offers`
 
 Boards: `SellerOffers`, `SellerOffersEmpty`, `MobileSellerOffers`, `MobileSellerOffersEmpty`
+
+> From 5B: adding an offer or changing its price calls `recordPrices` (`server/src/modules/catalog/price-history.service.ts`), after the commit.
 
 - [ ] **9D.1** `server`: Offers list with tabs and counts, edit, pause, delete, bulk actions, stock stepper; every price change writes a `PricePoint` (price history, 5B) and updates the cached stats (5A.2).
 - [ ] **9D.2** `client`: Tabs, search, table (desktop) / rows (phone), edit dialog from ⋯, − / + stock stepper, bulk bar.
