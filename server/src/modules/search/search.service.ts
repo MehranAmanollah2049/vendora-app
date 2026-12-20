@@ -16,8 +16,11 @@ import type { ListProductsQuery } from "../catalog/product-list.schemas.js";
 import { rankProducts } from "../catalog/product-list.service.js";
 import { Product } from "../catalog/product.model.js";
 import { activeBanners } from "../home/home.service.js";
+import { LISTED } from "../stores/store-card.service.js";
+import { Store } from "../stores/store.model.js";
 import { understand } from "./heard.js";
 import { SearchTerm } from "./search-term.model.js";
+import type { HeardQuery } from "./search.schemas.js";
 import type { PublicSuggestions, PublicTrending } from "./search.types.js";
 
 const PRODUCTS = 4;
@@ -46,7 +49,7 @@ export async function suggest(
   locale: Locale,
 ): Promise<PublicSuggestions> {
   const { ranked } = await rankProducts({ q, attrs: {} }, locale);
-  const rows = ranked.map(({ row }) => row);
+  const rows = ranked.map(({ item }) => item);
   const words = wordPatterns(q);
   const named = ({ name }: { name: L10n }) => {
     const text = normalizeSearch(Object.values(name).join(" "));
@@ -146,8 +149,16 @@ export async function trending(locale: Locale): Promise<PublicTrending> {
 /** As many of the best selling products as a prompt holds. */
 const NAMED = 300;
 
-/** The products on offer, or their brands: what search finds, and by name. */
-async function soldHere(only?: "brands") {
+/** The products on offer, or their brands, or the stores: what search finds,
+ * and by name. */
+async function soldHere(only: HeardQuery["in"]) {
+  if (only === "stores") {
+    const stores = await Store.find(LISTED).select("name").lean();
+    return {
+      texts: stores.map((s) => searchTextOf([s.name])),
+      names: () => Promise.resolve(stores.map((s) => s.name)),
+    };
+  }
   const onOffer = await Offer.distinct("productId", { status: "active" });
   const products = await Product.find({
     _id: trusted({ $in: onOffer }),
@@ -188,7 +199,7 @@ async function soldHere(only?: "brands") {
  */
 export async function whatWasSaid(
   guesses: string[],
-  only: "brands" | undefined,
+  only: HeardQuery["in"],
   mayAsk: () => Promise<boolean>,
 ): Promise<string | null> {
   const { texts, names } = await soldHere(only);

@@ -1,6 +1,7 @@
 import { trusted, type Types } from "mongoose";
 
 import { localize, type Locale } from "../../lib/locale.js";
+import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
 import { Offer, type OfferFields } from "./offer.model.js";
@@ -16,8 +17,7 @@ type PricedOffer = Pick<
 >;
 
 /** The buy-box offer of each product, in the given order (PRD §4.3): the
- * lowest price now, then the better rated store, then Vendora.
- * shortcut: a raw stores collection, until stores have a model (6A). */
+ * lowest price now, then the better rated store, then Vendora. */
 export async function cardOffers(
   productIds: Types.ObjectId[],
 ): Promise<CardOffer[]> {
@@ -31,19 +31,7 @@ export async function cardOffers(
       .select("productId storeId price salePrice saleStartsAt saleEndsAt stock")
       .sort({ _id: 1 })
       .lean(),
-    Offer.db
-      .collection<{
-        _id: Types.ObjectId;
-        isPlatform: boolean;
-        rating: { avg: number };
-      }>("stores")
-      .find()
-      .project<{
-        _id: Types.ObjectId;
-        isPlatform: boolean;
-        rating: { avg: number };
-      }>({ isPlatform: 1, "rating.avg": 1 })
-      .toArray(),
+    Store.find().select("isPlatform rating.avg").lean(),
   ]);
   const storeOf = new Map(stores.map((s) => [String(s._id), s]));
   const priceNow = (o: PricedOffer) =>

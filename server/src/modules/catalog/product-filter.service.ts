@@ -1,6 +1,7 @@
 import { trusted, type Types } from "mongoose";
 
 import { localize, type L10n, type Locale } from "../../lib/locale.js";
+import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
 import type { AttributeDef } from "./category.types.js";
@@ -157,24 +158,6 @@ async function loadRows(
   });
 }
 
-const loadStores = () =>
-  // shortcut: a raw collection, until stores have a model (6A).
-  Offer.db
-    .collection<{
-      _id: Types.ObjectId;
-      name: string;
-      slug: string;
-      isPlatform: boolean;
-    }>("stores")
-    .find()
-    .project<{
-      _id: Types.ObjectId;
-      name: string;
-      slug: string;
-      isPlatform: boolean;
-    }>({ name: 1, slug: 1, isPlatform: 1 })
-    .toArray();
-
 /** The values of an attribute: the variant's, if in stock, or the product's. */
 function valuesOf(key: string, row: ProductRow, offer: RowOffer): unknown[] {
   if (!row.variantAxes.includes(key)) return [row.specs[key] ?? []].flat();
@@ -260,7 +243,7 @@ export async function filterProducts(
   const [categories, brands, stores] = await Promise.all([
     loadCategories(),
     Brand.find({ isActive: true }).select("name slug").lean(),
-    loadStores(),
+    Store.find().select("name slug isPlatform").lean(),
   ]);
   const all = await loadRows(match, categories, deals);
   const nodes = [...categories.values()];

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { cursorPattern } from "../../lib/ranked-page.js";
+
 export const PRODUCT_SORTS = [
   "relevance",
   "best-selling",
@@ -40,10 +42,8 @@ const cents = z
 const step = (steps: readonly number[]) =>
   z.enum(steps.map(String)).transform(Number);
 
-/** Where a page ended: the last product's rank (`product-list.service.ts`). */
-const cursor = z
-  .string()
-  .regex(/^[01](_-?\d{1,16}(\.\d{1,16})?){2}_[0-9a-f]{24}$/, "Bad cursor");
+/** Where a page ended: the last product's rank (`lib/ranked-page.ts`). */
+const cursor = z.string().regex(cursorPattern(3), "Bad cursor");
 
 /** `attr.<key>=v1,v2` and `attr.<key>_min=…` as one `attrs` object. */
 function gatherAttrs(query: unknown) {
