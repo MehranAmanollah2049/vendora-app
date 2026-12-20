@@ -29,6 +29,8 @@ vi.mock("~/i18n/navigation", () => ({
 }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("~/widgets/search/search-box", () => ({ SearchBox: () => null }));
+// They have their own tests.
+vi.mock("~/widgets/product-page/reviews", () => ({ Reviews: () => null }));
 vi.mock("~/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: number }) => value,
 }));

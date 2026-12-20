@@ -1,0 +1,191 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { makeQueryClient } from "~/lib/query-client";
+import messages from "~/messages/en.json";
+import type { OwnReviews, ProductReview } from "~/modules/reviews/types";
+
+import { Reviews } from "./reviews";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("~/i18n/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/p/1/phone",
+}));
+vi.mock("next/image", () => ({ default: () => null }));
+vi.mock("~/components/animated-number", () => ({
+  AnimatedNumber: ({ value }: { value: number }) => value,
+}));
+
+const review = (id: string): ProductReview => ({
+  id,
+  rating: 4,
+  recommend: "yes",
+  title: `Title ${id}`,
+  pros: ["Light"],
+  cons: [],
+  body: "Does what it says.",
+  author: "Omar F.",
+  isBuyer: true,
+  variantLabel: "Black",
+  store: "TechHub",
+  likes: 5,
+  dislikes: 1,
+  createdAt: "2026-12-01T10:00:00.000Z",
+});
+const PENDING: OwnReviews["review"] = {
+  id: "me",
+  rating: 5,
+  recommend: "yes",
+  title: "Mine",
+  pros: [],
+  cons: [],
+  body: "I like it a lot.",
+  status: "pending",
+};
+
+let own: OwnReviews;
+const fetched = vi.fn<typeof fetch>((input, init) => {
+  const url = String(input);
+  const method = init?.method ?? "GET";
+  if (url.includes("/votes/")) {
+    const vote = { id: "b", value: 1, likes: 6, dislikes: 1 };
+    return Promise.resolve(Response.json({ data: vote }));
+  }
+  if (url.endsWith("/reviews/me")) {
+    if (method === "PUT") own = { ...own, review: PENDING };
+    if (method === "DELETE") own = { ...own, review: null };
+    return Promise.resolve(Response.json({ data: own }));
+  }
+  const second = url.includes("cursor=");
+  return Promise.resolve(
+    Response.json({
+      data: second ? [review("b"), review("c")] : [review("a"), review("b")],
+      meta: {
+        nextCursor: second ? null : "next",
+        total: 3,
+        avg: 4,
+        stars: { 5: 0, 4: 3, 3: 0, 2: 0, 1: 0 },
+      },
+    }),
+  );
+});
+const asked = (method: string, path: RegExp) =>
+  fetched.mock.calls.filter(
+    ([url, init]) =>
+      (init?.method ?? "GET") === method && path.test(String(url)),
+  );
+
+beforeEach(() => {
+  own = { review: null, votes: [] };
+  vi.stubGlobal("fetch", fetched);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
+afterEach(() => {
+  fetched.mockClear();
+  push.mockClear();
+  document.cookie = "csrf_token=; max-age=0; path=/";
+});
+
+const show = () =>
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <NuqsTestingAdapter hasMemory>
+        <NextIntlClientProvider locale="en" messages={messages}>
+          <Reviews
+            product={{ id: "p1", rating: { avg: 4, count: 3 } }}
+            item={{ title: "Phone", image: "/a.webp", variantLabel: "Black" }}
+          />
+        </NextIntlClientProvider>
+      </NuqsTestingAdapter>
+    </QueryClientProvider>,
+  );
+const signedIn = () => (document.cookie = "csrf_token=t; path=/");
+
+it("shows more reviews, none of them twice", async () => {
+  show();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Show more reviews" }),
+  );
+  await screen.findByText("Title c");
+  expect(screen.getAllByText(/^Title/).map((e) => e.textContent)).toEqual([
+    "Title a",
+    "Title b",
+    "Title c",
+  ]);
+  expect(
+    screen.queryByRole("button", { name: "Show more reviews" }),
+  ).toBeNull();
+});
+
+it("sends guests to sign in, to write or to vote", async () => {
+  show();
+  await screen.findByText("Title a");
+  await userEvent.click(
+    screen.getAllByRole("button", { name: "Write a review" })[0]!,
+  );
+  await userEvent.click(
+    screen.getAllByRole("button", { name: /^Like this review/ })[0]!,
+  );
+  expect(push).toHaveBeenCalledTimes(2);
+  expect(asked("GET", /reviews\/me$/)).toHaveLength(0);
+});
+
+it("a vote shows the server's counts", async () => {
+  signedIn();
+  show();
+  const row = (await screen.findByText("Title b")).closest("article")!;
+  await waitFor(() => expect(asked("GET", /reviews\/me$/)).toHaveLength(1));
+  await userEvent.click(within(row).getByRole("button", { name: /^Like/ }));
+  await waitFor(() =>
+    expect(within(row).getByRole("button", { name: /^Like/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    ),
+  );
+  expect(
+    within(row).getByRole("button", { name: "Like this review (6)" }),
+  ).toBeVisible();
+});
+
+it("edits the waiting review, only once something changed, and deletes it", async () => {
+  own = { review: PENDING, votes: [] };
+  signedIn();
+  show();
+  const card = await screen.findByRole("article", { name: "Your review" });
+  expect(card).toHaveTextContent("In review");
+  await userEvent.click(within(card).getByRole("button", { name: "Edit" }));
+  const save = await screen.findByRole("button", { name: "Save changes" });
+  expect(save).toHaveAttribute("aria-disabled", "true");
+  await userEvent.type(screen.getByLabelText(/^Title/), "!");
+  await waitFor(() =>
+    expect(save).not.toHaveAttribute("aria-disabled", "true"),
+  );
+  await userEvent.click(save);
+  await waitFor(() => expect(asked("PUT", /reviews\/me$/)).toHaveLength(1));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await userEvent.click(
+    screen.getAllByRole("button", { name: "Edit your review" })[0]!,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Delete review" }),
+  );
+  expect(screen.getByText("Delete your review?")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Delete review" }));
+  await waitFor(() => expect(asked("DELETE", /reviews\/me$/)).toHaveLength(1));
+  expect(
+    (await screen.findAllByRole("button", { name: "Write a review" })).length,
+  ).toBeGreaterThan(0);
+});

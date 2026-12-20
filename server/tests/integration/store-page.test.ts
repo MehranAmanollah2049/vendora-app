@@ -254,7 +254,7 @@ describe("reviews", () => {
     });
     expect(await reviewable()).toMatchObject([{ productId, reviewed: true }]);
     expect((await page("techhub")).meta.total).toBe(total);
-    await send("put", path, jar, body).expect(409);
+    await send("put", path, jar, { ...body, store: "techhub" }).expect(409);
   });
 
   it("not delivered yet is no buyer; an unknown product is 404", async () => {

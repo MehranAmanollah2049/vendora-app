@@ -25,6 +25,7 @@ import {
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
+import { cn } from "~/lib/utils";
 import type { ProductSort } from "~/modules/products/params";
 import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
@@ -56,7 +57,11 @@ export function SortPills<S extends string>({
   sorts,
   value,
   onChange,
-}: Props<S>) {
+  className,
+}: Omit<Props<S>, "sorts"> & {
+  sorts: Pick<Props<S>["sorts"][number], "value" | "label">[];
+  className?: string;
+}) {
   const t = useT("list");
   const id = useId();
   const hydrated = useHydrated();
@@ -66,7 +71,10 @@ export function SortPills<S extends string>({
       value={value}
       onValueChange={(next) => onChange(next)}
       disabled={!hydrated}
-      className="border-border flex flex-wrap items-center gap-1 border-b pb-3"
+      className={cn(
+        "border-border flex flex-wrap items-center gap-1 border-b pb-3",
+        className,
+      )}
     >
       <span
         id={id}

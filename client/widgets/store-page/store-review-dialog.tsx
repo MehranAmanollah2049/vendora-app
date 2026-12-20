@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircleIcon, PackageIcon } from "@hugeicons/core-free-icons";
-import Image from "next/image";
 import { useLocale } from "next-intl";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -24,7 +23,8 @@ import { formatDayMonth } from "~/lib/dates";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { ReviewFields } from "~/modules/reviews/components/review-fields";
-import { usePostReview, useReviewable } from "~/modules/reviews/queries";
+import { ReviewedItem } from "~/modules/reviews/components/reviewed-item";
+import { useSaveReview, useReviewable } from "~/modules/reviews/queries";
 import {
   EMPTY_REVIEW,
   reviewSchema,
@@ -71,7 +71,7 @@ function Steps({ store, onDone }: { store: StoreDetail; onDone: () => void }) {
   } = useReviewable(store.slug);
   const [picked, setPicked] = useState<string | null>(null);
   const [step, setStep] = useState<"pick" | "write">("pick");
-  const post = usePostReview();
+  const post = useSaveReview();
   // Here, so "Change" keeps what was written.
   const form = useForm<ReviewValues>({
     resolver: zodResolver(reviewSchema),
@@ -109,7 +109,7 @@ function Steps({ store, onDone }: { store: StoreDetail; onDone: () => void }) {
       >
         <ResponsiveDialogBody className="gap-5 py-5">
           <div className="border-border flex shrink-0 items-center gap-3 rounded-xl border p-2.5">
-            <ItemText item={item} />
+            <ReviewedItem item={item} />
             <Button
               type="button"
               variant="ghost"
@@ -250,7 +250,7 @@ function ItemPicker({
               onChange={() => onPick(productId)}
               className="absolute size-px opacity-0"
             />
-            <ItemText item={item} off={reviewed} />
+            <ReviewedItem item={item} off={reviewed} />
             <span className="text-faint shrink-0 text-xs">
               {reviewed
                 ? t("reviewed")
@@ -278,45 +278,3 @@ function ItemPicker({
     </div>
   );
 }
-
-const ItemText = ({
-  item,
-  off = false,
-}: {
-  item: Reviewable;
-  off?: boolean;
-}) => (
-  <>
-    <span
-      className={cn(
-        "bg-muted grid size-11 shrink-0 place-items-center rounded-lg",
-        off && "opacity-50",
-      )}
-    >
-      <Image
-        src={item.image}
-        alt=""
-        width={44}
-        height={44}
-        className="size-11 object-contain p-1"
-      />
-    </span>
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span
-        className={cn("truncate text-sm font-semibold", off && "text-faint")}
-      >
-        {item.title}
-      </span>
-      {item.variantLabel && (
-        <span
-          className={cn(
-            "truncate text-xs",
-            off ? "text-faint" : "text-muted-foreground",
-          )}
-        >
-          <bdi>{item.variantLabel}</bdi>
-        </span>
-      )}
-    </span>
-  </>
-);

@@ -1,18 +1,29 @@
-import { trusted, Types } from "mongoose";
+import { trusted, Types, type ClientSession } from "mongoose";
 
+import { inTransaction } from "../../lib/after-commit.js";
 import {
   ConflictError,
   isDuplicateKeyError,
   NotFoundError,
 } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
+import { pageOf, rankItems } from "../../lib/ranked-page.js";
+import { refreshRating } from "../catalog/product-stats.service.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
 import { activeStore } from "../stores/store-page.service.js";
+import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
-import { Review } from "./review.model.js";
-import type { PostReviewBody } from "./review.schemas.js";
-import type { PublicReviewable, PublicStoreReview } from "./review.types.js";
+import { Review, type ReviewFields } from "./review.model.js";
+import type { ListReviewsQuery, PostReviewBody } from "./review.schemas.js";
+import type {
+  PublicOwnReview,
+  PublicReview,
+  PublicReviewable,
+  PublicStoreReview,
+  PublicVote,
+} from "./review.types.js";
+import { Vote } from "./vote.model.js";
 
 const PAGE = 10;
 
@@ -134,15 +145,149 @@ export async function listReviewable(
     }));
 }
 
-/** Writes the caller's review of a product. It waits for an admin (PRD
- * §4.15.1), so no rating changes yet.
- * shortcut: no second one; 5C makes it an edit, which also has to take an
- * approved review out of the ratings. */
-export async function postReview(
+/** The public reviews of a product (PRD §4.15): one page, and the rating they
+ * add up to.
+ * shortcut: every review is ranked in memory for each page; rank in the
+ * database when a product has thousands. */
+export async function listReviews(
+  id: string,
+  { sort, stars, limit, cursor }: ListReviewsQuery,
+) {
+  const productId = new Types.ObjectId(id);
+  if (!(await Product.exists({ _id: productId, status: "approved" }))) {
+    throw new NotFoundError("Product not found");
+  }
+  const all = await Review.find({ productId, status: "approved" })
+    .select("rating likes dislikes isBuyer createdAt")
+    .lean();
+  const ranked = rankItems(
+    stars ? all.filter((r) => r.rating === stars) : all,
+    (r) => {
+      const first = {
+        helpful: r.dislikes - r.likes,
+        newest: 0,
+        buyers: r.isBuyer ? 0 : 1,
+      }[sort];
+      return [first, -r.createdAt.getTime(), r._id.toHexString()];
+    },
+  );
+  const { items, nextCursor } = pageOf(ranked, cursor, limit);
+  const reviews = await Review.find({
+    _id: trusted({ $in: items.map((r) => r._id) }),
+  }).lean();
+  const [users, stores] = await Promise.all([
+    User.find({ _id: trusted({ $in: reviews.map((r) => r.userId) }) })
+      .select("name")
+      .lean(),
+    Store.find({
+      _id: trusted({ $in: reviews.flatMap((r) => r.storeId ?? []) }),
+    })
+      .select("name")
+      .lean(),
+  ]);
+  const reviewOf = new Map(reviews.map((r) => [String(r._id), r]));
+  const nameOf = new Map(
+    [...users, ...stores].map((x) => [String(x._id), x.name]),
+  );
+  return {
+    items: items.flatMap(({ _id }): PublicReview[] => {
+      const r = reviewOf.get(String(_id));
+      if (!r) return [];
+      return [
+        {
+          ...written(r),
+          author: shortName(nameOf.get(String(r.userId)) ?? ""),
+          isBuyer: r.isBuyer,
+          variantLabel: r.variantLabel ?? "",
+          store: nameOf.get(String(r.storeId)) ?? null,
+          likes: r.likes,
+          dislikes: r.dislikes,
+          createdAt: r.createdAt.toISOString(),
+        },
+      ];
+    }),
+    nextCursor,
+    total: all.length,
+    avg: averageOf(all),
+    stars: Object.fromEntries(
+      [5, 4, 3, 2, 1].map((n) => [n, all.filter((r) => r.rating === n).length]),
+    ),
+  };
+}
+
+const averageOf = (rated: { rating: number }[]) =>
+  Math.round(
+    (rated.reduce((sum, r) => sum + r.rating, 0) / (rated.length || 1)) * 100,
+  ) / 100;
+
+/** What the author filled in. */
+const written = (r: ReviewFields) => ({
+  id: r._id.toHexString(),
+  rating: r.rating,
+  recommend: r.recommend ?? null,
+  title: r.title,
+  pros: r.pros,
+  cons: r.cons,
+  body: r.body,
+});
+
+/** What the caller has on a product's reviews: their own one, and their
+ * votes. Apart from the list, which is the same for everyone. */
+export async function ownReview(
+  userId: Types.ObjectId,
+  id: string,
+): Promise<{ review: PublicOwnReview | null; votes: PublicVote[] }> {
+  const productId = new Types.ObjectId(id);
+  const [own, reviews] = await Promise.all([
+    Review.findOne({ productId, userId }).lean(),
+    Review.find({ productId, status: "approved" })
+      .select("likes dislikes")
+      .lean(),
+  ]);
+  const votes = await Vote.find({
+    targetType: "review",
+    targetId: trusted({ $in: reviews.map((r) => r._id) }),
+    userId,
+  }).lean();
+  return {
+    review: own && { ...written(own), status: own.status },
+    votes: votes.map(({ targetId, value }) => {
+      const { likes, dislikes } = reviews.find((r) => r._id.equals(targetId))!;
+      return { id: targetId.toHexString(), value, likes, dislikes };
+    }),
+  };
+}
+
+/** After a review was approved, or an approved one changed or left: the
+ * product's rating and, for a buyer's, the store's (PRD §4.15). */
+export async function refreshRatings(
+  { productId, storeId }: Pick<ReviewFields, "productId" | "storeId">,
+  session: ClientSession,
+): Promise<void> {
+  await refreshRating(productId, session);
+  if (!storeId) return;
+  const rated = await Review.find({
+    storeId,
+    isBuyer: true,
+    status: "approved",
+  })
+    .select("rating")
+    .session(session)
+    .lean();
+  await Store.updateOne(
+    { _id: storeId },
+    { $set: { rating: { avg: averageOf(rated), count: rated.length } } },
+    { session },
+  );
+}
+
+/** Writes the caller's review of a product, or changes it. Either way it waits
+ * for an admin (PRD §4.15.1): one that was public leaves the ratings. */
+export async function saveReview(
   userId: Types.ObjectId,
   id: string,
   { store: slug, ...fields }: PostReviewBody,
-): Promise<{ id: string; status: "pending" }> {
+): Promise<{ id: string; status: "pending"; created: boolean }> {
   const productId = new Types.ObjectId(id);
   if (!(await Product.exists({ _id: productId, status: "approved" }))) {
     throw new NotFoundError("Product not found");
@@ -152,21 +297,58 @@ export async function postReview(
   const store = slug && received.length > 1 ? await activeStore(slug) : null;
   const bought =
     received.find((i) => store && i.storeId.equals(store._id)) ?? received[0];
+  const buyer = bought && {
+    isBuyer: true,
+    storeId: bought.storeId,
+    variantLabel: bought.variantLabel,
+  };
+  const already = () =>
+    new ConflictError("CONFLICT", "You already reviewed this product");
   try {
-    const review = await Review.create({
-      ...fields,
-      productId,
-      userId,
-      status: "pending",
-      isBuyer: Boolean(bought),
-      ...(bought && {
-        storeId: bought.storeId,
-        variantLabel: bought.variantLabel,
-      }),
+    return await inTransaction(async (session) => {
+      const own = await Review.findOne({ productId, userId }).session(session);
+      if (!own) {
+        const [review] = await Review.create(
+          [{ ...fields, ...buyer, productId, userId }],
+          { session },
+        );
+        return { id: review!.id, status: "pending", created: true };
+      }
+      // A store's page only offers what has no review: its list was old.
+      if (slug) throw already();
+      const wasPublic = own.status === "approved";
+      own.set({
+        ...fields,
+        recommend: fields.recommend,
+        status: "pending",
+        // The store it was written for stays.
+        ...(!own.isBuyer && buyer),
+      });
+      await own.save({ session });
+      if (wasPublic) await refreshRatings(own, session);
+      return { id: own.id, status: "pending", created: false };
     });
-    return { id: review._id.toHexString(), status: "pending" };
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
-    throw new ConflictError("CONFLICT", "You already reviewed this product");
+    throw already();
   }
+}
+
+/** Deletes the caller's review with its votes; without one, nothing. */
+export async function deleteReview(
+  userId: Types.ObjectId,
+  id: string,
+): Promise<void> {
+  await inTransaction(async (session) => {
+    const own = await Review.findOneAndDelete(
+      { productId: new Types.ObjectId(id), userId },
+      { session },
+    ).lean();
+    if (!own) return;
+    await Vote.deleteMany(
+      { targetType: "review", targetId: own._id },
+      { session },
+    );
+    if (own.status === "approved") await refreshRatings(own, session);
+  });
 }

@@ -4,19 +4,21 @@ import { AlertCircleIcon, StarIcon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
-import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
 import { StatusBadge } from "~/components/status-badge";
 import { useHydrated } from "~/hooks/use-hydrated";
-import { usePathname, useRouter } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { readCookie } from "~/lib/api-client";
 import { formatDate } from "~/lib/dates";
-import { withReturnTo } from "~/modules/auth/return-to";
+import { RatingSummary } from "~/modules/reviews/components/rating-summary";
 import { Stars } from "~/modules/reviews/components/stars";
-import { useReviewable, useStoreReviews } from "~/modules/reviews/queries";
+import {
+  useReviewable,
+  useStoreReviews,
+  useToLogin,
+} from "~/modules/reviews/queries";
 import type { StoreReview } from "~/modules/reviews/types";
 import type { StoreDetail } from "~/modules/stores/types";
 import { Button } from "~/ui/button";
@@ -24,8 +26,6 @@ import { Skeleton } from "~/ui/skeleton";
 
 import { StoreReviewDialog } from "./store-review-dialog";
 
-const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-const PERCENT = { style: "percent" } as const;
 const ROW = "border-border flex flex-col gap-2 border-t py-[18px]";
 
 /** The "Reviews" tab: the rating and its stars, and the buyers' reviews it is
@@ -34,8 +34,7 @@ export function StoreReviews({ store }: { store: StoreDetail }) {
   const t = useT();
   const [writing, setWriting] = useState(false);
   const hydrated = useHydrated();
-  const router = useRouter();
-  const pathname = usePathname();
+  const toLogin = useToLogin();
   // With its button, so the dialog opens straight into the answer.
   useReviewable(store.slug);
   const query = useStoreReviews(store.slug);
@@ -45,9 +44,8 @@ export function StoreReviews({ store }: { store: StoreDetail }) {
   const none = total === 0 || (!data && store.rating.count === 0);
 
   const write = () => {
-    if (readCookie("csrf_token") === undefined) {
-      router.push(withReturnTo("/login", pathname + window.location.search));
-    } else setWriting(true);
+    if (readCookie("csrf_token") === undefined) toLogin();
+    else setWriting(true);
   };
   const writeButton = (
     <Button
@@ -71,55 +69,11 @@ export function StoreReviews({ store }: { store: StoreDetail }) {
       ) : (
         <div className="grid items-start gap-x-12 gap-y-2 md:grid-cols-[300px_minmax(0,1fr)]">
           <div className="flex flex-col gap-3.5 md:sticky md:top-4">
-            <div className="flex items-end gap-2.5">
-              <strong className="font-display text-[44px] leading-none font-bold ltr:tracking-[-0.03em]">
-                <AnimatedNumber
-                  value={store.rating.avg}
-                  options={ONE_DECIMAL}
-                />
-              </strong>
-              <div className="flex flex-col gap-1 pb-1">
-                <Stars rating={store.rating.avg} size={16} />
-                <span className="text-muted-foreground text-[13px]">
-                  {t.rich("store.ratings", {
-                    count: total ?? store.rating.count,
-                    n: () => (
-                      <AnimatedNumber value={total ?? store.rating.count} />
-                    ),
-                  })}
-                </span>
-              </div>
-            </div>
-            <dl className="flex flex-col gap-2">
-              {[5, 4, 3, 2, 1].map((n) => {
-                const share = total ? (stars?.[n] ?? 0) / total : 0;
-                return (
-                  <div
-                    key={n}
-                    className="text-muted-foreground grid grid-cols-[14px_1fr_40px] items-center gap-2.5 text-[13px]"
-                  >
-                    <dt>
-                      <span className="sr-only">
-                        {t("reviews.stars", { rating: n })}
-                      </span>
-                      <span aria-hidden>{t("reviews.number", { n })}</span>
-                    </dt>
-                    <dd
-                      aria-hidden
-                      className="bg-grouped h-1.5 overflow-hidden rounded-full"
-                    >
-                      <span
-                        style={{ width: `${share * 100}%` }}
-                        className="bg-star block h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-                      />
-                    </dd>
-                    <dd className="text-end">
-                      <AnimatedNumber value={share} options={PERCENT} />
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
+            <RatingSummary
+              avg={store.rating.avg}
+              count={total ?? store.rating.count}
+              stars={stars}
+            />
             {writeButton}
             <p className="text-muted-foreground text-[13px] leading-[1.55]">
               {t("reviews.storeNote", { name: store.name })}
