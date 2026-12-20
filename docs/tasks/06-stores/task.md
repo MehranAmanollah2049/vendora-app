@@ -11,8 +11,8 @@ Branch `feat/6a-stores-list` · PR `Stores list`
 
 Boards: `Stores`, `MobileStores`, `MobileStoresFilters`
 
-- [ ] **6A.1** `server`: `GET /stores` (search, filters, sort, ratings, counts).
-- [ ] **6A.2** `client`: `/stores` with filters (sidebar / phone sheet), store cards (initials tile when no logo), infinite scroll.
+- [x] **6A.1** `server`: `GET /stores` (search, filters, sort, ratings, counts).
+- [x] **6A.2** `client`: `/stores` with filters (sidebar / phone sheet), store cards (initials tile when no logo), infinite scroll.
 
 **Done when:** the list matches its boards with seeded stores.
 

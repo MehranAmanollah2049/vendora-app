@@ -878,7 +878,7 @@ Built in 4C (search), public; the two `GET /search/…` are cached like `GET /ca
   - `categories: { slug, name, parent }[]`: at most 3, the one named like the query first, then those with the most matching products. `parent` is the name of the category above, or `null`.
   - `brands: { slug, name, productCount }[]`: at most 4, only brands of that name.
 - `GET /search/trending` → `{ data: { terms, banner } }`: the 6 most searched terms of the last 7 days, and the first active `search` banner (`{ id, title, image, link }`) or `null`.
-- `GET /search/heard?q=…&q=…` (voice search, §4.18): 1–5 guesses of what was said, the likeliest first, each at most 100 characters; `in=brands` searches the brands instead of the products → `{ data: { text } }`: the words to search for, which find at least one product, or `null` when the shop has nothing like it.
+- `GET /search/heard?q=…&q=…` (voice search, §4.18): 1–5 guesses of what was said, the likeliest first, each at most 100 characters; `in=brands` or `in=stores` searches those instead of the products → `{ data: { text } }`: the words to search for, which find at least one product, or `null` when the shop has nothing like it.
 - `POST /search/voice` (Kurdish voice search, §4.18; no sign-in or CSRF token, 20 an hour per IP): the recording itself as the body (`audio/webm`, `audio/mp4` or `audio/ogg`, at most 1 MB, else `415 UNSUPPORTED_MEDIA` / `413`) → `{ data: { text } }`, `""` when nothing was said. Not cached or stored. `503 VOICE_UNAVAILABLE` when Gemini can't answer.
 - `GET /products?q` counts the search in `SearchTerm` when it found something, on the first page without filters or another sort.
 
@@ -889,6 +889,14 @@ Built in 4E (flash deals):
   - The filters and `facets=1` of `GET /products` (4B), without `q`; they look only at the offers with a deal.
   - `meta.deals: { total, maxDiscountPct, nextEndsAt }` is about every deal, whatever the filters; `nextEndsAt` is `null` without any.
   - Cached like `GET /categories`, but never longer than until `nextEndsAt`.
+
+Built in 6A (stores list):
+
+- `GET /stores` (public) → `{ data: StoreCard[], meta: { nextCursor, total } }`, 24 per page, cached like `GET /categories`: the active stores that sell something.
+  - `sort`: `popular` (sales, the default) · `liked` · `rating` (then the number of ratings) · `products` · `newest`. `nextCursor` as in 4A.
+  - `q` (up to 100 characters): every word is somewhere in the name.
+  - `cat`: top category slugs, `country`: ISO-2 codes, `type`: `official` (Vendora), `company`, `individual`; comma-separated (any of them). `rating`: `4.5` or `4` and up, compared as the card shows it (one decimal). `deals=1`: an active offer is on sale right now. `fast1d=1`: `stats.shipsInDays ≤ 1`.
+  - `facets=1` adds `meta.facets: { categories: { slug, name, count }[], countries: { code, name, count }[], rating: { "4.5", "4" }, type: { official, company, individual }, deals, fast1d }`, in the page's language. Each count follows every filter except the facet's own; countries with the most stores come first, whatever the filters.
 
 **Catalog (public)**
 
@@ -902,7 +910,7 @@ Built in 4E (flash deals):
 - `GET /search/suggest?q`, `GET /search/trending`, `GET /search/heard?q`, `POST /search/voice`: see 4C above
 - `GET /home` (banners, flash deals, best sellers, rows, top brands, top stores — one call, cached 60 s; see 3A above)
 - `GET /deals?sort&cursor&…`: see 4E above
-- `GET /stores?cat&country&rating&type&deals&fast1d&q&sort&cursor` (sort: `popular` (sales, default) · `liked` · `rating` · `products` · `newest`; facet counts per filter like §4.17)
+- `GET /stores`: see 6A above
 - `GET /stores/:slug` (includes `likes` and, signed in, `liked`), `GET /stores/:slug/products?…` (same filters as `/products`, plus `q`)
 - `GET /stores/:slug/reviews?cursor` (buyer reviews of items bought from this store, §4.15), `GET /stores/:slug/reviewable` (signed in: your delivered items from this store, each with `reviewed`)
 - `PUT /stores/:slug/like`, `DELETE /stores/:slug/like` (idempotent; returns `{ likes, liked }`)
