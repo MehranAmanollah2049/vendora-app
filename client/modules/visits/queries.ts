@@ -3,6 +3,7 @@ import { useLocale } from "next-intl";
 import { useEffect } from "react";
 
 import { api, readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 
 import type { Visit } from "./types";
 
@@ -19,6 +20,7 @@ export function useVisits() {
     queryKey: visitKeys.list(useLocale()),
     queryFn: ({ signal }) => api.get<Visit[]>("/visits", { signal }),
     enabled: isMember,
+    meta: PERSONAL,
   });
 }
 

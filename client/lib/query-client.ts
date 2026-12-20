@@ -2,6 +2,10 @@ import { QueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "./api-client";
 
+/** `meta` of a query whose answer depends on who is signed in: signing in or
+ * out resets it (`switchUser`). */
+export const PERSONAL = { personal: true };
+
 export function makeQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {

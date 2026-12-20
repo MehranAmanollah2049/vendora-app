@@ -106,9 +106,15 @@ export function useCodeChallenge() {
 /** Another person from here on (or nobody): drops what was cached before. */
 function switchUser(queryClient: QueryClient, user: User | null) {
   queryClient.removeQueries({
-    predicate: ({ queryKey }) => queryKey[0] !== authKeys.all[0],
+    predicate: ({ queryKey, meta }) =>
+      queryKey[0] !== authKeys.all[0] && !meta?.personal,
   });
   queryClient.setQueryData(authKeys.me(), user);
+  // Removing would leave what is on screen showing the last person's (a liked
+  // store, filled hearts): a reset empties it and asks again for the new one.
+  void queryClient.resetQueries({
+    predicate: ({ meta }) => meta?.personal === true,
+  });
 }
 
 /** A call that signs in. */

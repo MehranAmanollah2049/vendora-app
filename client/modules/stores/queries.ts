@@ -6,10 +6,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { usePathname, useRouter } from "~/i18n/navigation";
 import { api, readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 import { withProgress } from "~/lib/progress";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -58,6 +60,7 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
       return mine.map((s): StoreLike => ({ ...s, liked: true }));
     },
     enabled: isMember,
+    meta: PERSONAL,
     // Only this person changes them, and that is written here.
     staleTime: Infinity,
   });
@@ -86,11 +89,15 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
   });
   const own = data?.find((s) => s.slug === slug);
   const liked = own?.liked ?? false;
+  // The page can be a minute old: after signing out, the count stays the
+  // newest one seen, not the page's.
+  const [seen, setSeen] = useState(own?.likes);
+  if (own && own.likes !== seen) setSeen(own.likes);
   return {
     /** Whether the person likes it is known. */
     known: data !== undefined,
     liked,
-    likes: own?.likes ?? store.likes,
+    likes: own?.likes ?? seen ?? store.likes,
     toggle: () => {
       if (!isMember()) {
         router.push(withReturnTo("/login", pathname + window.location.search));
