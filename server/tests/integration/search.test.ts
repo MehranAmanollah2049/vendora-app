@@ -120,6 +120,73 @@ describe("GET /search/trending", () => {
   });
 });
 
+describe("GET /search/heard", () => {
+  const gemini = vi.fn<typeof fetch>();
+  const key = getEnv().GEMINI_API_KEY;
+  const answers = (text: string) =>
+    gemini.mockImplementation(() =>
+      Promise.resolve(
+        Response.json({ candidates: [{ content: { parts: [{ text }] } }] }),
+      ),
+    );
+  beforeEach(() => {
+    vi.stubGlobal("fetch", gemini.mockReset());
+    gemini.mockRejectedValue(new TypeError("fetch failed"));
+    getEnv().GEMINI_API_KEY = "test-key";
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    getEnv().GEMINI_API_KEY = key;
+  });
+  const understood = async (q: string | string[], more: object = {}) => {
+    const res = await get("/search/heard", { q, ...more }, "fa").expect(200);
+    return (res.body as { data: { text: string | null } }).data.text;
+  };
+
+  it("turns what was said into words that find products", async () => {
+    for (const said of ["آیفون", "air pods", "sumsung tv", "مک بوک"]) {
+      const text = await understood(["xqzv", said]);
+      expect((await results({ q: text })).meta.total).toBeGreaterThan(0);
+    }
+    expect(await understood("آیفون")).toBe("iphone");
+    // Nothing to ask: every word was found.
+    expect(gemini).not.toHaveBeenCalled();
+  });
+
+  it("asks what was meant when words are left over", async () => {
+    answers("Headphones\n");
+    expect(await understood("something to listen to music with")).toBe(
+      "headphones",
+    );
+    // Only what finds something counts.
+    answers("Flying carpet");
+    expect(await understood("xqzv")).toBeNull();
+    expect(await understood("red shoes")).toBe("shoes");
+  });
+
+  it("goes by sound alone without Gemini, or after 30 in an hour", async () => {
+    expect(await understood("red shoes")).toBe("shoes");
+    expect(await understood("xqzv")).toBeNull();
+    answers("headphones");
+    for (let i = 2; i < 30; i++) await understood("xqzv");
+    expect(gemini).toHaveBeenCalledTimes(30);
+    expect(await understood("xqzv")).toBeNull();
+    expect(gemini).toHaveBeenCalledTimes(30);
+  });
+
+  it("finds brands alone when only they are searched", async () => {
+    expect(await understood("sam sung", { in: "brands" })).toBe("samsung");
+    expect(await understood("headphones", { in: "brands" })).toBeNull();
+  });
+
+  it("refuses a bad query", async () => {
+    for (const q of [undefined, " ", "x".repeat(101), Array(6).fill("a")]) {
+      await get("/search/heard", { q }).expect(422);
+    }
+    await get("/search/heard", { q: "a", in: "stores" }).expect(422);
+  });
+});
+
 describe("POST /search/voice", () => {
   const say = (type = "audio/webm;codecs=opus", origin = APP_ORIGIN) =>
     request(app)
@@ -146,6 +213,8 @@ describe("POST /search/voice", () => {
     );
     const res = await say().expect(200);
     expect(res.body).toEqual({ data: { text: "iPhone ڕەش" } });
+    // It knows what the shop sells.
+    expect(gemini.mock.calls[0]![1]!.body).toContain("Samsung");
     expect(gemini.mock.calls[0]![1]!.body).toContain(
       JSON.stringify({
         mimeType: "audio/webm",

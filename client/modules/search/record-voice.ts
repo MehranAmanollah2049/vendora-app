@@ -1,71 +1,122 @@
-const CHECK_MS = 100;
-/** This quiet after speaking means the person is done. */
-const PAUSE_MS = 1200;
-const NOTHING_MS = 6000;
-const LONGEST_MS = 10_000;
-// shortcut: a fixed loudness, so in a noisy place it listens the whole 10
-// seconds; measure the room first if that bothers people.
-const SPEECH_LEVEL = 0.015;
+const CHECK_MS = 80;
+/** Keeps it far below the megabyte the server takes. */
+const LONGEST_MS = 30_000;
+const SPEECH_LEVEL = 0.01;
+/** As loud as someone close to the microphone. */
+const LOUD_LEVEL = 0.12;
 
 export const canRecord = () =>
   typeof MediaRecorder !== "undefined" &&
   typeof AudioContext !== "undefined" &&
   navigator.mediaDevices !== undefined;
 
-/** Records until the person stops talking: `onDone` gets the sound, or `null`
- * if nothing was said. Returns how to drop it. */
-export function recordVoice(
-  onDone: (sound: Blob | null) => void,
-  onBlocked: () => void,
+/** Tells how loud it is, over and over. Returns how to end it. */
+function measure(
+  context: AudioContext,
+  stream: MediaStream,
+  onLevel: (level: number) => void,
 ): () => void {
-  // Made inside the tap: Safari keeps a later one silent.
+  const analyser = context.createAnalyser();
+  context.createMediaStreamSource(stream).connect(analyser);
+  const wave = new Float32Array(analyser.fftSize);
+  const timer = setInterval(() => {
+    analyser.getFloatTimeDomainData(wave);
+    const power = wave.reduce((sum, v) => sum + v * v, 0) / wave.length;
+    onLevel(Math.sqrt(power));
+  }, CHECK_MS);
+  return () => clearInterval(timer);
+}
+/** 0–1, for the screen; quiet speech shows too. */
+const shown = (level: number) => Math.sqrt(Math.min(1, level / LOUD_LEVEL));
+
+/** How loud it is, from 0 to 1, while something else listens. Returns how to
+ * end it. */
+export function watchLevel(onLevel: (level: number) => void): () => void {
   const context = new AudioContext();
-  let timer: ReturnType<typeof setInterval>;
   let stream: MediaStream | undefined;
+  let end: (() => void) | undefined;
   let over = false;
-  const end = () => {
+  const stop = () => {
     over = true;
-    clearInterval(timer);
+    end?.();
     stream?.getTracks().forEach((track) => track.stop());
     if (context.state !== "closed") void context.close();
+  };
+  navigator.mediaDevices
+    .getUserMedia({ audio: true })
+    .then((opened) => {
+      stream = opened;
+      if (over) return stop();
+      end = measure(context, opened, (level) => onLevel(shown(level)));
+    })
+    // Only for show.
+    .catch(stop);
+  return stop;
+}
+
+/** Records until `finish`: `onStart` tells it has the microphone, `onSpeech`
+ * that the person started talking, `onLevel` how loud it is (0 to 1), and `onDone` gets the sound, or `null` if
+ * nothing was said. `abort` drops it. */
+export function recordVoice({
+  onStart,
+  onSpeech,
+  onLevel,
+  onDone,
+  onBlocked,
+}: {
+  onStart: () => void;
+  onSpeech: () => void;
+  onLevel: (level: number) => void;
+  onDone: (sound: Blob | null) => void;
+  onBlocked: () => void;
+}): { finish: () => void; abort: () => void } {
+  // Made inside the press: Safari keeps a later one silent.
+  const context = new AudioContext();
+  let stopMeasuring: (() => void) | undefined;
+  let stream: MediaStream | undefined;
+  let recorder: MediaRecorder | undefined;
+  let over = false;
+  const abort = () => {
+    over = true;
+    stopMeasuring?.();
+    stream?.getTracks().forEach((track) => track.stop());
+    if (context.state !== "closed") void context.close();
+  };
+  const finish = () => {
+    stopMeasuring?.();
+    // Hands over everything in one `dataavailable`.
+    if (recorder?.state === "recording") recorder.stop();
   };
 
   const record = (opened: MediaStream) => {
     stream = opened;
-    if (over) return end();
-    const analyser = context.createAnalyser();
-    context.createMediaStreamSource(opened).connect(analyser);
-    const wave = new Float32Array(analyser.fftSize);
-    const recorder = new MediaRecorder(opened);
+    if (over) return abort();
+    recorder = new MediaRecorder(opened);
     const start = performance.now();
-    let spoke = 0;
+    let spoke = false;
     recorder.ondataavailable = ({ data }) => {
       if (over) return;
-      end();
+      abort();
       onDone(spoke ? data : null);
     };
     recorder.start();
-    timer = setInterval(() => {
-      const now = performance.now();
-      analyser.getFloatTimeDomainData(wave);
-      const power = wave.reduce((sum, v) => sum + v * v, 0) / wave.length;
-      if (Math.sqrt(power) > SPEECH_LEVEL) spoke = now;
-      const done = spoke
-        ? now - spoke > PAUSE_MS || now - start > LONGEST_MS
-        : now - start > NOTHING_MS;
-      if (!done) return;
-      clearInterval(timer);
-      // Hands over everything in one `dataavailable`.
-      recorder.stop();
-    }, CHECK_MS);
+    onStart();
+    stopMeasuring = measure(context, opened, (level) => {
+      onLevel(shown(level));
+      if (!spoke && level > SPEECH_LEVEL) {
+        spoke = true;
+        onSpeech();
+      }
+      if (performance.now() - start > LONGEST_MS) finish();
+    });
   };
   navigator.mediaDevices
     .getUserMedia({ audio: true })
     .then(record)
     .catch(() => {
       if (over) return;
-      end();
+      abort();
       onBlocked();
     });
-  return end;
+  return { finish, abort };
 }

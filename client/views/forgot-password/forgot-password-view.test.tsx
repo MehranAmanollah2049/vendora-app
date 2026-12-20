@@ -9,6 +9,7 @@ import messages from "~/messages/en.json";
 import { ForgotPasswordView } from "./forgot-password-view";
 
 vi.mock("~/i18n/navigation", () => ({
+  useRouter: () => ({ back: vi.fn<() => void>() }),
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
   ),

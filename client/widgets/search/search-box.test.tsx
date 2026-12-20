@@ -1,6 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,14 +53,19 @@ class Voice {
   static last: Voice;
   lang = "";
   onresult!: (event: { results: { transcript: string }[][] }) => void;
+  onstart!: () => void;
+  onspeechstart!: () => void;
   onerror!: (event: { error: string }) => void;
   onend!: () => void;
+  stop = vi.fn<() => void>();
   abort = vi.fn<() => void>();
   start() {
     Voice.last = this;
+    this.onstart();
   }
-  hear(transcript: string) {
-    act(() => this.onresult({ results: [[{ transcript }]] }));
+  hear(...guesses: string[]) {
+    const result = guesses.map((transcript) => ({ transcript }));
+    act(() => this.onresult({ results: [result] }));
   }
 }
 
@@ -68,6 +79,11 @@ beforeEach(() => {
         return Promise.resolve(
           Response.json({ data: { terms: ["airpods pro"], banner: null } }),
         );
+      }
+      if (url.includes("/search/heard?")) {
+        // The server knows only Sony.
+        const text = /sony|sunny/.test(url) ? "sony" : null;
+        return Promise.resolve(Response.json({ data: { text } }));
       }
       const found = url.endsWith("q=sony") ? SONY : NOTHING;
       return Promise.resolve(Response.json({ data: found }));
@@ -88,6 +104,13 @@ async function open(locale: "en" | "ckb" = "en", full = false) {
   await user.click(screen.getByRole("button", { name: messages.shell.search }));
   return { user, input: screen.getByRole("searchbox") };
 }
+/** Presses the microphone, and lets go of it. */
+const hold = (user: UserEvent, name = "Hold to search by voice") =>
+  user.pointer({
+    keys: "[MouseLeft>]",
+    target: screen.getByRole("button", { name }),
+  });
+const letGo = (user: UserEvent) => user.pointer({ keys: "[/MouseLeft]" });
 const closed = () =>
   waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
@@ -153,50 +176,161 @@ it("suggests while typing, and the arrow keys walk through", async () => {
   expect(screen.getByRole("link", { name: "airpods pro" })).toBeVisible();
 });
 
-it("searches what is said, without the words around it", async () => {
+it("types what is said while held, and searches when let go", async () => {
   const { user, input } = await open();
-  await user.click(screen.getByRole("button", { name: "Search by voice" }));
+  const status = screen.getByRole("status");
+  await hold(user);
   expect(Voice.last.lang).toBe("en-US");
-  expect(screen.getByRole("status")).toHaveTextContent("Speak in English");
-  Voice.last.hear("I want sony");
-  expect(input).toHaveValue("I want sony");
+  expect(status).toHaveTextContent("Speak now, in English");
+  act(() => Voice.last.onspeechstart());
+  expect(status).toHaveTextContent("Listening");
+  Voice.last.hear("I want");
+  expect(input).toHaveValue("I want");
+  Voice.last.hear("I want sunny", "I want sony");
+  expect(input).toHaveValue("I want sunny");
+  // Half a sentence isn't looked up.
+  expect(screen.getByText("Trending searches")).toBeVisible();
   expect(push).not.toHaveBeenCalled();
+
+  await letGo(user);
+  expect(Voice.last.stop).toHaveBeenCalled();
+  expect(status).toHaveTextContent("Finding");
   act(() => Voice.last.onend());
-  expect(push).toHaveBeenCalledExactlyOnceWith("/products?q=sony");
+  await waitFor(() =>
+    expect(push).toHaveBeenCalledExactlyOnceWith("/products?q=sony"),
+  );
+  expect(fetch).toHaveBeenCalledWith(
+    expect.stringMatching(/heard\?q=sunny&q=sony$/),
+    expect.anything(),
+  );
   await closed();
+});
+
+it("goes on through pauses while held, and once for what Android repeats", async () => {
+  const now = vi.spyOn(performance, "now");
+  const { user, input } = await open();
+  await hold(user);
+  const first = Voice.last;
+  first.hear("blue");
+  now.mockReturnValue(performance.now() + 5000);
+  act(() => first.onend());
+  expect(Voice.last).not.toBe(first);
+  act(() =>
+    Voice.last.onresult({
+      results: [[{ transcript: "sony" }], [{ transcript: "sony xm6" }]],
+    }),
+  );
+  expect(input).toHaveValue("blue sony xm6");
+  now.mockRestore();
+  await user.keyboard("{Escape}");
+});
+
+it("opens and listens when the closed field's microphone is held", async () => {
+  const { user } = await open();
+  await user.keyboard("{Escape}");
+  await closed();
+  await hold(user);
+  expect(screen.getByRole("dialog")).toBeVisible();
+  // No keyboard comes up on a phone.
+  expect(screen.getByRole("searchbox")).not.toHaveFocus();
+  Voice.last.hear("sony");
+  expect(screen.getByRole("searchbox")).toHaveValue("sony");
+  await letGo(user);
+  act(() => Voice.last.onend());
+  await waitFor(() =>
+    expect(push).toHaveBeenCalledExactlyOnceWith("/products?q=sony"),
+  );
+});
+
+it("works with the keyboard, and with a screen reader's click", async () => {
+  const { user } = await open();
+  const button = screen.getByRole("button", {
+    name: "Hold to search by voice",
+  });
+  button.focus();
+  await user.keyboard("{Enter>3}");
+  const held = Voice.last;
+  held.hear("sony");
+  await user.keyboard("{/Enter}");
+  expect(Voice.last).toBe(held);
+  expect(held.stop).toHaveBeenCalled();
+
+  fireEvent.click(button);
+  Voice.last.hear("sony");
+  expect(Voice.last.stop).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  expect(Voice.last.stop).toHaveBeenCalled();
+});
+
+it("says to hold the button when it is only tapped", async () => {
+  const { user } = await open();
+  await hold(user);
+  await letGo(user);
+  expect(screen.getByRole("status")).toHaveTextContent(/^Hold the button/);
+  expect(Voice.last.abort).toHaveBeenCalled();
 });
 
 it.each([
   ["not-allowed", /microphone is blocked/],
   ["network", /No connection/],
-  ["no-speech", /didn't hear anything/],
 ])("says why voice didn't work: %s", async (error, text) => {
   const { user } = await open();
-  await user.click(screen.getByRole("button", { name: "Search by voice" }));
+  await hold(user);
   act(() => {
     Voice.last.onerror({ error });
     Voice.last.onend();
   });
   expect(screen.getByRole("status")).toHaveTextContent(text);
+  await letGo(user);
+  expect(screen.getByRole("status")).toHaveTextContent(text);
   expect(push).not.toHaveBeenCalled();
 });
 
-it("stops listening without searching: tapped again, or closed", async () => {
-  const { user } = await open();
-  await user.click(screen.getByRole("button", { name: "Search by voice" }));
-  const first = Voice.last;
-  first.hear("sony");
-  await user.click(screen.getByRole("button", { name: "Stop listening" }));
-  expect(first.abort).toHaveBeenCalled();
-  act(() => first.onend());
+it("says when it heard nothing, no words, or nothing the shop has", async () => {
+  const { user, input } = await open();
+  const status = screen.getByRole("status");
+  const now = vi.spyOn(performance, "now");
+  await hold(user);
+  now.mockReturnValue(performance.now() + 2000);
+  await letGo(user);
+  now.mockRestore();
+  act(() => {
+    Voice.last.onerror({ error: "no-speech" });
+    Voice.last.onend();
+  });
+  expect(status).toHaveTextContent(/didn't hear anything/);
 
-  await user.click(screen.getByRole("button", { name: "Search by voice" }));
-  const second = Voice.last;
-  second.hear("sony");
+  await hold(user);
+  act(() => Voice.last.onspeechstart());
+  await letGo(user);
+  act(() => Voice.last.onend());
+  expect(status).toHaveTextContent(/couldn't make out/);
+
+  await hold(user);
+  Voice.last.hear("a pizza please");
+  await letGo(user);
+  act(() => Voice.last.onend());
+  await waitFor(() => expect(status).toHaveTextContent(/don't have anything/));
+  expect(input).toHaveValue("pizza");
+  expect(push).not.toHaveBeenCalled();
+});
+
+it("gives up on a browser that doesn't work", async () => {
+  const { user } = await open();
+  await hold(user);
+  act(() => Voice.last.onend());
+  expect(screen.getByRole("status")).toHaveTextContent(/isn't answering/);
+});
+
+it("drops what was said when closed", async () => {
+  const { user } = await open();
+  await hold(user);
+  const { last } = Voice;
+  last.hear("sony");
   await user.keyboard("{Escape}");
   await closed();
-  expect(second.abort).toHaveBeenCalled();
-  act(() => second.onend());
+  expect(last.abort).toHaveBeenCalled();
+  act(() => last.onend());
   expect(push).not.toHaveBeenCalled();
 });
 
@@ -218,23 +352,27 @@ it("shows a skeleton until there is something to show", async () => {
 });
 
 describe("in Kurdish", () => {
-  let hear: (sound: Blob | null) => void;
+  let on: Parameters<typeof recordVoice>[0];
+  const finish = vi.fn<() => void>();
   const drop = vi.fn<() => void>();
   beforeEach(() => {
     drop.mockClear();
     vi.mocked(canRecord).mockReturnValue(true);
-    vi.mocked(recordVoice).mockImplementation((onDone) => {
-      hear = onDone;
-      return drop;
+    vi.mocked(recordVoice).mockImplementation((handlers) => {
+      on = handlers;
+      return { finish, abort: drop };
     });
   });
   const speak = async () => {
     const { user } = await open("ckb");
-    await user.click(
-      screen.getByRole("button", { name: ckb.search.voice.start }),
-    );
+    await hold(user, ckb.search.voice.start);
     expect(screen.getByRole("status")).toHaveTextContent(
       ckb.search.voice.listening,
+    );
+    act(() => on.onStart());
+    act(() => on.onSpeech());
+    expect(screen.getByRole("status")).toHaveTextContent(
+      ckb.search.voice.hearing,
     );
     return user;
   };
@@ -242,16 +380,24 @@ describe("in Kurdish", () => {
     document.cookie = "csrf_token=t";
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(response)),
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes("/search/heard?")
+            ? Response.json({ data: { text: "iphone" } })
+            : response.clone(),
+        ),
+      ),
     );
-    act(() => hear(new Blob(["sound"], { type: "audio/webm" })));
+    act(() => on.onDone(new Blob(["sound"], { type: "audio/webm" })));
     expect(screen.getByRole("status")).toHaveTextContent(
       ckb.search.voice.working,
     );
   };
 
   it("searches what the server wrote down", async () => {
-    await speak();
+    const user = await speak();
+    await letGo(user);
+    expect(finish).toHaveBeenCalled();
     answer(Response.json({ data: { text: "iPhone دەمەوێت" } }));
     await waitFor(() =>
       expect(push).toHaveBeenCalledExactlyOnceWith("/products?q=iphone"),
@@ -260,15 +406,14 @@ describe("in Kurdish", () => {
 
   it("says when it is busy, or nothing was said", async () => {
     const user = await speak();
+    await letGo(user);
     answer(Response.json({ error: {} }, { status: 503 }));
     const status = screen.getByRole("status");
     await waitFor(() =>
       expect(status).toHaveTextContent(ckb.search.voice.busy),
     );
-    await user.click(
-      screen.getByRole("button", { name: ckb.search.voice.start }),
-    );
-    act(() => hear(null));
+    await hold(user, ckb.search.voice.start);
+    act(() => on.onDone(null));
     expect(status).toHaveTextContent(ckb.search.voice.silent);
     expect(push).not.toHaveBeenCalled();
   });

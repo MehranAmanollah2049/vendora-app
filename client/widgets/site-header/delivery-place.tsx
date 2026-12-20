@@ -37,6 +37,11 @@ import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Input } from "~/ui/input";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
+import {
+  useVoiceField,
+  VoiceButton,
+  VoiceStatus,
+} from "~/widgets/search/voice";
 
 type Props = {
   /** The header's "Deliver to Erbil", or the phone bar's bare pin. */
@@ -404,6 +409,14 @@ function CityList({
   const group = useId();
   const reduce = useReducedMotion();
   const [search, setSearch] = useState("");
+  const [scope, voice] = useVoiceField({
+    // The first guess that is one of them.
+    meaning: (guesses) =>
+      guesses.find((guess) => matchCities(cities, guess).length > 0) ??
+      guesses[0]!,
+    onText: setSearch,
+    onDone: setSearch,
+  });
   // The chosen city is always in sight. Set once: the rows must not move
   // under the arrow keys.
   const [first] = useState(() => {
@@ -417,21 +430,28 @@ function CityList({
     : first;
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="relative">
-        <Icon
-          icon={Search01Icon}
-          size={18}
-          className="text-faint pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
-        />
-        <Input
-          type="search"
-          autoComplete="off"
-          aria-label={t("search")}
-          placeholder={t("search")}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="ps-10 [&::-webkit-search-cancel-button]:hidden"
-        />
+      <div ref={scope}>
+        <div className="relative">
+          <Icon
+            icon={Search01Icon}
+            size={18}
+            className="text-faint pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
+          />
+          <Input
+            type="search"
+            autoComplete="off"
+            aria-label={t("search")}
+            placeholder={t("search")}
+            value={search}
+            onChange={(event) => {
+              voice.stop();
+              setSearch(event.target.value);
+            }}
+            className="ps-10 pe-11 [&::-webkit-search-cancel-button]:hidden"
+          />
+          <VoiceButton voice={voice} className="absolute end-1 top-0" />
+        </div>
+        <VoiceStatus state={voice.state} className="px-1" />
       </div>
       {/* 6 rows of 62px and their gaps. */}
       <div className="relative min-h-[412px]">

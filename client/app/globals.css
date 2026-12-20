@@ -359,21 +359,6 @@
     transition: none !important;
   }
 }
-/* The × of the text stays in the closed field: it only moves over to the end,
-   where the microphone was (36px, less the 4px the field is wider). */
-@utility search-clear {
-  .search-morph & {
-    transition:
-      translate var(--move),
-      scale 0.2s;
-  }
-  :is([data-starting-style], [data-ending-style]) & {
-    translate: var(--to-end, 32px);
-    &:dir(rtl) {
-      translate: calc(-1 * var(--to-end, 32px));
-    }
-  }
-}
 /* Phones: the grey field makes room for the back arrow as it opens. */
 @utility search-field {
   position: relative;

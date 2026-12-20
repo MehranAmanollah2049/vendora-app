@@ -39,7 +39,8 @@ export function NotFoundView() {
     >
       <SearchForm
         hint={phone ? undefined : t("notFound.searchHint")}
-        className="bg-background focus-within:border-foreground focus-within:ring-foreground/6 mt-7 h-13 w-full gap-2.5 rounded-[14px] border ps-4 pe-1.5 text-base transition-[border-color,box-shadow] focus-within:ring-4 md:max-w-[520px] md:text-[15px]"
+        className="mt-7 w-full md:max-w-[520px]"
+        fieldClassName="bg-background focus-within:border-foreground focus-within:ring-foreground/6 h-13 gap-2.5 rounded-[14px] border ps-4 pe-1.5 text-base transition-[border-color,box-shadow] focus-within:ring-4 md:text-[15px]"
       >
         <Button type="submit" className="h-10 font-semibold">
           {t("shell.search")}

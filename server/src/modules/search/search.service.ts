@@ -1,14 +1,22 @@
 import { trusted, Types } from "mongoose";
 
+import { wantedWords } from "../../lib/drivers/speech.js";
 import { afterResponse } from "../../lib/after-response.js";
 import { localize, type L10n, type Locale } from "../../lib/locale.js";
-import { normalizeSearch, wordPatterns } from "../../lib/search.js";
+import {
+  normalizeSearch,
+  searchTextOf,
+  wordPatterns,
+} from "../../lib/search.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
+import { Offer } from "../catalog/offer.model.js";
 import { productCards } from "../catalog/product-card.service.js";
 import type { ListProductsQuery } from "../catalog/product-list.schemas.js";
 import { rankProducts } from "../catalog/product-list.service.js";
+import { Product } from "../catalog/product.model.js";
 import { activeBanners } from "../home/home.service.js";
+import { understand } from "./heard.js";
 import { SearchTerm } from "./search-term.model.js";
 import type { PublicSuggestions, PublicTrending } from "./search.types.js";
 
@@ -133,4 +141,72 @@ export async function trending(locale: Locale): Promise<PublicTrending> {
     activeBanners("search", locale),
   ]);
   return { terms: terms.map((t) => t.term), banner: banners[0] ?? null };
+}
+
+/** As many of the best selling products as a prompt holds. */
+const NAMED = 300;
+
+/** The products on offer, or their brands: what search finds, and by name. */
+async function soldHere(only?: "brands") {
+  const onOffer = await Offer.distinct("productId", { status: "active" });
+  const products = await Product.find({
+    _id: trusted({ $in: onOffer }),
+    status: "approved",
+  })
+    .select("searchText title brandId")
+    .sort({ "stats.salesCount": -1, _id: 1 })
+    .lean();
+  if (!only) {
+    return {
+      texts: products.map((p) => p.searchText),
+      names: async () => [
+        ...(await shopNames()),
+        ...products.slice(0, NAMED).map((p) => p.title.en),
+      ],
+    };
+  }
+  const brands = await Brand.find({
+    _id: trusted({ $in: products.flatMap((p) => p.brandId ?? []) }),
+    isActive: true,
+  })
+    .select("name")
+    .sort({ _id: 1 })
+    .lean();
+  return {
+    texts: brands.map((b) => searchTextOf(Object.values(b.name))),
+    names: () => Promise.resolve(brands.map((b) => b.name.en)),
+  };
+}
+
+/**
+ * Voice search (PRD §4.18): what was said, in words that find something;
+ * `null` when the shop has nothing like it. Matches by sound; when that leaves
+ * words over, Gemini is asked what was meant, if `mayAsk`. Its answer goes
+ * through the same matching, so it can't lead nowhere.
+ * shortcut: compares with every product on offer, fine for a few thousand;
+ * keep the word list in memory when the catalog grows.
+ */
+export async function whatWasSaid(
+  guesses: string[],
+  only: "brands" | undefined,
+  mayAsk: () => Promise<boolean>,
+): Promise<string | null> {
+  const { texts, names } = await soldHere(only);
+  const bySound = understand(guesses.map(normalizeSearch), texts);
+  if (bySound?.whole || !(await mayAsk())) return bySound?.text ?? null;
+  const wanted = await wantedWords(guesses, await names());
+  const byMeaning = understand([normalizeSearch(wanted)], texts);
+  return (byMeaning ?? bySound)?.text ?? null;
+}
+
+/** The brands and categories, for whoever writes down Kurdish speech. */
+export async function shopNames(): Promise<string[]> {
+  const [brands, categories] = await Promise.all([
+    Brand.find({ isActive: true }).select("name").lean(),
+    Category.find({ isActive: true }).select("name").lean(),
+  ]);
+  return [
+    ...brands.map((b) => b.name.en),
+    ...categories.flatMap((c) => [c.name.en, localize(c.name, "ckb")]),
+  ];
 }

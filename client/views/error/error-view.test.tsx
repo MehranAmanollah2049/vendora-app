@@ -10,6 +10,7 @@ import { TabBar } from "~/widgets/phone-bars/tab-bar";
 import { ErrorView } from "./error-view";
 
 vi.mock("~/i18n/navigation", () => ({
+  useRouter: () => ({ back: vi.fn<() => void>() }),
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
   usePathname: () => "/account",
 }));

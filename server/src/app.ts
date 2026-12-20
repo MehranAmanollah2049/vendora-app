@@ -15,6 +15,7 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { brandRoutes } from "./modules/catalog/brand.routes.js";
 import { categoryRoutes } from "./modules/catalog/category.routes.js";
 import { productRoutes } from "./modules/catalog/product.routes.js";
 import { geoRoutes } from "./modules/geo/geo.routes.js";
@@ -76,6 +77,7 @@ export function createApp() {
   api.use(realtimeRoutes);
   api.use(addressRoutes);
   api.use(geoRoutes);
+  api.use(brandRoutes);
   api.use(categoryRoutes);
   api.use(productRoutes);
   api.use(homeRoutes);

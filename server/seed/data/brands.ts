@@ -10,6 +10,7 @@ export type BrandDoc = {
   _id: Types.ObjectId;
   name: L10n;
   slug: string;
+  description: L10n;
   categoryIds: Types.ObjectId[];
   isActive: boolean;
   featuredOrder?: number;
@@ -127,6 +128,142 @@ const BRANDS: [string, string, string, string, string[]][] = [
   ["Ricoh", "ریکو", "ريكو", "ریکۆ", ["cameras"]],
 ];
 
+/** The about line of each brand page (§12.13): [en, fa, ar, ckb]. */
+const ABOUT: Record<string, [string, string, string, string]> = {
+  apple: [
+    "iPhone, MacBook, Apple Watch and AirPods, with the cases and chargers made for them.",
+    "آیفون، مک‌بوک، اپل واچ و ایرپاد، با قاب‌ها و شارژرهای مخصوص خودشان.",
+    "آيفون وماك بوك وساعة آبل وإيربودز، مع الجرابات والشواحن المصممة لها.",
+    "ئایفۆن، ماکبووک، کاتژمێری ئەپڵ و ئێرپۆد، لەگەڵ قاپ و شەحنی تایبەت بە خۆیان.",
+  ],
+  samsung: [
+    "Galaxy phones, watches and earbuds, plus TVs, laptops and home appliances.",
+    "گوشی، ساعت و ایرباد گلکسی، به‌علاوه تلویزیون، لپ‌تاپ و لوازم خانگی.",
+    "هواتف جالاكسي وساعاتها وسماعاتها، إضافة إلى التلفزيونات والحواسيب والأجهزة المنزلية.",
+    "مۆبایل، کاتژمێر و ئێربەدی گالاکسی، لەگەڵ تەلەڤیزیۆن، لاپتۆپ و ئامێری ماڵ.",
+  ],
+  nike: [
+    "Shoes for running, training and every day.",
+    "کفش برای دویدن، تمرین و هر روز.",
+    "أحذية للجري والتمرين وكل يوم.",
+    "پێڵاو بۆ ڕاکردن، ڕاهێنان و هەموو ڕۆژێک.",
+  ],
+  puma: [
+    "Sports shoes and clothing, for training and for the street.",
+    "کفش و لباس ورزشی، برای تمرین و خیابان.",
+    "أحذية وملابس رياضية، للتمرين وللشارع.",
+    "پێڵاو و جلی وەرزشی، بۆ ڕاهێنان و سەر شەقام.",
+  ],
+  reebok: [
+    "Training classics: shoes and gear for the gym and beyond.",
+    "کلاسیک‌های تمرین: کفش و وسایل برای باشگاه و بیرون از آن.",
+    "كلاسيكيات التمرين: أحذية ومعدات للنادي وخارجه.",
+    "کلاسیکەکانی ڕاهێنان: پێڵاو و کەلوپەل بۆ هۆڵ و دەرەوەی.",
+  ],
+  xiaomi: [
+    "Phones with big screens, big batteries and fair prices.",
+    "گوشی‌هایی با صفحه بزرگ، باتری قوی و قیمت منصفانه.",
+    "هواتف بشاشات كبيرة وبطاريات قوية وأسعار معقولة.",
+    "مۆبایل بە شاشەی گەورە، پاتری بەهێز و نرخی گونجاو.",
+  ],
+  bose: [
+    "Headphones known for comfort and quiet.",
+    "هدفون‌هایی که به راحتی و سکوتشان معروف‌اند.",
+    "سماعات معروفة بالراحة والهدوء.",
+    "هێدفۆن کە بە ئاسوودەیی و بێدەنگی ناسراون.",
+  ],
+  panasonic: [
+    "Lumix cameras for photos and video.",
+    "دوربین‌های لومیکس برای عکس و فیلم.",
+    "كاميرات لوميكس للصور والفيديو.",
+    "کامێراکانی لومیکس بۆ وێنە و ڤیدیۆ.",
+  ],
+  philips: [
+    "Lighting for every room of the house.",
+    "روشنایی برای هر اتاق خانه.",
+    "إضاءة لكل غرفة في المنزل.",
+    "ڕووناکی بۆ هەموو ژوورێکی ماڵ.",
+  ],
+  bosch: [
+    "Home appliances built to run quietly for years.",
+    "لوازم خانگی که سال‌ها بی‌صدا کار می‌کنند.",
+    "أجهزة منزلية تعمل بهدوء لسنوات.",
+    "ئامێری ماڵ کە ساڵانێک بە بێدەنگی کار دەکەن.",
+  ],
+  simplehuman: [
+    "Well-made tools for a tidy kitchen and bathroom.",
+    "وسایل خوش‌ساخت برای آشپزخانه و حمام مرتب.",
+    "أدوات متقنة لمطبخ وحمّام مرتبين.",
+    "کەلوپەلی باش دروستکراو بۆ چێشتخانە و گەرماوێکی ڕێک.",
+  ],
+  stanley: [
+    "Steel bottles and mugs that keep drinks hot or cold all day.",
+    "بطری و ماگ استیل که نوشیدنی را تمام روز گرم یا سرد نگه می‌دارد.",
+    "قوارير وأكواب فولاذية تحفظ المشروب ساخنًا أو باردًا طوال اليوم.",
+    "بتڵ و کوپی ستیل کە خواردنەوە هەموو ڕۆژ بە گەرمی یان ساردی دەهێڵنەوە.",
+  ],
+  olay: [
+    "Everyday care for face and body.",
+    "مراقبت هرروزه از صورت و بدن.",
+    "عناية يومية بالوجه والجسم.",
+    "چاودێری ڕۆژانەی دەموچاو و لەش.",
+  ],
+  lodge: [
+    "Cast iron cookware that lasts for generations.",
+    "ظروف چدنی که نسل‌ها دوام می‌آورند.",
+    "أواني من الحديد الزهر تدوم لأجيال.",
+    "قاپی ئاسنی داڕێژراو کە بۆ چەندین نەوە دەمێنێتەوە.",
+  ],
+  mattel: [
+    "Toys and games for every age.",
+    "اسباب‌بازی و بازی برای هر سن.",
+    "ألعاب لكل الأعمار.",
+    "یاری بۆ هەموو تەمەنێک.",
+  ],
+  allbirds: [
+    "Light, comfortable shoes made from natural materials.",
+    "کفش‌های سبک و راحت از مواد طبیعی.",
+    "أحذية خفيفة ومريحة من مواد طبيعية.",
+    "پێڵاوی سووک و ئاسوودە لە کەرەستەی سروشتی.",
+  ],
+  cotopaxi: [
+    "Colorful backpacks and bags for the outdoors.",
+    "کوله و کیف‌های رنگارنگ برای طبیعت‌گردی.",
+    "حقائب ظهر ملوّنة للرحلات في الطبيعة.",
+    "جانتای ڕەنگاوڕەنگ بۆ گەشتی سروشت.",
+  ],
+  manduka: [
+    "Yoga mats and props for the studio and home.",
+    "مت و وسایل یوگا برای باشگاه و خانه.",
+    "سجادات ومستلزمات يوغا للنادي والمنزل.",
+    "ڕایەخ و کەلوپەلی یۆگا بۆ هۆڵ و ماڵ.",
+  ],
+  "dr-bronners": [
+    "Organic soaps and balms with short ingredient lists.",
+    "صابون و بالم ارگانیک با ترکیبات ساده.",
+    "صابون وبلسم عضوي بمكونات بسيطة.",
+    "سابوون و مەڵهەمی ئۆرگانیک بە پێکهاتەی سادە.",
+  ],
+  herbivore: [
+    "Plant-based skincare for face and body.",
+    "مراقبت گیاهی برای پوست صورت و بدن.",
+    "عناية نباتية ببشرة الوجه والجسم.",
+    "چاودێری ڕووەکی بۆ پێستی دەموچاو و لەش.",
+  ],
+  penguin: [
+    "Novels, memoirs and ideas from a classic publisher.",
+    "رمان، خاطرات و کتاب‌های فکری از ناشری قدیمی.",
+    "روايات ومذكرات وأفكار من دار نشر عريقة.",
+    "ڕۆمان، بیرەوەری و بیرۆکە لە دەزگایەکی کۆنی چاپ.",
+  ],
+  ricoh: [
+    "Compact cameras for the street and for travel.",
+    "دوربین‌های جمع‌وجور برای خیابان و سفر.",
+    "كاميرات صغيرة للشارع والسفر.",
+    "کامێرای بچووک بۆ شەقام و گەشت.",
+  ],
+};
+
 const slugOf = (name: string) =>
   name
     .normalize("NFD")
@@ -142,6 +279,7 @@ export function buildBrands(ctx: SeedContext): BrandDoc[] {
       _id: oid(`brand:${slug}`),
       name: t(en, fa, ar, ckb),
       slug,
+      description: t(...ABOUT[slug]!),
       categoryIds: categories.map((c) => oid(`category:${c}`)),
       isActive: true,
       ...(i < FEATURED && { featuredOrder: i + 1 }),

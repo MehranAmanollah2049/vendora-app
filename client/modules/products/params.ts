@@ -30,6 +30,7 @@ export const RATING_STEPS = [4, 3] as const;
 export const DISCOUNT_STEPS = [1, 10, 25, 50] as const;
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const isSlug = (text: string) => SLUG.test(text);
 const ATTRIBUTE =
   /^([a-z][a-z0-9_]{0,60}):(\d+\.\d+|[a-z0-9_]+(?:,[a-z0-9_]+)*)$/;
 
@@ -115,8 +116,7 @@ export const paramsOf = (change: Partial<Filters>) =>
   ) as Partial<ListParams>;
 
 const MAX_CENTS = 9_999_999_999;
-const slugs = (list: string[] | null) =>
-  [...new Set(list)].filter((slug) => SLUG.test(slug));
+const slugs = (list: string[] | null) => [...new Set(list)].filter(isSlug);
 const cents = (value: number | null) =>
   value !== null && value >= 0 && value <= MAX_CENTS ? value : null;
 
@@ -139,11 +139,13 @@ const filtersOf = (params: ListParams): Filters => ({
 export const sortsFor = (q: string): readonly ProductSort[] =>
   q ? PRODUCT_SORTS : PRODUCT_SORTS.slice(1);
 
-/** The list a URL asks for. The first sort on offer is the default. */
-export function listOf(params: ListParams) {
+/** The list a URL asks for. The first sort on offer is the default. `fixed` is
+ * what the page itself is about: its category or its brand. */
+export function listOf(params: ListParams, fixed: Partial<Filters> = {}) {
   const q = (params.q ?? "").trim().slice(0, MAX_QUERY).trim();
   const sorts = sortsFor(q);
   const sort =
     params.sort && sorts.includes(params.sort) ? params.sort : sorts[0]!;
-  return { q, sort, filters: filtersOf(params) } satisfies ProductList;
+  const filters = { ...filtersOf(params), ...fixed };
+  return { q, sort, filters } satisfies ProductList;
 }

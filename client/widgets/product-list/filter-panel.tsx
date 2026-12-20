@@ -33,6 +33,7 @@ import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
 import { parseMoney } from "~/lib/money";
+import { normalizeSearch } from "~/lib/normalize-search";
 import { toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
@@ -49,6 +50,11 @@ import {
 import type { AttributeFacet, Facets } from "~/modules/products/types";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+import {
+  useVoiceField,
+  VoiceButton,
+  VoiceStatus,
+} from "~/widgets/search/voice";
 
 import { attributeIcon } from "./filter-icons";
 import { priceBounds, useFilterText } from "./use-filter-text";
@@ -405,27 +411,44 @@ function BrandList({
   const t = useT("filters");
   const [search, setSearch] = useState("");
   const [all, setAll] = useState(false);
-  const words = search.trim().toLowerCase();
-  const matches = (name: string) => name.toLowerCase().includes(words);
+  const [scope, voice] = useVoiceField({
+    meaning: "brands",
+    onText: setSearch,
+    onDone: setSearch,
+  });
+  // Half a sentence finds nothing.
+  const words = voice.busy ? "" : normalizeSearch(search);
+  // The slug is the English name, so "apple" finds اپل too.
+  const matches = (brand: { slug: string; name: string }) =>
+    normalizeSearch(`${brand.name} ${brand.slug}`).includes(words);
   const many = brands.length > FEW_BRANDS;
   // The hidden ones aren't drawn at all: there can be dozens.
-  const shown = brands.filter(({ slug, name }, i) =>
-    words ? matches(name) : all || i < FEW_BRANDS || chosen.includes(slug),
+  const shown = brands.filter((brand, i) =>
+    words
+      ? matches(brand)
+      : all || i < FEW_BRANDS || chosen.includes(brand.slug),
   );
   return (
     <div className="flex flex-col">
       {many && (
-        <label className="bg-muted text-faint focus-within:border-foreground focus-within:bg-background mb-2 flex h-10 items-center gap-2 rounded-lg border border-transparent px-3 transition-colors duration-200 md:h-[38px]">
-          <Icon icon={Search01Icon} size={16} />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("searchBrands", { count: brands.length })}
-            aria-label={t("searchBrands", { count: brands.length })}
-            className="text-foreground placeholder:text-faint min-w-0 flex-1 bg-transparent text-base outline-none md:text-[13px]"
-          />
-        </label>
+        <div ref={scope} className="mb-2">
+          <label className="bg-muted text-faint focus-within:border-foreground focus-within:bg-background flex h-10 items-center gap-2 rounded-lg border border-transparent px-3 transition-colors duration-200 md:h-[38px]">
+            <Icon icon={Search01Icon} size={16} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => {
+                voice.stop();
+                setSearch(event.target.value);
+              }}
+              placeholder={t("searchBrands", { count: brands.length })}
+              aria-label={t("searchBrands", { count: brands.length })}
+              className="text-foreground placeholder:text-faint min-w-0 flex-1 bg-transparent text-base outline-none md:text-[13px] [&::-webkit-search-cancel-button]:hidden"
+            />
+            <VoiceButton voice={voice} className="-me-2" />
+          </label>
+          <VoiceStatus state={voice.state} />
+        </div>
       )}
       {/* Wider than the column, so a row's hover and focus aren't clipped. */}
       <div className="-mx-2">
