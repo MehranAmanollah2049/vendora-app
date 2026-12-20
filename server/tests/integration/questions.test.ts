@@ -142,7 +142,7 @@ describe("asking and answering", () => {
   });
 
   it("a new question is only its author's until approved, then told", async () => {
-    await send("post", path, jar, { body: "Too short" }).expect(422);
+    await send("post", path, jar, { body: "  " }).expect(422);
     const res = await send("post", path, jar, {
       body: "Does it come with a case?",
     }).expect(201);

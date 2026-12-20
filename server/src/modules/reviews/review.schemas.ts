@@ -52,7 +52,7 @@ export const postReviewBody = z.strictObject({
   title: z.string().trim().min(3).max(80),
   pros: points,
   cons: points,
-  body: z.string().trim().min(10).max(2000),
+  body: z.string().trim().min(1).max(2000),
   /** The slug of the store whose page a new one is written on. */
   store: z.string().max(100).optional(),
 });

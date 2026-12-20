@@ -20,9 +20,9 @@ export type ListAnswersQuery = z.infer<typeof listAnswersQuery>;
 
 /** PRD §3.16. */
 export const postQuestionBody = z.strictObject({
-  body: z.string().trim().min(10).max(500),
+  body: z.string().trim().min(1).max(500),
 });
 export const postAnswerBody = z.strictObject({
-  body: z.string().trim().min(2).max(1000),
+  body: z.string().trim().min(1).max(1000),
 });
 export type PostBody = z.infer<typeof postAnswerBody>;
