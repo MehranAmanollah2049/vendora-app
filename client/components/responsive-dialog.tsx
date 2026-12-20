@@ -176,19 +176,26 @@ export function ResponsiveDialogBody({
 }
 
 /** Pinned under the body: one full-width primary button, then an optional
- * small muted note. */
+ * small muted note. `confirm`: "Delete?" and the like, where a desktop shows
+ * both buttons small, side by side at the end, the first one last. */
 export function ResponsiveDialogFooter({
   note,
+  confirm = false,
   children,
 }: {
   note?: ReactNode;
+  confirm?: boolean;
   children: ReactNode;
 }) {
+  const phone = useContext(PhoneContext);
   const full = useContext(FullContext);
   return (
     <div
       className={cn(
-        "border-border flex shrink-0 flex-col gap-2.5 border-t [&>[data-slot=button]]:w-full",
+        "border-border flex shrink-0 gap-2.5 border-t",
+        confirm && !phone
+          ? "flex-row-reverse [&>[data-slot=button]]:h-10 [&>[data-slot=button]]:px-4 [&>[data-slot=button]]:text-sm"
+          : "flex-col [&>[data-slot=button]]:w-full",
         full ? "px-4 pt-3 pb-4" : "px-5 pt-4 pb-5",
       )}
     >

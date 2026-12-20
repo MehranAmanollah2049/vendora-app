@@ -95,7 +95,7 @@ function Steps({
             {t("deleteText")}
           </p>
         </ResponsiveDialogBody>
-        <ResponsiveDialogFooter>
+        <ResponsiveDialogFooter confirm>
           <Button
             size="lg"
             loading={remove.isPending}
