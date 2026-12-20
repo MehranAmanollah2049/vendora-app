@@ -33,3 +33,16 @@ export type StoreFacets = {
   deals: number;
   fast1d: number;
 };
+
+/** `GET /stores/:slug`. */
+export type StoreDetail = StoreCardData & {
+  businessType: "company" | "individual";
+  /** Since when it sells here (ISO). */
+  createdAt: string;
+  shipsInDays: number;
+  /** 0: no returns. */
+  returnDays: number;
+};
+
+/** The store's likes as of the person's own like, or its end. */
+export type StoreLike = { slug: string; likes: number; liked: boolean };

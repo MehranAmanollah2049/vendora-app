@@ -2,6 +2,7 @@
 import type { StoreList } from "./params";
 
 export const storeKeys = {
+  likes: () => ["stores", "likes"] as const,
   list: (locale: string, list: StoreList) =>
     ["stores", "list", locale, list] as const,
 };

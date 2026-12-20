@@ -92,12 +92,15 @@ async function loadCategories(): Promise<Map<string, CategoryNode>> {
   );
 }
 
+/** Which offers count: those of the flash deals, or of one store. */
+type Scope = { deals?: DealOffer[]; storeId?: Types.ObjectId };
+
 /** shortcut: reads every product on offer for each answer, fine for a few
  * thousand behind the CDN; count in the database when the catalog grows. */
 async function loadRows(
   match: Record<string, unknown>,
   categories: Map<string, CategoryNode>,
-  deals: DealOffer[] | undefined,
+  { deals, storeId }: Scope,
 ): Promise<ProductRow[]> {
   const dealOf = new Map(deals?.map((d) => [String(d.productId), d]));
   // An aggregation: `match` holds operators the server wrote itself.
@@ -125,6 +128,7 @@ async function loadRows(
   const [offers, variants, cards] = await Promise.all([
     Offer.find({
       ...ofThese,
+      ...(storeId && { storeId }),
       ...(deals && {
         _id: trusted({ $in: deals.flatMap((d) => d.offerIds) }),
       }),
@@ -135,7 +139,7 @@ async function loadRows(
     Variant.find(ofThese).select("attrs").lean(),
     deals
       ? products.map((p) => dealOf.get(String(p._id))!)
-      : cardOffers(idsOf(products)),
+      : cardOffers(idsOf(products), storeId),
   ]);
   const attrsOf = new Map(variants.map((v) => [String(v._id), v.attrs]));
   const offersOf = Map.groupBy(offers, (o) => String(o.productId));
@@ -232,20 +236,20 @@ function filtersOf(category: CategoryNode | undefined): AttributeDef[] {
 /**
  * The products a query asks for (PRD §4.17), and the facets to narrow them
  * further. Both come from the same rows and the same tests, so a count is
- * always what its choice shows. With `deals`, only those offers count.
+ * always what its choice shows.
  */
 export async function filterProducts(
   match: Record<string, unknown>,
   query: ProductFilters,
   locale: Locale,
-  deals?: DealOffer[],
+  only: Scope = {},
 ): Promise<{ rows: ProductRow[]; facets: () => PublicFacets }> {
   const [categories, brands, stores] = await Promise.all([
     loadCategories(),
     Brand.find({ isActive: true }).select("name slug").lean(),
     Store.find().select("name slug isPlatform").lean(),
   ]);
-  const all = await loadRows(match, categories, deals);
+  const all = await loadRows(match, categories, only);
   const nodes = [...categories.values()];
   const selected = nodes.find((c) => c.slug === query.category);
 

@@ -1,3 +1,5 @@
+import type { Types } from "mongoose";
+
 import type { Locale } from "../../lib/locale.js";
 import { pageOf, rankItems } from "../../lib/ranked-page.js";
 import { normalizeSearch, wordPatterns } from "../../lib/search.js";
@@ -42,9 +44,13 @@ const SORTS: Record<
  * The products on offer a query asks for (PRD §4.17), in order. Prices and
  * discounts are filtered and sorted by what the cards show now, not by the
  * cached stats: a sale starts and ends by itself. Sold-out products come last
- * in every sort.
+ * in every sort. With `storeId`, only that store's offers count.
  */
-export async function rankProducts(query: ListProductsQuery, locale: Locale) {
+export async function rankProducts(
+  query: ListProductsQuery,
+  locale: Locale,
+  storeId?: Types.ObjectId,
+) {
   const words = wordPatterns(query.q ?? "");
   // Nothing matches text without a letter or a digit.
   const match = query.q
@@ -54,7 +60,9 @@ export async function rankProducts(query: ListProductsQuery, locale: Locale) {
           : [{ _id: null }],
       }
     : {};
-  const { rows, facets } = await filterProducts(match, query, locale);
+  const { rows, facets } = await filterProducts(match, query, locale, {
+    storeId,
+  });
 
   // Without words there is nothing to be relevant to.
   const sort =
@@ -88,18 +96,20 @@ const rank = (
 export async function listProducts(
   query: ListProductsQuery,
   locale: Locale,
+  storeId?: Types.ObjectId,
 ): Promise<{
   items: PublicProductCard[];
   nextCursor: string | null;
   total: number;
   facets?: PublicFacets;
 }> {
-  const { ranked, facets } = await rankProducts(query, locale);
+  const { ranked, facets } = await rankProducts(query, locale, storeId);
   const { items: rows, nextCursor } = pageOf(ranked, query.cursor, PAGE);
   return {
     items: await productCards(
       rows.map((row) => row.card),
       locale,
+      storeId,
     ),
     nextCursor,
     total: ranked.length,
@@ -120,7 +130,7 @@ export async function listDeals(
   deals: { total: number; maxDiscountPct: number; nextEndsAt: string | null };
 }> {
   const deals = await dealOffers(new Date());
-  const filtered = await filterProducts({}, query, locale, deals);
+  const filtered = await filterProducts({}, query, locale, { deals });
   const ranked = rank(filtered.rows, ...SORTS[query.sort]);
   const { items: rows, nextCursor } = pageOf(ranked, query.cursor, PAGE);
   const dealOf = new Map(deals.map((d) => [String(d.productId), d]));

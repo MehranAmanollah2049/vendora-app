@@ -99,6 +99,8 @@ export type ProductList = {
   filters: Filters;
   /** The flash deals instead of every product. */
   deals?: true;
+  /** The slug of the one store whose offers count. */
+  store?: string;
 };
 
 /** What "Clear all" leaves. */

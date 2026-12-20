@@ -17,14 +17,17 @@ type PricedOffer = Pick<
 >;
 
 /** The buy-box offer of each product, in the given order (PRD §4.3): the
- * lowest price now, then the better rated store, then Vendora. */
+ * lowest price now, then the better rated store, then Vendora. On a store's
+ * page, its own cheapest. */
 export async function cardOffers(
   productIds: Types.ObjectId[],
+  storeId?: Types.ObjectId,
 ): Promise<CardOffer[]> {
   const now = new Date();
   const [offers, stores] = await Promise.all([
     Offer.find({
       productId: trusted({ $in: productIds }),
+      ...(storeId && { storeId }),
       status: "active",
       stock: trusted({ $gt: 0 }),
     })
@@ -65,10 +68,11 @@ export async function cardOffers(
 }
 
 /** One card per offer, in the given order. Products that aren't approved are
- * left out. */
+ * left out. With `storeId`, the colors are those that store has. */
 export async function productCards(
   offers: CardOffer[],
   locale: Locale,
+  storeId?: Types.ObjectId,
 ): Promise<PublicProductCard[]> {
   const ids = offers.map((o) => o.productId);
   const [products, inStock] = await Promise.all([
@@ -84,6 +88,7 @@ export async function productCards(
       .lean(),
     Offer.distinct("variantId", {
       productId: trusted({ $in: ids }),
+      ...(storeId && { storeId }),
       status: "active",
       stock: trusted({ $gt: 0 }),
     }),

@@ -10,11 +10,13 @@ import { buildBrands } from "./data/brands.js";
 import { buildCategories } from "./data/categories.js";
 import { buildCommunity } from "./data/community.js";
 import { buildNotifications } from "./data/notifications.js";
+import { buildOrders } from "./data/orders.js";
 import { buildOffers, buildPriceHistory } from "./data/offers.js";
 import { buildProducts } from "./data/products.js";
 import { buildSearchTerms } from "./data/search-terms.js";
 import { buildSettings } from "./data/settings.js";
 import { fillStats } from "./data/stats.js";
+import { buildStoreLikes } from "./data/store-likes.js";
 import { buildStores } from "./data/stores.js";
 import { buildUsers } from "./data/users.js";
 import { buildVisits } from "./data/visits.js";
@@ -24,6 +26,7 @@ export const DEMO_COLLECTIONS = {
   users: "users",
   addresses: "addresses",
   stores: "stores",
+  storeLikes: "storelikes",
   categories: "categories",
   brands: "brands",
   settings: "settings",
@@ -31,6 +34,8 @@ export const DEMO_COLLECTIONS = {
   variants: "variants",
   offers: "offers",
   pricePoints: "pricepoints",
+  orders: "orders",
+  shipments: "shipments",
   reviews: "reviews",
   questions: "questions",
   answers: "answers",
@@ -55,6 +60,19 @@ export function buildDemoData(ctx: SeedContext) {
     stores,
     users,
   );
+  const addresses = buildAddresses(users);
+  const settings = buildSettings(ctx);
+  const { orders, shipments } = buildOrders(ctx, {
+    products,
+    variants,
+    offers,
+    categories,
+    stores,
+    addresses,
+    settings,
+    reviews,
+  });
+  const storeLikes = buildStoreLikes(ctx, stores, users);
   fillStats(ctx, products, offers, reviews, stores);
   // Each category shows the photo of the first product in its subtree.
   for (const c of categories) {
@@ -68,15 +86,18 @@ export function buildDemoData(ctx: SeedContext) {
   }
   return {
     users,
-    addresses: buildAddresses(users),
+    addresses,
     stores,
+    storeLikes,
     categories,
     brands,
-    settings: buildSettings(ctx),
+    settings,
     products,
     variants,
     offers,
     pricePoints: buildPriceHistory(ctx, offers),
+    orders,
+    shipments,
     reviews,
     questions,
     answers,

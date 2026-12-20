@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-/** A ticking timer ("0:42"): only the digits that change roll (PRD §14.1).
+/** A ticking timer ("0:42") or a like count: only the digits that change roll (PRD §14.1).
  * Screen readers get the plain text. Always left to right. */
 export function RollingText({
   text,

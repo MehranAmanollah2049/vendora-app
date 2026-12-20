@@ -4,7 +4,6 @@ import { Search01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
-import { useT } from "~/i18n/use-t";
 import { Icon } from "~/ui/icon";
 import {
   useVoiceField,
@@ -15,15 +14,20 @@ import {
 /** How long after the last letter it searches. */
 const PAUSE_MS = 250;
 
-/** "Search stores by name": filters the list while typing. */
+/** A list's own search field: filters it while typing. "Search stores by name",
+ * or "Search in TechHub". */
 export function StoreSearch({
+  label,
+  meaning,
   value,
   onSearch,
 }: {
+  label: string;
+  /** What the voice search listens for. */
+  meaning: "stores" | "products";
   value: string;
   onSearch: (text: string) => void;
 }) {
-  const t = useT("stores");
   const hydrated = useHydrated();
   /** Typed or heard, but not searched for yet. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -36,7 +40,7 @@ export function StoreSearch({
     onSearch(text);
   };
   const [scope, voice] = useVoiceField({
-    meaning: "stores",
+    meaning,
     onText: setDraft,
     onDone: search,
   });
@@ -56,8 +60,8 @@ export function StoreSearch({
             clearTimeout(timer.current);
             timer.current = setTimeout(() => search(text), PAUSE_MS);
           }}
-          placeholder={t("search")}
-          aria-label={t("search")}
+          placeholder={label}
+          aria-label={label}
           className="text-foreground placeholder:text-faint min-w-0 flex-1 bg-transparent text-base outline-none md:text-[13px] [&::-webkit-search-cancel-button]:hidden"
         />
         <VoiceButton voice={voice} className="-me-2" />

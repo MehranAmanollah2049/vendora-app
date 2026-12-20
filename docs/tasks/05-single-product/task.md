@@ -38,6 +38,8 @@ Branch `feat/5c-reviews` · PR `Reviews with approval`
 
 Boards: `Product` (reviews), `ProductReview`, `ProductReviewEdit`, `ProductReviewDelete`, `ProductPosted`, `ProductReviewInReview` + their `Mobile…`
 
+> From 6B: the Review model, `PUT /products/:id/reviews/me` (create only, stays `pending`) and the form's fields (`client/modules/reviews`) already exist. Left here: editing and deleting a review, votes, the list and summary, recalculating product and store ratings.
+
 - [ ] **5C.1** `server`: Review model with `pending | approved | rejected | hidden` (§3.16, §4.15.1), list + summary (approved only, plus the caller's own as `mine`), `PUT/DELETE /reviews/me`, votes, Buyer badge rule, rating recalculation on approval.
 - [ ] **5C.2** `client`: Summary + histogram, sort and star filter, review list with votes, write / edit / delete dialogs (`ResponsiveDialog`), the posted toast, the **Your review · In review** card on top.
 

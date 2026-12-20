@@ -1,0 +1,56 @@
+import { model, Schema, type Types } from "mongoose";
+
+export const RECOMMENDS = ["yes", "unsure", "no"] as const;
+
+/** PRD §3.16. */
+export type ReviewFields = {
+  _id: Types.ObjectId;
+  productId: Types.ObjectId;
+  userId: Types.ObjectId;
+  rating: number;
+  recommend?: (typeof RECOMMENDS)[number];
+  title: string;
+  pros: string[];
+  cons: string[];
+  body: string;
+  /** Has received this product; then also where from, and which one. */
+  isBuyer: boolean;
+  storeId?: Types.ObjectId;
+  variantLabel?: string;
+  likes: number;
+  dislikes: number;
+  /** Only `approved` ones are public and count (PRD §4.15.1). */
+  status: "pending" | "approved" | "rejected" | "hidden";
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const reviewSchema = new Schema<ReviewFields>(
+  {
+    productId: { type: Schema.Types.ObjectId, required: true },
+    userId: { type: Schema.Types.ObjectId, required: true },
+    rating: { type: Number, required: true, min: 1, max: 5 },
+    recommend: { type: String, enum: RECOMMENDS },
+    title: { type: String, required: true },
+    pros: { type: [String], default: [] },
+    cons: { type: [String], default: [] },
+    body: { type: String, required: true },
+    isBuyer: { type: Boolean, default: false },
+    storeId: Schema.Types.ObjectId,
+    variantLabel: String,
+    likes: { type: Number, default: 0, min: 0 },
+    dislikes: { type: Number, default: 0, min: 0 },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected", "hidden"],
+      default: "pending",
+    },
+  },
+  { timestamps: true },
+);
+
+reviewSchema.index({ productId: 1, userId: 1 }, { unique: true });
+// A store's, the newest first.
+reviewSchema.index({ storeId: 1, status: 1, createdAt: -1, _id: -1 });
+
+export const Review = model<ReviewFields>("Review", reviewSchema);

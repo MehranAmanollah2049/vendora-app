@@ -911,14 +911,16 @@ Built in 6A (stores list):
 - `GET /home` (banners, flash deals, best sellers, rows, top brands, top stores — one call, cached 60 s; see 3A above)
 - `GET /deals?sort&cursor&…`: see 4E above
 - `GET /stores`: see 6A above
-- `GET /stores/:slug` (includes `likes` and, signed in, `liked`), `GET /stores/:slug/products?…` (same filters as `/products`, plus `q`)
-- `GET /stores/:slug/reviews?cursor` (buyer reviews of items bought from this store, §4.15), `GET /stores/:slug/reviewable` (signed in: your delivered items from this store, each with `reviewed`)
-- `PUT /stores/:slug/like`, `DELETE /stores/:slug/like` (idempotent; returns `{ likes, liked }`)
+- `GET /stores/:slug` → the store card's fields + `{ businessType, createdAt, shipsInDays, returnDays }`; `404` when unknown or suspended. The same answer for everyone, so it can be cached: what a person likes comes from `GET /me/store-likes`
+- `GET /stores/:slug/products?…` (the query and answer of `/products`, `q` and `facets` included, but only this store's own offers: its prices, stock and colors. Its searches don't count as trending)
+- `GET /stores/:slug/reviews?cursor` (buyer reviews of items bought from this store, §4.15; newest first, 10 per page) → `{ id, rating, title, body, author, createdAt, product: { slug, title }, variantLabel }[]`, `meta: { nextCursor, total, stars: { "5"…"1" } }`
+- `GET /stores/:slug/reviewable` (signed in: your delivered items from this store, latest first, each product once) → `{ productId, title, image, variantLabel, deliveredAt, reviewed }[]`
+- `PUT /stores/:slug/like`, `DELETE /stores/:slug/like` (idempotent; returns `{ likes, liked }`); `GET /me/store-likes` → `{ slug, likes }[]`, the stores you like with their counts now
 
 **Reviews & Q&A**
 
 - New or edited reviews, questions and answers return `status: "pending"` (§4.15.1); the public lists return approved posts only, plus the caller's own pending posts as `mine`.
-- `GET /products/:id/reviews?sort&stars&cursor` (+ summary), `PUT /products/:id/reviews/me { rating, recommend, title, pros, cons, body }`, `DELETE /products/:id/reviews/me`
+- `GET /products/:id/reviews?sort&stars&cursor` (+ summary), `PUT /products/:id/reviews/me { rating, recommend?, title, pros?, cons?, body, store? }` → `201 { id, status: "pending" }` (`store`: the slug of the store it was bought from, for a product bought in two; until 5C adds editing, a second review answers `409 CONFLICT`), `DELETE /products/:id/reviews/me`
 - `GET /products/:id/questions?cursor` (each question embeds its first 2 answers + `answerCount`), `POST /products/:id/questions`, `GET /questions/:id/answers?cursor`, `POST /questions/:id/answers`, `PUT|DELETE /votes/:targetType/:targetId { value }` (review, question, answer), `DELETE /questions/:id`, `DELETE /answers/:id` (own)
 - `PUT /votes { targetType, targetId, value }`
 
@@ -1358,10 +1360,10 @@ Status (2026-12-14): approved by the owner (canvas boards "Stores list", "Store 
   - hover: border darkens + soft shadow, no lift or tilt.
 - **Stores index `/stores`**: the product-list layout (§12.3): title + "N stores" + a "Search stores by name" field; sidebar filters: **What they sell** (top categories, counted against the other filters), **Location** (countries, searchable, top 5 + "Show all"), **Store rating** (Any · 4.5 & up · 4 & up), **Store type** (Official · Company · Individual chips), **Deals & delivery** switches (Has deals now · Ships within 1 day); active-filter chips; sorts **Most popular** (default) · Most liked · Top rated · Most products · Newest; 3-column card grid with infinite scroll and "You've seen all N stores"; empty state "No stores match these filters". Phone: title row, search field, Filters/Sort buttons, quick chips (Has deals now · 4.5 stars & up · Ships within 1 day), one card per row, the filters full-screen sheet.
 - **Store page `/stores/[slug]`**: breadcrumb Home › Stores › name.
-  - **Header**: 112px logo tile (phone 72px), name (display font 34px) + business-type outlined dot pill ("Official" for Vendora), bio, meta line (pin + city, country · calendar + "Member since March 2020"); on the end side **Like** (outlined button "♡ Like 4,410"; liked = soft red "Liked") and Share.
+  - **Header**: 112px logo tile (phone 72px), name (display font 34px) + business-type outlined dot pill ("Official" for Vendora), bio, meta line (pin + city, country · calendar + "Member since March 2020"); on the end side **Like** (outlined button, only "♡ 4,410" on desktop, with the word "Like" / "Liked" on phones; liked = soft red; the count is written in full and its digits roll when it changes, as on the deals clock; owner, 2026-12-20) and Share.
   - **Fact tiles** (replace the old About tab): 6 grey `#F6F6F7` tiles, each icon + label, a big display-font value and one grey line: **Rating** "4.7 / 5" with "Excellent · 3,860 ratings" (a button that opens Reviews) · **Sales** "21.3k, orders delivered" · **Products** "412, for sale now" · **Likes** (live) · **Shipping** "1 day, ships from {city}" (`stats.shipsInDays`) · **Returns** "14 days, to return a delivered item" from `Store.returnDays` ("No returns" when 0). Phone: a swipe row of 140px tiles (rating 176px).
   - **Tabs with icons** (red underline; icon grey, red when active): **Products** (box icon, count) = the product list of this store's offers with the normal filters and sorts (no Seller filter) plus "Search in {store}"; **Reviews** (star icon, count) = sticky summary (average, stars, 5–1 bars, **"Write a review"**, the note "The store rating is the average of buyers' reviews of products they bought from {store}.") and the buyer reviews (stars + title, body, name + Buyer badge + date, "Bought: product · variant" on the end side), "Show more reviews". No About tab.
-  - Phone: top bar (back to Stores, store name), the header stacked, full-width Like + Share, the tile row, tabs; Filters/Sort and quick chips live inside the Products tab.
+  - Phone: top bar (back to Stores, store name, a search icon that opens the "Search in {store}" field in the bar), the header stacked, full-width Like + Share, the tile row, tabs; Filters/Sort and quick chips live inside the Products tab.
 
 ### 12.11 Flash deals `/deals` (approved design 2026-12-14)
 

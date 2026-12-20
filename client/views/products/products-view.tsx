@@ -29,6 +29,7 @@ import {
   useSameProducts,
 } from "~/modules/products/queries";
 import type { Facets } from "~/modules/products/types";
+import type { StoreDetail } from "~/modules/stores/types";
 import { Skeleton } from "~/ui/skeleton";
 import {
   BrandHeader,
@@ -58,22 +59,38 @@ import {
   SortPills,
   SortSheet,
 } from "~/widgets/product-list/sort-control";
+import { StoreSearch } from "~/widgets/store-list/store-search";
+import {
+  StoreHeader,
+  StoreHeaderSkeleton,
+  StorePanels,
+  StoreTabs,
+} from "~/widgets/store-page/store-header";
+import { useStoreTab } from "~/widgets/store-page/use-store-tab";
 
 const CATEGORY_PATH = /^\/categories\/([^/]+)$/;
 const serialize = createSerializer(listParsers);
 
 /** The list's state: all of it in the query, but for the category of
  * `/categories/[slug]`, which is in the path, and a brand page's brand. */
-function useList(brand: BrandDetail | undefined, deals: boolean) {
+function useList(
+  brand: BrandDetail | undefined,
+  store: StoreDetail | undefined,
+  deals: boolean,
+) {
   const locale = useLocale();
   const [params, setParams] = useQueryStates(listParsers);
   const inPath = CATEGORY_PATH.exec(usePathname())?.[1];
   const list = deals
     ? dealsOf(params)
-    : listOf(params, {
-        ...(inPath && { category: inPath }),
-        ...(brand && { brand: [brand.slug] }),
-      });
+    : {
+        ...listOf(params, {
+          ...(inPath && { category: inPath }),
+          ...(brand && { brand: [brand.slug] }),
+          ...(store && { seller: [] }),
+        }),
+        ...(store && { store: store.slug }),
+      };
   const change = (next: Partial<Filters>) => {
     if (!inPath || next.category === undefined) {
       void setParams(paramsOf(next));
@@ -97,17 +114,19 @@ function useList(brand: BrandDetail | undefined, deals: boolean) {
 
 /** `/products` (PRD §12.3, boards `Products`, `ProductsClothing` and their
  * phone versions), also the search results, `/categories/[slug]` and, with a
- * `brand`, `/brands/[slug]` (PRD §12.13) or, with `deals`, `/deals`
- * (PRD §12.11). */
+ * `brand`, `/brands/[slug]` (PRD §12.13), with a `store`, the first tab of
+ * `/stores/[slug]` (PRD §12.10) or, with `deals`, `/deals` (PRD §12.11). */
 export function ProductsView({
   brand,
+  store,
   deals = false,
 }: {
   brand?: BrandDetail;
+  store?: StoreDetail;
   deals?: boolean;
 }) {
   const t = useT();
-  const { list, change, setParams, inPath } = useList(brand, deals);
+  const { list, change, setParams, inPath } = useList(brand, store, deals);
   const { q, filters } = list;
   const query = useProducts(list);
   const {
@@ -116,11 +135,21 @@ export function ProductsView({
     deals: summary,
   } = query.data?.pages[0]?.meta ?? {};
   useLiveDeals(summary?.nextEndsAt, query.refetch);
-  // On its own page a brand isn't a filter.
-  const facets = brand && found ? { ...found, brands: [] } : found;
+  // On its own page a brand or a store isn't a filter.
+  const facets = found && {
+    ...found,
+    ...(brand && { brands: [] }),
+    ...(store && { sellers: [] }),
+  };
   const shown = brand ? { ...filters, brand: [] } : filters;
   const waiting = query.isPlaceholderData;
   useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
+  const [, setTab] = useStoreTab();
+  const search = (text: string) => {
+    void setParams({ q: text || null });
+    // From a store's reviews too.
+    void setTab(null);
+  };
   const clearAll = () => change(NO_FILTERS);
   const chips = useFilterChips(shown, facets);
   const quick = useQuickFilters(shown, facets, deals);
@@ -169,28 +198,34 @@ export function ProductsView({
     />
   );
   const clear = <ClearAll show={chips.length > 0} onClick={clearAll} />;
-  return (
+  const page = (
     <ListFrame
       title={title}
       parents={
         brand
           ? [{ href: "/brands", name: t("shell.brands") }]
-          : q || deals
-            ? []
-            : parents
+          : store
+            ? [{ href: "/stores", name: t("shell.stores") }]
+            : q || deals
+              ? []
+              : parents
       }
-      crumb={deals ? t("shell.deals") : brand?.name}
+      crumb={deals ? t("shell.deals") : (brand ?? store)?.name}
       toolbarOnTop={deals}
       back={
         brand
           ? "/brands"
-          : inPath
-            ? `/categories?category=${facets?.category.path[0]?.slug ?? inPath}`
-            : "/"
+          : store
+            ? "/stores"
+            : inPath
+              ? `/categories?category=${facets?.category.path[0]?.slug ?? inPath}`
+              : "/"
       }
       header={
         deals ? (
           <DealsHeader deals={summary ?? (query.isError ? null : undefined)} />
+        ) : store ? (
+          <StoreHeader store={store} />
         ) : (
           brand && (
             <BrandHeader
@@ -200,6 +235,20 @@ export function ProductsView({
             />
           )
         )
+      }
+      field={
+        store && (
+          <StoreSearch
+            label={t("store.searchIn", { name: store.name })}
+            meaning="products"
+            value={q}
+            onSearch={search}
+          />
+        )
+      }
+      searching={q !== ""}
+      panel={
+        store && ((list) => <StorePanels store={store}>{list}</StorePanels>)
       }
       count={
         total === undefined ? (
@@ -248,10 +297,12 @@ export function ProductsView({
         filtered={chips.length > 0}
         deals={deals}
         onClear={clearAll}
+        onClearSearch={store && (() => search(""))}
         query={query}
       />
     </ListFrame>
   );
+  return store ? <StoreTabs>{page}</StoreTabs> : page;
 }
 
 /** The chosen category's name and what is above it. It was clicked on the
@@ -273,9 +324,11 @@ function placeOf(slug: string | null, level: Facets["category"] | undefined) {
 /** The page while the server prepares it. */
 export function ProductsSkeleton({
   brand = false,
+  store = false,
   deals = false,
 }: {
   brand?: boolean;
+  store?: boolean;
   deals?: boolean;
 }) {
   const t = useT();
@@ -288,7 +341,18 @@ export function ProductsSkeleton({
         title={<Skeleton className="h-5 w-32 md:h-6 md:w-40" />}
         crumb={deals ? t("shell.deals") : <Skeleton className="h-3.5 w-20" />}
         toolbarOnTop={deals}
-        header={deals ? <DealsHeader /> : brand && <BrandHeaderSkeleton />}
+        header={
+          deals ? (
+            <DealsHeader />
+          ) : store ? (
+            <StoreHeaderSkeleton />
+          ) : (
+            brand && <BrandHeaderSkeleton />
+          )
+        }
+        field={
+          store && <Skeleton className="h-11 w-full rounded-lg md:h-[38px]" />
+        }
         count={<Skeleton className="h-3.5 w-20" />}
         pills={<SortPillsSkeleton count={deals ? 5 : 8} />}
         sheet={

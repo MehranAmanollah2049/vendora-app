@@ -22,6 +22,7 @@ export function ProductResults({
   filtered,
   deals,
   onClear,
+  onClearSearch,
   query,
 }: {
   q: string;
@@ -29,6 +30,8 @@ export function ProductResults({
   filtered: boolean;
   deals: boolean;
   onClear: () => void;
+  /** Where the search is the list's own, not the whole shop's. */
+  onClearSearch?: () => void;
   query: ReturnType<typeof useProducts>;
 }) {
   const t = useT();
@@ -85,7 +88,9 @@ export function ProductResults({
                   : "list.emptyText",
             )}
             action={
-              q || deals ? (
+              q && onClearSearch ? (
+                <Button onClick={onClearSearch}>{t("list.clearSearch")}</Button>
+              ) : q || deals ? (
                 <Link
                   href="/products"
                   className={buttonVariants({ variant: "primary" })}

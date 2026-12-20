@@ -12,7 +12,9 @@
       "minutes": "{n} min",
       "hours": "{n} h",
       "yesterday": "Yesterday"
-    }
+    },
+    "copied": "Link copied",
+    "copyFailed": "Couldn't copy the link"
   },
   "shell": {
     "breadcrumb": "You are here",
@@ -185,7 +187,9 @@
     "noMatch": "No products match “{q}”",
     "noMatchText": "Check the spelling or try another word.",
     "loadFailed": "Couldn't load the products",
-    "moreFailed": "Couldn't load more"
+    "moreFailed": "Couldn't load more",
+    "clearSearch": "Clear search",
+    "search": "Search this list"
   },
   "filters": {
     "title": "Filters",
@@ -255,7 +259,28 @@
     "sales": "Sales",
     "products": "Products",
     "view": "View profile",
-    "like": "Like {name}, {count, plural, one {# like} other {# likes}}"
+    "like": "Like {name}, {count, plural, one {# like} other {# likes}}",
+    "share": "Share store",
+    "searchIn": "Search in {name}",
+    "since": "Member since {date}",
+    "sections": "Store sections",
+    "rating": "Rating",
+    "outOf": "/ 5",
+    "seeReviews": "See reviews",
+    "delivered": "orders delivered",
+    "forSale": "for sale now",
+    "likes": "Likes",
+    "likesNote": "people like this store",
+    "shipping": "Shipping",
+    "days": "{count, plural, one {<n></n> day} other {<n></n> days}}",
+    "sameDay": "Same day",
+    "shipsFrom": "ships from {city}",
+    "returns": "Returns",
+    "returnsNote": "to return a delivered item",
+    "noReturns": "No returns",
+    "noReturnsNote": "every sale is final",
+    "likeIt": "Like",
+    "liked": "Liked"
   },
   "stores": {
     "search": "Search stores by name",
@@ -314,9 +339,63 @@
     "sell": "sell {name}",
     "rating": "Rating",
     "deals": "deals right now",
-    "share": "Share brand",
-    "copied": "Link copied",
-    "copyFailed": "Couldn't copy the link"
+    "share": "Share brand"
+  },
+  "reviews": {
+    "tab": "Reviews",
+    "write": "Write a review",
+    "storeNote": "The store rating is the average of buyers' reviews of products they bought from {name}.",
+    "stars": "{rating, number, ::.#} out of 5 stars",
+    "number": "{n}",
+    "buyer": "Buyer",
+    "bought": "Bought: {item}",
+    "more": "Show more reviews",
+    "loading": "Loading reviews",
+    "loadFailed": "Couldn't load the reviews",
+    "emptyTitle": "No reviews yet",
+    "emptyText": "Reviews of products bought from {name} show up here.",
+    "pick": "The store rating comes from reviews of products bought here. Pick a delivered product from {name}:",
+    "pickLabel": "Product to review",
+    "reviewed": "Reviewed",
+    "delivered": "Delivered {date}",
+    "noneTitle": "Nothing to review yet",
+    "noneText": "You can review {name} after one of your orders from it is delivered.",
+    "browse": "Browse {name}'s products",
+    "change": "Change",
+    "continue": "Continue",
+    "rating": "Rating",
+    "chosen": ": {label}",
+    "labels": {
+      "1": "Very bad",
+      "2": "Bad",
+      "3": "OK",
+      "4": "Good",
+      "5": "Excellent"
+    },
+    "recommend": "Would you recommend it?",
+    "recommends": {
+      "yes": "Recommend",
+      "unsure": "Not sure",
+      "no": "Don't recommend"
+    },
+    "title": "Title",
+    "titleHint": "Sum it up in a few words",
+    "pros": "Pros",
+    "prosHint": "e.g. Long battery life",
+    "prosAdd": "Add pro",
+    "cons": "Cons",
+    "consHint": "e.g. No charger in the box",
+    "consAdd": "Add con",
+    "upTo": " · up to {count}",
+    "remove": "Remove {item}",
+    "body": "Your review",
+    "bodyHint": "What did you like or dislike? How do you use it?",
+    "bodyShort": "At least {count} characters",
+    "count": "{length} / {max}",
+    "post": "Post review",
+    "rules": "By posting you agree to the Vendora community rules",
+    "posted": "Thanks! Your review is in review. We will notify you once it is published.",
+    "already": "You already reviewed this product"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",

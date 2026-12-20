@@ -19,6 +19,8 @@ import { HomeView } from "./home-view";
 
 vi.mock("~/i18n/navigation", () => ({
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
+  useRouter: () => ({ push: vi.fn<() => void>() }),
+  usePathname: () => "/",
 }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("~/widgets/phone-bars/home-top-bar", () => ({

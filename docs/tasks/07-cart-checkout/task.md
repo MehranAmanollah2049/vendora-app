@@ -38,6 +38,8 @@ Branch `feat/7c-checkout-shipping` · PR `Shipping step and order reservation`
 
 Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 
+> From 6B: small Order and Shipment models exist (`server/src/modules/orders`) with seeded deliveries, only what reviews need. Extend them to §3.11 here.
+
 - [ ] **7C.1** `server`: Order + shipments per store (§3.11), shipping fee rules (§4.11), stock reservation with the payment timeout and the expiry job (§4.9).
 - [ ] **7C.3** `server`: Count units into `Offer.saleSold` when an order takes them during a sale (and back on cancel); a new sale starts at 0. It fills the "N% sold" bar on flash deals (3A).
 - [ ] **7C.2** `client`: Shipments per store with fees, the "cart changed" state, continue to payment.

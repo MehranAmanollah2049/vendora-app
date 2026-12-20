@@ -60,3 +60,9 @@ export function localizeDigits(text: string, locale: Locale): string {
     String.fromCharCode(PERSIAN_ZERO + (toAsciiDigits(d).charCodeAt(0) - 48)),
   );
 }
+
+/** The format of a count: 18400 → "18.4K", from `from` up. */
+export const compact = (value: number, from: number) =>
+  value >= from
+    ? ({ notation: "compact", maximumFractionDigits: 1 } as const)
+    : undefined;
