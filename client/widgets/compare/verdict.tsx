@@ -74,13 +74,15 @@ export function Verdict({
           {t("basedOn")}
         </small>
       </div>
-      {/* Cards share 4 lines (badges, name, facts, price), so each part is level
-          across the row. */}
+      {/* Cards share 3 lines (name, facts, price), so each part is level across
+          the row. */}
       <ul
         className={cn(
-          "grid gap-3 md:grid-cols-2 md:gap-4 min-[85.5rem]:grid-cols-4",
-          // Four in a row have no room for the price and its button yet.
-          products.length < 4 && "lg:max-[85.5rem]:grid-cols-3",
+          // One column per product, so the row is always full.
+          "grid gap-3 md:grid-cols-2 md:gap-4",
+          products.length === 3 && "lg:grid-cols-3",
+          // Four have no room for the price and its button before this.
+          products.length === 4 && "min-[85.5rem]:grid-cols-4",
         )}
       >
         {products.map((product, i) => {
@@ -88,32 +90,9 @@ export function Verdict({
           return (
             <li
               key={product.id}
-              className="md:row-span-4 md:grid md:grid-rows-subgrid"
+              className="md:row-span-3 md:grid md:grid-rows-subgrid"
             >
-              <Slide className="border-border flex flex-col gap-3 rounded-2xl border p-4 md:row-span-4 md:grid md:grid-rows-subgrid">
-                {/* On phones, nothing to say takes no room. */}
-                <div
-                  className={cn(
-                    "flex min-h-6 flex-wrap content-start gap-1.5",
-                    leads.length === 0 && "max-md:hidden",
-                  )}
-                >
-                  {leads.map((lead) => (
-                    <span
-                      key={lead}
-                      className={cn(
-                        "pill-center h-6 gap-1.5 rounded-full border px-[9px] text-xs font-semibold whitespace-nowrap",
-                        BADGE[lead],
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className="size-1.5 rounded-full bg-current"
-                      />
-                      {t(`leads.${lead}.badge`)}
-                    </span>
-                  ))}
-                </div>
+              <Slide className="border-border flex flex-col gap-3 rounded-2xl border p-4 md:row-span-3 md:grid md:grid-rows-subgrid">
                 <div className="flex items-center gap-2.5">
                   <Photo
                     product={product}
@@ -123,7 +102,7 @@ export function Verdict({
                     {shortName(product)}
                   </strong>
                 </div>
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 max-md:contents">
                   <div className="text-muted-foreground flex flex-col gap-1 text-[13px]">
                     <Score
                       product={product}
@@ -147,6 +126,30 @@ export function Verdict({
                       </span>
                     )}
                   </div>
+                  {/* On top on phones; in a row of cards that would leave a hole
+                      above those that lead in nothing. */}
+                  {leads.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 max-md:order-first">
+                      {leads.map((lead) => (
+                        <span
+                          key={lead}
+                          className={cn(
+                            "pill-center h-6 gap-1.5 rounded-full border px-[9px] text-xs font-semibold whitespace-nowrap",
+                            BADGE[lead],
+                            // Two fit on one line of a narrow card.
+                            leads.length > 1 &&
+                              "md:gap-1 md:px-[7px] md:text-[11px]",
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className="size-1.5 rounded-full bg-current"
+                          />
+                          {t(`leads.${lead}.badge`)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {(product.pros.length > 0 || product.con) && (
                     <ul className="border-muted flex flex-col gap-1.5 border-t pt-3 text-[13.5px]">
                       {product.pros.map((pro) => (
