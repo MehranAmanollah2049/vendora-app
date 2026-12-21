@@ -154,6 +154,11 @@ export function Price({
 }
 
 /** The number of sellers is a row of its own ("4 stores"). */
+/** What "Add to cart" puts in; none when it is sold out. */
+export const offerOf = ({ offerId, price, stock }: ComparedProduct) =>
+  // A cached page may not have the id yet.
+  offerId && stock > 0 ? { id: offerId, price } : undefined;
+
 export const SELLERS = "sellers";
 
 export function Value({ spec }: { spec: ProductSpec | null }) {

@@ -13,11 +13,13 @@ import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
+import { useCart } from "~/modules/cart/queries";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
 const CARD =
   "flex h-full flex-col justify-between gap-3 rounded-2xl p-4 md:gap-3.5 md:px-[22px] md:py-5";
+const STEP = 500;
 const WHOLE_DOLLARS = { maximumFractionDigits: 0 };
 
 /** The icon tile, the title and, on desktop, one line. */
@@ -110,6 +112,24 @@ export function WalletCard() {
 /** The white shipping card. `over` is in cents, `null` when never free. */
 export function ShippingCard({ over }: { over: number | null }) {
   const t = useT("home");
+  const { cart } = useCart();
+  const count = cart?.totals.itemCount ?? 0;
+  const live = cart?.shipments.filter((s) => s.subtotal > 0) ?? [];
+  const next =
+    over === null
+      ? undefined
+      : live
+          .filter((s) => s.shippingFee > 0)
+          .sort((a, b) => b.subtotal - a.subtotal)[0];
+  const subtotal = (cart?.totals.items ?? 0) - (cart?.totals.discount ?? 0);
+  const left = next ? Math.max(0, over! - next.subtotal) : 0;
+  // "Add items under $15" when $12 is missing.
+  const under = Math.ceil(left / STEP) * STEP;
+  const percent = next
+    ? Math.floor((next.subtotal / over!) * 100)
+    : count > 0
+      ? 100
+      : 0;
   return (
     <div className={cn(CARD, "border-border border")}>
       <Heading
@@ -130,20 +150,75 @@ export function ShippingCard({ over }: { over: number | null }) {
         }
         text={t("shippingText")}
       />
-      {/* shortcut: every cart is empty until there is one (7A), which adds the
-          total, the progress and what is left to go. */}
-      <div className="flex flex-col items-start gap-2">
-        <p className="text-muted-foreground text-xs md:text-[13px]">
-          {t("cartEmpty")}
+      {/* The free shipping counts per store (PRD §4.11): the one that is
+          nearest to it is what is left to do. */}
+      <div className="flex flex-col gap-2">
+        <p className="text-muted-foreground flex min-h-4 justify-between gap-2 text-xs md:min-h-5 md:text-[13px]">
+          {count === 0 ? (
+            t("cartEmpty")
+          ) : over !== null && !next ? (
+            <span className="text-like font-medium">{t("unlocked")}</span>
+          ) : (
+            <>
+              <span className="truncate">
+                <span className="max-md:sr-only">
+                  {next && live.length > 1 ? next.store.name : t("cart")}{" "}
+                </span>
+                <strong className="text-foreground font-semibold">
+                  <AnimatedNumber value={next?.subtotal ?? subtotal} money />
+                </strong>
+              </span>
+              {next && (
+                <span className="text-foreground shrink-0 font-medium">
+                  {t.rich("toGo", {
+                    n: () => <AnimatedNumber value={left} money />,
+                  })}
+                </span>
+              )}
+            </>
+          )}
         </p>
         {over !== null && (
-          <span aria-hidden className="bg-muted h-1.5 w-full rounded-full" />
+          <span
+            role="progressbar"
+            aria-label={t("progress")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="bg-muted h-1.5 w-full overflow-hidden rounded-full"
+          >
+            <span
+              style={{ width: `${percent}%` }}
+              className="bg-brand block h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
+            />
+          </span>
         )}
         <SeeAll
-          href="/products"
-          className="text-link hover:text-link-hover font-medium max-md:text-xs"
+          href={
+            next
+              ? `/products?seller=${next.store.slug}&price_max=${under}`
+              : "/products"
+          }
+          className="text-link hover:text-link-hover self-start font-medium max-md:text-xs"
         >
-          {t("startShopping")}
+          {next ? (
+            <>
+              <span className="max-md:hidden">
+                {t.rich("addUnder", {
+                  n: () => (
+                    <AnimatedNumber
+                      value={under}
+                      money
+                      options={WHOLE_DOLLARS}
+                    />
+                  ),
+                })}
+              </span>
+              <span className="md:hidden">{t("addItems")}</span>
+            </>
+          ) : (
+            t(count === 0 ? "startShopping" : "keepShopping")
+          )}
         </SeeAll>
       </div>
     </div>

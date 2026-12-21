@@ -20,6 +20,9 @@ vi.mock("~/i18n/navigation", () => ({
   ),
 }));
 
+// Its cart has its own tests, in modules/cart.
+vi.mock("./cart-menu", () => ({ CartMenu: () => null }));
+
 const USER: User = {
   id: "1",
   name: "Alex Morgan",

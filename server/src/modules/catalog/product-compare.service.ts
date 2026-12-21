@@ -32,8 +32,9 @@ export async function compareProducts(
   }
   products.forEach(requestSummary);
 
+  const offers = await cardOffers(products.map((p) => p._id));
   const [cards, { defs }] = await Promise.all([
-    cardOffers(products.map((p) => p._id)).then((o) => productCards(o, locale)),
+    productCards(offers, locale),
     Category.findById(first.categoryId)
       .select("name slug ancestors attributes")
       .lean()
@@ -48,6 +49,10 @@ export async function compareProducts(
       const { specs, stats, reviewSummary } = byId.get(card.id)!;
       return {
         ...card,
+        offerId:
+          offers
+            .find((o) => o.productId.toHexString() === card.id)
+            ?.offerId?.toHexString() ?? null,
         sales30d: stats.sales30d,
         sellerCount: stats.sellerCount,
         specs: Object.fromEntries(

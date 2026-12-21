@@ -111,6 +111,7 @@ export function ProductView({
     return option ? [localizeDigits(option.label, locale)] : [];
   });
   const name = labels.join(" · ");
+  const fullName = [title, name].filter(Boolean).join(" · ");
   const hex =
     product.axes
       .find((axis) => axis.type === "color")
@@ -239,7 +240,7 @@ export function ProductView({
         </>
       }
       pickers={product.axes.length > 0}
-      box={<BuyBox offer={offer} offers={variant.offers} />}
+      box={<BuyBox offer={offer} offers={variant.offers} fullName={fullName} />}
       below={
         // One column on phones, where the specs come before the sellers.
         <div className="mx-auto flex w-full max-w-[1320px] flex-col md:px-6 md:pb-14">
@@ -297,7 +298,7 @@ export function ProductView({
           )}
         </div>
       }
-      bar={<BuyBar offer={offer} />}
+      bar={<BuyBar offer={offer} fullName={fullName} />}
     />
   );
 }

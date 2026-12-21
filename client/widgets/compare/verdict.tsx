@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import { AnimatedNumber } from "~/components/animated-number";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
+import { AddToCart } from "~/modules/cart/components/add-to-cart";
 import {
   verdictOf,
   type CompareRow,
@@ -13,9 +14,8 @@ import {
 } from "~/modules/products/compare";
 import type { ComparedProduct } from "~/modules/products/types";
 import { Icon } from "~/ui/icon";
-import { AddToCart } from "~/widgets/product-page/buy-box";
 
-import { Photo, Price, Reviews, Score, Slide, useList } from "./parts";
+import { offerOf, Photo, Price, Reviews, Score, Slide, useList } from "./parts";
 
 const BADGE: Record<Lead, string> = {
   rating: "text-link border-link/25",
@@ -182,7 +182,13 @@ export function Verdict({
                     product={{ ...product, oldPrice: null }}
                     className="text-lg rtl:md:text-base"
                   />
-                  <AddToCart className="shrink-0 px-[18px] text-[13.5px] max-md:h-11 md:h-10 md:px-3" />
+                  <AddToCart
+                    offer={offerOf(product)}
+                    name={product.title}
+                    compact
+                    className="min-w-[108px] shrink-0 md:h-10"
+                    buttonClassName="px-[18px] text-[13.5px] md:px-3"
+                  />
                 </div>
               </Slide>
             </li>

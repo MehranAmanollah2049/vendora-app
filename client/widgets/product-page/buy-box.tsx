@@ -14,8 +14,8 @@ import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
+import { AddToCart } from "~/modules/cart/components/add-to-cart";
 import type { ProductOffer } from "~/modules/products/types";
-import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 
@@ -40,11 +40,13 @@ type Props = {
   offer: ProductOffer | undefined;
   /** All the sellers of the variant. */
   offers: ProductOffer[];
+  /** "iPhone 17 · Black · 256 GB", for the cart's toast. */
+  fullName: string;
 };
 
 /** Who sells it, on what terms and for how much (PRD §12.4, board `Product`).
  * Phones have `SellerRow` and `BuyBar` instead. */
-export function BuyBox({ offer, offers }: Props) {
+export function BuyBox({ offer, offers, fullName }: Props) {
   const t = useT("product");
   const others = offers.filter((o) => o !== offer);
   return (
@@ -85,7 +87,7 @@ export function BuyBox({ offer, offers }: Props) {
             </strong>
             <Stock offer={offer} />
           </div>
-          <AddToCart />
+          <AddToCart offer={offer} name={fullName} />
           {others.length > 0 && (
             <ToPart
               part={SELLERS_ID}
@@ -117,7 +119,7 @@ export function BuyBox({ offer, offers }: Props) {
               {t("unavailable")}
             </p>
           </div>
-          <AddToCart />
+          <AddToCart offer={offer} name={fullName} />
         </>
       )}
     </aside>
@@ -307,23 +309,18 @@ export function SummaryBox({
           <AnimatedNumber value={offer.price} money />
         </strong>
       </div>
-      <AddToCart className="h-10" />
+      <AddToCart
+        offer={offer}
+        name={[title, name].filter(Boolean).join(" · ")}
+        className="h-10"
+        stepperClassName="w-[100px]"
+      />
     </aside>
   );
 }
 
-/** shortcut: a placeholder, until the cart exists (7A). */
-export const AddToCart = ({ className }: { className?: string }) => {
-  const t = useT("product");
-  return (
-    <Button disabled className={cn("font-semibold", className)}>
-      {t("addToCart")}
-    </Button>
-  );
-};
-
 /** Phones: the price and the button, always at hand at the bottom. */
-export function BuyBar({ offer }: Pick<Props, "offer">) {
+export function BuyBar({ offer, fullName }: Omit<Props, "offers">) {
   const t = useT("product");
   return (
     <Bar>
@@ -348,7 +345,12 @@ export function BuyBar({ offer }: Pick<Props, "offer">) {
           <strong className="text-sm font-semibold">{t("outOfStock")}</strong>
         )}
       </div>
-      <AddToCart className="min-w-0 flex-1" />
+      <AddToCart
+        offer={offer}
+        name={fullName}
+        className="min-w-0 flex-1"
+        stepperClassName="w-[136px]"
+      />
     </Bar>
   );
 }
@@ -394,7 +396,7 @@ export const BuyBoxSkeleton = () => (
 );
 
 /** Phones: who sells the chosen offer, and the way to the others. */
-export function SellerRow({ offer, offers }: Props) {
+export function SellerRow({ offer, offers }: Omit<Props, "fullName">) {
   const t = useT("product");
   if (!offer) return null;
   return (

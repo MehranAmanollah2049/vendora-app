@@ -176,6 +176,8 @@ export type Comparison = {
   }[];
 };
 export type ComparedProduct = ProductCardData & {
+  /** The offer behind `price`; none when it is sold out. */
+  offerId: string | null;
   sales30d: number;
   sellerCount: number;
   /** By attribute key, the filled-in ones only. */

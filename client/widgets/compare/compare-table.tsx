@@ -6,13 +6,14 @@ import { Collapse } from "~/components/collapse";
 import { Glide } from "~/components/glide";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { AddToCart } from "~/modules/cart/components/add-to-cart";
 import type { ComparedProduct } from "~/modules/products/types";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { AddToCart } from "~/widgets/product-page/buy-box";
 
 import {
   BestTag,
+  offerOf,
   Photo,
   Price,
   Score,
@@ -100,7 +101,13 @@ export function CompareTable({
                       className="text-lg max-xl:flex-col"
                     />
                   </div>
-                  <AddToCart className="h-10 px-2" />
+                  <AddToCart
+                    offer={offerOf(product)}
+                    name={product.title}
+                    compact
+                    className="h-10"
+                    buttonClassName="px-2"
+                  />
                 </Slide>
               </th>
             ))}

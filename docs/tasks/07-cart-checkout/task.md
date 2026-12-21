@@ -11,9 +11,9 @@ Branch `feat/7a-cart` · PR `Cart page, mini-cart and guest cart`
 
 Boards: `Cart`, `CartEmpty`, `MobileCart`, `MobileCartEmpty`, `HeaderMiniCart`, `HeaderMiniCartEmpty`, `MobileToastsUndo`
 
-- [ ] **7A.1** `server`: Cart (§3.10): add / change / remove, guest cart merge on sign-in, revalidation (price and stock changes), Saved for later (uses 5E lists).
-- [ ] **7A.2** `client`: Add to cart → quantity stepper in the buy box and sticky bar; `/cart` (lines by store, ⋯ menu, summary, Saved for later); header mini-cart + empty state; Undo toasts.
-- [ ] **7A.3** `client`: The home shipping card (3A) reads the cart: total, progress bar and "$N to go"; until then it always says the cart is empty.
+- [x] **7A.1** `server`: Cart (§3.10): add / change / remove, guest cart merge on sign-in, revalidation (price and stock changes), Saved for later (uses 5E lists).
+- [x] **7A.2** `client`: Add to cart → quantity stepper in the buy box and sticky bar; `/cart` (lines by store, ⋯ menu, summary, Saved for later); header mini-cart + empty state; Undo toasts.
+- [x] **7A.3** `client`: The home shipping card (3A) reads the cart: total, progress bar and "$N to go"; until then it always says the cart is empty.
 
 **Done when:** a guest cart survives sign-in; every cart board matches.
 
@@ -26,7 +26,7 @@ Branch `feat/7b-checkout-address` · PR `Address step and map picker`
 Boards: `Checkout`, `CheckoutNewAddress`, `MobileCheckout`, `MobileCheckoutNewAddress`
 
 - [ ] **7B.1** `server`: Address create / edit with the map picker data (§4.22, Nominatim with our user agent).
-- [ ] **7B.2** `client`: Step bar, address radio cards, new address with the Leaflet map (full-screen sheet on phones), the shared `AddressForm` reused in 8H.
+- [ ] **7B.2** `client`: Step bar (`widgets/checkout/step-bar.tsx`, only the cart step so far), address radio cards, new address with the Leaflet map (full-screen sheet on phones), the shared `AddressForm` reused in 8H.
 
 **Done when:** a buyer adds an address on the map and continues.
 
@@ -38,6 +38,8 @@ Branch `feat/7c-checkout-shipping` · PR `Shipping step and order reservation`
 
 Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 
+> From 7A: the product page and lists still show the full `stock`; once orders reserve it, they have to subtract `reserved` as the cart does (`offersOf` in `server/src/modules/cart/cart-view.service.ts`). The fee rule is `shippingFeeOf` in the same file.
+>
 > From 6B: small Order and Shipment models exist (`server/src/modules/orders`) with seeded deliveries, only what reviews need. Extend them to §3.11 here.
 
 - [ ] **7C.1** `server`: Order + shipments per store (§3.11), shipping fee rules (§4.11), stock reservation with the payment timeout and the expiry job (§4.9).
