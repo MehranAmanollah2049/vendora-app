@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  LoginCircle01Icon,
-  ShoppingCart01Icon,
-} from "@hugeicons/core-free-icons";
+import { LoginCircle01Icon } from "@hugeicons/core-free-icons";
 
 import { LanguageButton } from "~/components/language-button";
 import { Link, usePathname } from "~/i18n/navigation";
@@ -17,6 +14,7 @@ import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
 import { AccountMenu } from "./account-menu";
+import { CartMenu } from "./cart-menu";
 import { NotificationsMenu } from "./notifications-menu";
 
 /** The end side of row 1. Each part brings its own gap (`ms-`, `mx-`), so
@@ -56,14 +54,7 @@ export function HeaderActions() {
           </>
         )}
       />
-      <Link
-        href="/cart"
-        aria-label={t("cart")}
-        className={buttonVariants({ variant: "icon", className: "ms-1" })}
-      >
-        <Ripple />
-        <Icon icon={ShoppingCart01Icon} size={21} />
-      </Link>
+      <CartMenu className="ms-1" />
     </div>
   );
 }

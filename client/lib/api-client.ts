@@ -14,6 +14,8 @@ const CSRF_HEADER = "X-CSRF-Token";
 const CSRF_EXEMPT = new Set([
   // Guests search by voice too, and it changes nothing of an account.
   "/search/voice",
+  // The same of a guest's cart.
+  "/cart/preview",
   "/auth/login",
   "/auth/signup",
   "/auth/telegram",
@@ -50,6 +52,8 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/auth/logout-all",
   "/notifications/unread-count",
   "/addresses",
+  "/cart",
+  "/cart/merge",
   "/me/store-likes",
   "/visits",
   "/realtime/auth",

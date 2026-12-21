@@ -11,6 +11,8 @@ import {
 import { Link, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
+import { CartBadge } from "~/modules/cart/components/cart-badge";
+import { badgeCount, useCart } from "~/modules/cart/queries";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
@@ -86,12 +88,12 @@ const TABS = [
   },
 ] as const;
 
-/** The phones' floating glass tab bar (PRD §14.4, board `MobileHome`). The
- * cart's count badge comes with the cart (task 7A). */
+/** The phones' floating glass tab bar (PRD §14.4, board `MobileHome`). */
 export function TabBar() {
   const t = useT("shell");
   const pathname = usePathname();
   const inactive = useTabsInactive();
+  const count = badgeCount(useCart().cart);
   return (
     <nav
       data-tab-bar
@@ -109,6 +111,9 @@ export function TabBar() {
             key={key}
             href={href}
             aria-current={active ? "page" : undefined}
+            aria-label={
+              key === "cart" && count > 0 ? t("cartWith", { count }) : undefined
+            }
             className="focus-visible:ring-ring relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
           >
             <Ripple />
@@ -140,6 +145,7 @@ export function TabBar() {
                   !active && "opacity-0",
                 )}
               />
+              {key === "cart" && <CartBadge className="end-2 top-0" />}
             </span>
             <span
               className={cn(

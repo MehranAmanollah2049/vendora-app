@@ -78,7 +78,7 @@ export function SellerLogo({
   store,
   size,
 }: {
-  store: ProductOffer["store"];
+  store: Pick<ProductOffer["store"], "name" | "logo" | "isPlatform">;
   size: number;
 }) {
   if (store.logo || store.isPlatform) {

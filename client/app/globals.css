@@ -36,6 +36,7 @@
   --color-place: var(--place);
   --color-place-hover: var(--place-hover);
   --color-place-foreground: var(--place-foreground);
+  --color-place-strong: var(--place-strong);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
   --color-ink-hover: var(--primary-hover);
@@ -107,6 +108,7 @@
   --place: #fff4e5;
   --place-hover: #ffe9cc;
   --place-foreground: #c2610c;
+  --place-strong: #7a3d06;
   --link: #c21b34;
   --link-hover: #9c1428;
   --muted: #f6f6f7;
@@ -462,6 +464,13 @@
   }
   :root:has([data-action-bar]) [data-tab-bar] {
     display: none;
+  }
+}
+
+/* The cart's total and Checkout stand under the tab bar (§12.5). */
+@media (width < 768px) {
+  :root:has([data-cart-bar]) {
+    --toast-offset: calc(184px + env(safe-area-inset-bottom));
   }
 }
 

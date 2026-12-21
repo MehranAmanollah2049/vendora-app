@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -21,10 +22,12 @@ beforeEach(() => {
 
 function show(error: unknown, retry = vi.fn()) {
   return render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <ErrorView error={error} retry={retry} />
-      <TabBar />
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ErrorView error={error} retry={retry} />
+        <TabBar />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
 
