@@ -40,7 +40,15 @@ export type ProductFields = {
     sellerCount: number;
   };
   /** Written by AI from the approved reviews (PRD §4.15.2). */
-  reviewSummary?: { text: L10n; count: number; madeAt: Date } | null;
+  reviewSummary?: {
+    text: L10n;
+    /** What buyers like (up to 2) and their main complaint, in a few words;
+     * missing in the summaries made before compare (PRD §12.12). */
+    pros?: L10n[];
+    con?: L10n | null;
+    count: number;
+    madeAt: Date;
+  } | null;
   searchText: string;
   createdAt: Date;
   updatedAt: Date;

@@ -2,9 +2,14 @@ import { Router } from "express";
 
 import { noStore } from "../../middleware/no-store.js";
 import { validate } from "../../middleware/validate.js";
-import { priceHistoryQuery, productParams } from "./product-detail.schemas.js";
+import {
+  compareQuery,
+  priceHistoryQuery,
+  productParams,
+} from "./product-detail.schemas.js";
 import { listDealsQuery, listProductsQuery } from "./product-list.schemas.js";
 import {
+  compareProductsController,
   countViewController,
   getProductController,
   listDealsController,
@@ -25,6 +30,13 @@ productRoutes.get(
   "/deals",
   validate({ query: listDealsQuery }),
   listDealsController,
+);
+
+// Before the product itself: "compare" would be taken for a slug.
+productRoutes.get(
+  "/products/compare",
+  validate({ query: compareQuery }),
+  compareProductsController,
 );
 
 productRoutes.get("/products/:idOrSlug", getProductController);

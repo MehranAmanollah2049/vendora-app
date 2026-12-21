@@ -38,7 +38,14 @@ const productSchema = new Schema<ProductFields>(
     },
     reviewSummary: {
       type: new Schema(
-        { text: l10nSchema, count: Number, madeAt: Date },
+        {
+          text: l10nSchema,
+          // No default: missing means "made before it had them".
+          pros: { type: [l10nSchema], default: undefined },
+          con: l10nSchema,
+          count: Number,
+          madeAt: Date,
+        },
         { _id: false },
       ),
       default: null,

@@ -121,6 +121,28 @@ describe("AI review summary", () => {
 
   it("needs English in the answer", () => {
     expect(() => parseSummary('{"fa":"x"}')).toThrow();
-    expect(parseSummary('{"en":" a ","ckb":""}')).toEqual({ en: "a" });
+    expect(parseSummary('{"en":" a ","ckb":""}')).toEqual({
+      text: { en: "a" },
+      pros: [],
+      con: null,
+    });
+  });
+
+  it("keeps up to 2 pros and a con that have English", () => {
+    const answer = {
+      en: "a",
+      pros: [
+        { en: "Battery", fa: "باتری" },
+        { fa: "x" },
+        { en: "b" },
+        { en: "c" },
+      ],
+      con: { en: "Heavy" },
+    };
+    expect(parseSummary(JSON.stringify(answer))).toEqual({
+      text: { en: "a" },
+      pros: [{ en: "Battery", fa: "باتری" }, { en: "b" }],
+      con: { en: "Heavy" },
+    });
   });
 });
