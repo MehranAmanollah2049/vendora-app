@@ -3,7 +3,6 @@
 import {
   AiMagicIcon,
   ChartLineData02Icon,
-  ShoppingCart01Icon,
   StarIcon,
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
@@ -21,6 +20,7 @@ import { useT } from "~/i18n/use-t";
 import { formatNumber, localizeDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { SaveButton } from "~/modules/lists/components/save-button";
+import { CompareButton } from "~/modules/products/components/compare-button";
 import { choiceOf, choiceParsers } from "~/modules/products/choice";
 import { useLiveDeals } from "~/modules/products/live-deals";
 import { ProductStrip } from "~/modules/products/components/product-strip";
@@ -37,10 +37,8 @@ import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { BackButton } from "~/widgets/phone-bars/back-button";
-import {
-  LanguageAndBell,
-  NARROW,
-} from "~/widgets/phone-bars/language-and-bell";
+import { NARROW } from "~/widgets/phone-bars/language-and-bell";
+import { PageActions } from "~/widgets/phone-bars/page-actions";
 import {
   BuyBar,
   BuyBarSkeleton,
@@ -71,7 +69,6 @@ import { Reviews } from "~/widgets/product-page/reviews";
 import { SectionTabs } from "~/widgets/product-page/section-tabs";
 import { Sellers } from "~/widgets/product-page/sellers";
 import { VariantPickers } from "~/widgets/product-page/variant-pickers";
-import { SearchBox } from "~/widgets/search/search-box";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 /** The grey badges of the brand and the category (PRD §12.4). */
@@ -144,6 +141,14 @@ export function ProductView({
       />
     </>
   );
+  const compare = (className?: string) =>
+    leaf && (
+      <CompareButton
+        item={{ id: product.id, title, image: images[0] ?? null }}
+        category={leaf}
+        className={className}
+      />
+    );
   return (
     <Frame
       back={leaf ? `/categories/${leaf.slug}` : "/products"}
@@ -169,6 +174,7 @@ export function ProductView({
                   <Ripple />
                   <Icon icon={ChartLineData02Icon} size={20} />
                 </ToPart>
+                {compare()}
               </>
             }
           />
@@ -199,6 +205,7 @@ export function ProductView({
             )}
             <span className="ms-auto -me-2 flex md:hidden">
               {actions(NARROW)}
+              {compare(NARROW)}
             </span>
           </div>
           <h1 className="text-[17px] leading-normal font-bold md:text-[30px] md:leading-[1.2] md:ltr:tracking-[-0.04em]">
@@ -321,23 +328,13 @@ function Frame({
   below?: ReactNode;
   bar: ReactNode;
 }) {
-  const t = useT("shell");
   return (
     <>
       <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-13 items-center ps-1.5 pe-2">
           <BackButton href={back} close />
           <span className="flex-1" />
-          <SearchBox as="icon" full className={NARROW} />
-          <Link
-            href="/cart"
-            aria-label={t("cart")}
-            className={buttonVariants({ variant: "icon", className: NARROW })}
-          >
-            <Ripple />
-            <Icon icon={ShoppingCart01Icon} size={21} />
-          </Link>
-          <LanguageAndBell />
+          <PageActions />
         </div>
       </div>
       <div className="overflow-hidden px-4 pb-1.5 whitespace-nowrap md:hidden">

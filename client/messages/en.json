@@ -228,6 +228,63 @@
     "questions": "Questions",
     "questionCount": "{count, plural, one {<n></n> question} other {<n></n> questions}}"
   },
+  "compare": {
+    "title": "Compare",
+    "heading": "Compare products",
+    "add": "Compare {title}",
+    "remove": "Remove {title}",
+    "tray": "Products to compare",
+    "count": "{count, plural, one {<n></n> product} other {<n></n> products}}",
+    "go": "Compare <n></n>",
+    "clear": "Clear",
+    "clearAll": "Clear all",
+    "replaceTitle": "Start a new comparison?",
+    "replaceText": "You are comparing {from}. To add from {to}, the list starts over.",
+    "replace": "Start over",
+    "keep": "Keep",
+    "onlyDifferences": "Only show differences",
+    "best": "Best",
+    "bestNote": "<best></best> marks the strongest value in a row.",
+    "addProduct": "Add a product",
+    "addShort": "Add",
+    "overview": "Overview",
+    "brand": "Brand",
+    "sellers": "Sellers",
+    "sameOnAll": "Same on all {count}",
+    "sameList": "Same on all {count}: {names}",
+    "verdict": "Which one should you buy?",
+    "sentence": "{title} {reasons}.",
+    "leads": {
+      "rating": {
+        "badge": "Best overall",
+        "why": "is rated highest by buyers"
+      },
+      "price": {
+        "badge": "Best price",
+        "why": "costs the least"
+      },
+      "sales": {
+        "badge": "Most bought",
+        "why": "sells the most"
+      },
+      "specs": {
+        "badge": "Best specs",
+        "why": "wins the most specs"
+      }
+    },
+    "basedOn": "Based on verified buyer reviews and sales on Vendora.",
+    "reviews": "{count, plural, one {<n></n> review} other {<n></n> reviews}}",
+    "bought": "<n></n> bought this month",
+    "wins": "{count, plural, one {Best in <n></n> spec} other {Best in <n></n> specs}}",
+    "pro": "Buyers love:",
+    "con": "Complaint:",
+    "emptyTitle": "Add at least 2 products to compare",
+    "emptyText": "Use the compare button on a card or a product page, with products of the same category.",
+    "browse": "Browse {name}",
+    "browseAll": "Browse products",
+    "failed": "Couldn't load the comparison",
+    "retry": "Try again"
+  },
   "list": {
     "results": "Results for “{q}”",
     "count": "{count, plural, one {<n></n> product} other {<n></n> products}}",

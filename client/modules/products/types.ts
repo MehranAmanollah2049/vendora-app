@@ -5,6 +5,8 @@ export type ProductCardData = {
   title: string;
   image: string | null;
   brand: { slug: string; name: string } | null;
+  /** Its leaf. Missing in pages cached before compare (5F). */
+  category?: { slug: string; name: string };
   rating: { avg: number; count: number };
   /** Colors in stock: the first 4, and how many more. */
   colors: { options: { label: string; hex: string }[]; more: number };
@@ -157,6 +159,30 @@ export type ProductDetail = {
   specGroups: { name: string; specs: ProductSpec[] }[];
   /** When the first of the running sales ends; `null` without any. */
   nextSaleEnd: string | null;
+};
+
+/** `GET /products/compare`. */
+export type Comparison = {
+  category: { slug: string; name: string };
+  products: ComparedProduct[];
+  /** The attributes at least one of them has. */
+  groups: {
+    name: string;
+    attributes: {
+      key: string;
+      name: string;
+      better: "higher" | "lower" | null;
+    }[];
+  }[];
+};
+export type ComparedProduct = ProductCardData & {
+  sales30d: number;
+  sellerCount: number;
+  /** By attribute key, the filled-in ones only. */
+  specs: Record<string, ProductSpec>;
+  /** What buyers love (up to 2) and their main complaint. */
+  pros: string[];
+  con: string | null;
 };
 
 /** `GET /products/:id/price-history`: a variant's lowest price, the oldest

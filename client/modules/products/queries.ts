@@ -14,6 +14,7 @@ import { api } from "~/lib/api-client";
 import { productKeys, productsPath } from "./keys";
 import type { ProductList } from "./params";
 import type {
+  Comparison,
   PricePoint,
   ProductCardData,
   ProductDetail,
@@ -68,6 +69,22 @@ export function useProduct(product: ProductDetail) {
     queryFn: ({ signal }) =>
       api.get<ProductDetail>(`/products/${product.id}`, { signal }),
     initialData: product,
+    staleTime: 60_000,
+  });
+}
+
+/** The compared products, from what the server page loaded. After one is taken
+ * out, the old answer stays while the new one loads. */
+export function useComparison(ids: string[], loaded: Comparison | undefined) {
+  const isLoaded =
+    loaded?.products.map((p) => p.id).join() === ids.join() && ids.length > 1;
+  return useQuery({
+    queryKey: productKeys.compare(useLocale(), ids),
+    queryFn: ({ signal }) =>
+      api.get<Comparison>(`/products/compare?ids=${ids.join()}`, { signal }),
+    enabled: ids.length > 1,
+    initialData: isLoaded ? loaded : undefined,
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 }

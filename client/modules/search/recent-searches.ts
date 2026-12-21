@@ -1,21 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { localStore } from "~/lib/local-store";
 
 const KEY = "recent_searches";
 const KEPT = 8;
-const listeners = new Set<() => void>();
-/** In memory too: storage can be blocked or full. */
-let memory: string | null | undefined;
-
-function read(): string | null {
-  if (memory === undefined) {
-    try {
-      memory = localStorage.getItem(KEY);
-    } catch {
-      memory = null;
-    }
-  }
-  return memory;
-}
+const store = localStore(KEY);
 
 function parse(text: string | null): string[] {
   try {
@@ -28,43 +15,21 @@ function parse(text: string | null): string[] {
   }
 }
 
-function write(list: string[]) {
-  memory = JSON.stringify(list.slice(0, KEPT));
-  try {
-    localStorage.setItem(KEY, memory);
-  } catch {
-    // This page still remembers them.
-  }
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  // Another tab changed them.
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== KEY && event.key !== null) return;
-    memory = undefined;
-    listener();
-  };
-  listeners.add(listener);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
-}
+const write = (list: string[]) =>
+  store.write(JSON.stringify(list.slice(0, KEPT)));
 
 /** What was searched on this device, the last first (PRD §4.18). */
 export function useRecentSearches(): string[] {
-  return parse(useSyncExternalStore(subscribe, read, () => null));
+  return parse(store.useValue((text) => text));
 }
 
 const same = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function addRecentSearch(q: string) {
   const isSame = same(q);
-  write([q, ...parse(read()).filter((other) => !isSame(other))]);
+  write([q, ...parse(store.read()).filter((other) => !isSame(other))]);
 }
 
 export function removeRecentSearch(q: string) {
-  write(parse(read()).filter((other) => other !== q));
+  write(parse(store.read()).filter((other) => other !== q));
 }

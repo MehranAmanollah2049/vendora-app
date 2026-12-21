@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import type { Locale } from "~/i18n/routing";
+import { CompareTray } from "~/widgets/compare/compare-tray";
 import { TabBar } from "~/widgets/phone-bars/tab-bar";
 import { SiteFooter } from "~/widgets/site-footer/site-footer";
 import { SiteHeader } from "~/widgets/site-header/site-header";
@@ -20,6 +21,7 @@ export default async function StoreLayout({
         {children}
       </main>
       <SiteFooter />
+      <CompareTray />
       <TabBar />
     </>
   );

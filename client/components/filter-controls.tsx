@@ -244,6 +244,19 @@ export function RadioRow({
   );
 }
 
+/** The switch itself, inside a `Switch.Root` that is a `group/row`. */
+export const SwitchTrack = ({ className }: { className?: string }) => (
+  <span
+    aria-hidden
+    className={cn(
+      "bg-faint/40 group-data-checked/row:bg-brand flex h-[22px] w-[38px] shrink-0 rounded-full p-0.5 transition-colors duration-200",
+      className,
+    )}
+  >
+    <span className="bg-background size-[18px] rounded-full shadow-sm transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-data-checked/row:translate-x-4 motion-reduce:transition-none rtl:group-data-checked/row:-translate-x-4" />
+  </span>
+);
+
 export function SwitchRow({
   label,
   count,
@@ -268,15 +281,7 @@ export function SwitchRow({
       >
         {!off && <Ripple />}
         <span className="min-w-0 truncate">{label}</span>
-        <span
-          aria-hidden
-          className={cn(
-            "bg-faint/40 group-data-checked/row:bg-brand flex h-[22px] w-[38px] shrink-0 rounded-full p-0.5 transition-colors duration-200",
-            off && "bg-border",
-          )}
-        >
-          <span className="bg-background size-[18px] rounded-full shadow-sm transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-data-checked/row:translate-x-4 motion-reduce:transition-none rtl:group-data-checked/row:-translate-x-4" />
-        </span>
+        <SwitchTrack className={off ? "bg-border" : undefined} />
       </Switch.Root>
     </Reason>
   );
