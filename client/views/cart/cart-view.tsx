@@ -116,7 +116,7 @@ function Full({ cart }: { cart: Cart }) {
   const live = cart.shipments.filter((s) => s.lines.some((l) => l.stock > 0));
   return (
     <>
-      <StepBar />
+      <StepBar current="cart" />
       <Title count={badgeCount(cart)} />
       <div className={GRID}>
         <div
@@ -219,7 +219,7 @@ function Empty({ cart }: { cart: Cart }) {
 
 const Loading = () => (
   <>
-    <StepBar />
+    <StepBar current="cart" />
     <Skeleton className="mb-5 h-8 w-44 max-md:hidden" />
     <div className={GRID}>
       <div className="md:border-border md:rounded-2xl md:border">

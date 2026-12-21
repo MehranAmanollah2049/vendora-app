@@ -4,8 +4,6 @@ import {
   AlertCircleIcon,
   Add01Icon,
   ArrowRight01Icon,
-  Briefcase01Icon,
-  Home01Icon,
   Location01Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
@@ -30,6 +28,7 @@ import { choosePlace, useChosenPlace } from "~/modules/addresses/chosen-place";
 import { matchCities } from "~/modules/addresses/match-cities";
 import { useAddresses, useCities } from "~/modules/addresses/queries";
 import type { Address, City } from "~/modules/addresses/types";
+import { useAddressLabel } from "~/modules/addresses/use-address-label";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { Button, buttonVariants } from "~/ui/button";
@@ -354,6 +353,7 @@ function AddressList({
   onDone: () => void;
 }) {
   const t = useT("delivery");
+  const labelOf = useAddressLabel();
   const group = useId();
   if (addresses.length === 0) {
     return (
@@ -365,11 +365,6 @@ function AddressList({
       />
     );
   }
-  // The form's own words (PRD §12.5) are translated, anyone else's are not.
-  const known: Record<string, { icon: IconSvgElement; name: string }> = {
-    Home: { icon: Home01Icon, name: t("home") },
-    Work: { icon: Briefcase01Icon, name: t("work") },
-  };
   return (
     <div
       role="radiogroup"
@@ -381,8 +376,7 @@ function AddressList({
           key={id}
           group={group}
           checked={id === chosen?.id}
-          icon={known[label]?.icon ?? Location01Icon}
-          title={known[label]?.name ?? label}
+          {...labelOf(label)}
           isDefault={isDefault}
           text={`${[line1, line2].filter(Boolean).join(", ")} · ${city}`}
           onPick={() => choosePlace("deliver_address", id)}

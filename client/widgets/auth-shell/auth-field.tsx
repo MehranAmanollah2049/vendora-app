@@ -1,32 +1,12 @@
 "use client";
 
-import {
-  AlertCircleIcon,
-  ViewIcon,
-  ViewOffSlashIcon,
-} from "@hugeicons/core-free-icons";
+import { ViewIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 
-import { Collapse } from "~/components/collapse";
+import { FieldError } from "~/components/field-error";
 import { useT } from "~/i18n/use-t";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-
-/** A red message with its alert icon; opens and closes smoothly. */
-export function FieldError({ id, message }: { id: string; message?: string }) {
-  return (
-    <Collapse show={!!message}>
-      <p
-        id={id}
-        role="alert"
-        className="text-link flex items-center gap-1.5 pt-1.5 text-[13px]"
-      >
-        <Icon icon={AlertCircleIcon} size={14} />
-        {message}
-      </p>
-    </Collapse>
-  );
-}
 
 /** The 48px auth input (PRD §12.9): label, leading icon, red focus and error
  * ring, and a show/hide eye on passwords. */

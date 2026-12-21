@@ -68,6 +68,10 @@ const schema = z
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default("gemini-helium"),
 
+    // Who we are to OpenStreetMap's Nominatim (PRD §4.22); its policy asks for a
+    // way to reach us, so without one APP_URL stands in.
+    NOMINATIM_USER_AGENT: z.string().optional(),
+
     LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
 
     // Only the seed reads these; it fails with a clear message when unset.

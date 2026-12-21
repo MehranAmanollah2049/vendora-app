@@ -85,8 +85,11 @@ export function ResponsiveDialogContent({
     <DrawerContent
       className={cn(
         "pb-[env(safe-area-inset-bottom)]",
-        full &&
+        full && [
           "h-dvh pt-[env(safe-area-inset-top)] data-[swipe-axis=y]:[--drawer-content-max-height:100dvh] data-[swipe-direction=down]:rounded-t-none",
+          // A sheet over it (a long select) only dims it: no shrinking behind.
+          "[--peek:0px] [--stack-step:0] data-nested-drawer-open:brightness-60 data-[swipe-axis=y]:data-nested-drawer-open:h-dvh data-nested-drawer-open:[&>*]:opacity-100!",
+        ],
         className,
       )}
     >

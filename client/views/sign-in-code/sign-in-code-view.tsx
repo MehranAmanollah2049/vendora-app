@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { CODE_LENGTH, CodeInput } from "~/components/code-input";
+import { FieldError } from "~/components/field-error";
 import { RollingText } from "~/components/rolling-text";
 import { Swap } from "~/components/swap";
 import { Link, useRouter } from "~/i18n/navigation";
@@ -28,7 +29,6 @@ import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
-import { FieldError } from "~/widgets/auth-shell/auth-field";
 import { AuthNote } from "~/widgets/auth-shell/auth-note";
 import { AuthNotice } from "~/widgets/auth-shell/auth-notice";
 import { AuthScreen } from "~/widgets/auth-shell/auth-screen";
