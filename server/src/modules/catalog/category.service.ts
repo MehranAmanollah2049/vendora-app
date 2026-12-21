@@ -21,7 +21,9 @@ type Shelf = {
 /** Approved products with an active offer, counted per leaf and brand, with
  * the biggest sale running now. */
 function liveShelves(): Promise<Shelf[]> {
-  const onSale = { $and: [{ $gt: ["$stock", 0] }, onSaleAt(new Date())] };
+  const onSale = {
+    $and: [{ $gt: ["$stock", "$reserved"] }, onSaleAt(new Date())],
+  };
   return Offer.aggregate<Shelf>([
     { $match: { status: "active" } },
     {

@@ -5,7 +5,7 @@ import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
 import type { AttributeDef } from "./category.types.js";
-import { Offer } from "./offer.model.js";
+import { availableOf, Offer } from "./offer.model.js";
 import { cardOffers } from "./product-card.service.js";
 import type { CardOffer, DealOffer } from "./product-card.types.js";
 import type {
@@ -134,7 +134,9 @@ async function loadRows(
       }),
       status: "active",
     })
-      .select("productId storeId variantId stock shipsInDays warranty.months")
+      .select(
+        "productId storeId variantId stock reserved shipsInDays warranty.months",
+      )
       .lean(),
     Variant.find(ofThese).select("attrs").lean(),
     deals
@@ -153,8 +155,8 @@ async function loadRows(
       card: cards[i]!,
       offers: own.map((o) => ({
         store: String(o.storeId),
-        inStock: o.stock > 0,
-        fast: o.stock > 0 && o.shipsInDays <= 1,
+        inStock: availableOf(o) > 0,
+        fast: availableOf(o) > 0 && o.shipsInDays <= 1,
         warranty: o.warranty.months > 0,
         attrs: attrsOf.get(String(o.variantId)) ?? {},
       })),

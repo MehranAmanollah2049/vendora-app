@@ -245,7 +245,7 @@ Indexes: `{ categoryId, status, 'stats.minPrice' }`, `{ brandId }`, `{ 'specs.<f
 | saleSold                  | int?                           | units sold in the current sale, the "N% sold" bar (§14.5); 0 for a new sale |
 | saleRepeats               | boolean?                       | demo seed only: the sale starts again when it ends (§18.3)                  |
 | stock                     | int                            | ≥ 0                                                                         |
-| reserved                  | int                            | held by unpaid orders (§4.9)                                                |
+| reserved                  | int                            | held by unpaid orders (§4.9); every public `stock` is `stock − reserved`    |
 | warranty                  | `{ months: int, text?: L10n }` | 0 = no warranty                                                             |
 | shipsInDays               | int                            | 0–30, shown as "Ships in N days"                                            |
 | note                      | L10n?                          | condition / seller note, ≤ 200 chars ("Sealed box, original")               |
@@ -265,34 +265,35 @@ Indexes: `{ categoryId, status, 'stats.minPrice' }`, `{ brandId }`, `{ 'specs.<f
 
 **Order** (one checkout):
 
-| Field     | Type                                                                                              | Notes                                                     |
-| --------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| number    | string                                                                                            | human, e.g. `VD-24-000123`, unique                        |
-| userId    | ObjectId                                                                                          |                                                           |
-| address   | Address snapshot                                                                                  |                                                           |
-| discount  | `{ codeId, code, amount }?`                                                                       | one code per order                                        |
-| totals    | `{ itemsSubtotal, discount, shipping, total }`                                                    | cents                                                     |
-| payment   | `{ method: wallet \| gateway, intentId?, status: pending \| paid \| failed \| expired, paidAt? }` |                                                           |
-| status    | `pending_payment` \| `paid` \| `completed` \| `cancelled` \| `expired`                            | `completed` when every shipment is delivered or cancelled |
-| expiresAt | Date                                                                                              | unpaid orders expire after 15 min (§4.9)                  |
+| Field       | Type                                                                                              | Notes                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| number      | string                                                                                            | human, e.g. `VD-24-000123`, unique                        |
+| userId      | ObjectId                                                                                          |                                                           |
+| address     | Address snapshot                                                                                  |                                                           |
+| discount    | `{ codeId, code, amount }?`                                                                       | one code per order                                        |
+| totals      | `{ itemsSubtotal, discount, shipping, total }`                                                    | cents                                                     |
+| payment     | `{ method: wallet \| gateway, intentId?, status: pending \| paid \| failed \| expired, paidAt? }` |                                                           |
+| status      | `pending_payment` \| `paid` \| `completed` \| `cancelled` \| `expired`                            | `completed` when every shipment is delivered or cancelled |
+| expiresAt   | Date                                                                                              | unpaid orders expire after 15 min (§4.9)                  |
+| checkoutKey | string?                                                                                           | the `Idempotency-Key` it was made with, unique per user   |
 
 **Shipment** (one per store in the order; separate collection for seller queries):
 
-| Field            | Type                                                                                    | Notes                                                       |
-| ---------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| orderId, storeId | ObjectId                                                                                |                                                             |
-| items            | `{ offerId, productId, variantId, title: L10n, image, variantLabel, unitPrice, qty }[]` | snapshots                                                   |
-| subtotal         | int                                                                                     | items at effective price                                    |
-| sellerDiscount   | int                                                                                     | from a seller code (§4.14)                                  |
-| platformDiscount | int                                                                                     | share of a platform code (§4.14)                            |
-| shippingFee      | int                                                                                     | platform flat fee (§4.11)                                   |
-| commissionRate   | number                                                                                  | snapshot of settings at order time (0 for Vendora)          |
-| commission       | int                                                                                     | `round((subtotal − sellerDiscount) × rate)`                 |
-| sellerNet        | int                                                                                     | `subtotal − sellerDiscount − commission`                    |
-| status           | `awaiting_payment` \| `paid` \| `checking` \| `sending` \| `delivered` \| `cancelled`   |                                                             |
-| history          | `{ status, at, by: "auto" \| "buyer" \| "seller", userId?, note? }[]`                   | timeline shown to buyer, seller, admin                      |
-| autoAt           | Date?                                                                                   | when auto-process will move it next (shown as a countdown)  |
-| tracking         | `{ number, carrier, setAt, by }?`                                                       | set when it goes to `sending` (§4.13.1); shown to the buyer |
+| Field            | Type                                                                                    | Notes                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| orderId, storeId | ObjectId                                                                                |                                                                                                                                                |
+| items            | `{ offerId, productId, variantId, title: L10n, image, variantLabel, unitPrice, qty }[]` | snapshots; title L10n, `variantLabel` English. `saleStartsAt?`: the sale it was bought in, so a cancel gives `saleSold` back to that sale only |
+| subtotal         | int                                                                                     | items at effective price                                                                                                                       |
+| sellerDiscount   | int                                                                                     | from a seller code (§4.14)                                                                                                                     |
+| platformDiscount | int                                                                                     | share of a platform code (§4.14)                                                                                                               |
+| shippingFee      | int                                                                                     | platform flat fee (§4.11)                                                                                                                      |
+| commissionRate   | number                                                                                  | snapshot of settings at order time (0 for Vendora)                                                                                             |
+| commission       | int                                                                                     | `round((subtotal − sellerDiscount) × rate)`                                                                                                    |
+| sellerNet        | int                                                                                     | `subtotal − sellerDiscount − commission`                                                                                                       |
+| status           | `awaiting_payment` \| `paid` \| `checking` \| `sending` \| `delivered` \| `cancelled`   |                                                                                                                                                |
+| history          | `{ status, at, by: "auto" \| "buyer" \| "seller", userId?, note? }[]`                   | timeline shown to buyer, seller, admin                                                                                                         |
+| autoAt           | Date?                                                                                   | when auto-process will move it next (shown as a countdown)                                                                                     |
+| tracking         | `{ number, carrier, setAt, by }?`                                                       | set when it goes to `sending` (§4.13.1); shown to the buyer                                                                                    |
 
 ### 3.12 Money: Account and LedgerEntry (immutable ledger)
 
@@ -472,9 +473,9 @@ Recomputed in the same transaction as the change that affects them (offer change
 1. **Address**: pick a saved address or add one (map picker, §4.22).
 2. **Review**: shipments by store, shipping fee per shipment, ships-in dates.
 3. **Payment method**: **Wallet** (only when `available ≥ total`; otherwise shown disabled with "Top up $X") or **Card (MockGateway)**. No split payments.
-4. `POST /checkout { addressId, paymentMethod, discountCode? }` → in one transaction:
-   - revalidate cart and code; on any change → `409 CART_CHANGED` with the details (client shows them and refreshes),
-   - **reserve stock**: per offer `stock − reserved ≥ qty` conditional increment of `reserved`,
+4. `POST /checkout { addressId, paymentMethod, items, total, discountCode? }` (`items` and `total`: what the buyer saw) → in one transaction:
+   - revalidate cart and code; when the lines, a price or the total differ from what the buyer saw → `409 CART_CHANGED` with the cart as it is now (client shows what changed),
+   - **reserve stock**: per offer `stock − reserved ≥ qty` conditional increment of `reserved`; units bought in a sale also count in `saleSold` (given back on expiry or cancel, unless another sale has started),
    - create the Order (`pending_payment`, `expiresAt = now + paymentTimeoutMin`) and Shipments (`awaiting_payment`),
    - **Wallet**: debit wallet now → order `paid` (step 6) and return `{ order }`.
    - **Gateway**: create a MockGateway PaymentIntent (amount = total, `metadata.orderId`) and return `{ order, paymentUrl }`; the client redirects.
@@ -855,7 +856,7 @@ Built in 3A (home, top half):
   - `banners: { id, title, image, link }[]`: the active `home` banners in order.
   - `categories: { slug, name, image, productCount }[]`: the main (top) categories with stock, in menu order, with their short names.
   - `departments: { slug, name, tiles: { slug, name, image }[] }[]`: always 4 tiles (§4.21).
-  - `deals`: up to 8 `ProductCard`s with `saleEndsAt` and `soldPct` (0–99, `saleSold` of `saleSold + stock`): sales ending within 7 days, the biggest discount first, one per product. `dealsEndAt` (4E): when the first of **all** the deals ends, also one that isn't among the 8, or `null`.
+  - `deals`: up to 8 `ProductCard`s with `saleEndsAt` and `soldPct` (0–99, `saleSold` of `saleSold` + what is left): sales ending within 7 days, the biggest discount first, one per product. `dealsEndAt` (4E): when the first of **all** the deals ends, also one that isn't among the 8, or `null`.
   - `freeShippingOver`: cents, or `null` when shipping is never free.
 - `GET /uploads/:file` (public, local storage driver): the stored WebP, cached for good.
 
@@ -969,7 +970,8 @@ Built in 7B (checkout address):
   - `shipments[]`, one per store: `{ store: { slug, name, isPlatform, logo }, subtotal, shippingFee, shipsInDays, lines }`; `lines[]`: `{ offerId, product: { id, slug, title, image }, variant: { id, label, hex }, price, oldPrice, discountPct, stock, qty, max, lowered, priceWas, warrantyMonths }`. `stock: 0`: it can't be bought any more and counts in no total; `lowered`: fewer are left than were asked for; `priceWas`: the price when it was added, `null` when it is still the same. `saved[]`: `{ offerId, product, variant, price, oldPrice, discountPct, stock }`, the newest 20, always empty for guests
   - an unknown offer or line → `404`; nothing left of it → `409 OUT_OF_STOCK`; a 51st line → `409 CONFLICT`
 - `POST /cart/discount { code }` (preview), `DELETE /cart/discount`
-- `POST /checkout` (Idempotency-Key) → `{ order, paymentUrl? }`
+- `POST /checkout { addressId, paymentMethod, items: { offerId, qty, price }[], total }` (7C; the `Idempotency-Key` header is required, a UUID) → `201 { order: { id, number, status, total, expiresAt }, paymentUrl? }`. `items` and `total` are the lines that can be bought and the total the buyer saw. Until 7D `paymentMethod` is only `gateway`, and there is no `paymentUrl`
+  - the same key again → the same order; anything differs from what the buyer saw → `409 CART_CHANGED`, `details: { cart }` (as `GET /cart`); another person's address → `404`; 20 per 15 minutes per user
 - `GET /orders?status&cursor`, `GET /orders/:id`, `POST /orders/:id/payment/retry`, `POST /orders/:id/payment/verify`, `POST /orders/:id/cancel` (unpaid), `POST /shipments/:id/cancel { reason }`
 
 **Wallet**: `GET /wallet` (balance), `GET /wallet/transactions?kind&from&to&cursor`, `POST /wallet/deposits { amount }` (Idempotency-Key) → `{ paymentUrl }`, `POST /wallet/deposits/:intentId/verify`
@@ -1040,7 +1042,7 @@ Built in 7B (checkout address):
 
 - Free plan (checked 2026-12-19: 1,000 messages/day, each retry counts as one). The server publishes with `@upstash/qstash` `publishJSON({ url: <SERVER_URL>/api/v1/internal/jobs/…, delay })`.
 - Jobs: `advance` (§4.13), `expire-order` (§4.9). Both idempotent, both verify the signature (§6).
-- **Driver interface** `JobDriver: qstash | local`. `local` (dev and tests) uses an in-process `setTimeout` calling the same handler, so no tunnel is needed locally. Tests call handlers directly.
+- **Driver interface** `JobDriver: qstash | local`. `local` (dev and tests) uses an in-process `setTimeout` calling the same handler, so no tunnel is needed locally; the unpaid orders' timers start again with the server. Tests call handlers directly.
 - **Budget**: one order with 2 shipments costs ~1 expiry + 6 advance messages. 1,000/day ≈ 140 simulated orders/day. If the quota is hit, publish fails → the item keeps `autoAt = null`, the item simply stays in review (admins see "Waiting for an admin"), logged as a warning. An admin can always act.
 - Fallback sweep: any admin opening the admin dashboard triggers `POST /admin/jobs/sweep`, which advances overdue items (`autoAt < now − 30 s`) — covers lost messages without a cron.
 
@@ -1285,7 +1287,7 @@ Status (2026-12-13): the cart, checkout and order-result designs, desktop and ph
   - **Shipping**: "Deliver to {label}" card with the address and a "Change ›" link; one card per shipment ("Shipment N of M", "Sold by X · N items", fee pill, green Calendar03 arrival line, 76px item thumbnails with a ×N badge and a name tooltip); a grey note for unavailable lines ("… is unavailable, so it isn't in this order. It stays in your cart.").
   - **Payment**: "How would you like to pay?" with two radio cards: **Vendora wallet** (Wallet01; balance; when the balance is below the total the card is greyed and disabled, with "Your wallet is $X short. Top up wallet" under it) and **Bank card** (CreditCard; "You'll pay on the secure test payment page. No real money."). Desktop: radio · icon · text · balance; phone: icon · text · radio at the end, balance inside the subtitle, one-line copy. Then the **Discount code** card (input + Apply; errors "Enter a code", "This code doesn't exist or has expired", "None of your items qualify for this code"; applied state "WINTER10 applied · −$X" with its scope and a remove ×). Then a review card: "Deliver to … Change ›" and "N shipments · N items / Arriving … View ›".
   - Sticky summary as in the cart plus the code row; button per step: "Continue to shipping", "Continue to payment", "Pay $X" / "Pay $X from wallet" (phone: "Continue" / "Pay $X"). Payment fine print: "After you pay, your items are held for 15 minutes. If payment doesn't finish in time, the order is cancelled and nothing is charged."
-  - **409 CART_CHANGED** (§4.9): an alert dialog "Some items changed" listing each change with a thumbnail ("Price went up from $99 to $109", "Only 1 left. Quantity changed from 2 to 1"), the **new total**, and "Back to cart" / "Continue" (Continue applies the changes and returns to payment).
+  - **409 CART_CHANGED** (§4.9): an alert dialog "Some items changed" listing each change with a thumbnail ("Price went up from $99 to $109", "Only 1 left. Quantity changed from 2 to 1"), the **new total**, and "Back to cart" / "Continue" (Continue applies the changes and returns to payment). "Continue to payment" on the shipping step checks the cart once more and shows the same dialog (7C). On phones it is a bottom sheet (§14.7).
   - Guest at checkout: sign in first (§12.9), then back to `/checkout`; the cart is merged (§4.8).
 - **Result `/checkout/result`** (same minimal header; step bar all done on success, Payment current otherwise; centered column max 560px; phone: close × top end, actions in a bottom bar):
   - **Order placed**: green tick circle (pop-in), "Thanks, your order is placed", receipt line; a card with Order number, Paid (amount · method), Deliver to; a card listing shipments with arrival and thumbnails; "Track your order" + "Continue shopping".

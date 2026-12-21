@@ -18,7 +18,7 @@ import { SellerLogo } from "~/widgets/product-page/parts";
 import { Line } from "./cart-line";
 import { Folding } from "./folding";
 
-function arrivalOf(shipsInDays: number, locale: Locale) {
+export function arrivalOf(shipsInDays: number, locale: Locale) {
   const day = new Date();
   day.setDate(day.getDate() + shipsInDays);
   return formatDayMonth(day.toISOString(), locale);
@@ -107,7 +107,7 @@ export function Shipment({
   );
 }
 
-function Fee({ fee, className }: { fee: number; className: string }) {
+export function Fee({ fee, className }: { fee: number; className?: string }) {
   const t = useT("cart");
   return (
     <StatusBadge tone={fee === 0 ? "ok" : "off"} className={className}>

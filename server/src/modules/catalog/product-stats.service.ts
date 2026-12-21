@@ -1,7 +1,7 @@
-import { trusted, type ClientSession, type Types } from "mongoose";
+import { type ClientSession, type Types } from "mongoose";
 
 import { Review } from "../reviews/review.model.js";
-import { Offer } from "./offer.model.js";
+import { Offer, withAvailable } from "./offer.model.js";
 import { priceAt } from "./product-card.service.js";
 import { Product } from "./product.model.js";
 
@@ -19,7 +19,7 @@ export async function refreshOfferStats(
   const offers = await Offer.find({
     productId,
     status: "active",
-    stock: trusted({ $gt: 0 }),
+    ...withAvailable(),
   })
     .select("storeId price salePrice saleStartsAt saleEndsAt")
     .session(session)

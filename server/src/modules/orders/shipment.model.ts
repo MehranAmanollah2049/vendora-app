@@ -28,6 +28,8 @@ export type ShipmentFields = {
     variantLabel: string;
     unitPrice: number;
     qty: number;
+    /** Bought on the sale that started then: what counted in `saleSold`. */
+    saleStartsAt?: Date;
   }[];
   subtotal: number;
   sellerDiscount: number;
@@ -41,7 +43,17 @@ export type ShipmentFields = {
     status: ShipmentStatus;
     at: Date;
     by: "auto" | "buyer" | "seller";
+    userId?: Types.ObjectId;
+    note?: string;
   }[];
+  /** When auto-process moves it on. */
+  autoAt?: Date;
+  tracking?: {
+    number: string;
+    carrier: string;
+    setAt: Date;
+    by: "auto" | "seller";
+  };
   createdAt: Date;
   updatedAt: Date;
 };
@@ -66,6 +78,7 @@ const shipmentSchema = new Schema<ShipmentFields>(
         variantLabel: { type: String, default: "" },
         unitPrice: cents,
         qty: { type: Number, required: true, min: 1 },
+        saleStartsAt: Date,
       },
     ],
     subtotal: cents,
@@ -86,8 +99,22 @@ const shipmentSchema = new Schema<ShipmentFields>(
           enum: ["auto", "buyer", "seller"],
           required: true,
         },
+        userId: Schema.Types.ObjectId,
+        note: String,
       },
     ],
+    autoAt: Date,
+    tracking: {
+      type: new Schema(
+        {
+          number: { type: String, required: true },
+          carrier: { type: String, required: true },
+          setAt: { type: Date, required: true },
+          by: { type: String, enum: ["auto", "seller"], required: true },
+        },
+        { _id: false },
+      ),
+    },
   },
   { timestamps: true },
 );

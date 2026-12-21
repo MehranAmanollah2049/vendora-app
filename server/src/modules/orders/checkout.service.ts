@@ -1,0 +1,194 @@
+import { Types, type ClientSession } from "mongoose";
+
+import { afterCommit, inTransaction } from "../../lib/after-commit.js";
+import { ConflictError, NotFoundError } from "../../lib/errors.js";
+import type { Locale } from "../../lib/locale.js";
+import { Address } from "../addresses/address.model.js";
+import { offersOf, viewCart } from "../cart/cart-view.service.js";
+import { Cart } from "../cart/cart.model.js";
+import { getCart } from "../cart/cart.service.js";
+import type { PublicCart } from "../cart/cart.types.js";
+import { reserveStock } from "../catalog/offer-stock.service.js";
+import { priceAt } from "../catalog/product-card.service.js";
+import { refreshOfferStats } from "../catalog/product-stats.service.js";
+import { readSettings } from "../settings/settings.service.js";
+import { Order, type OrderFields } from "./order.model.js";
+import type { CheckoutBody } from "./order.schemas.js";
+import { scheduleExpiry } from "./order.service.js";
+import type { PublicOrder } from "./order.types.js";
+import { Shipment, type ShipmentFields } from "./shipment.model.js";
+
+const toPublicOrder = (order: OrderFields): PublicOrder => ({
+  id: order._id.toHexString(),
+  number: order.number,
+  status: order.status,
+  total: order.totals.total,
+  expiresAt: order.expiresAt.toISOString(),
+});
+
+/** Turns the cart into an unpaid order that holds its stock (PRD §4.9). The
+ * same `key` again answers with the order it made the first time. */
+export async function checkout(
+  userId: Types.ObjectId,
+  key: string,
+  body: CheckoutBody,
+  locale: Locale,
+): Promise<PublicOrder> {
+  const made = () => Order.findOne({ userId, checkoutKey: key }).lean();
+  const before = await made();
+  if (before) return toPublicOrder(before);
+  try {
+    return toPublicOrder(await placeOrder(userId, key, body, locale));
+  } catch (error) {
+    // Its twin, sent at the same moment, was faster and took the stock.
+    const twin = await made();
+    if (twin) return toPublicOrder(twin);
+    throw error;
+  }
+}
+
+async function placeOrder(
+  userId: Types.ObjectId,
+  key: string,
+  body: CheckoutBody,
+  locale: Locale,
+): Promise<OrderFields> {
+  const [address, cart, settings] = await Promise.all([
+    Address.findOne({ _id: new Types.ObjectId(body.addressId), userId }).lean(),
+    Cart.findOne({ userId }).lean(),
+    readSettings(),
+  ]);
+  if (!address) throw new NotFoundError("Address not found");
+  const items = cart?.items ?? [];
+  // In English: the sellers and the panels read the same snapshot.
+  const [view, offers] = await Promise.all([
+    viewCart(items, [], "en"),
+    offersOf(items.map((i) => i.offerId)),
+  ]);
+  const changed = async () =>
+    new ConflictError("CART_CHANGED", "Some items changed", {
+      cart: await getCart(userId, locale),
+    });
+  if (!isWhatWasSeen(view, body)) throw await changed();
+
+  const now = new Date();
+  const orderId = new Types.ObjectId();
+  return inTransaction(async (session) => {
+    const shipments: Omit<ShipmentFields, "_id" | "createdAt" | "updatedAt">[] =
+      [];
+    for (const { subtotal, shippingFee, lines } of view.shipments) {
+      const snapshots: ShipmentFields["items"] = [];
+      for (const { offerId, price, qty, product, variant } of lines) {
+        const found = offers.get(offerId);
+        // Can't be bought: it stays in the cart.
+        if (!found || found.stock === 0) continue;
+        const { offer } = found;
+        const held =
+          priceAt(now, offer) === price &&
+          (await reserveStock(offer, qty, now, session));
+        // Thrown, so what is already held for the others is given back.
+        if (!held) throw await changed();
+        snapshots.push({
+          offerId: offer._id,
+          productId: offer.productId,
+          variantId: offer.variantId,
+          title: found.product.title,
+          image: product.image ?? "",
+          variantLabel: variant.label,
+          unitPrice: price,
+          qty,
+          ...held,
+        });
+      }
+      if (snapshots.length === 0) continue;
+      const { store } = offers.get(lines[0]!.offerId)!;
+      // Vendora's own sales pay none (PRD §3.11).
+      const commissionRate = store.isPlatform ? 0 : settings.commissionRate;
+      const commission = Math.round(subtotal * commissionRate);
+      shipments.push({
+        orderId,
+        storeId: store._id,
+        items: snapshots,
+        subtotal,
+        sellerDiscount: 0,
+        platformDiscount: 0,
+        shippingFee,
+        commissionRate,
+        commission,
+        sellerNet: subtotal - commission,
+        status: "awaiting_payment",
+        history: [{ status: "awaiting_payment", at: now, by: "buyer", userId }],
+      });
+    }
+    const sold = shipments.flatMap((s) => s.items.map((i) => i.productId));
+    for (const id of new Set(sold.map(String))) {
+      await refreshOfferStats(new Types.ObjectId(id), session);
+    }
+
+    const { shipping, total } = view.totals;
+    const [created] = await Order.create(
+      [
+        {
+          _id: orderId,
+          number: await nextNumber(now, session),
+          userId,
+          address: {
+            recipientName: address.recipientName,
+            phone: address.phone,
+            country: address.country,
+            city: address.city,
+            line1: address.line1,
+            line2: address.line2,
+            postalCode: address.postalCode,
+          },
+          totals: {
+            itemsSubtotal: total - shipping,
+            discount: 0,
+            shipping,
+            total,
+          },
+          payment: { method: body.paymentMethod, status: "pending" },
+          status: "pending_payment",
+          expiresAt: new Date(
+            now.getTime() + settings.paymentTimeoutMin * 60_000,
+          ),
+          checkoutKey: key,
+        },
+      ],
+      { session },
+    );
+    await Shipment.insertMany(shipments, { session });
+    afterCommit(session, "order expiry", () => scheduleExpiry(created!));
+    return created!.toObject();
+  });
+}
+
+/** The lines that count, their prices and the total are those the buyer
+ * agreed to. */
+function isWhatWasSeen(view: PublicCart, { items, total }: CheckoutBody) {
+  const lines = view.shipments
+    .flatMap((s) => s.lines)
+    .filter((l) => l.stock > 0);
+  const seen = new Map(items.map((i) => [i.offerId.toLowerCase(), i]));
+  return (
+    view.totals.total === total &&
+    lines.length === items.length &&
+    lines.every((l) => {
+      const item = seen.get(l.offerId);
+      return item?.qty === l.qty && item.price === l.price;
+    })
+  );
+}
+
+/** "VD-26-000123", counted per year. Two orders at once get the same one, and
+ * the unique index makes one of the transactions start over. */
+async function nextNumber(now: Date, session: ClientSession) {
+  const prefix = `VD-${String(now.getUTCFullYear()).slice(2)}-`;
+  const last = await Order.findOne({ number: new RegExp(`^${prefix}`) })
+    .sort({ number: -1 })
+    .select("number")
+    .session(session)
+    .lean();
+  const count = Number(last?.number.slice(prefix.length) ?? 0) + 1;
+  return prefix + String(count).padStart(6, "0");
+}

@@ -9,7 +9,7 @@ import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
 import type { AttributeDef, CategoryFields } from "./category.types.js";
 import { DEAL_WINDOW_MS, soldPercent } from "./deal.service.js";
-import { Offer } from "./offer.model.js";
+import { availableOf, Offer, withAvailable } from "./offer.model.js";
 import { buyBoxOrder, priceAt } from "./product-card.service.js";
 import type {
   PublicOffer,
@@ -58,7 +58,7 @@ export async function productDetail(
       Offer.find({
         productId,
         status: "active",
-        stock: trusted({ $gt: 0 }),
+        ...withAvailable(),
       })
         .sort({ _id: 1 })
         .lean(),
@@ -87,8 +87,8 @@ export async function productDetail(
       saleEndsAt: onSale ? o.saleEndsAt!.toISOString() : null,
       flashDeal:
         onSale && o.saleEndsAt!.getTime() - now.getTime() <= DEAL_WINDOW_MS,
-      soldPct: onSale ? soldPercent(o.saleSold ?? 0, o.stock) : null,
-      stock: o.stock,
+      soldPct: onSale ? soldPercent(o.saleSold ?? 0, availableOf(o)) : null,
+      stock: availableOf(o),
       warrantyMonths: o.warranty.months,
       shipsInDays: o.shipsInDays,
       note: o.note ? localize(o.note, locale) : null,

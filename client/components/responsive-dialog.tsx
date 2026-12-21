@@ -158,6 +158,17 @@ export function ResponsiveDialogHeader({
   );
 }
 
+/** For a dialog that starts with something else than the header. */
+export function ResponsiveDialogTitle(
+  props: ComponentProps<typeof DialogTitle>,
+) {
+  return useContext(PhoneContext) ? (
+    <DrawerTitle {...(props as ComponentProps<typeof DrawerTitle>)} />
+  ) : (
+    <DialogTitle {...props} />
+  );
+}
+
 /** Scrolls when the content is taller than the dialog. */
 export function ResponsiveDialogBody({
   className,
