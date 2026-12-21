@@ -31,14 +31,18 @@ const toPublic = (
   };
 };
 
-/** Favorites first, then the oldest list first. Favorites is made on the
- * first read, so the client always has its id (PRD §3.17). */
-export async function listLists(userId: Types.ObjectId): Promise<PublicList[]> {
-  await FavoriteList.updateOne(
+/** Made the first time it is needed (PRD §3.17). */
+const favorites = (userId: Types.ObjectId) =>
+  FavoriteList.findOneAndUpdate(
     { userId, isDefault: true },
     { $setOnInsert: { name: "Favorites", items: [] } },
-    { upsert: true },
+    { upsert: true, returnDocument: "after", lean: true },
   );
+
+/** Favorites first, then the oldest list first. Favorites is made on the
+ * first read, so the client always has its id. */
+export async function listLists(userId: Types.ObjectId): Promise<PublicList[]> {
+  await favorites(userId);
   const lists = await FavoriteList.find({ userId })
     .sort({ isDefault: -1, createdAt: 1, _id: 1 })
     .lean();
@@ -113,6 +117,7 @@ export async function saveItem(
   userId: Types.ObjectId,
   listId: string,
   productId: string,
+  from: Pick<FavoriteListFields["items"][number], "offerIds" | "fromCart"> = {},
 ): Promise<void> {
   const _id = new Types.ObjectId(listId);
   const pid = new Types.ObjectId(productId);
@@ -127,7 +132,7 @@ export async function saveItem(
       "items.productId": trusted({ $ne: pid }),
       [`items.${MAX_ITEMS - 1}`]: trusted({ $exists: false }),
     },
-    { $push: { items: { productId: pid, addedAt: new Date() } } },
+    { $push: { items: { productId: pid, addedAt: new Date(), ...from } } },
   );
   if (matchedCount === 1) return;
   const list = await FavoriteList.findOne({ _id, userId })
@@ -150,4 +155,51 @@ export async function removeItem(
     { $pull: { items: { productId: new Types.ObjectId(productId) } } },
   );
   if (matchedCount === 0) throw new NotFoundError();
+}
+
+/** "Save for later" (PRD §4.8): the product in Favorites, with the offer that
+ * was in the cart. */
+export async function saveOffer(
+  userId: Types.ObjectId,
+  productId: Types.ObjectId,
+  offerId: Types.ObjectId,
+): Promise<void> {
+  const { _id } = (await favorites(userId))!;
+  const { matchedCount } = await FavoriteList.updateOne(
+    { _id, "items.productId": productId },
+    {
+      $addToSet: { "items.$.offerIds": offerId },
+      $set: { "items.$.addedAt": new Date() },
+    },
+  );
+  if (matchedCount === 1) return;
+  await saveItem(userId, _id.toHexString(), productId.toHexString(), {
+    offerIds: [offerId],
+    fromCart: true,
+  });
+}
+
+/** The offers saved for later, the newest first. */
+export async function savedOffers(
+  userId: Types.ObjectId,
+): Promise<Types.ObjectId[]> {
+  const list = await FavoriteList.findOne({ userId, isDefault: true }).lean();
+  return (list?.items ?? [])
+    .toSorted((a, b) => b.addedAt.getTime() - a.addedAt.getTime())
+    .flatMap((i) => (i.offerIds ?? []).toReversed());
+}
+
+/** Back in the cart. A product that was a favorite before stays one. */
+export async function dropSavedOffer(
+  userId: Types.ObjectId,
+  offerId: Types.ObjectId,
+): Promise<void> {
+  const mine = { userId, isDefault: true };
+  await FavoriteList.updateOne(
+    { ...mine, "items.offerIds": offerId },
+    { $pull: { "items.$.offerIds": offerId } },
+  );
+  await FavoriteList.updateOne(mine, {
+    $pull: { items: { fromCart: true, offerIds: { $size: 0 } } },
+  });
 }

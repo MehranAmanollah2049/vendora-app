@@ -31,6 +31,7 @@ export type PublicDealCard = PublicProductCard & {
  * card hides it. */
 export type CardOffer = {
   productId: Types.ObjectId;
+  offerId?: Types.ObjectId;
   price: number;
   oldPrice: number | null;
   discountPct: number;

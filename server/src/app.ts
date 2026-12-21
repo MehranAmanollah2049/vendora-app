@@ -15,6 +15,7 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { cartRoutes } from "./modules/cart/cart.routes.js";
 import { brandRoutes } from "./modules/catalog/brand.routes.js";
 import { categoryRoutes } from "./modules/catalog/category.routes.js";
 import { productRoutes } from "./modules/catalog/product.routes.js";
@@ -91,6 +92,7 @@ export function createApp() {
   api.use(questionRoutes);
   api.use(visitRoutes);
   api.use(listRoutes);
+  api.use(cartRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

@@ -7,6 +7,9 @@ export type PublicComparison = {
   category: { slug: string; name: string };
   /** In the asked order. */
   products: (PublicProductCard & {
+    /** The offer whose price is shown, for "Add to cart"; `null` when sold
+     * out. */
+    offerId: string | null;
     sales30d: number;
     sellerCount: number;
     /** The filled-in ones, by attribute key. */

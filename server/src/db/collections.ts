@@ -4,4 +4,5 @@ export const RUNTIME_COLLECTIONS = {
   sessions: "sessions",
   codeChallenges: "codechallenges",
   oneTimeTokens: "onetimetokens",
+  carts: "carts",
 } as const;

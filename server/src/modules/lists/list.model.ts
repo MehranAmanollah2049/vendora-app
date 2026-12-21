@@ -14,6 +14,8 @@ const favoriteListSchema = new Schema<FavoriteListFields>(
           _id: false,
           productId: { type: Schema.Types.ObjectId, required: true },
           addedAt: { type: Date, required: true },
+          offerIds: { type: [Schema.Types.ObjectId], default: undefined },
+          fromCart: Boolean,
         },
       ],
       validate: (items: unknown[]) => items.length <= 200,

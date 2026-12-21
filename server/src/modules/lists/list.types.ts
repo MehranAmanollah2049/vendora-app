@@ -6,7 +6,14 @@ export type FavoriteListFields = {
   userId: Types.ObjectId;
   name: string;
   isDefault: boolean;
-  items: { productId: Types.ObjectId; addedAt: Date }[];
+  items: {
+    productId: Types.ObjectId;
+    addedAt: Date;
+    /** Favorites only: the offers "Save for later" took out of the cart. */
+    offerIds?: Types.ObjectId[];
+    /** That is also how the product got here: it leaves with the last one. */
+    fromCart?: boolean;
+  }[];
   createdAt: Date;
   updatedAt: Date;
 };

@@ -71,6 +71,7 @@ export async function cardOffers(
     const onSale = price < best.price;
     return {
       productId,
+      offerId: best._id,
       price,
       oldPrice: onSale ? best.price : null,
       discountPct: Math.round(((best.price - price) / best.price) * 100),
