@@ -43,6 +43,16 @@ const review = (id: string): ProductReview => ({
   likes: 5,
   dislikes: 1,
   createdAt: "2026-12-01T10:00:00.000Z",
+  original:
+    id === "c"
+      ? {
+          lang: "fa",
+          title: "سبک",
+          pros: ["سبک"],
+          cons: [],
+          body: "همان کاری را می‌کند که می‌گوید.",
+        }
+      : null,
 });
 const PENDING: OwnReviews["review"] = {
   id: "me",
@@ -53,6 +63,7 @@ const PENDING: OwnReviews["review"] = {
   cons: [],
   body: "I like it a lot.",
   status: "pending",
+  original: null,
 };
 
 let own: OwnReviews;
@@ -205,4 +216,26 @@ it("edits the waiting review, only once something changed, and deletes it", asyn
   expect(
     (await screen.findAllByRole("button", { name: "Write a review" })).length,
   ).toBeGreaterThan(0);
+});
+
+it("shows a translated review as written on request", async () => {
+  show();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Show more reviews" }),
+  );
+  const title = await screen.findByText("Title c");
+  const card = title.closest("article")!;
+  expect(within(card).getByText("Translated")).toBeTruthy();
+  await userEvent.click(
+    within(card).getByRole("button", { name: "Show original" }),
+  );
+  expect(within(card).getAllByText("سبک")[0]!.getAttribute("lang")).toBe("fa");
+  expect(within(card).queryByText("Title c")).toBeNull();
+  await userEvent.click(
+    within(card).getByRole("button", { name: "Show translation" }),
+  );
+  expect(within(card).getByText("Title c")).toBeTruthy();
+  // Only translated ones have the line.
+  const plain = screen.getByText("Title a").closest("article")!;
+  expect(within(plain).queryByText("Translated")).toBeNull();
 });

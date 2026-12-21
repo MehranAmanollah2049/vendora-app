@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
@@ -18,10 +19,17 @@ export const questionKeys = {
   own: (productId: string) => ["questions", "own", productId] as const,
 };
 
+/** Posts come in the page's language: their queries end with it, and the keys
+ * above match every language. */
+const useOwnKey = (productId: string) => [
+  ...questionKeys.own(productId),
+  useLocale(),
+];
+
 /** A product's questions, the newest first, each with its first answers. */
 export function useProductQuestions(productId: string) {
   return useInfiniteQuery({
-    queryKey: questionKeys.product(productId),
+    queryKey: [...questionKeys.product(productId), useLocale()],
     queryFn: ({ pageParam, signal }) =>
       api.list<Question, QuestionsMeta>(
         `/products/${productId}/questions${pageParam ? `?cursor=${pageParam}` : ""}`,
@@ -37,7 +45,7 @@ export function useProductQuestions(productId: string) {
 /** The answers after the ones a question came with, once asked for. */
 export function useMoreAnswers(question: Question, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: questionKeys.answers(question.id),
+    queryKey: [...questionKeys.answers(question.id), useLocale()],
     queryFn: ({ pageParam, signal }) =>
       api.list<Answer, { nextCursor: string | null }>(
         `/questions/${question.id}/answers?cursor=${pageParam}`,
@@ -56,7 +64,7 @@ const isMember = () => readCookie("csrf_token") !== undefined;
 /** The person's own questions and answers on a product, and their votes. */
 export function useOwnQuestions(productId: string) {
   return useQuery({
-    queryKey: questionKeys.own(productId),
+    queryKey: useOwnKey(productId),
     queryFn: ({ signal }) =>
       api.get<OwnQuestions>(`/products/${productId}/questions/me`, { signal }),
     enabled: isMember,
@@ -107,5 +115,5 @@ export function useQuestionVote(
   post: Pick<Question, "id" | "likes" | "dislikes">,
 ) {
   const own = useOwnQuestions(productId);
-  return useVote(target, post, questionKeys.own(productId), own.data);
+  return useVote(target, post, useOwnKey(productId), own.data);
 }

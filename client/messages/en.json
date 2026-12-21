@@ -787,5 +787,11 @@
     "deleteAsk": "Delete “{name}”?",
     "deleteText": "Its products go with it.",
     "keep": "Keep"
+  },
+  "posts": {
+    "translated": "Translated",
+    "original": "Original",
+    "showOriginal": "Show original",
+    "showTranslation": "Show translation"
   }
 }

@@ -42,6 +42,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { QUESTIONS_ID, SECTION, SECTION_TITLE } from "./parts";
 import { PostMenu } from "./post-menu";
 import { QuestionDialog } from "./question-dialog";
+import { useOriginal } from "./translated";
 import { Votes } from "./votes";
 
 /** A question and its answers: one continuous line runs from just under the
@@ -284,6 +285,7 @@ function Thread({
   const t = useT();
   const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
+  const { text, lang, toggle } = useOriginal(question, "pt-0.5");
   const more = useMoreAnswers(question, open);
   const mine = (id: string) =>
     own?.questions.some((q) => q.id === id) ||
@@ -329,13 +331,16 @@ function Thread({
             className="text-muted-foreground mt-px shrink-0 max-md:mt-0.5"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h3 className="font-sans text-[15px] leading-normal font-semibold wrap-break-word max-md:text-sm">
-              <bdi>{question.body}</bdi>
-            </h3>
+            <Glide on={lang ?? ""}>
+              <h3 className="font-sans text-[15px] leading-normal font-semibold wrap-break-word max-md:text-sm">
+                <bdi lang={lang}>{text.body}</bdi>
+              </h3>
+            </Glide>
             <span className="text-muted-foreground text-[13px] max-md:hidden">
               <bdi>{question.author}</bdi> ·{" "}
               {formatDate(question.createdAt, locale)}
             </span>
+            {toggle}
           </div>
           <span className="-mt-1.5 flex items-center">
             {votes}
@@ -434,9 +439,9 @@ function AnswerHead({
   );
 }
 
-const AnswerText = ({ body }: { body: string }) => (
+const AnswerText = ({ body, lang }: { body: string; lang?: string }) => (
   <p className="text-sm leading-[1.6] wrap-break-word whitespace-pre-line">
-    <bdi>{body}</bdi>
+    <bdi lang={lang}>{body}</bdi>
   </p>
 );
 
@@ -451,6 +456,7 @@ function AnswerNode({
 }) {
   const t = useT();
   const locale = useLocale() as Locale;
+  const { text, lang, toggle } = useOriginal(answer, "pt-0.5");
   return (
     <div className={cn(ANSWER_NODE, "flex flex-col gap-1")}>
       <AnswerHead author={answer.author} badge={answer.badge}>
@@ -467,7 +473,10 @@ function AnswerNode({
           )}
         </span>
       </AnswerHead>
-      <AnswerText body={answer.body} />
+      <Glide on={lang ?? ""}>
+        <AnswerText body={text.body} lang={lang} />
+      </Glide>
+      {toggle}
     </div>
   );
 }

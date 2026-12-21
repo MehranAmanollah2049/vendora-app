@@ -787,5 +787,11 @@
     "deleteAsk": "حذف «{name}»؟",
     "deleteText": "ستُحذف منتجاتها معها.",
     "keep": "إبقاء"
+  },
+  "posts": {
+    "translated": "مترجم",
+    "original": "النص الأصلي",
+    "showOriginal": "عرض الأصل",
+    "showTranslation": "عرض الترجمة"
   }
 }

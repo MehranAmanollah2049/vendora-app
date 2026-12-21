@@ -38,6 +38,13 @@ export const reviewKeys = {
   own: (productId: string) => ["reviews", "own", productId] as const,
 };
 
+/** A product's posts come in the page's language: their queries end with it,
+ * and the keys above match every language. */
+const useOwnKey = (productId: string) => [
+  ...reviewKeys.own(productId),
+  useLocale(),
+];
+
 /** The buyers' reviews of a store, the newest first. */
 export function useStoreReviews(slug: string) {
   return useInfiniteQuery({
@@ -83,7 +90,7 @@ export function useProductReviews(
 ) {
   const { sort, stars, limit } = list;
   return useInfiniteQuery({
-    queryKey: [...reviewKeys.product(productId), list],
+    queryKey: [...reviewKeys.product(productId), useLocale(), list],
     queryFn: ({ pageParam, signal }) => {
       const query = new URLSearchParams({ sort, limit: String(limit) });
       if (stars) query.set("stars", String(stars));
@@ -106,7 +113,7 @@ export function useProductReviews(
 /** The signed-in person's review of a product, and their votes there. */
 export function useOwnReviews(productId: string) {
   return useQuery({
-    queryKey: reviewKeys.own(productId),
+    queryKey: useOwnKey(productId),
     queryFn: ({ signal }) =>
       api.get<OwnReviews>(`/products/${productId}/reviews/me`, { signal }),
     enabled: isMember,
@@ -154,7 +161,7 @@ export function useReviewVote(
   review: Pick<ProductReview, "id" | "likes" | "dislikes">,
 ) {
   const { data } = useOwnReviews(productId);
-  return useVote("review", review, reviewKeys.own(productId), data);
+  return useVote("review", review, useOwnKey(productId), data);
 }
 
 /** The person's vote on a post, kept with their other votes there (`own`,

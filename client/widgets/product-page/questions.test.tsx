@@ -25,6 +25,7 @@ const answer = (id: string): Answer => ({
   likes: 0,
   dislikes: 0,
   createdAt: "2026-12-01T10:00:00.000Z",
+  original: null,
 });
 const QUESTION: Question = {
   id: "q1",
@@ -33,6 +34,7 @@ const QUESTION: Question = {
   likes: 2,
   dislikes: 0,
   createdAt: "2026-12-01T10:00:00.000Z",
+  original: null,
   answerCount: 3,
   answers: [answer("a1"), answer("a2")],
   answersCursor: "c",
@@ -136,7 +138,9 @@ it("asks a question, only once something is written", async () => {
 
 it("shows the person's waiting question, and deletes it", async () => {
   own = {
-    questions: [{ id: "mine", body: "Does it float?", status: "pending" }],
+    questions: [
+      { id: "mine", body: "Does it float?", original: null, status: "pending" },
+    ],
     answers: [],
     votes: [],
   };

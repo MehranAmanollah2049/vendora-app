@@ -787,5 +787,11 @@
     "deleteAsk": "«{name}» بسڕدرێتەوە؟",
     "deleteText": "کاڵاکانیشی دەسڕدرێنەوە.",
     "keep": "بمێنێتەوە"
+  },
+  "posts": {
+    "translated": "وەرگێڕدراو",
+    "original": "دەقی ڕەسەن",
+    "showOriginal": "بینینی ڕەسەن",
+    "showTranslation": "بینینی وەرگێڕان"
   }
 }

@@ -64,14 +64,15 @@ function Steps({
   // Here, so "Keep my review" goes back to what was written.
   const form = useForm<ReviewValues>({
     resolver: zodResolver(reviewSchema),
+    // The text as the person wrote it, not as translated for the page.
     defaultValues: own
       ? {
           rating: own.rating,
           recommend: own.recommend ?? undefined,
-          title: own.title,
-          pros: own.pros,
-          cons: own.cons,
-          body: own.body,
+          title: (own.original ?? own).title,
+          pros: (own.original ?? own).pros,
+          cons: (own.original ?? own).cons,
+          body: (own.original ?? own).body,
         }
       : EMPTY_REVIEW,
     mode: "onChange",

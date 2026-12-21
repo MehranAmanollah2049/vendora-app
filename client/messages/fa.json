@@ -787,5 +787,11 @@
     "deleteAsk": "«{name}» حذف شود؟",
     "deleteText": "کالاهایش هم حذف می‌شوند.",
     "keep": "بماند"
+  },
+  "posts": {
+    "translated": "ترجمه‌شده",
+    "original": "متن اصلی",
+    "showOriginal": "دیدن متن اصلی",
+    "showTranslation": "دیدن ترجمه"
   }
 }
