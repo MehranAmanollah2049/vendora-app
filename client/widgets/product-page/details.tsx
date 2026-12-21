@@ -9,8 +9,9 @@ import { Clamp } from "./clamp";
 import { SpecValue } from "./key-features";
 import { ABOUT_ID, SECTION, SECTION_TITLE, SPECS_ID } from "./parts";
 
-/** Phones: three lines, then "Read more". */
-const LINES = 67;
+/** Phones: six lines and the gap under the first paragraph, so it ends
+ * between two lines; then "Read more". */
+const LINES = 143;
 const ROWS = 236;
 
 export function Description({ text }: { text: string }) {

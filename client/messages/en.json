@@ -301,7 +301,10 @@
       "ml": "ml",
       "kg": "kg",
       "pages": "pages",
-      "pcs": "pcs"
+      "pcs": "pcs",
+      "GB": "GB",
+      "TB": "TB",
+      "m": "m"
     }
   },
   "deals": {

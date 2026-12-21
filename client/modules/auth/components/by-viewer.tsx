@@ -33,7 +33,10 @@ export function ByViewer({
     () => readCookie("csrf_token") !== undefined,
     () => null,
   );
-  const signedIn = me.data === undefined ? session : me.data !== null;
+  // A part streamed in late hydrates when the profile may be here already: it
+  // still has to match its HTML first.
+  const user = session === null ? undefined : me.data;
+  const signedIn = user === undefined ? session : user !== null;
 
   // Leaving "unknown" changes nothing on screen, so it must not crossfade.
   const [shown, setShown] = useState({ signedIn, swaps: 0 });
@@ -62,7 +65,7 @@ export function ByViewer({
           className="contents"
           data-viewer={unknown ? "member" : undefined}
         >
-          {member(me.data ?? undefined)}
+          {member(user ?? undefined)}
         </div>
       )}
     </Swap>
