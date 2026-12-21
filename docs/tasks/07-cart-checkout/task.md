@@ -44,9 +44,9 @@ Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 >
 > From 6B: small Order and Shipment models exist (`server/src/modules/orders`) with seeded deliveries, only what reviews need. Extend them to §3.11 here.
 
-- [ ] **7C.1** `server`: Order + shipments per store (§3.11), shipping fee rules (§4.11), stock reservation with the payment timeout and the expiry job (§4.9).
-- [ ] **7C.3** `server`: Count units into `Offer.saleSold` when an order takes them during a sale (and back on cancel); a new sale starts at 0. It fills the "N% sold" bar on flash deals (3A).
-- [ ] **7C.2** `client`: Shipments per store with fees, the "cart changed" state, continue to payment.
+- [x] **7C.1** `server`: Order + shipments per store (§3.11), shipping fee rules (§4.11), stock reservation with the payment timeout and the expiry job (§4.9).
+- [x] **7C.3** `server`: Count units into `Offer.saleSold` when an order takes them during a sale (and back on cancel); a new sale starts at 0. It fills the "N% sold" bar on flash deals (3A).
+- [x] **7C.2** `client`: Shipments per store with fees, the "cart changed" state, continue to payment.
 
 **Done when:** an unpaid order holds stock and expires on time.
 
@@ -57,6 +57,8 @@ Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 Branch `feat/7d-checkout-payment` · PR `Wallet and card payment`
 
 Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
+
+> From 7C: `POST /checkout` (`server/src/modules/orders/checkout.service.ts`) makes the unpaid order; add `wallet` to its `paymentMethod`, the discount code and `paymentUrl`. Paying moves `reserved` to sold: add that helper to `catalog/offer-stock.service.ts`. The client has no Pay button yet: `?step=payment` shows only the "Deliver to" card. On `409 CART_CHANGED` put `details.cart` in the cart's query, and show `ChangedDialog` with `changesOf(seen, details.cart)`.
 
 - [ ] **7D.1** `owner`: MockGateway: keys, redirect URL and webhook come from 0H; while testing payments keep `mockgateway listen` running. First check the gateway's settings against guide G in 0H: webhook URL from the CLI, the `X-API-Key` header, the webhook selected, the redirect URL.
 - [ ] **7D.2** `server`: Accounts + immutable ledger (§3.12), wallet payment, card payment through MockGateway (webhook checked by its `X-API-Key` password, §6, + verify), discount code apply (§4.14).

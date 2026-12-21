@@ -54,6 +54,8 @@ Branch `feat/9d-seller-offers` · PR `My offers`
 
 Boards: `SellerOffers`, `SellerOffersEmpty`, `MobileSellerOffers`, `MobileSellerOffersEmpty`
 
+> From 7C: a new sale on an offer sets `saleSold: 0`, and changing its stock never goes below `reserved`.
+>
 > From 5B: adding an offer or changing its price calls `recordPrices` (`server/src/modules/catalog/price-history.service.ts`), after the commit.
 
 - [ ] **9D.1** `server`: Offers list with tabs and counts, edit, pause, delete, bulk actions, stock stepper; every price change writes a `PricePoint` (price history, 5B) and updates the cached stats (5A.2).

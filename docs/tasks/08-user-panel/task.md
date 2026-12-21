@@ -39,7 +39,7 @@ Branch `feat/8c-account-orders` · PR `Orders list`
 Boards: `AccountOrders`, `AccountOrdersEmpty`, `MobileAccountOrders`, `MobileAccountOrdersEmpty`
 
 - [ ] **8C.1** `server`: `GET /me/orders?tab&q&page` with counts per tab.
-- [ ] **8C.2** `server`: Unpaid orders: `POST /orders/:id/cancel`, `POST /orders/:id/payment/retry` (Pay $X).
+- [ ] **8C.2** `server`: Unpaid orders: `POST /orders/:id/cancel` (`closeUnpaidOrder(id, "cancelled")` from 7C, after checking the owner), `POST /orders/:id/payment/retry` (Pay $X).
 - [ ] **8C.3** `client`: Tabs with counts, search by number, order cards (shipment lines, thumbnails, Pay / Cancel for unpaid, Write a review for delivered).
 
 **Done when:** each tab lists the right orders; phone loads more on scroll.
