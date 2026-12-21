@@ -373,11 +373,13 @@ const TREE: Node[] = [
             attributes: [
               attr("storage", "Storage", "Performance", "select", {
                 options: opts("128 GB", "256 GB", "512 GB", "1 TB"),
+                better: "higher",
                 isVariant: true,
                 isRequired: true,
               }),
               attr("ram", "RAM", "Performance", "select", {
                 options: opts("6 GB", "8 GB", "12 GB", "16 GB"),
+                better: "higher",
                 isRequired: true,
               }),
               attr(
@@ -501,11 +503,13 @@ const TREE: Node[] = [
           TECH_COLOR,
           attr("ram", "RAM", "Performance", "select", {
             options: opts("8 GB", "16 GB", "32 GB", "64 GB"),
+            better: "higher",
             isVariant: true,
             isRequired: true,
           }),
           attr("storage", "Storage", "Performance", "select", {
             options: opts("256 GB", "512 GB", "1 TB", "2 TB"),
+            better: "higher",
             isVariant: true,
             isRequired: true,
           }),

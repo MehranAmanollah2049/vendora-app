@@ -64,6 +64,7 @@ describe("GET /products/compare", () => {
     expect(products[0]).toMatchObject({ pros: [], con: null });
     const attributes = groups.flatMap((g) => g.attributes);
     expect(attributes.find((x) => x.key === "battery")?.better).toBe("higher");
+    expect(attributes.find((x) => x.key === "ram")?.better).toBe("higher");
     // Every attribute any of them has, and only those.
     expect(attributes.map((x) => x.key).sort()).toEqual(
       [...new Set(products.flatMap((p) => Object.keys(p.specs)))].sort(),
