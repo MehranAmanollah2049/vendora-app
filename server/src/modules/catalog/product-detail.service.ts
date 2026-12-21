@@ -1,18 +1,13 @@
 import { trusted } from "mongoose";
 
-import { getEnv } from "../../config/env.js";
-import { afterResponse } from "../../lib/after-response.js";
 import { NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { Question } from "../questions/question.model.js";
-import {
-  scheduleSummary,
-  SUMMARY_MIN_REVIEWS,
-} from "../reviews/review-summary.service.js";
+import { requestSummary } from "../reviews/review-summary.service.js";
 import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
-import type { AttributeDef } from "./category.types.js";
+import type { AttributeDef, CategoryFields } from "./category.types.js";
 import { DEAL_WINDOW_MS, soldPercent } from "./deal.service.js";
 import { Offer } from "./offer.model.js";
 import { buyBoxOrder, priceAt } from "./product-card.service.js";
@@ -50,14 +45,7 @@ export async function productDetail(
   const productId = product._id;
   translateMissing(productId, product.description, locale);
   const summary = product.reviewSummary;
-  // The first summary is made when the page is first opened (PRD §4.15.2).
-  if (
-    !summary &&
-    product.stats.ratingCount >= SUMMARY_MIN_REVIEWS &&
-    getEnv().GEMINI_API_KEY
-  ) {
-    afterResponse("review summary", () => scheduleSummary(productId, 0));
-  }
+  requestSummary(product);
   const [category, brand, variants, offers, stores, questionCount] =
     await Promise.all([
       Category.findById(product.categoryId)
@@ -80,21 +68,7 @@ export async function productDetail(
         .lean(),
       Question.countDocuments({ productId, status: "approved" }),
     ]);
-  const above = await Category.find({
-    _id: trusted({ $in: category?.ancestors ?? [] }),
-  })
-    .select("name slug attributes")
-    .lean();
-  const path = [
-    ...(category?.ancestors ?? []).flatMap(
-      (id) => above.find((c) => c._id.equals(id)) ?? [],
-    ),
-    ...(category ? [category] : []),
-  ];
-  // Inherited ones first; the nearest definition wins (PRD §4.1.1).
-  const defs = new Map(
-    path.flatMap((c) => c.attributes).map((a) => [a.key, a]),
-  );
+  const { path, defs } = await withInherited(category);
 
   const now = new Date();
   const storeOf = new Map(stores.map((s) => [String(s._id), s]));
@@ -182,6 +156,31 @@ export async function productDetail(
   };
 }
 
+/** A category's path from the top down to itself, and all its attributes. */
+export async function withInherited(
+  category: Pick<
+    CategoryFields,
+    "_id" | "name" | "slug" | "ancestors" | "attributes"
+  > | null,
+) {
+  const above = await Category.find({
+    _id: trusted({ $in: category?.ancestors ?? [] }),
+  })
+    .select("name slug attributes")
+    .lean();
+  const path = [
+    ...(category?.ancestors ?? []).flatMap(
+      (id) => above.find((c) => c._id.equals(id)) ?? [],
+    ),
+    ...(category ? [category] : []),
+  ];
+  // Inherited ones first; the nearest definition wins (PRD §4.1.1).
+  const defs = new Map(
+    path.flatMap((c) => c.attributes).map((a) => [a.key, a]),
+  );
+  return { path, defs };
+}
+
 /** The filled-in attributes under their groups, in the category's order. */
 function groupSpecs(
   specs: ProductFields["specs"],
@@ -191,22 +190,26 @@ function groupSpecs(
   const filled = defs.filter((d) => specs[d.key] !== undefined);
   return [...Map.groupBy(filled, (d) => d.group.en).values()].map((group) => ({
     name: localize(group[0]!.group, locale),
-    specs: group.map((def): PublicSpec => {
-      const value = specs[def.key]!;
-      const base = { key: def.key, name: localize(def.name, locale) };
-      if (typeof value === "number") {
-        return { ...base, type: "number", value, unit: def.unit ?? null };
-      }
-      if (typeof value === "boolean")
-        return { ...base, type: "boolean", value };
-      return {
-        ...base,
-        type: "text",
-        values: [value].flat().map((v) => {
-          const option = def.options?.find((o) => o.value === v);
-          return option ? localize(option.label, locale) : v;
-        }),
-      };
-    }),
+    specs: group.map((def) => publicSpec(def, specs[def.key]!, locale)),
   }));
+}
+
+export function publicSpec(
+  def: AttributeDef,
+  value: ProductFields["specs"][string],
+  locale: Locale,
+): PublicSpec {
+  const base = { key: def.key, name: localize(def.name, locale) };
+  if (typeof value === "number") {
+    return { ...base, type: "number", value, unit: def.unit ?? null };
+  }
+  if (typeof value === "boolean") return { ...base, type: "boolean", value };
+  return {
+    ...base,
+    type: "text",
+    values: [value].flat().map((v) => {
+      const option = def.options?.find((o) => o.value === v);
+      return option ? localize(option.label, locale) : v;
+    }),
+  };
 }

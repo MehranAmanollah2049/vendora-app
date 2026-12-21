@@ -114,7 +114,7 @@ export async function productCards(
       .select("name slug")
       .lean(),
     Category.find({ _id: trusted({ $in: products.map((p) => p.categoryId) }) })
-      .select("ancestors")
+      .select("name slug ancestors")
       .lean(),
     Variant.find({ _id: trusted({ $in: inStock }) })
       .select("productId attrs")
@@ -128,16 +128,16 @@ export async function productCards(
     .select("attributes")
     .lean();
 
+  const categoryOf = (p: (typeof products)[number]) =>
+    categories.find((c) => c._id.equals(p.categoryId))!;
   const colorsOf = (p: (typeof products)[number]) => {
     const sold = new Set(
       variants
         .filter((v) => v.productId.equals(p._id))
         .map((v) => v.attrs.color),
     );
-    const category = categories.find((c) => c._id.equals(p.categoryId));
-    const lineage = category
-      ? [category._id, ...[...category.ancestors].reverse()]
-      : [];
+    const { _id, ancestors } = categoryOf(p);
+    const lineage = [_id, ...[...ancestors].reverse()];
     // The nearest definition wins.
     const palette = lineage
       .map((id) => palettes.find((c) => c._id.equals(id)))
@@ -159,6 +159,7 @@ export async function productCards(
     const p = products.find((x) => x._id.equals(offer.productId));
     if (!p) return [];
     const brand = brands.find((b) => p.brandId && b._id.equals(p.brandId));
+    const category = categoryOf(p);
     return [
       {
         id: p._id.toHexString(),
@@ -168,6 +169,10 @@ export async function productCards(
         brand: brand
           ? { slug: brand.slug, name: localize(brand.name, locale) }
           : null,
+        category: {
+          slug: category.slug,
+          name: localize(category.name, locale),
+        },
         rating: { avg: p.stats.ratingAvg, count: p.stats.ratingCount },
         colors: colorsOf(p),
         price: offer.price,

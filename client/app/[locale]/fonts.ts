@@ -43,10 +43,11 @@ const rokh = localFont({
   preload: false,
 });
 
-// Every RTL number is Yekan Bakh (owner, 2026-12-15), titles included: the
-// same file as a digits-only face that leads the Rokh stack (globals.css).
+// Every RTL number is Yekan Bakh (owner, 2026-12-15), titles included: its
+// Bold file, as bold as Rokh (owner, 2026-12-21), as a digits-only face that
+// leads the Rokh stack (globals.css).
 const yekanDigits = localFont({
-  src: "../fonts/YekanBakh-Regular.ttf",
+  src: "../fonts/YekanBakh-Bold.ttf",
   weight: "400",
   variable: "--font-yekan-digits",
   preload: false,

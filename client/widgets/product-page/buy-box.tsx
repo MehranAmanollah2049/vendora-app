@@ -313,7 +313,7 @@ export function SummaryBox({
 }
 
 /** shortcut: a placeholder, until the cart exists (7A). */
-const AddToCart = ({ className }: { className?: string }) => {
+export const AddToCart = ({ className }: { className?: string }) => {
   const t = useT("product");
   return (
     <Button disabled className={cn("font-semibold", className)}>

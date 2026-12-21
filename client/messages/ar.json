@@ -228,6 +228,64 @@
     "questions": "الأسئلة",
     "questionCount": "{count, plural, one {سؤال واحد} two {سؤالان} few {<n></n> أسئلة} other {<n></n> سؤال}}"
   },
+  "compare": {
+    "title": "مقارنة",
+    "heading": "مقارنة المنتجات",
+    "add": "قارن {title}",
+    "remove": "إزالة {title}",
+    "tray": "منتجات المقارنة",
+    "count": "{count, plural, one {<n></n> منتج} two {<n></n> منتج} few {<n></n> منتجات} many {<n></n> منتجًا} other {<n></n> منتج}}",
+    "go": "قارن <n></n>",
+    "clear": "مسح",
+    "clearAll": "مسح الكل",
+    "replaceTitle": "بدء مقارنة جديدة؟",
+    "replaceText": "أنت تقارن «{from}». للإضافة من «{to}» تبدأ القائمة من جديد.",
+    "replace": "ابدأ من جديد",
+    "keep": "إبقاء",
+    "onlyDifferences": "الاختلافات فقط",
+    "best": "الأفضل",
+    "bestNote": "<best></best> أقوى قيمة في الصف.",
+    "addProduct": "أضف منتجًا",
+    "addShort": "إضافة",
+    "overview": "نظرة عامة",
+    "brand": "العلامة",
+    "sellers": "البائعون",
+    "stores": "{count, plural, one {متجر واحد} two {متجران} few {<n></n> متاجر} many {<n></n> متجرًا} other {<n></n> متجر}}",
+    "sameOnAll": "نفسه في الـ{count}",
+    "sameList": "نفسه في الـ<n></n>: <names></names>",
+    "verdict": "أيها تشتري؟",
+    "sentence": "<name></name> {reasons}.",
+    "leads": {
+      "rating": {
+        "badge": "الأفضل عمومًا",
+        "why": "الأعلى تقييمًا من المشترين"
+      },
+      "price": {
+        "badge": "أفضل سعر",
+        "why": "الأقل سعرًا"
+      },
+      "sales": {
+        "badge": "الأكثر شراءً",
+        "why": "الأكثر مبيعًا"
+      },
+      "specs": {
+        "badge": "أفضل المواصفات",
+        "why": "الأفضل في معظم المواصفات"
+      }
+    },
+    "basedOn": "بناءً على مراجعات المشترين والمبيعات في Vendora.",
+    "reviews": "{count, plural, one {<n></n> مراجعة} two {<n></n> مراجعة} few {<n></n> مراجعات} other {<n></n> مراجعة}}",
+    "bought": "بيع <n></n> هذا الشهر",
+    "wins": "{count, plural, few {الأفضل في <n></n> مواصفات} other {الأفضل في <n></n> مواصفة}}",
+    "pro": "يحبه المشترون:",
+    "con": "شكوى:",
+    "emptyTitle": "أضف منتجين على الأقل للمقارنة",
+    "emptyText": "استخدم زر المقارنة على البطاقة أو صفحة المنتج، لمنتجات من الفئة نفسها.",
+    "browse": "تصفح {name}",
+    "browseAll": "تصفح المنتجات",
+    "failed": "تعذر تحميل المقارنة",
+    "retry": "حاول مجددًا"
+  },
   "list": {
     "results": "نتائج «{q}»",
     "count": "{count, plural, one {<n></n> منتج} two {<n></n> منتج} few {<n></n> منتجات} many {<n></n> منتجًا} other {<n></n> منتج}}",

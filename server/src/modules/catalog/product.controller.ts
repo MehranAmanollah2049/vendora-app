@@ -6,9 +6,11 @@ import { cachePublicly } from "../../lib/public-cache.js";
 import { countSearch } from "../search/search.service.js";
 import { priceHistory } from "./price-history.service.js";
 import type {
+  CompareQuery,
   PriceHistoryQuery,
   ProductParams,
 } from "./product-detail.schemas.js";
+import { compareProducts } from "./product-compare.service.js";
 import { productDetail } from "./product-detail.service.js";
 import type {
   ListDealsQuery,
@@ -30,6 +32,12 @@ export const listDealsController: RequestHandler = async (req, res) => {
   const { items, ...meta } = await listDeals(query, requestLocale(req));
   // Never kept past the end of a deal that is in it.
   cachePublicly(res, meta.deals.nextEndsAt).json({ data: items, meta });
+};
+
+export const compareProductsController: RequestHandler = async (req, res) => {
+  const { ids } = req.query as unknown as CompareQuery;
+  const data = await compareProducts(ids, requestLocale(req));
+  cachePublicly(res).json({ data });
 };
 
 export const getProductController: RequestHandler = async (req, res) => {

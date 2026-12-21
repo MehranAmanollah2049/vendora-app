@@ -16,6 +16,7 @@ import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 
 import type { ProductCardData } from "../types";
+import { CompareButton } from "./compare-button";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 /** 3400 → "3.4K". */
@@ -207,6 +208,13 @@ export const ProductCard = memo(function ProductCard({
         label={t("save", { title })}
         className="absolute end-1.5 top-1.5 @max-[200px]:end-0 @max-[200px]:top-0"
       />
+      {product.category && (
+        <CompareButton
+          item={product}
+          category={product.category}
+          className="absolute end-1.5 top-[46px] @max-[200px]:end-0 @max-[200px]:top-9"
+        />
+      )}
     </article>
   );
 });

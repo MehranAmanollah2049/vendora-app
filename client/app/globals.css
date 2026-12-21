@@ -47,6 +47,12 @@
   --color-danger: var(--danger);
   --color-off: var(--off);
   --color-like: var(--like);
+  --color-best: var(--best);
+  --color-best-line: var(--best-line);
+  --color-best-soft: var(--best-soft);
+  --color-best-strong: var(--best-strong);
+  --color-specs: var(--specs);
+  --color-sales: var(--sales);
   --color-rail: var(--rail);
   --color-star: var(--star);
   --color-fair: var(--fair);
@@ -125,6 +131,13 @@
   --fair: #e8891a;
   --fair-text: #c2620a;
   --good: #1e9e66;
+  /* Compare's Best marks and its card badges (PRD §12.12). */
+  --best: #17803d;
+  --best-line: #bfe3cc;
+  --best-soft: #eff8f2;
+  --best-strong: #0f5f2e;
+  --specs: #7a4bc2;
+  --sales: #2c5fb8;
   /* AI content: the review summary pill and card (PRD §12.4). */
   --ai: #3f35a3;
   --ai-soft: #f1eefd;
@@ -449,6 +462,40 @@
   }
   :root:has([data-action-bar]) [data-tab-bar] {
     display: none;
+  }
+}
+
+/* The compare tray floats over the bars and the footer's end (§12.4), and the
+   toasts over the tray. Compare itself is full screen on phones (§12.12). */
+:root {
+  --tray-bottom: 20px;
+}
+:root:has([data-compare-tray]) body {
+  padding-bottom: 96px;
+}
+@media (width >= 768px) {
+  :root:has([data-compare-tray]) [data-sonner-toaster] {
+    --offset-bottom: 112px !important;
+  }
+}
+@media (width < 768px) {
+  :root:has([data-tab-bar]) {
+    --tray-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  :root:has([data-action-bar]) {
+    --tray-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  :root:has([data-compare-tray]) {
+    --toast-offset: calc(var(--tray-bottom) + 80px);
+  }
+  :root:has([data-compare-page]) {
+    --toast-offset: calc(16px + env(safe-area-inset-bottom));
+    [data-tab-bar] {
+      display: none;
+    }
+    main {
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    }
   }
 }
 

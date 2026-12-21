@@ -98,10 +98,14 @@ Boards: `ProductCompareTray`, `Compare`, `MobileCompare`
 
 > From 5A: the rail still needs the compare button.
 
-- [ ] **5F.1** `server`: `GET /products/compare?ids` (§7.3).
-- [ ] **5F.2** `client`: The Compare toggle on cards and the product page's action rail, the compare tray (localStorage, same leaf category, 4 desktop / 3 phone, replace prompt), `/compare` (framed table on desktop, grey tiles on phones, Best markers).
+- [x] **5F.1** `server`: `GET /products/compare?ids` (§7.3).
+- [x] **5F.2** `client`: The Compare toggle on cards and the product page's action rail, the compare tray (localStorage, same leaf category, 4 desktop / 3 phone, replace prompt), `/compare` (framed table on desktop, grey tiles on phones, Best markers).
+
+- [x] **5F.3** `client`: Owner (2026-12-21): digits in RTL titles are Yekan Bakh **Bold**, as bold as the letters around them.
 
 **Done when:** 2–4 products of one leaf category compare like the boards; the add control hides when full.
+
+> Left for 7A: the "Add to cart" buttons on `/compare` are the product page's disabled placeholder.
 
 ---
 

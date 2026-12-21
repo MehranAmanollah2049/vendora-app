@@ -7,6 +7,8 @@ export type PublicProductCard = {
   title: string;
   image: string | null;
   brand: { slug: string; name: string } | null;
+  /** Its leaf: only products of one can be compared (PRD §12.12). */
+  category: { slug: string; name: string };
   rating: { avg: number; count: number };
   /** Colors with an offer in stock: the first 4, and how many more. */
   colors: { options: { label: string; hex: string }[]; more: number };

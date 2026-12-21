@@ -228,6 +228,64 @@
     "questions": "پرسش‌ها",
     "questionCount": "{count, plural, other {<n></n> پرسش}}"
   },
+  "compare": {
+    "title": "مقایسه",
+    "heading": "مقایسه کالاها",
+    "add": "مقایسه {title}",
+    "remove": "حذف {title}",
+    "tray": "کالاهای مقایسه",
+    "count": "{count, plural, other {<n></n> کالا}}",
+    "go": "مقایسه <n></n>",
+    "clear": "پاک کردن",
+    "clearAll": "پاک کردن همه",
+    "replaceTitle": "مقایسه تازه‌ای شروع شود؟",
+    "replaceText": "الان «{from}» را مقایسه می‌کنید. برای افزودن از «{to}»، فهرست از نو شروع می‌شود.",
+    "replace": "شروع از نو",
+    "keep": "همین بماند",
+    "onlyDifferences": "فقط تفاوت‌ها",
+    "best": "بهترین",
+    "bestNote": "<best></best> یعنی قوی‌ترین مقدار هر ردیف.",
+    "addProduct": "افزودن کالا",
+    "addShort": "افزودن",
+    "overview": "در یک نگاه",
+    "brand": "برند",
+    "sellers": "فروشنده‌ها",
+    "stores": "{count, plural, other {<n></n> فروشگاه}}",
+    "sameOnAll": "یکسان در هر {count}",
+    "sameList": "یکسان در هر <n></n> کالا: <names></names>",
+    "verdict": "کدام را بخرید؟",
+    "sentence": "<name></name> {reasons}.",
+    "leads": {
+      "rating": {
+        "badge": "بهترین انتخاب",
+        "why": "بالاترین امتیاز خریداران را دارد"
+      },
+      "price": {
+        "badge": "بهترین قیمت",
+        "why": "از همه ارزان‌تر است"
+      },
+      "sales": {
+        "badge": "پرفروش‌ترین",
+        "why": "بیشترین فروش را دارد"
+      },
+      "specs": {
+        "badge": "بهترین مشخصات",
+        "why": "در بیشترین مشخصات برنده است"
+      }
+    },
+    "basedOn": "بر اساس نظر خریداران و فروش در Vendora.",
+    "reviews": "{count, plural, other {<n></n> نظر}}",
+    "bought": "<n></n> خرید در این ماه",
+    "wins": "بهترین در <n></n> مشخصه",
+    "pro": "خریداران دوست دارند:",
+    "con": "گلایه:",
+    "emptyTitle": "دست‌کم ۲ کالا برای مقایسه اضافه کنید",
+    "emptyText": "روی کارت یا صفحه کالا دکمه مقایسه را بزنید؛ کالاها باید از یک دسته باشند.",
+    "browse": "دیدن {name}",
+    "browseAll": "دیدن کالاها",
+    "failed": "مقایسه بارگذاری نشد",
+    "retry": "تلاش دوباره"
+  },
   "list": {
     "results": "نتیجه‌های «{q}»",
     "count": "{count, plural, other {<n></n> کالا}}",
