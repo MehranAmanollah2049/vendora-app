@@ -4,7 +4,12 @@ import { localize, type Locale } from "../../lib/locale.js";
 import { Store, type StoreFields } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
-import { Offer, type OfferFields } from "./offer.model.js";
+import {
+  availableOf,
+  Offer,
+  withAvailable,
+  type OfferFields,
+} from "./offer.model.js";
 import type { CardOffer, PublicProductCard } from "./product-card.types.js";
 import { Product } from "./product.model.js";
 import { Variant } from "./variant.model.js";
@@ -50,9 +55,11 @@ export async function cardOffers(
       productId: trusted({ $in: productIds }),
       ...(storeId && { storeId }),
       status: "active",
-      stock: trusted({ $gt: 0 }),
+      ...withAvailable(),
     })
-      .select("productId storeId price salePrice saleStartsAt saleEndsAt stock")
+      .select(
+        "productId storeId price salePrice saleStartsAt saleEndsAt stock reserved",
+      )
       .sort({ _id: 1 })
       .lean(),
     Store.find().select("isPlatform rating").lean(),
@@ -75,7 +82,7 @@ export async function cardOffers(
       price,
       oldPrice: onSale ? best.price : null,
       discountPct: Math.round(((best.price - price) / best.price) * 100),
-      stock: best.stock,
+      stock: availableOf(best),
     };
   });
 }
@@ -103,7 +110,7 @@ export async function productCards(
       productId: trusted({ $in: ids }),
       ...(storeId && { storeId }),
       status: "active",
-      stock: trusted({ $gt: 0 }),
+      ...withAvailable(),
     }),
   ]);
 

@@ -10,8 +10,7 @@ export const ORDER_STATUSES = [
   "expired",
 ] as const;
 
-/** One checkout (PRD §3.11). Money is cents. Checkout (7C) creates them; until
- * then only the demo seed does. */
+/** One checkout (PRD §3.11). Money is cents. */
 export type OrderFields = {
   _id: Types.ObjectId;
   number: string;
@@ -19,8 +18,16 @@ export type OrderFields = {
   /** As it was when ordering. */
   address: Pick<
     AddressFields,
-    "recipientName" | "phone" | "country" | "city" | "line1" | "line2"
+    | "recipientName"
+    | "phone"
+    | "country"
+    | "city"
+    | "line1"
+    | "line2"
+    | "postalCode"
   >;
+  /** The code used, at most one. */
+  discount?: { codeId: Types.ObjectId; code: string; amount: number };
   totals: {
     itemsSubtotal: number;
     discount: number;
@@ -29,11 +36,15 @@ export type OrderFields = {
   };
   payment: {
     method: "wallet" | "gateway";
+    intentId?: string;
     status: "pending" | "paid" | "failed" | "expired";
     paidAt?: Date;
   };
   status: (typeof ORDER_STATUSES)[number];
+  /** Unpaid until then, it gives its stock back. */
   expiresAt: Date;
+  /** The `Idempotency-Key` it was made with. */
+  checkoutKey?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -52,6 +63,13 @@ const orderSchema = new Schema<OrderFields>(
       city: text,
       line1: text,
       line2: String,
+      postalCode: String,
+    },
+    discount: {
+      type: new Schema(
+        { codeId: Schema.Types.ObjectId, code: text, amount: cents },
+        { _id: false },
+      ),
     },
     totals: {
       itemsSubtotal: cents,
@@ -66,14 +84,24 @@ const orderSchema = new Schema<OrderFields>(
         enum: ["pending", "paid", "failed", "expired"],
         required: true,
       },
+      intentId: String,
       paidAt: Date,
     },
     status: { type: String, enum: ORDER_STATUSES, required: true },
     expiresAt: { type: Date, required: true },
+    checkoutKey: String,
   },
   { timestamps: true },
 );
 
 orderSchema.index({ userId: 1, createdAt: -1 });
+// A repeated checkout finds its order instead of making another.
+orderSchema.index(
+  { userId: 1, checkoutKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { checkoutKey: { $exists: true } },
+  },
+);
 
 export const Order = model<OrderFields>("Order", orderSchema);

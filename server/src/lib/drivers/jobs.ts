@@ -23,7 +23,7 @@ export function onJob(name: JobName, handler: JobHandler): void {
 
 const localDriver: JobDriver = {
   publish(name, body, delaySeconds) {
-    // shortcut: in-process timer, lost on restart; the admin sweep (PRD §8.2) covers it, as QStash does in production.
+    // shortcut: in-process timer, lost on restart; `server.ts` starts the unpaid orders' again and the admin sweep (PRD §8.2) covers the rest, as QStash does in production.
     setTimeout(() => {
       const handler = handlers.get(name);
       if (!handler) return logger.warn({ job: name }, "no job handler");

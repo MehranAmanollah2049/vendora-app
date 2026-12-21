@@ -1,7 +1,7 @@
 import { trusted } from "mongoose";
 
 import type { Locale } from "../../lib/locale.js";
-import { Offer, SALE_PERCENT } from "./offer.model.js";
+import { Offer, SALE_PERCENT, withAvailable } from "./offer.model.js";
 import { productCards } from "./product-card.service.js";
 import type { DealOffer, PublicDealCard } from "./product-card.types.js";
 
@@ -65,7 +65,7 @@ export async function dealOffers(now: Date): Promise<DealOffer[]> {
     {
       $match: {
         status: "active",
-        stock: { $gt: 0 },
+        ...withAvailable(),
         salePrice: { $gt: 0 },
         saleStartsAt: { $lte: now },
         saleEndsAt: {
@@ -74,7 +74,12 @@ export async function dealOffers(now: Date): Promise<DealOffer[]> {
         },
       },
     },
-    { $set: { discountPct: SALE_PERCENT } },
+    {
+      $set: {
+        discountPct: SALE_PERCENT,
+        stock: { $subtract: ["$stock", "$reserved"] },
+      },
+    },
     { $sort: { discountPct: -1, salePrice: 1, _id: 1 } },
     {
       $group: {

@@ -23,6 +23,7 @@ import { geoRoutes } from "./modules/geo/geo.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { homeRoutes } from "./modules/home/home.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
+import { orderRoutes } from "./modules/orders/order.routes.js";
 import { questionRoutes } from "./modules/questions/question.routes.js";
 import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
 import { reviewRoutes } from "./modules/reviews/review.routes.js";
@@ -93,6 +94,7 @@ export function createApp() {
   api.use(visitRoutes);
   api.use(listRoutes);
   api.use(cartRoutes);
+  api.use(orderRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

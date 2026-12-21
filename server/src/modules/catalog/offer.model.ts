@@ -1,4 +1,4 @@
-import { model, Schema, type Types } from "mongoose";
+import { model, Schema, trusted, type Types } from "mongoose";
 
 import { l10nSchema } from "../../lib/l10n-schema.js";
 import type { L10n } from "../../lib/locale.js";
@@ -14,10 +14,12 @@ export type OfferFields = {
   salePrice?: number;
   saleStartsAt?: Date;
   saleEndsAt?: Date;
+  /** Units orders took during this sale; a new sale starts at 0. */
   saleSold?: number;
   /** Demo sales only: starts again when it ends (`renewSales`). */
   saleRepeats?: boolean;
   stock: number;
+  /** Held by unpaid orders; still part of `stock`. */
   reserved: number;
   warranty: { months: number; text?: L10n };
   shipsInDays: number;
@@ -55,6 +57,15 @@ offerSchema.index({ storeId: 1, variantId: 1 }, { unique: true });
 offerSchema.index({ productId: 1, status: 1 });
 
 export const Offer = model<OfferFields>("Offer", offerSchema);
+
+/** Units nobody holds (PRD §4.9): what everyone else can still buy. */
+export const availableOf = (o: Pick<OfferFields, "stock" | "reserved">) =>
+  Math.max(0, o.stock - o.reserved);
+
+/** Filter: offers with at least `qty` units nobody holds. */
+export const withAvailable = (qty = 1) => ({
+  $expr: trusted({ $gte: [{ $subtract: ["$stock", "$reserved"] }, qty] }),
+});
 
 /** Aggregation: is `$$ROOT`'s sale running at `now`? */
 export const onSaleAt = (now: Date) => ({

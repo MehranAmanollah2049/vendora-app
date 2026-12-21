@@ -1,8 +1,8 @@
-import { trusted, Types } from "mongoose";
+import { Types } from "mongoose";
 
 import { NotFoundError } from "../../lib/errors.js";
 import { Store } from "../stores/store.model.js";
-import { Offer } from "./offer.model.js";
+import { Offer, withAvailable } from "./offer.model.js";
 import { PricePoint } from "./price-point.model.js";
 import { priceAt } from "./product-card.service.js";
 import type { PublicPriceHistory } from "./product-detail.types.js";
@@ -16,7 +16,7 @@ const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
  * price in stock at an open store. */
 async function pricesNow(productId: Types.ObjectId, now: Date) {
   const [offers, stores] = await Promise.all([
-    Offer.find({ productId, status: "active", stock: trusted({ $gt: 0 }) })
+    Offer.find({ productId, status: "active", ...withAvailable() })
       .select("variantId storeId price salePrice saleStartsAt saleEndsAt")
       .lean(),
     Store.find({ status: "active" }).select("_id").lean(),

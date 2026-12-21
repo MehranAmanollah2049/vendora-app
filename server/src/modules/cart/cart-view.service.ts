@@ -2,31 +2,24 @@ import { trusted } from "mongoose";
 
 import { localize, localizeDigits, type Locale } from "../../lib/locale.js";
 import { Category } from "../catalog/category.model.js";
-import { Offer, type OfferFields } from "../catalog/offer.model.js";
+import {
+  availableOf,
+  Offer,
+  type OfferFields,
+} from "../catalog/offer.model.js";
 import { priceAt } from "../catalog/product-card.service.js";
 import { withInherited } from "../catalog/product-detail.service.js";
 import { Product } from "../catalog/product.model.js";
 import { Variant } from "../catalog/variant.model.js";
+import { readSettings, type Settings } from "../settings/settings.service.js";
 import { Store } from "../stores/store.model.js";
 import { MAX_QTY } from "./cart.limits.js";
 import type { CartItem, PublicCart } from "./cart.types.js";
 
 const SAVED_SHOWN = 20;
 
-type ShippingSettings = {
-  shippingFee: number;
-  freeShippingOver: number | null;
-};
-
-// shortcut: the raw collection, until settings have a model (the admin phase).
-const shippingSettings = async (): Promise<ShippingSettings> =>
-  (await Offer.db.collection<ShippingSettings>("settings").findOne()) ?? {
-    shippingFee: 500,
-    freeShippingOver: null,
-  };
-
 /** What one shipment costs to send (PRD §4.11). */
-const shippingFeeOf = (subtotal: number, settings: ShippingSettings) =>
+const shippingFeeOf = (subtotal: number, settings: Settings) =>
   settings.freeShippingOver !== null && subtotal >= settings.freeShippingOver
     ? 0
     : settings.shippingFee;
@@ -51,7 +44,7 @@ export async function offersOf(ids: CartItem["offerId"][]) {
       offer.status === "active" &&
       product.status === "approved" &&
       store.status === "active";
-    const stock = open ? Math.max(0, offer.stock - offer.reserved) : 0;
+    const stock = open ? availableOf(offer) : 0;
     return [{ offer, product, store, stock }];
   });
   return new Map(found.map((f) => [f.offer._id.toHexString(), f]));
@@ -66,7 +59,7 @@ export async function viewCart(
 ): Promise<PublicCart> {
   const [found, settings] = await Promise.all([
     offersOf([...items.map((i) => i.offerId), ...savedIds]),
-    shippingSettings(),
+    readSettings(),
   ]);
   const all = [...found.values()];
   const [variants, categories] = await Promise.all([
