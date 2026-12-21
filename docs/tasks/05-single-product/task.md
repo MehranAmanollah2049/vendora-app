@@ -132,5 +132,7 @@ Branch `feat/5h-post-translations` · PR `Translate reviews, questions and answe
 - [x] **5H.2** `server`: a Gemini `TRANSLATE_DRIVER` (only `fake` exists), stored `L10n` text plus the original language, lists resolved to the page's language, an edit translates again, a failure keeps the original; seed data in all 4 locales.
 - [x] **5H.3** `owner`: `GEMINI_API_KEY` in `server/.env` (PRD §15.3; there already, tested 2026-12-21). Set `TRANSLATE_DRIVER=gemini` there too: `fake` only adds a prefix.
 - [x] **5H.4** `client`: lists and the own-post cards show the page's language (and the toggle, if 5H.1 wants it).
+- [x] **5H.5** `server` `client`: the product description too: translated when first opened in a language it lacks; the specifications with their units; both without the toggle (owner, 2026-12-21).
+- [x] **5H.6** `client`: "Read more" only when there is more; the phone description ends between two lines; language and bell in the product page's phone bar, its buttons evenly spaced (owner, 2026-12-21).
 
 **Done when:** a review written in Persian reads in English on `/p/…` and in Persian on `/fa/p/…`.
