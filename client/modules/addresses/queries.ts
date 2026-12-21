@@ -1,15 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { dirOf, type Locale } from "~/i18n/routing";
 import { readCookie } from "~/lib/api-client";
+import { localizeDigits } from "~/lib/numbers";
 import { PERSONAL } from "~/lib/query-client";
 
-import { listAddresses, listCities } from "./api";
+import { listAddresses, listCities, listCountries, saveAddress } from "./api";
+import type { Address } from "./types";
 
 export const addressKeys = {
   all: ["addresses"] as const,
   list: () => [...addressKeys.all, "list"] as const,
   cities: (locale: string) => ["cities", locale] as const,
+  countries: (locale: string) => ["countries", locale] as const,
 };
 
 // The static page holds both the guest and the signed-in "Deliver to" (see
@@ -32,5 +36,44 @@ export function useCities() {
     enabled: () => !signedIn(),
     meta: PERSONAL,
     staleTime: Infinity,
+  });
+}
+
+export function useCountries() {
+  return useQuery({
+    queryKey: addressKeys.countries(useLocale()),
+    queryFn: ({ signal }) => listCountries(signal),
+    staleTime: Infinity,
+  });
+}
+
+/** "60 Meter St, Apt 4, Erbil 44001, Iraq". */
+export function useAddressLine() {
+  const { data } = useCountries();
+  const locale = useLocale() as Locale;
+  return ({ line1, line2, city, postalCode, country }: Address) => {
+    const parts = [
+      line1,
+      line2,
+      [city, postalCode].filter(Boolean).join(" "),
+      data?.find(({ code }) => code === country)?.name ?? country,
+    ].filter(Boolean);
+    // Each part keeps its own direction (U+2068, U+2069): an English street and
+    // an Arabic city would mix up.
+    return localizeDigits(
+      parts
+        .map((part) => `\u2068${part}\u2069`)
+        .join(dirOf(locale) === "rtl" ? "، " : ", "),
+      locale,
+    );
+  };
+}
+
+/** Done once the list has it too, so it can be chosen at once. */
+export function useSaveAddress() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: saveAddress,
+    onSuccess: () => client.invalidateQueries({ queryKey: addressKeys.list() }),
   });
 }

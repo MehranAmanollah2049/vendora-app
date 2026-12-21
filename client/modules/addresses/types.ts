@@ -16,3 +16,24 @@ export type Address = {
 
 /** A city guests can pick, already in the page's language. */
 export type City = { id: string; name: string; country: string };
+
+/** What the form sends: always the whole address. */
+export type AddressInput = Omit<Address, "id" | "line2" | "postalCode"> & {
+  line2?: string;
+  postalCode?: string;
+};
+
+/** By name in the page's language; `code` is ISO-2. */
+export type Country = { code: string; name: string };
+
+export type Point = { lat: number; lng: number };
+
+/** A place on the map, in the page's language where OpenStreetMap knows it. */
+export type Place = {
+  name: string;
+  country: string;
+  city: string | null;
+  line1: string | null;
+  postalCode: string | null;
+  location: Point;
+};

@@ -18,7 +18,19 @@ import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
 /** What it all costs, before a discount code (PRD §12.5). */
-export function Summary({ cart }: { cart: Cart }) {
+export function Summary({
+  cart,
+  action,
+  note,
+  className,
+}: {
+  cart: Cart;
+  /** In place of the cart's Checkout button. */
+  action?: ReactNode;
+  /** In place of the cart's note on codes. */
+  note?: string;
+  className?: string;
+}) {
   const t = useT("cart");
   const { itemCount, items, discount, shipping, total } = cart.totals;
   const shipments = cart.shipments.filter((s) =>
@@ -27,7 +39,10 @@ export function Summary({ cart }: { cart: Cart }) {
   return (
     <aside
       aria-label={t("summary")}
-      className="max-md:border-muted flex flex-col gap-3 max-md:border-t-8 max-md:px-4 max-md:pt-5 max-md:pb-2 md:sticky md:top-6"
+      className={cn(
+        "max-md:border-muted flex flex-col gap-3 max-md:border-t-8 max-md:px-4 max-md:pt-5 max-md:pb-2 md:sticky md:top-6",
+        className,
+      )}
     >
       <div className="border-border flex flex-col gap-3.5 md:rounded-2xl md:border md:p-5">
         <h2 className="text-[17px] font-bold">{t("summary")}</h2>
@@ -66,10 +81,12 @@ export function Summary({ cart }: { cart: Cart }) {
         <Collapse show={discount > 0}>
           <Saving discount={discount} className="justify-end text-[13px]" />
         </Collapse>
-        <Checkout count={itemCount} className="max-md:hidden">
-          <Icon icon={ArrowRight02Icon} size={18} flip />
-        </Checkout>
-        <Fine icon={DiscountTag01Icon}>{t("codeNote")}</Fine>
+        {action ?? (
+          <Checkout count={itemCount} className="max-md:hidden">
+            <Icon icon={ArrowRight02Icon} size={18} flip />
+          </Checkout>
+        )}
+        <Fine icon={DiscountTag01Icon}>{note ?? t("codeNote")}</Fine>
       </div>
       <Fine icon={InformationCircleIcon}>{t("simulated")}</Fine>
     </aside>
@@ -161,27 +178,34 @@ function Checkout({
 
 /** Phones: the total and the button, around the tab bar (board `MobileCart`). */
 export function CartBar({ cart }: { cart: Cart }) {
-  const t = useT("cart");
-  const { itemCount, discount, total } = cart.totals;
   return (
     <div
       data-cart-bar
       className="bg-background border-border fixed inset-x-0 bottom-0 z-30 h-[calc(172px+env(safe-area-inset-bottom))] border-t shadow-[0_-8px_24px_-12px_rgb(15_16_18/.12)] md:hidden"
     >
       <div className="flex h-18 items-center justify-between gap-3 px-4">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-muted-foreground text-xs leading-none">
-            {t("total")}
-          </span>
-          <strong className="font-price text-[19px] leading-[1.1] font-extrabold">
-            <AnimatedNumber value={total} money />
-          </strong>
-          {discount > 0 && (
-            <Saving discount={discount} className="text-xs leading-none" />
-          )}
-        </div>
-        <Checkout count={itemCount} className="px-7" />
+        <BarTotal cart={cart} />
+        <Checkout count={cart.totals.itemCount} className="px-7" />
       </div>
+    </div>
+  );
+}
+
+/** The total at the start of a phone's bottom bar. */
+export function BarTotal({ cart }: { cart: Cart }) {
+  const t = useT("cart");
+  const { discount, total } = cart.totals;
+  return (
+    <div className="flex shrink-0 flex-col gap-0.5">
+      <span className="text-muted-foreground text-xs leading-none">
+        {t("total")}
+      </span>
+      <strong className="font-price text-[19px] leading-[1.1] font-extrabold">
+        <AnimatedNumber value={total} money />
+      </strong>
+      {discount > 0 && (
+        <Saving discount={discount} className="text-xs leading-none" />
+      )}
     </div>
   );
 }

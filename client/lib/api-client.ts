@@ -51,7 +51,6 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/auth/logout",
   "/auth/logout-all",
   "/notifications/unread-count",
-  "/addresses",
   "/cart",
   "/cart/merge",
   "/me/store-likes",
@@ -59,8 +58,8 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/realtime/auth",
 ]);
 
-/** The same, of a product: only reading it runs in the background. */
-const OWN_REVIEWS = /^\/products\/\w+\/reviews\/me$/;
+/** The same, but only when read: saving one is a click. */
+const QUIET_READS = /^(\/addresses|\/products\/\w+\/reviews\/me)$/;
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -365,7 +364,7 @@ async function request<T>(
   } catch (error) {
     const quiet =
       NO_SIGNED_OUT_HANDOVER.has(path) ||
-      (method === "GET" && OWN_REVIEWS.test(path));
+      (method === "GET" && QUIET_READS.test(path));
     if (isSignedOutError(error) && !quiet) {
       session.onSignedOut();
     }

@@ -100,7 +100,8 @@
     "emptyText": "Add one to see prices and delivery times for it.",
     "noCityTitle": "No city found",
     "noCityText": "Check the spelling or try a nearby city.",
-    "loadFailed": "Couldn't load this list"
+    "loadFailed": "Couldn't load this list",
+    "other": "Other"
   },
   "categories": {
     "all": "All <n></n>",
@@ -922,6 +923,66 @@
       "address": "Address",
       "shipping": "Shipping",
       "payment": "Payment"
+    }
+  },
+  "checkout": {
+    "title": "Checkout",
+    "secure": "Secure checkout",
+    "where": "Where should we deliver?",
+    "savedCount": "<n></n> of {max} saved",
+    "edit": "Edit",
+    "editName": "Edit {name}",
+    "emptyText": "Add where you'd like your order delivered. We'll save it for next time.",
+    "addFirst": "Add an address",
+    "addFirstTip": "Add an address first",
+    "toShipping": "Continue to shipping",
+    "continue": "Continue",
+    "codeNote": "Have a discount code? You'll add it at payment.",
+    "deliverTo": "Deliver to {name}",
+    "change": "Change"
+  },
+  "address": {
+    "new": "New address",
+    "edit": "Edit address",
+    "map": "Map",
+    "search": "Search",
+    "searchHint": "Search a street or place",
+    "noPlace": "No place found. Try another spelling.",
+    "dragHint": "Drag the map to place the pin",
+    "useLocation": "Use my location",
+    "locationFailed": "Couldn't get your location. Allow it in your browser and try again.",
+    "pinned": "Pin set. We filled in the address below; check it and edit if needed.",
+    "notFound": "Pin set, but we don't know the address there. Write it below.",
+    "label": "Label",
+    "ownLabel": "Give it a name, like Parents",
+    "recipientName": "Recipient name",
+    "recipientNameHint": "Full name",
+    "phone": "Phone number",
+    "phoneHint": "+964 750 000 0000",
+    "country": "Country",
+    "chooseCountry": "Choose a country",
+    "searchCountry": "Search for a country",
+    "noCountry": "No country found",
+    "city": "City",
+    "cityHint": "City",
+    "postalCode": "Postal code",
+    "postalCodeHint": "Postal code",
+    "line1": "Street address",
+    "line1Hint": "Street and number",
+    "line2": "Apartment, floor, unit",
+    "line2Hint": "Apt, floor, unit",
+    "optional": "(optional)",
+    "useAsDefault": "Use as my default address",
+    "save": "Save address",
+    "cancel": "Cancel",
+    "saved": "Address saved",
+    "errors": {
+      "location": "Place the pin on the map",
+      "recipientName": "Enter who will receive the order",
+      "phone": "Add the country code, like +964",
+      "country": "Choose a country",
+      "city": "Enter a city",
+      "line1": "Enter a street address"
     }
   }
 }
