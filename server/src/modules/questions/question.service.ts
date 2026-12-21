@@ -1,11 +1,17 @@
 import { trusted, Types, type ClientSession } from "mongoose";
 
 import { inTransaction } from "../../lib/after-commit.js";
+import { afterResponse } from "../../lib/after-response.js";
 import { NotFoundError } from "../../lib/errors.js";
+import type { Locale } from "../../lib/locale.js";
 import { pageOf, rankItems } from "../../lib/ranked-page.js";
 import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
+import {
+  inLocale,
+  translatePost,
+} from "../reviews/post-translation.service.js";
 import { shortName } from "../reviews/review.service.js";
 import { Vote } from "../reviews/vote.model.js";
 import { Store } from "../stores/store.model.js";
@@ -55,9 +61,13 @@ export async function authorsOf(posts: Post[]): Promise<(p: Post) => string> {
   };
 }
 
-const publicPost = (p: QuestionFields | AnswerFields) => ({
+/** The text, in `locale` (PRD §4.15). */
+const textIn = (p: QuestionFields | AnswerFields, locale: Locale) =>
+  inLocale({ body: p.body }, p, locale);
+
+const publicPost = (p: QuestionFields | AnswerFields, locale: Locale) => ({
   id: p._id.toHexString(),
-  body: p.body,
+  ...textIn(p, locale),
   likes: p.likes,
   dislikes: p.dislikes,
   createdAt: p.createdAt.toISOString(),
@@ -90,7 +100,11 @@ async function publicQuestion(id: string) {
 
 /** One page of a product's public questions (PRD §4.16), the newest first,
  * each with its first answers. */
-export async function listQuestions(id: string, cursor: string | undefined) {
+export async function listQuestions(
+  id: string,
+  cursor: string | undefined,
+  locale: Locale,
+) {
   const productId = new Types.ObjectId(id);
   await assertProduct(productId);
   const [ms, lastId] = cursor?.split("_") ?? [];
@@ -130,10 +144,10 @@ export async function listQuestions(id: string, cursor: string | undefined) {
   );
   return {
     items: threads.map(({ question, page }): PublicQuestion => ({
-      ...publicPost(question),
+      ...publicPost(question, locale),
       author: authorOf(question),
       answerCount: question.answerCount,
-      answers: page.items.map((a) => publicAnswer(a, authorOf)),
+      answers: page.items.map((a) => publicAnswer(a, authorOf, locale)),
       answersCursor: page.nextCursor,
     })),
     nextCursor:
@@ -147,8 +161,9 @@ export async function listQuestions(id: string, cursor: string | undefined) {
 const publicAnswer = (
   a: AnswerFields,
   authorOf: (p: Post) => string,
+  locale: Locale,
 ): PublicAnswer => ({
-  ...publicPost(a),
+  ...publicPost(a, locale),
   author: authorOf(a),
   badge: a.badge,
 });
@@ -156,7 +171,11 @@ const publicAnswer = (
 /** The next answers of a question.
  * shortcut: all of them are ranked in memory for each page; rank in the
  * database when a question has thousands. */
-export async function listAnswers(id: string, cursor: string | undefined) {
+export async function listAnswers(
+  id: string,
+  cursor: string | undefined,
+  locale: Locale,
+) {
   const question = await publicQuestion(id);
   const answers = await Answer.find({
     questionId: question._id,
@@ -164,7 +183,10 @@ export async function listAnswers(id: string, cursor: string | undefined) {
   }).lean();
   const { items, nextCursor } = pageOf(rankAnswers(answers), cursor, ANSWERS);
   const authorOf = await authorsOf(items);
-  return { items: items.map((a) => publicAnswer(a, authorOf)), nextCursor };
+  return {
+    items: items.map((a) => publicAnswer(a, authorOf, locale)),
+    nextCursor,
+  };
 }
 
 /** What the caller has on a product's questions. Apart from the list, which
@@ -172,6 +194,7 @@ export async function listAnswers(id: string, cursor: string | undefined) {
 export async function ownQuestions(
   userId: Types.ObjectId,
   id: string,
+  locale: Locale,
 ): Promise<PublicOwnQuestions> {
   const productId = new Types.ObjectId(id);
   const status = trusted({ $in: ["pending", "approved"] as const });
@@ -204,13 +227,13 @@ export async function ownQuestions(
   return {
     questions: own.map((q) => ({
       id: q._id.toHexString(),
-      body: q.body,
+      ...textIn(q, locale),
       status: statusOf(q),
     })),
     answers: answers.map((a) => ({
       id: a._id.toHexString(),
       questionId: a.questionId.toHexString(),
-      body: a.body,
+      ...textIn(a, locale),
       author: authorOf(a),
       badge: a.badge,
       status: statusOf(a),
@@ -231,6 +254,9 @@ export async function askQuestion(
   const productId = new Types.ObjectId(id);
   await assertProduct(productId);
   const question = await Question.create({ productId, userId, body });
+  afterResponse("question translation", () =>
+    translatePost("question", question._id),
+  );
   return { id: question.id, status: "pending" };
 }
 
@@ -265,6 +291,9 @@ export async function answerQuestion(
     body,
     badge: await badgeFor(user, question.productId),
   });
+  afterResponse("answer translation", () =>
+    translatePost("answer", answer._id),
+  );
   return { id: answer.id, status: "pending" };
 }
 

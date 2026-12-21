@@ -1,5 +1,7 @@
 import { model, Schema, type Types } from "mongoose";
 
+import type { PostTranslations } from "../reviews/post-translation.service.js";
+
 export const POST_STATUSES = [
   "pending",
   "approved",
@@ -8,7 +10,7 @@ export const POST_STATUSES = [
 ] as const;
 
 /** PRD §3.16. */
-export type QuestionFields = {
+export type QuestionFields = PostTranslations<{ body: string }> & {
   _id: Types.ObjectId;
   productId: Types.ObjectId;
   userId: Types.ObjectId;
@@ -28,6 +30,8 @@ const questionSchema = new Schema<QuestionFields>(
     productId: { type: Schema.Types.ObjectId, required: true },
     userId: { type: Schema.Types.ObjectId, required: true },
     body: { type: String, required: true },
+    lang: String,
+    translations: Schema.Types.Mixed,
     answerCount: { type: Number, default: 0, min: 0 },
     likes: { type: Number, default: 0, min: 0 },
     dislikes: { type: Number, default: 0, min: 0 },

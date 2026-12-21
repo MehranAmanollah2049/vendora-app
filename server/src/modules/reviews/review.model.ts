@@ -1,9 +1,16 @@
 import { model, Schema, type Types } from "mongoose";
 
+import type { PostTranslations } from "./post-translation.service.js";
+
 export const RECOMMENDS = ["yes", "unsure", "no"] as const;
 
 /** PRD §3.16. */
-export type ReviewFields = {
+export type ReviewFields = PostTranslations<{
+  title: string;
+  body: string;
+  pros: string[];
+  cons: string[];
+}> & {
   _id: Types.ObjectId;
   productId: Types.ObjectId;
   userId: Types.ObjectId;
@@ -35,6 +42,8 @@ const reviewSchema = new Schema<ReviewFields>(
     pros: { type: [String], default: [] },
     cons: { type: [String], default: [] },
     body: { type: String, required: true },
+    lang: String,
+    translations: Schema.Types.Mixed,
     isBuyer: { type: Boolean, default: false },
     storeId: Schema.Types.ObjectId,
     variantLabel: String,

@@ -14,6 +14,7 @@ import { deliveredItems } from "../orders/delivered-items.service.js";
 import { activeStore } from "../stores/store-page.service.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
+import { inLocale, translatePost } from "./post-translation.service.js";
 import { scheduleSummary } from "./review-summary.service.js";
 import { Review, type ReviewFields } from "./review.model.js";
 import type { ListReviewsQuery, PostReviewBody } from "./review.schemas.js";
@@ -90,12 +91,13 @@ export async function listStoreReviews(
     items: shown.flatMap((r): PublicStoreReview[] => {
       const product = productOf.get(String(r.productId));
       if (!product) return [];
+      const { title, body } = inLocale(textOf(r), r, locale);
       return [
         {
           id: r._id.toHexString(),
           rating: r.rating,
-          title: r.title,
-          body: r.body,
+          title,
+          body,
           author: shortName(nameOf.get(String(r.userId)) ?? ""),
           createdAt: r.createdAt.toISOString(),
           product: {
@@ -153,6 +155,7 @@ export async function listReviewable(
 export async function listReviews(
   id: string,
   { sort, stars, limit, cursor }: ListReviewsQuery,
+  locale: Locale,
 ) {
   const productId = new Types.ObjectId(id);
   if (!(await Product.exists({ _id: productId, status: "approved" }))) {
@@ -196,7 +199,7 @@ export async function listReviews(
       if (!r) return [];
       return [
         {
-          ...written(r),
+          ...written(r, locale),
           author: shortName(nameOf.get(String(r.userId)) ?? ""),
           isBuyer: r.isBuyer,
           variantLabel: r.variantLabel ?? "",
@@ -221,15 +224,20 @@ const averageOf = (rated: { rating: number }[]) =>
     (rated.reduce((sum, r) => sum + r.rating, 0) / (rated.length || 1)) * 100,
   ) / 100;
 
-/** What the author filled in. */
-const written = (r: ReviewFields) => ({
+/** The text the author wrote. */
+const textOf = ({ title, body, pros, cons }: ReviewFields) => ({
+  title,
+  body,
+  pros,
+  cons,
+});
+
+/** What the author filled in, the text in `locale` (PRD §4.15). */
+const written = (r: ReviewFields, locale: Locale) => ({
   id: r._id.toHexString(),
   rating: r.rating,
   recommend: r.recommend ?? null,
-  title: r.title,
-  pros: r.pros,
-  cons: r.cons,
-  body: r.body,
+  ...inLocale(textOf(r), r, locale),
 });
 
 /** What the caller has on a product's reviews: their own one, and their
@@ -237,6 +245,7 @@ const written = (r: ReviewFields) => ({
 export async function ownReview(
   userId: Types.ObjectId,
   id: string,
+  locale: Locale,
 ): Promise<{ review: PublicOwnReview | null; votes: PublicVote[] }> {
   const productId = new Types.ObjectId(id);
   const [own, reviews] = await Promise.all([
@@ -251,7 +260,7 @@ export async function ownReview(
     userId,
   }).lean();
   return {
-    review: own && { ...written(own), status: own.status },
+    review: own && { ...written(own, locale), status: own.status },
     votes: votes.map(({ targetId, value }) => {
       const { likes, dislikes } = reviews.find((r) => r._id.equals(targetId))!;
       return { id: targetId.toHexString(), value, likes, dislikes };
@@ -315,6 +324,9 @@ export async function saveReview(
           [{ ...fields, ...buyer, productId, userId }],
           { session },
         );
+        afterCommit(session, "review translation", () =>
+          translatePost("review", review!._id),
+        );
         return { id: review!.id, status: "pending", created: true };
       }
       // A store's page only offers what has no review: its list was old.
@@ -324,10 +336,16 @@ export async function saveReview(
         ...fields,
         recommend: fields.recommend,
         status: "pending",
+        // Translated again once saved; until then it reads as written.
+        lang: undefined,
+        translations: undefined,
         // The store it was written for stays.
         ...(!own.isBuyer && buyer),
       });
       await own.save({ session });
+      afterCommit(session, "review translation", () =>
+        translatePost("review", own._id),
+      );
       if (wasPublic) await refreshRatings(own, session);
       return { id: own.id, status: "pending", created: false };
     });

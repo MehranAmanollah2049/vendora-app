@@ -63,7 +63,7 @@ const schema = z
     PUSHER_SECRET: z.string().optional(),
     PUSHER_CLUSTER: z.string().optional(),
     PAYMENT_DRIVER: z.enum(["fake"]),
-    TRANSLATE_DRIVER: z.enum(["fake"]),
+    TRANSLATE_DRIVER: z.enum(["fake", "gemini"]),
     // Voice search and review summaries; without a key there are none.
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default("gemini-helium"),

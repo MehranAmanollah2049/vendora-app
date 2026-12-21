@@ -151,6 +151,7 @@ describe("asking and answering", () => {
       {
         id: idOf(res).toHexString(),
         body: "Does it come with a case?",
+        original: null,
         status: "pending",
       },
     ]);

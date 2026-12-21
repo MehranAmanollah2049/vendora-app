@@ -13,7 +13,10 @@ import {
   realtime,
 } from "../../src/lib/drivers/realtime.js";
 import { createLocalDriver } from "../../src/lib/drivers/storage.js";
-import { translator } from "../../src/lib/drivers/translate.js";
+import {
+  parseTranslations,
+  translator,
+} from "../../src/lib/drivers/translate.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -85,8 +88,32 @@ describe("local drivers", () => {
   });
 
   it("translate: the fake driver prefixes the locale", async () => {
-    expect(await translator().translate(["Red mug"], "fa")).toEqual([
-      "[fa] Red mug",
-    ]);
+    const { lang, texts } = await translator().translateAll(["Red mug"]);
+    expect(lang).toBe("en");
+    expect(texts).toEqual({
+      en: ["Red mug"],
+      fa: ["[fa] Red mug"],
+      ar: ["[ar] Red mug"],
+      ckb: ["[ckb] Red mug"],
+    });
+    expect((await translator().translateAll(["لیوان قرمز"])).lang).toBe("fa");
+  });
+
+  it("translate: Gemini's answer must cover every text in every locale", () => {
+    const answer = (fa: string[]) =>
+      JSON.stringify({
+        lang: "fa",
+        en: ["Mug"],
+        fa,
+        ar: ["كوب"],
+        ckb: ["کوپ"],
+      });
+    expect(parseTranslations(answer(["لیوان"]), 1)).toMatchObject({
+      lang: "fa",
+      texts: { en: ["Mug"], fa: ["لیوان"] },
+    });
+    expect(() => parseTranslations(answer([]), 1)).toThrow();
+    expect(() => parseTranslations(answer([" "]), 1)).toThrow();
+    expect(() => parseTranslations("{}", 1)).toThrow();
   });
 });
