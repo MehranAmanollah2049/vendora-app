@@ -22,6 +22,7 @@ import type {
   PublicSpec,
 } from "./product-detail.types.js";
 import { Product } from "./product.model.js";
+import { translateMissing } from "./description-translation.service.js";
 import type { ProductFields } from "./product.types.js";
 import { Variant } from "./variant.model.js";
 
@@ -47,6 +48,7 @@ export async function productDetail(
   }
 
   const productId = product._id;
+  translateMissing(productId, product.description, locale);
   const summary = product.reviewSummary;
   // The first summary is made when the page is first opened (PRD §4.15.2).
   if (
@@ -143,6 +145,11 @@ export async function productDetail(
     title: localize(product.title, locale),
     titleEn: product.title.en,
     description: localize(product.description, locale),
+    // Descriptions are written in English (§4.20).
+    original:
+      locale !== "en" && product.description[locale]
+        ? { lang: "en", description: product.description.en }
+        : null,
     images: product.images.map((i) => i.url),
     brand: brand && { slug: brand.slug, name: localize(brand.name, locale) },
     categories: path.map((c) => ({
@@ -175,6 +182,10 @@ export async function productDetail(
     }),
     variants: publicVariants,
     specGroups: groupSpecs(product.specs, [...defs.values()], locale),
+    specGroupsEn:
+      locale === "en"
+        ? null
+        : groupSpecs(product.specs, [...defs.values()], "en"),
     // ISO times sort as text.
     nextSaleEnd: ends.sort()[0] ?? null,
   };

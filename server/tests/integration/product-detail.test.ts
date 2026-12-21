@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
+import { getEnv } from "../../src/config/env.js";
 import { inTransaction } from "../../src/lib/after-commit.js";
+import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
 import type { PublicProductCard } from "../../src/modules/catalog/product-card.types.js";
 import type { PublicProductDetail } from "../../src/modules/catalog/product-detail.types.js";
@@ -70,6 +72,77 @@ describe("GET /products/:idOrSlug", () => {
     expect((await detail(product.slug)).categories.at(-1)).toEqual({
       slug: leaf.slug,
       name: leaf.name.en,
+    });
+  });
+
+  it("gives the description in the page's language, with the English beside it", async () => {
+    const inLocale = (locale: string) => detail(product.slug, locale);
+    const { en, fa } = product.description;
+    expect(await inLocale("fa")).toMatchObject({
+      description: fa,
+      original: { lang: "en", description: en },
+    });
+    expect(await inLocale("en")).toMatchObject({
+      description: en,
+      original: null,
+    });
+    // The specs too, in both languages.
+    const [english, persian] = [await inLocale("en"), await inLocale("fa")];
+    expect(english.specGroupsEn).toBeNull();
+    expect(persian.specGroupsEn).toEqual(english.specGroups);
+    expect(persian.specGroups).not.toEqual(english.specGroups);
+    // Not translated: the English one, and nothing to go back to.
+    await Product.updateOne(
+      { _id: productId },
+      { $unset: { "description.fa": 1 } },
+    );
+    expect(await inLocale("fa")).toMatchObject({
+      description: en,
+      original: null,
+    });
+  });
+
+  it("translates a missing description once, and keeps a person's", async () => {
+    const { en } = product.description;
+    await Product.updateOne(
+      { _id: productId },
+      { description: { en, ar: "By hand" } },
+    );
+    const texts = { en: [en], fa: ["فارسی"], ar: ["آلة"], ckb: ["کوردی"] };
+    const gemini = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: JSON.stringify({ lang: "en", ...texts }) }],
+            },
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", gemini);
+    const env = getEnv();
+    const was = [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] as const;
+    [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] = ["gemini", "test-key"];
+    try {
+      // English and Arabic have theirs: nothing to ask for.
+      await detail(product.slug, "en");
+      await detail(product.slug, "ar");
+      await settleAfterResponse();
+      expect(gemini).not.toHaveBeenCalled();
+      expect((await detail(product.slug, "fa")).description).toBe(en);
+      await detail(product.slug, "fa");
+      await settleAfterResponse();
+      expect(gemini).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] = was;
+    }
+    expect((await Product.findById(productId).lean())!.description).toEqual({
+      en,
+      fa: "فارسی",
+      ar: "By hand",
+      ckb: "کوردی",
     });
   });
 

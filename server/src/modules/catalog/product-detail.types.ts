@@ -43,6 +43,8 @@ export type PublicProductDetail = {
   /** The same in English. */
   titleEn: string;
   description: string;
+  /** The English one, when `description` is a translation of it. */
+  original: { lang: string; description: string } | null;
   images: string[];
   brand: { slug: string; name: string } | null;
   /** From the top down to its own. */
@@ -67,6 +69,8 @@ export type PublicProductDetail = {
     offers: PublicOffer[];
   }[];
   specGroups: { name: string; specs: PublicSpec[] }[];
+  /** The same in English; `null` for an English page. */
+  specGroupsEn: PublicProductDetail["specGroups"] | null;
   /** When the first of the running sales ends; `null` without any. */
   nextSaleEnd: string | null;
 };
