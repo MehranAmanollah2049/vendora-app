@@ -6,7 +6,8 @@ import {
   SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { EmptyState } from "~/components/empty-state";
 import { Logo } from "~/components/logo";
@@ -17,19 +18,25 @@ import { session } from "~/lib/api-client";
 import { useChosenPlace } from "~/modules/addresses/chosen-place";
 import { useAddresses } from "~/modules/addresses/queries";
 import { useMe } from "~/modules/auth/queries";
+import { useErrorText } from "~/modules/auth/use-error-text";
+import { changesOf, type CartChange } from "~/modules/cart/changes";
 import { useCart } from "~/modules/cart/queries";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
+import { TOAST_MS } from "~/ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { BarTotal, Summary } from "~/widgets/cart/summary";
 import { AddressStep } from "~/widgets/checkout/address-step";
+import { ChangedDialog } from "~/widgets/checkout/changed-dialog";
 import { DeliverCard } from "~/widgets/checkout/deliver-card";
+import { ShippingStep } from "~/widgets/checkout/shipping-step";
 import { StepBar, type Step } from "~/widgets/checkout/step-bar";
 import { BackButton } from "~/widgets/phone-bars/back-button";
 
 /** `/checkout` (PRD §12.5, boards `Checkout`, `MobileCheckout` and their
- * `…NewAddress`): one page, its steps in `?step=`. */
+ * `…NewAddress`, `…Shipping` and `…Changed`): one page, its steps in
+ * `?step=`. */
 export function CheckoutView() {
   const t = useT();
   const router = useRouter();
@@ -41,7 +48,7 @@ export function CheckoutView() {
   const chosen = addresses?.find((a) => a.id === id) ?? addresses?.[0];
   const [asked, setStep] = useQueryState(
     "step",
-    parseAsStringLiteral(["address", "shipping"])
+    parseAsStringLiteral(["address", "shipping", "payment"])
       .withDefault("address")
       .withOptions({ history: "push", scroll: true }),
   );
@@ -53,13 +60,46 @@ export function CheckoutView() {
     else if (empty) router.replace("/cart");
   }, [signedOut, empty, router]);
 
-  // shortcut: shipping only shows where it goes, 7C adds its shipments and
-  // the way on to payment.
-  const next = step === "address" && {
-    ready: !!chosen,
-    reason: addresses?.length === 0 ? t("checkout.addFirstTip") : undefined,
-    onClick: () => void setStep("shipping"),
+  const errorText = useErrorText();
+  const [checking, setChecking] = useState(false);
+  const [changes, setChanges] = useState<CartChange[]>([]);
+  const [asking, setAsking] = useState(false);
+
+  /** Checks the cart once more: nobody gets to payment with a price or a
+   * quantity they haven't seen (PRD §12.5). */
+  const toPayment = async () => {
+    if (checking) return;
+    setChecking(true);
+    const { data, error } = await refetch();
+    setChecking(false);
+    if (error || !data) {
+      toast.error(errorText(error), { duration: TOAST_MS.error });
+      return;
+    }
+    // Nothing is left: the effect above goes back to the cart.
+    if (data.totals.itemCount === 0) return;
+    const found = changesOf(cart!, data);
+    setChanges(found);
+    if (found.length > 0) setAsking(true);
+    else void setStep("payment");
   };
+
+  const next =
+    step === "address"
+      ? {
+          ready: !!chosen,
+          reason:
+            addresses?.length === 0 ? t("checkout.addFirstTip") : undefined,
+          onClick: () => void setStep("shipping"),
+        }
+      : step === "shipping"
+        ? {
+            ready: !!cart,
+            loading: checking,
+            onClick: () => void toPayment(),
+          }
+        : // shortcut: payment only shows where it goes, 7D adds the methods and Pay.
+          undefined;
 
   return (
     <>
@@ -69,6 +109,8 @@ export function CheckoutView() {
         <div className="grid items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_340px] [&>*]:min-w-0">
           <Swap id={step}>
             {step === "shipping" && chosen ? (
+              <ShippingStep address={chosen} cart={cart} />
+            ) : step === "payment" && chosen ? (
               <DeliverCard address={chosen} />
             ) : (
               <AddressStep chosen={chosen} />
@@ -83,7 +125,11 @@ export function CheckoutView() {
               action={
                 next ? (
                   <Continue {...next}>
-                    {t("checkout.toShipping")}
+                    {t(
+                      step === "address"
+                        ? "checkout.toShipping"
+                        : "checkout.toPayment",
+                    )}
                     <Icon icon={ArrowRight02Icon} size={18} flip />
                   </Continue>
                 ) : (
@@ -127,11 +173,29 @@ export function CheckoutView() {
           </Continue>
         </div>
       )}
+      {cart && (
+        <ChangedDialog
+          open={asking}
+          onOpenChange={setAsking}
+          changes={changes}
+          total={cart.totals.total}
+          onContinue={() => {
+            setAsking(false);
+            void setStep("payment");
+          }}
+        />
+      )}
     </>
   );
 }
 
-function Header({ step }: { step: Extract<Step, "address" | "shipping"> }) {
+const BACK = {
+  address: "/cart",
+  shipping: "/checkout",
+  payment: "/checkout?step=shipping",
+};
+
+function Header({ step }: { step: Exclude<Step, "cart"> }) {
   const t = useT();
   return (
     <header className="bg-background border-border max-md:sticky max-md:top-0 max-md:z-30 max-md:pt-[env(safe-area-inset-top)] md:border-b">
@@ -144,7 +208,7 @@ function Header({ step }: { step: Extract<Step, "address" | "shipping"> }) {
           <Logo size={32} />
         </Link>
         <div className="flex h-14 items-center gap-1 ps-1 pe-4 md:hidden">
-          <BackButton href={step === "address" ? "/cart" : "/checkout"} />
+          <BackButton href={BACK[step]} />
           <h1 className="text-xl font-bold">{t(`cart.steps.${step}`)}</h1>
         </div>
         <StepBar current={step} className="md:mb-0 md:max-w-[620px]" />
@@ -164,7 +228,8 @@ function Continue({
 }: {
   ready: boolean;
   /** Why it is off. */
-  reason: string | undefined;
+  reason?: string;
+  loading?: boolean;
   onClick: () => void;
   className?: string;
   children: React.ReactNode;

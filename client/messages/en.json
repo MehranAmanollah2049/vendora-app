@@ -939,7 +939,22 @@
     "continue": "Continue",
     "codeNote": "Have a discount code? You'll add it at payment.",
     "deliverTo": "Deliver to {name}",
-    "change": "Change"
+    "change": "Change",
+    "toPayment": "Continue to payment",
+    "shipmentOf": "Shipment {n} of {total}",
+    "arrives": "Arrives {date}",
+    "thumb": "{name}, quantity {count}",
+    "unavailable": "{count, plural, one {{name} is unavailable, so it isn't in this order. It stays in your cart.} other {<n></n> items are unavailable, so they aren't in this order. They stay in your cart.}}",
+    "changed": {
+      "title": "Some items changed",
+      "text": "Prices or stock changed while you were checking out. Nothing was charged. Check the changes before you pay.",
+      "up": "Price went up from <a></a> to <b></b>",
+      "down": "Price dropped from <a></a> to <b></b>",
+      "fewer": "Only <b></b> left. Quantity changed from <a></a> to <b></b>",
+      "gone": "No longer available",
+      "total": "New total",
+      "toCart": "Back to cart"
+    }
   },
   "address": {
     "new": "New address",
