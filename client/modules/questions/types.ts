@@ -1,6 +1,6 @@
-import type { ReviewVote } from "~/modules/reviews/types";
+import type { Original, ReviewVote } from "~/modules/reviews/types";
 
-// Written from PRD §7.3.
+// Written from PRD §7.3, the text in the page's language.
 
 /** A seller answers as their store, an admin as Vendora. */
 export type AnswerBadge = "admin" | "seller" | "buyer" | null;
@@ -8,6 +8,7 @@ export type AnswerBadge = "admin" | "seller" | "buyer" | null;
 export type Answer = {
   id: string;
   body: string;
+  original: Original<{ body: string }>;
   author: string;
   badge: AnswerBadge;
   likes: number;
@@ -18,6 +19,7 @@ export type Answer = {
 export type Question = {
   id: string;
   body: string;
+  original: Original<{ body: string }>;
   author: string;
   likes: number;
   dislikes: number;
@@ -37,8 +39,8 @@ type OwnStatus = { status: "pending" | "approved" };
 /** `GET /products/:id/questions/me`: the person's posts there, public or
  * waiting, and their votes. */
 export type OwnQuestions = {
-  questions: ({ id: string; body: string } & OwnStatus)[];
-  answers: (Pick<Answer, "id" | "body" | "author" | "badge"> & {
+  questions: (Pick<Question, "id" | "body" | "original"> & OwnStatus)[];
+  answers: (Pick<Answer, "id" | "body" | "original" | "author" | "badge"> & {
     questionId: string;
   } & OwnStatus)[];
   votes: ReviewVote[];

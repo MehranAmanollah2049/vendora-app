@@ -22,6 +22,7 @@ import type {
   PublicSpec,
 } from "./product-detail.types.js";
 import { Product } from "./product.model.js";
+import { translateMissing } from "./description-translation.service.js";
 import type { ProductFields } from "./product.types.js";
 import { Variant } from "./variant.model.js";
 
@@ -47,6 +48,7 @@ export async function productDetail(
   }
 
   const productId = product._id;
+  translateMissing(productId, product.description, locale);
   const summary = product.reviewSummary;
   // The first summary is made when the page is first opened (PRD §4.15.2).
   if (

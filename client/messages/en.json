@@ -301,7 +301,10 @@
       "ml": "ml",
       "kg": "kg",
       "pages": "pages",
-      "pcs": "pcs"
+      "pcs": "pcs",
+      "GB": "GB",
+      "TB": "TB",
+      "m": "m"
     }
   },
   "deals": {
@@ -787,5 +790,11 @@
     "deleteAsk": "Delete “{name}”?",
     "deleteText": "Its products go with it.",
     "keep": "Keep"
+  },
+  "posts": {
+    "translated": "Translated",
+    "original": "Original",
+    "showOriginal": "Show original",
+    "showTranslation": "Show translation"
   }
 }

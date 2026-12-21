@@ -43,13 +43,15 @@ export const listReviewableController: RequestHandler = async (req, res) => {
 export const listReviewsController: RequestHandler = async (req, res) => {
   const { id } = req.params as ReviewParams;
   const query = req.query as unknown as ListReviewsQuery;
-  const { items, ...meta } = await listReviews(id, query);
+  const { items, ...meta } = await listReviews(id, query, requestLocale(req));
   res.json({ data: items, meta });
 };
 
 export const ownReviewController: RequestHandler = async (req, res) => {
   const { id } = req.params as ReviewParams;
-  res.json({ data: await ownReview(authOf(req).user._id, id) });
+  res.json({
+    data: await ownReview(authOf(req).user._id, id, requestLocale(req)),
+  });
 };
 
 export const saveReviewController: RequestHandler = async (req, res) => {

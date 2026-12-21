@@ -1,5 +1,8 @@
 import type { ReviewFields } from "./review.model.js";
 
+/** The text as written, when the post shows translated (PRD §4.15). */
+export type Original<W> = (W & { lang: string }) | null;
+
 /** A buyer's review on the store's page (PRD §7.3), in one language. */
 export type PublicStoreReview = {
   id: string;
@@ -14,7 +17,7 @@ export type PublicStoreReview = {
   variantLabel: string;
 };
 
-/** A review on the product's page (PRD §7.3), as it was written. */
+/** A review on the product's page (PRD §7.3), in the page's language. */
 export type PublicReview = {
   id: string;
   rating: number;
@@ -33,12 +36,20 @@ export type PublicReview = {
   likes: number;
   dislikes: number;
   createdAt: string;
+  original: Original<Pick<PublicReview, "title" | "body" | "pros" | "cons">>;
 };
 
 /** The caller's own review of a product, whatever its status. */
 export type PublicOwnReview = Pick<
   PublicReview,
-  "id" | "rating" | "recommend" | "title" | "pros" | "cons" | "body"
+  | "id"
+  | "rating"
+  | "recommend"
+  | "title"
+  | "pros"
+  | "cons"
+  | "body"
+  | "original"
 > & { status: ReviewFields["status"] };
 
 /** The caller's vote, and the counts with it. */

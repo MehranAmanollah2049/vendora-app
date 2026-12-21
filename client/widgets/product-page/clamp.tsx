@@ -46,14 +46,16 @@ export function Clamp({
     return () => observer.disconnect();
   }, []);
 
-  const short = full !== undefined && full <= height;
-  const style = { "--shown": `${open ? full : height}px` } as CSSProperties;
+  // A few pixels over is a rounded line height, not another line.
+  const short = full !== undefined && full <= height + 8;
+  const shown = open || short ? full : height;
+  const style = { "--shown": `${shown}px` } as CSSProperties;
   return layout(
     <div
       id={id}
       style={style}
       className={cn(
-        "after:from-background relative overflow-hidden transition-[max-height] duration-400 ease-[cubic-bezier(.2,.8,.2,1)] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-1/4 after:bg-linear-to-t after:to-transparent after:transition-opacity after:duration-300 motion-reduce:transition-none motion-reduce:after:transition-none max-md:max-h-(--shown) md:after:hidden",
+        "after:from-background relative overflow-hidden transition-[max-height] duration-400 ease-[cubic-bezier(.2,.8,.2,1)] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-1/3 after:bg-linear-to-t after:to-transparent after:transition-opacity after:duration-300 motion-reduce:transition-none motion-reduce:after:transition-none max-md:max-h-(--shown) md:after:hidden",
         (open || short) && "after:opacity-0",
       )}
     >

@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 
+import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
 import type {
   IdParams,
@@ -20,20 +21,26 @@ import {
 export const listQuestionsController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;
   const { cursor } = req.query as ListQuestionsQuery;
-  const { items, ...meta } = await listQuestions(id, cursor);
+  const { items, ...meta } = await listQuestions(
+    id,
+    cursor,
+    requestLocale(req),
+  );
   res.json({ data: items, meta });
 };
 
 export const listAnswersController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;
   const { cursor } = req.query as ListAnswersQuery;
-  const { items, ...meta } = await listAnswers(id, cursor);
+  const { items, ...meta } = await listAnswers(id, cursor, requestLocale(req));
   res.json({ data: items, meta });
 };
 
 export const ownQuestionsController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;
-  res.json({ data: await ownQuestions(authOf(req).user._id, id) });
+  res.json({
+    data: await ownQuestions(authOf(req).user._id, id, requestLocale(req)),
+  });
 };
 
 export const askQuestionController: RequestHandler = async (req, res) => {

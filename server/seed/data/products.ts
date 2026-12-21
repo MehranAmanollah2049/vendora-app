@@ -2,6 +2,12 @@
 // demo.ts fills them from the offers and reviews (§4.5).
 import type { Types } from "mongoose";
 
+import {
+  isRtl,
+  LOCALES,
+  localizeDigits,
+  type Locale,
+} from "../../src/lib/locale.js";
 import { searchTextOf } from "../../src/lib/search.js";
 import type { SeedContext } from "../context.js";
 import { DAY, oid, prng, SEED, type L10n } from "../ids.js";
@@ -106,12 +112,107 @@ export function basePrice(e: CatalogEntry, attrs: Record<string, string>) {
   return Math.round(usd) * 100;
 }
 
-function specText(def: AttributeDef, value: Spec): string {
-  const label = (v: string) =>
-    def.options?.find((o) => o.value === v)?.label.en ?? v;
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return `${value} ${def.unit ?? ""}`.trim();
-  return Array.isArray(value) ? value.map(label).join(", ") : label(value);
+/** The units that aren't written as in English, as the client words them. */
+const UNITS: Record<Locale, Record<string, string>> = {
+  en: {},
+  fa: {
+    mAh: "میلی‌آمپر",
+    GB: "گیگابایت",
+    TB: "ترابایت",
+    m: "متر",
+    in: "اینچ",
+    W: "وات",
+    Hz: "هرتز",
+    h: "ساعت",
+    MP: "مگاپیکسل",
+    mm: "م‌م",
+    L: "لیتر",
+    ml: "م‌ل",
+    kg: "کیلو",
+    pages: "صفحه",
+    pcs: "تکه",
+  },
+  ar: {
+    mAh: "مللي أمبير",
+    MP: "ميجابكسل",
+    GB: "جيجابايت",
+    TB: "تيرابايت",
+    m: "متر",
+    in: "بوصة",
+    W: "واط",
+    Hz: "هرتز",
+    h: "ساعة",
+    mm: "مم",
+    L: "لتر",
+    ml: "مل",
+    kg: "كغ",
+    pages: "صفحة",
+    pcs: "قطعة",
+  },
+  ckb: {
+    mAh: "ملی ئەمپێر",
+    MP: "مێگاپیکسڵ",
+    GB: "گێگابایت",
+    TB: "تێرابایت",
+    m: "مەتر",
+    in: "ئینچ",
+    W: "وات",
+    Hz: "هێرتز",
+    h: "کاتژمێر",
+    mm: "ملم",
+    L: "لیتر",
+    ml: "مل",
+    kg: "کگم",
+    pages: "لاپەڕە",
+    pcs: "پارچە",
+  },
+};
+const YES_NO: Record<Locale, [string, string]> = {
+  en: ["Yes", "No"],
+  fa: ["دارد", "ندارد"],
+  ar: ["نعم", "لا"],
+  ckb: ["بەڵێ", "نەخێر"],
+};
+
+function specText(def: AttributeDef, value: Spec, l: Locale): string {
+  if (typeof value === "boolean") return YES_NO[l][value ? 0 : 1];
+  if (typeof value === "number") {
+    const unit = def.unit ?? "";
+    const number = isRtl(l) ? String(value).replace(".", "٫") : value;
+    return localizeDigits(`${number} ${UNITS[l][unit] ?? unit}`.trim(), l);
+  }
+  const label = (v: string) => {
+    const text = def.options?.find((o) => o.value === v)?.label;
+    // "256 GB": only its unit is a word.
+    const words = (text?.[l] ?? text?.en ?? v).replace(
+      /^([\d.]+ )(\S+)$/,
+      (all, number: string, unit: string) =>
+        UNITS[l][unit] ? number + UNITS[l][unit] : all,
+    );
+    return localizeDigits(words, l);
+  };
+  return [value]
+    .flat()
+    .map(label)
+    .join(isRtl(l) ? "، " : ", ");
+}
+
+/** The first line of a description. */
+function introOf(e: CatalogEntry, publisher: L10n, l: Locale): string {
+  const by = publisher[l] ?? publisher.en;
+  return e.author
+    ? {
+        en: `${e.title} by ${e.author}, published by ${by}.`,
+        fa: `کتاب ${e.title} نوشتهٔ ${e.author}، از انتشارات ${by}.`,
+        ar: `كتاب ${e.title} للكاتب ${e.author}، من نشر ${by}.`,
+        ckb: `کتێبی ${e.title} لە نووسینی ${e.author}، بڵاوکراوەی ${by}.`,
+      }[l]
+    : {
+        en: `${e.title}: brand new, with everything that comes in the box.`,
+        fa: `محصول ${e.title}، کاملاً نو و با همهٔ وسایل داخل جعبه.`,
+        ar: `منتج ${e.title}، جديد تماماً مع كل محتويات العلبة.`,
+        ckb: `بەرهەمی ${e.title}، بە تەواوی نوێ و لەگەڵ هەموو شتەکانی ناو قوتووەکە.`,
+      }[l];
 }
 
 /** The model part of a title: "Apple iPhone 17" → "iPhone 17". */
@@ -149,13 +250,13 @@ export function buildProducts(
     rankInLeaf.set(e.leaf, rank + 1);
     const salesCount = Math.round((2400 / (rank + 1)) * (0.6 + random() * 0.8));
 
-    const lines = Object.entries(e.specs).map(([key, value]) => {
-      const def = attrs.find((a) => a.key === key)!;
-      return `- **${def.name.en}:** ${specText(def, value)}`;
-    });
-    const intro = e.author
-      ? `${e.title} by ${e.author}, published by ${brand.name.en}.`
-      : `${e.title}: brand new, with everything that comes in the box.`;
+    const describe = (l: Locale) => {
+      const lines = Object.entries(e.specs).map(([key, value]) => {
+        const def = attrs.find((a) => a.key === key)!;
+        return `- **${def.name[l] ?? def.name.en}:** ${specText(def, value, l)}`;
+      });
+      return [introOf(e, brand.name, l), "", ...lines].join("\n");
+    };
 
     products.push({
       _id,
@@ -163,7 +264,9 @@ export function buildProducts(
       slug,
       categoryId: leaf._id,
       brandId: brand._id,
-      description: { en: [intro, "", ...lines].join("\n") },
+      description: Object.fromEntries(
+        LOCALES.map((l) => [l, describe(l)]),
+      ) as L10n,
       images: imageNames(e).map((n) => ({ url: imageUrl(n), alt: e.title })),
       specs: e.specs,
       variantAxes: Object.keys(e.axes),

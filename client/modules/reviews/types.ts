@@ -1,5 +1,9 @@
 import type { ReviewValues } from "./schemas";
 
+/** The text as it was written, when the post shows translated (PRD §4.15);
+ * `lang` is its language code. */
+export type Original<W> = (W & { lang: string }) | null;
+
 // Written from PRD §7.3, already in the page's language.
 export type StoreReview = {
   id: string;
@@ -14,7 +18,7 @@ export type StoreReview = {
   variantLabel: string;
 };
 
-/** A review on the product's page. */
+/** A review on the product's page, in the page's language. */
 export type ProductReview = {
   id: string;
   rating: number;
@@ -33,6 +37,7 @@ export type ProductReview = {
   likes: number;
   dislikes: number;
   createdAt: string;
+  original: Original<Pick<ProductReview, "title" | "body" | "pros" | "cons">>;
 };
 
 /** `meta` of `GET /products/:id/reviews`: of all of them, not only what the
@@ -52,7 +57,14 @@ export type OwnReviews = {
   review:
     | (Pick<
         ProductReview,
-        "id" | "rating" | "recommend" | "title" | "pros" | "cons" | "body"
+        | "id"
+        | "rating"
+        | "recommend"
+        | "title"
+        | "pros"
+        | "cons"
+        | "body"
+        | "original"
       > & { status: "pending" | "approved" | "rejected" | "hidden" })
     | null;
   votes: ReviewVote[];

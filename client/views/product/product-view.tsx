@@ -38,6 +38,10 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { BackButton } from "~/widgets/phone-bars/back-button";
 import {
+  LanguageAndBell,
+  NARROW,
+} from "~/widgets/phone-bars/language-and-bell";
+import {
   BuyBar,
   BuyBarSkeleton,
   BuyBox,
@@ -125,10 +129,19 @@ export function ProductView({
     href: `/categories/${slug}`,
     name,
   }));
-  const actions = (
+  const actions = (className?: string) => (
     <>
-      <SaveButton productId={product.id} label={t("save", { title })} />
-      <ShareButton name={title} label={t("share")} variant="icon" />
+      <SaveButton
+        productId={product.id}
+        label={t("save", { title })}
+        className={className}
+      />
+      <ShareButton
+        name={title}
+        label={t("share")}
+        variant="icon"
+        className={className}
+      />
     </>
   );
   return (
@@ -147,7 +160,7 @@ export function ProductView({
             deal={offer?.flashDeal ?? false}
             rail={
               <>
-                {actions}
+                {actions()}
                 <ToPart
                   part={HISTORY_ID}
                   aria-label={t("priceHistory")}
@@ -184,7 +197,9 @@ export function ProductView({
                 <LinkChevron size={13} />
               </Link>
             )}
-            <span className="ms-auto -me-3 flex md:hidden">{actions}</span>
+            <span className="ms-auto -me-2 flex md:hidden">
+              {actions(NARROW)}
+            </span>
           </div>
           <h1 className="text-[17px] leading-normal font-bold md:text-[30px] md:leading-[1.2] md:ltr:tracking-[-0.04em]">
             {title}
@@ -309,19 +324,20 @@ function Frame({
   const t = useT("shell");
   return (
     <>
-      <div className="bg-background sticky top-0 z-30 pt-[env(safe-area-inset-top)] md:hidden">
-        <div className="flex h-13 items-center px-1.5">
+      <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
+        <div className="flex h-13 items-center ps-1.5 pe-2">
           <BackButton href={back} close />
           <span className="flex-1" />
-          <SearchBox as="icon" full />
+          <SearchBox as="icon" full className={NARROW} />
           <Link
             href="/cart"
             aria-label={t("cart")}
-            className={buttonVariants({ variant: "icon" })}
+            className={buttonVariants({ variant: "icon", className: NARROW })}
           >
             <Ripple />
             <Icon icon={ShoppingCart01Icon} size={21} />
           </Link>
+          <LanguageAndBell />
         </div>
       </div>
       <div className="overflow-hidden px-4 pb-1.5 whitespace-nowrap md:hidden">

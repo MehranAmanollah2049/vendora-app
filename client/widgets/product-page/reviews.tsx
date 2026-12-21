@@ -56,6 +56,7 @@ import { SortPills } from "~/widgets/product-list/sort-control";
 import { Clamp } from "./clamp";
 import { REVIEWS_ID, SECTION, SECTION_TITLE, SUMMARY_ID } from "./parts";
 import { ReviewDialog } from "./review-dialog";
+import { useOriginal } from "./translated";
 import { Votes } from "./votes";
 
 /** Phones: three lines of the text, then "Read more". */
@@ -393,12 +394,12 @@ function Review({
 }) {
   const t = useT();
   const locale = useLocale() as Locale;
-  const { rating, recommend, title, body, author, variantLabel, store } =
-    review;
+  const { text, lang, toggle } = useOriginal(review);
+  const { rating, recommend, title, body, author, variantLabel, store } = text;
   const says = recommend && SAYS[recommend];
   const points = [
-    ...review.pros.map((text) => ({ text, sign: "+", tone: "text-like" })),
-    ...review.cons.map((text) => ({ text, sign: "−", tone: "text-link" })),
+    ...text.pros.map((text) => ({ text, sign: "+", tone: "text-like" })),
+    ...text.cons.map((text) => ({ text, sign: "−", tone: "text-link" })),
   ];
   const about = [
     formatDate(review.createdAt, locale),
@@ -406,80 +407,85 @@ function Review({
     store && t("reviews.from", { name: store }),
   ].filter(Boolean);
   return (
-    <article className={ROW}>
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 gap-x-2.5 gap-y-1 max-md:flex-col md:items-center md:self-center">
-          <Stars rating={rating} size={14} />
-          <h3 className="min-w-0 font-sans text-sm font-semibold wrap-break-word md:text-[15px]">
-            <bdi>{title}</bdi>
-          </h3>
+    <Glide on={lang ?? ""}>
+      <article className={ROW}>
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 gap-x-2.5 gap-y-1 max-md:flex-col md:items-center md:self-center">
+            <Stars rating={rating} size={14} />
+            <h3 className="min-w-0 font-sans text-sm font-semibold wrap-break-word md:text-[15px]">
+              <bdi lang={lang}>{title}</bdi>
+            </h3>
+          </div>
+          <Votes
+            state={useReviewVote(productId, review)}
+            label={(kind, count) => t(`reviews.${kind}`, { count })}
+            title={t("reviews.helpful")}
+            className="text-muted-foreground -me-2 shrink-0 text-[13px] max-md:-mt-[9px]"
+          />
         </div>
-        <Votes
-          state={useReviewVote(productId, review)}
-          label={(kind, count) => t(`reviews.${kind}`, { count })}
-          title={t("reviews.helpful")}
-          className="text-muted-foreground -me-2 shrink-0 text-[13px] max-md:-mt-[9px]"
-        />
-      </div>
-      {says && (
-        <span
-          className={cn(
-            "flex items-center gap-1.5 text-[13px] font-medium",
-            says.className,
+        {says && (
+          <span
+            className={cn(
+              "flex items-center gap-1.5 text-[13px] font-medium",
+              says.className,
+            )}
+          >
+            <Icon icon={says.icon} size={15} />
+            {t(`reviews.says.${recommend}`)}
+          </span>
+        )}
+        <Clamp
+          height={LINES}
+          more={t("product.readMore")}
+          layout={(content, button) => (
+            <>
+              {content}
+              {button}
+            </>
           )}
         >
-          <Icon icon={says.icon} size={15} />
-          {t(`reviews.says.${recommend}`)}
-        </span>
-      )}
-      <Clamp
-        height={LINES}
-        more={t("product.readMore")}
-        layout={(content, button) => (
-          <>
-            {content}
-            {button}
-          </>
+          <p className="text-sm leading-[1.6] wrap-break-word whitespace-pre-line">
+            <bdi lang={lang}>{body}</bdi>
+          </p>
+        </Clamp>
+        {points.length > 0 && (
+          <ul className="flex flex-col gap-1 text-[13px] md:text-sm">
+            {points.map(({ text, sign, tone }) => (
+              <li key={sign + text} className="flex gap-2">
+                <b aria-hidden className={cn("w-2.5 shrink-0", tone)}>
+                  {sign}
+                </b>
+                <span className="sr-only">
+                  {t(sign === "+" ? "reviews.pros" : "reviews.cons")}:
+                </span>
+                <bdi lang={lang} className="min-w-0 wrap-break-word">
+                  {text}
+                </bdi>
+              </li>
+            ))}
+          </ul>
         )}
-      >
-        <p className="text-sm leading-[1.6] wrap-break-word whitespace-pre-line">
-          <bdi>{body}</bdi>
-        </p>
-      </Clamp>
-      {points.length > 0 && (
-        <ul className="flex flex-col gap-1 text-[13px] md:text-sm">
-          {points.map(({ text, sign, tone }) => (
-            <li key={sign + text} className="flex gap-2">
-              <b aria-hidden className={cn("w-2.5 shrink-0", tone)}>
-                {sign}
-              </b>
-              <span className="sr-only">
-                {t(sign === "+" ? "reviews.pros" : "reviews.cons")}:
+        {toggle}
+        <div className="text-muted-foreground mt-1 flex flex-col gap-1 text-xs md:text-[13px]">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span dir="auto">{author}</span>
+            {review.isBuyer && (
+              <StatusBadge tone="ok" size="sm">
+                {t("reviews.buyer")}
+              </StatusBadge>
+            )}
+          </span>
+          <span>
+            {about.map((part, i) => (
+              <span key={part}>
+                {i > 0 && " · "}
+                <bdi>{part}</bdi>
               </span>
-              <bdi className="min-w-0 wrap-break-word">{text}</bdi>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="text-muted-foreground mt-1 flex flex-col gap-1 text-xs md:text-[13px]">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span dir="auto">{author}</span>
-          {review.isBuyer && (
-            <StatusBadge tone="ok" size="sm">
-              {t("reviews.buyer")}
-            </StatusBadge>
-          )}
-        </span>
-        <span>
-          {about.map((part, i) => (
-            <span key={part}>
-              {i > 0 && " · "}
-              <bdi>{part}</bdi>
-            </span>
-          ))}
-        </span>
-      </div>
-    </article>
+            ))}
+          </span>
+        </div>
+      </article>
+    </Glide>
   );
 }
 
