@@ -350,6 +350,7 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 - **Review**: `productId`, `userId`, `rating 1–5` (labels: Very bad, Bad, OK, Good, Excellent), `recommend: yes | unsure | no`, `title` (3–80), `pros: string[]` and `cons: string[]` (each up to 5 items of 2–80 chars), `body` (1–2000; no minimum, owner 2026-12-20), no photos or videos; `isBuyer` (has a delivered item of this product), `storeId?` (the store they bought from, if buyer), `variantLabel?`, `likes`, `dislikes`, `status: pending | approved | rejected | hidden` (every new or edited review starts `pending`, §4.15.1), `reason?` (why it was rejected or hidden), `autoAt?`. Unique `{ productId, userId }` (editable).
 - **Question**: `productId`, `userId`, `body` (1–500), `answerCount` (approved answers), `likes`, `dislikes`, `status`, `reason?`, `autoAt?` (same states as Review).
 - **Answer**: `questionId`, `userId`, `body` (1–1000), `badge: buyer | seller | admin | null` (computed at write time: admin > seller-of-this-product > buyer), `likes`, `dislikes`, `status`, `reason?`, `autoAt?` (same states as Review).
+- **Translations** (5H, on all three): `lang` (the language it was written in, as Gemini detects it) and `translations: { [locale]: the written fields }` for every locale but `lang`; the fields themselves always stay as written. Both are missing until translated (§4.15.3).
 - **Report**: `{ targetType: review | question | answer, targetId, storeId, userId, reason, note?, status: open | closed }`: a seller flags a post on a product their store sells (§4.15.1); admins see open reports on the post in the queue.
 - **Vote**: `{ targetType: review | question | answer, targetId, userId, value: 1 | -1 }`, unique `{ targetType, targetId, userId }`. Voting again with the same value removes the vote; the other value switches it.
 
@@ -576,6 +577,13 @@ Rules:
 - **What:** 2 short sentences (40 words at most): what buyers like most, then their main complaints. Written by **Gemini** (§8.3) from the product's **approved** reviews (the 60 most helpful: rating, title, pros, cons, text), in all four languages in one call (`fa` in the friendly tone of §4.20), and kept on the product (`reviewSummary`, §3.6). Only with **3 or more** approved reviews; below that there is none.
 - **When:** the first time the product page is opened with 3+ reviews and none made yet; then **10 minutes after** the approved reviews change (approved, an approved one edited, hidden or deleted), so a burst of changes makes one new summary. It uses the free tier; a failed or nonsense answer keeps the old summary, and the next change or first view tries again. No key → none is made.
 - **Shown:** the lavender "Review summary" pill (AiMagic icon) in the rating row scrolls to the card at the top of the review list: AiMagic + "Review summary", the text, "Written by AI from N reviews" (N = `count`). Neither shows without a summary.
+
+#### 4.15.3 Translated reviews, questions and answers (5H, owner 2026-12-20)
+
+- **What:** people write in any language; everyone reads in the page's language. Translated: a review's title, pros, cons and text; a question's and an answer's text. Names, variants and stores aren't.
+- **When:** right after the post is saved (after the commit, so nobody waits for it), by Gemini into all four locales in one call (`TRANSLATE_DRIVER`, §8.3; `fa` in the friendly tone of §4.20). An edit drops the old translations and makes new ones. Until then, or if it fails, the post shows as written; a failed one is tried again only on the next edit.
+- **Shown:** under a translated post on the product page, "Translated · **Show original**" swaps in the text as written, and "Original · **Show translation**" goes back (owner, 2026-12-20). Store pages show the translation without the toggle; the author's own pending posts too. **Edit** always opens the text as written; admins moderate the text as written.
+- On the free tier Google may use the texts.
 
 ### 4.16 Questions and answers
 
@@ -931,6 +939,7 @@ Built in 6A (stores list):
 
 **Reviews & Q&A**
 
+- 5H: every review, question and answer below comes in the page's language (`Accept-Language`) with `original: { lang, …the written fields } | null`, the text as written; `null` when it shows as written (§4.15.3). `GET /stores/:slug/reviews` is translated too, without `original`
 - New or edited reviews, questions and answers return `status: "pending"` (§4.15.1); the public lists return approved posts only; the caller's own pending post comes apart from them (reviews: `GET /products/:id/reviews/me`).
 - `GET /products/:id/reviews?sort=helpful|newest|buyers&stars=1…5&limit&cursor` (5C; `limit` 1–10, 3 by default) → `{ id, rating, recommend, title, pros, cons, body, author, isBuyer, variantLabel, store, likes, dislikes, createdAt }[]`, `meta: { nextCursor, total, avg, stars: { "5"…"1" } }` (the summary of every approved review, whatever the filter). Never cached, so a person who edits or deletes their public review sees it gone at once
 - `GET /products/:id/reviews/me` (5C; signed in) → `{ review: { id, rating, recommend, title, pros, cons, body, status } | null, votes: { id, value, likes, dislikes }[] }`: the caller's own review (`mine`) and their votes on this product's reviews. Apart from the list, which is the same for everyone
@@ -1028,7 +1037,7 @@ Built in 6A (stores list):
 | MockGateway | card payments (Stripe template, PaymentIntents) | `PAYMENT_DRIVER=mockgateway \| fake` (`fake` in tests: instant success) |
 | Gmail SMTP  | auth emails only                                | `MAIL_DRIVER=smtp \| console` (as inventory-app)                        |
 | Vercel Blob | images                                          | `STORAGE_DRIVER=local \| vercel-blob` (as inventory-app)                |
-| Gemini      | "Translate all", voice search, review summary   | `TRANSLATE_DRIVER=gemini \| fake` (`fake` prefixes `[fa] …`)            |
+| Gemini      | "Translate all", posts, voice, review summary   | `TRANSLATE_DRIVER=gemini \| fake` (`fake` prefixes `[fa] …`)            |
 | Nominatim   | geocoding                                       | server proxy + cache                                                    |
 | Pusher      | realtime                                        | `REALTIME_DRIVER=pusher \| noop` (`noop` in tests)                      |
 

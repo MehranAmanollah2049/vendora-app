@@ -128,9 +128,9 @@ Branch `feat/5h-post-translations` · PR `Translate reviews, questions and answe
 
 > Owner, 2026-12-20: people write reviews, questions and answers in any language; the server translates each into the 4 locales with Gemini, and the product page shows them in the page's language.
 
-- [ ] **5H.1** `docs`: PRD §3.16, §4.15, §4.16, §7.3: which fields are translated (review title, pros, cons, body; question and answer body), when (on save, after commit), what shows until it is done (the original), and whether a "Translated · Show original" toggle is wanted.
-- [ ] **5H.2** `server`: a Gemini `TRANSLATE_DRIVER` (only `fake` exists), stored `L10n` text plus the original language, lists resolved to the page's language, an edit translates again, a failure keeps the original; seed data in all 4 locales.
-- [ ] **5H.3** `owner`: `GEMINI_API_KEY` in `server/.env` (PRD §15.3).
-- [ ] **5H.4** `client`: lists and the own-post cards show the page's language (and the toggle, if 5H.1 wants it).
+- [x] **5H.1** `docs`: PRD §3.16, §4.15, §4.16, §7.3: which fields are translated (review title, pros, cons, body; question and answer body), when (on save, after commit), what shows until it is done (the original), and whether a "Translated · Show original" toggle is wanted.
+- [x] **5H.2** `server`: a Gemini `TRANSLATE_DRIVER` (only `fake` exists), stored `L10n` text plus the original language, lists resolved to the page's language, an edit translates again, a failure keeps the original; seed data in all 4 locales.
+- [x] **5H.3** `owner`: `GEMINI_API_KEY` in `server/.env` (PRD §15.3; there already, tested 2026-12-21). Set `TRANSLATE_DRIVER=gemini` there too: `fake` only adds a prefix.
+- [x] **5H.4** `client`: lists and the own-post cards show the page's language (and the toggle, if 5H.1 wants it).
 
 **Done when:** a review written in Persian reads in English on `/p/…` and in Persian on `/fa/p/…`.
