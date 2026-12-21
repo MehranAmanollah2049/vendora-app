@@ -5,4 +5,5 @@ export const RUNTIME_COLLECTIONS = {
   codeChallenges: "codechallenges",
   oneTimeTokens: "onetimetokens",
   carts: "carts",
+  geoCache: "geocache",
 } as const;

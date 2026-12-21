@@ -1,7 +1,12 @@
-import type { Types } from "mongoose";
+import { Types, type ClientSession } from "mongoose";
 
+import { inTransaction } from "../../lib/after-commit.js";
+import { ConflictError, NotFoundError } from "../../lib/errors.js";
 import { Address } from "./address.model.js";
+import type { AddressBody } from "./address.schemas.js";
 import type { AddressFields, PublicAddress } from "./address.types.js";
+
+const MAX_ADDRESSES = 10;
 
 function toPublicAddress(a: AddressFields): PublicAddress {
   return {
@@ -27,4 +32,61 @@ export async function listAddresses(
     .sort({ isDefault: -1, _id: 1 })
     .lean();
   return found.map(toPublicAddress);
+}
+
+/** At most one default each: the new one takes it from the old one. */
+async function dropDefault(userId: Types.ObjectId, session: ClientSession) {
+  await Address.updateMany(
+    { userId, isDefault: true },
+    { isDefault: false },
+    { session },
+  );
+}
+
+export function createAddress(
+  userId: Types.ObjectId,
+  fields: AddressBody,
+): Promise<PublicAddress> {
+  return inTransaction(async (session) => {
+    // shortcut: two creates at once can pass 10 by one, fine for a personal cap.
+    const saved = await Address.countDocuments({ userId }, { session });
+    if (saved >= MAX_ADDRESSES) {
+      throw new ConflictError(
+        "CONFLICT",
+        "You have the most addresses allowed",
+      );
+    }
+    if (fields.isDefault) await dropDefault(userId, session);
+    const [address] = await Address.create([{ ...fields, userId }], {
+      session,
+    });
+    return toPublicAddress(address!.toObject());
+  });
+}
+
+/** Replaces every field, as the form sends them all: an optional one left out
+ * is cleared. */
+export function updateAddress(
+  userId: Types.ObjectId,
+  id: string,
+  fields: AddressBody,
+): Promise<PublicAddress> {
+  return inTransaction(async (session) => {
+    const address = await Address.findOne(
+      { _id: new Types.ObjectId(id), userId },
+      null,
+      { session },
+    );
+    if (!address) throw new NotFoundError();
+    if (fields.isDefault && !address.isDefault) {
+      await dropDefault(userId, session);
+    }
+    address.set({
+      ...fields,
+      line2: fields.line2,
+      postalCode: fields.postalCode,
+    });
+    await address.save({ session });
+    return toPublicAddress(address.toObject());
+  });
 }

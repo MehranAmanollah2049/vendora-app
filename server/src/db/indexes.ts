@@ -13,6 +13,7 @@ import "../modules/catalog/offer.model.js";
 import "../modules/catalog/price-point.model.js";
 import "../modules/catalog/product.model.js";
 import "../modules/catalog/variant.model.js";
+import "../modules/geo/geo-cache.model.js";
 import "../modules/notifications/notification.model.js";
 import "../modules/orders/order.model.js";
 import "../modules/orders/shipment.model.js";
