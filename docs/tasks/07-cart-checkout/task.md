@@ -25,8 +25,8 @@ Branch `feat/7b-checkout-address` · PR `Address step and map picker`
 
 Boards: `Checkout`, `CheckoutNewAddress`, `MobileCheckout`, `MobileCheckoutNewAddress`
 
-- [ ] **7B.1** `server`: Address create / edit with the map picker data (§4.22, Nominatim with our user agent).
-- [ ] **7B.2** `client`: Step bar (`widgets/checkout/step-bar.tsx`, only the cart step so far), address radio cards, new address with the Leaflet map (full-screen sheet on phones), the shared `AddressForm` reused in 8H.
+- [x] **7B.1** `server`: Address create / edit with the map picker data (§4.22, Nominatim with our user agent).
+- [x] **7B.2** `client`: Step bar (`widgets/checkout/step-bar.tsx`, only the cart step so far), address radio cards, new address with the Leaflet map (full-screen sheet on phones), the shared `AddressForm` reused in 8H.
 
 **Done when:** a buyer adds an address on the map and continues.
 
@@ -39,6 +39,8 @@ Branch `feat/7c-checkout-shipping` · PR `Shipping step and order reservation`
 Boards: `CheckoutShipping`, `CheckoutChanged`, `MobileCheckoutShipping`
 
 > From 7A: the product page and lists still show the full `stock`; once orders reserve it, they have to subtract `reserved` as the cart does (`offersOf` in `server/src/modules/cart/cart-view.service.ts`). The fee rule is `shippingFeeOf` in the same file.
+>
+> From 7B: `/checkout?step=shipping` opens after the address step and shows only the "Deliver to" card (`views/checkout/checkout-view.tsx`). Add the shipments there and give it the summary with the way on to payment.
 >
 > From 6B: small Order and Shipment models exist (`server/src/modules/orders`) with seeded deliveries, only what reviews need. Extend them to §3.11 here.
 

@@ -712,7 +712,8 @@ All state lives in the URL (nuqs) so lists are shareable:
 ### 4.22 Addresses and map picker
 
 - Account → Addresses: list cards, add/edit dialog with a **Leaflet + OpenStreetMap** map (worldwide). The user drags a pin or searches a place (Nominatim search); reverse-geocoding fills country/city/line1, which stay editable. "Use my location" via the browser Geolocation API.
-- Nominatim usage policy: max 1 request/s, a descriptive `User-Agent`/`Referer`. The client calls Nominatim **through the server** (`GET /geo/search`, `GET /geo/reverse`) so we control rate limits and caching (Mongo TTL cache, 1 day).
+- Nominatim usage policy: max 1 request/s, a descriptive `User-Agent`/`Referer`. The client calls Nominatim **through the server** (`GET /geo/search`, `GET /geo/reverse`) so we control rate limits and caching (Mongo TTL cache, 1 day). All server instances share one queue of one request per second; a caller who would wait over 4 seconds gets `MAP_UNAVAILABLE` and can type the address by hand.
+- The policy also forbids search-as-you-type, so a search runs only on Enter or the search button.
 
 ### 4.23 Become a partner page (become seller / admin)
 
@@ -784,7 +785,7 @@ Same as inventory-app §7.1:
 
 ### 7.2 Error codes (non-exhaustive)
 
-Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `VOICE_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`.
+Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `VOICE_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`, `MAP_UNAVAILABLE`.
 
 ### 7.3 Endpoints
 
@@ -839,7 +840,7 @@ Built in 2B (notifications and realtime):
 Built in 2C (Deliver to):
 
 - `Address` = `{ id, label, recipientName, phone, country, city, line1, line2, postalCode, location: { lat, lng }, isDefault }`; `country` is ISO-2, `line2` and `postalCode` may be `null`.
-- `GET /addresses` → `{ data: Address[] }`, the caller's own: the default first, then the oldest. Not paged (at most 10). The other address endpoints join in 7B and 8H.
+- `GET /addresses` → `{ data: Address[] }`, the caller's own: the default first, then the oldest. Not paged (at most 10). Create and edit are in 7B below; delete and set default join in 8H.
 - `GET /geo/cities` (public) → `{ data: { id, name, country }[] }`, the cities a guest can pick, most likely first, with both names in the page's language (`Accept-Language`). `id` is the English slug (`erbil`).
 
 Built in 2D (categories):
@@ -914,6 +915,12 @@ Built in 6A (stores list):
   - `q` (up to 100 characters): every word is somewhere in the name.
   - `cat`: top category slugs, `country`: ISO-2 codes, `type`: `official` (Vendora), `company`, `individual`; comma-separated (any of them). `rating`: `4.5` or `4` and up, compared as the card shows it (one decimal). `deals=1`: an active offer is on sale right now. `fast1d=1`: `stats.shipsInDays ≤ 1`.
   - `facets=1` adds `meta.facets: { categories: { slug, name, count }[], countries: { code, name, count }[], rating: { "4.5", "4" }, type: { official, company, individual }, deals, fast1d }`, in the page's language. Each count follows every filter except the facet's own; countries with the most stores come first, whatever the filters.
+
+Built in 7B (checkout address):
+
+- `POST /addresses` → `201 { data: Address }` and `PATCH /addresses/:id` → `{ data: Address }`. Both take the whole address: `{ label, recipientName, phone, country, city, line1, line2?, postalCode?, location: { lat, lng }, isDefault }`, `phone` as E.164; an optional field left out is cleared. `isDefault: true` takes the default from the old one. `409 CONFLICT` at 10 addresses, `404` for someone else's.
+- `GET /geo/countries` (public) → `{ data: { code, name }[] }`, every ISO-2 country, named and sorted in the page's language.
+- `GET /geo/search?q` (2–200 characters) → `{ data: Place[] }`, at most 5; `GET /geo/reverse?lat&lng` → `{ data: Place | null }`. `Place` = `{ name, country, city, line1, postalCode, location }`, where `city`, `line1` and `postalCode` may be `null`. Both need a session; 30 a minute per user; `503 MAP_UNAVAILABLE` when the map service is down or busy (§4.22).
 
 **Catalog (public)**
 
@@ -1081,7 +1088,7 @@ As inventory-app §10 (Next.js App Router, React, TypeScript strict, Tailwind CS
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | i18n     | **next-intl** (App Router, `[locale]` segment, `localePrefix: "as-needed"`: `/` = en, `/fa`, `/ar`, `/ckb`)                                                                                                                             |
 | Realtime | `pusher-js`                                                                                                                                                                                                                             |
-| Maps     | `leaflet` + `react-leaflet` (client-only, dynamic import)                                                                                                                                                                               |
+| Maps     | `leaflet` alone (client-only, dynamic import), no `react-leaflet`                                                                                                                                                                       |
 | Charts   | Recharts (through shadcn's chart wrapper)                                                                                                                                                                                               |
 | Carousel | Embla (shadcn carousel), RTL-aware                                                                                                                                                                                                      |
 | Motion   | `motion` (as inventory-app §14)                                                                                                                                                                                                         |
@@ -1273,8 +1280,8 @@ Status (2026-12-13): the cart, checkout and order-result designs, desktop and ph
   - Phone: top bar "Cart" + count pill; sections separated by 8px bands; a white bottom panel (total + "You save" + Checkout) above the floating tab bar, shown **only when the cart has items**.
   - Empty cart: icon circle, "Your cart is empty", one line, "Browse flash deals" button, then "Recently viewed" product cards (5 desktop / 2-column phone). No bottom checkout panel on phones.
 - **Checkout `/checkout`** (one page, steps switch in place; minimal header: logo · step bar · "Secure checkout" with a lock icon; phone: top bar with back arrow + step title 20px, step bar, scrolling content, bottom bar with total + "You save" + one button; no tab bar):
-  - **Address**: "Where should we deliver?" + "N of 10 saved" pill; saved addresses as **radio cards** (radiogroup, arrow/Enter/Space; selected = red 1px border + ring): label + Default tag, address line, name · phone, "Edit" button. Dashed "Add a new address" button (hidden at 10). No addresses → empty block (Location icon, "No saved addresses yet", "Add an address") and the add form opens at once; "Continue" stays disabled with the tooltip "Add an address first".
-  - **Address form** (desktop dialog 640px; phone full-screen screen with back arrow): map (§4.22) with "Search a street or place" on top, a center pin, "Drag the map to place the pin", and "Use my location" (fills country/city/street/postal and shows "Pin set. We filled in the address below…"); Label chips Home/Work/Other; Recipient name, Phone, Country (select), City, Postal code (optional), Street address, Apartment/floor/unit (optional); "Use as my default address" checkbox (on for the first address). Required-field errors under each field. Save adds or updates the address and selects it; Escape/Cancel closes.
+  - **Address**: "Where should we deliver?" + "N of 10 saved" pill; saved addresses as **radio cards** (radiogroup, arrow/Enter/Space; selected = red 1px border + ring): label + Default tag, address line, name · phone, "Edit" button. Dashed "Add a new address" button (hidden at 10). No addresses → empty block (Location icon, "No saved addresses yet", "Add an address") and the add form opens at once; "Continue" stays disabled with the tooltip "Add an address first". The chosen address is the same one as the header's "Deliver to" (§12.1): changing one changes the other, and the default stands in until something is chosen.
+  - **Address form** (desktop dialog 640px; phone full-screen screen with back arrow): map (§4.22) with "Search a street or place" on top, a center pin, "Drag the map to place the pin", and "Use my location" (fills country/city/street/postal and shows "Pin set. We filled in the address below…"); Label chips Home/Work/Other; Recipient name, Phone, Country (select), City, Postal code (optional), Street address, Apartment/floor/unit (optional); "Use as my default address" checkbox (on for the first address). Required-field errors under each field. Save adds or updates the address and selects it; Escape/Cancel closes. The pin is required. "Other" opens a field for an own label ("Parents"). A new address starts with the profile's name.
   - **Shipping**: "Deliver to {label}" card with the address and a "Change ›" link; one card per shipment ("Shipment N of M", "Sold by X · N items", fee pill, green Calendar03 arrival line, 76px item thumbnails with a ×N badge and a name tooltip); a grey note for unavailable lines ("… is unavailable, so it isn't in this order. It stays in your cart.").
   - **Payment**: "How would you like to pay?" with two radio cards: **Vendora wallet** (Wallet01; balance; when the balance is below the total the card is greyed and disabled, with "Your wallet is $X short. Top up wallet" under it) and **Bank card** (CreditCard; "You'll pay on the secure test payment page. No real money."). Desktop: radio · icon · text · balance; phone: icon · text · radio at the end, balance inside the subtitle, one-line copy. Then the **Discount code** card (input + Apply; errors "Enter a code", "This code doesn't exist or has expired", "None of your items qualify for this code"; applied state "WINTER10 applied · −$X" with its scope and a remove ×). Then a review card: "Deliver to … Change ›" and "N shipments · N items / Arriving … View ›".
   - Sticky summary as in the cart plus the code row; button per step: "Continue to shipping", "Continue to payment", "Pay $X" / "Pay $X from wallet" (phone: "Continue" / "Pay $X"). Payment fine print: "After you pay, your items are held for 15 minutes. If payment doesn't finish in time, the order is cancelled and nothing is charged."
@@ -1660,7 +1667,7 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 | `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                                                   |
 | `JOB_DRIVER`, `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_URL` = the region's URL; token and keys belong to that region                                                                             |
 | `TRANSLATE_DRIVER`, `GEMINI_API_KEY`, `GEMINI_MODEL`                                                | `GEMINI_MODEL=gemini-helium` (free tier, fast enough for a button)                                                                                |
-| `NOMINATIM_USER_AGENT`                                                                              | e.g. `Vendora-demo/1.0 (+<APP_URL>)`                                                                                                              |
+| `NOMINATIM_USER_AGENT`                                                                              | optional; without it `Vendora/1.0 (+<APP_URL>)`                                                                                                   |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`                                                           |                                                                                                                                                   |
 
 ### 15.2 Client (`client/.env.local`)
