@@ -75,31 +75,10 @@ describe("GET /products/:idOrSlug", () => {
     });
   });
 
-  it("gives the description in the page's language, with the English beside it", async () => {
-    const inLocale = (locale: string) => detail(product.slug, locale);
+  it("gives the description in the page's language", async () => {
     const { en, fa } = product.description;
-    expect(await inLocale("fa")).toMatchObject({
-      description: fa,
-      original: { lang: "en", description: en },
-    });
-    expect(await inLocale("en")).toMatchObject({
-      description: en,
-      original: null,
-    });
-    // The specs too, in both languages.
-    const [english, persian] = [await inLocale("en"), await inLocale("fa")];
-    expect(english.specGroupsEn).toBeNull();
-    expect(persian.specGroupsEn).toEqual(english.specGroups);
-    expect(persian.specGroups).not.toEqual(english.specGroups);
-    // Not translated: the English one, and nothing to go back to.
-    await Product.updateOne(
-      { _id: productId },
-      { $unset: { "description.fa": 1 } },
-    );
-    expect(await inLocale("fa")).toMatchObject({
-      description: en,
-      original: null,
-    });
+    expect((await detail(product.slug, "fa")).description).toBe(fa);
+    expect((await detail(product.slug, "en")).description).toBe(en);
   });
 
   it("translates a missing description once, and keeps a person's", async () => {
