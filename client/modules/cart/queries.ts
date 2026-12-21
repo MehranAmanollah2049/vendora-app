@@ -6,7 +6,6 @@ import { useHydrated } from "~/hooks/use-hydrated";
 import { useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { api, ApiError } from "~/lib/api-client";
-import { withProgress } from "~/lib/progress";
 import { PERSONAL } from "~/lib/query-client";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -172,8 +171,10 @@ export function useCartActions() {
     mutationKey: cartKeys.all,
     // One after the other, in the order they were made.
     scope: { id: "cart" },
+    // No bar at the top of the page: the change shows where it was made (owner,
+    // 2026-12-21).
     mutationFn: (change: Change) =>
-      withProgress((isMember() ? sendMember : sendGuest)(change)),
+      (isMember() ? sendMember : sendGuest)(change),
     onMutate: async (change) => {
       await client.cancelQueries({ queryKey: key });
       client.setQueryData<Cart>(key, (cart) => cart && expected(cart, change));
