@@ -45,12 +45,12 @@ export function CompareTiles({
       <ul
         className={cn(
           GRID,
-          "bg-background border-border sticky top-[calc(53px+env(safe-area-inset-top))] z-20 border-b px-4 py-3",
+          "bg-background border-border sticky top-[calc(53px+env(safe-area-inset-top))] z-20 border-b px-4 py-3 shadow-[0_8px_16px_-14px_rgb(15_16_18/.3)]",
         )}
       >
         {products.map((product) => (
           <li key={product.id} className="min-w-0">
-            <Slide className="relative flex flex-col gap-1.5">
+            <Slide className="relative flex flex-col gap-2">
               <Photo product={product} className="bg-muted h-18 rounded-xl" />
               <button
                 type="button"
@@ -62,15 +62,15 @@ export function CompareTiles({
               </button>
               <Link
                 href={`/p/${product.id}/${product.slug}`}
-                className="focus-visible:ring-ring line-clamp-2 min-h-[34px] rounded-sm text-xs leading-[17px] font-semibold outline-none focus-visible:ring-2"
+                className="focus-visible:ring-ring line-clamp-2 min-h-[34px] rounded-sm text-[12.5px] leading-[17px] font-semibold outline-none focus-visible:ring-2"
               >
                 {product.title}
               </Link>
               <Score
                 product={product}
-                className="text-muted-foreground text-xs"
+                className="text-muted-foreground text-[11.5px]"
               />
-              <Price product={product} className="text-sm" />
+              <Price product={product} className="flex-col text-[14.5px]" />
             </Slide>
           </li>
         ))}
@@ -81,14 +81,17 @@ export function CompareTiles({
           <section
             key={name}
             aria-label={name}
-            className={cn("border-muted px-4 pt-4 pb-5", i > 0 && "border-t-8")}
+            className={cn(
+              "border-muted px-4 pt-[18px] pb-5",
+              i > 0 && "border-t-8",
+            )}
           >
             <h2 className="text-base font-bold">{name}</h2>
             {rows.map((row) => (
               // The box clips: room for the badge over a tile's corner.
               <div key={row.key} className="-me-2">
                 <Collapse show={!onlyDifferences || !row.same}>
-                  <div className="pe-2 pt-3.5">
+                  <div className="pe-2 pt-4">
                     <h3 className="text-muted-foreground ms-0.5 mb-2 font-sans text-xs font-medium">
                       {row.name}
                     </h3>
@@ -110,7 +113,7 @@ export function CompareTiles({
                               TILE,
                               "relative",
                               row.best[i] &&
-                                "bg-best-soft text-best shadow-[inset_0_0_0_1px_var(--color-best-line)]",
+                                "bg-best-soft text-best-strong shadow-[inset_0_0_0_1px_var(--color-best-line)]",
                             )}
                           >
                             <span>

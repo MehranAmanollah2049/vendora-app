@@ -250,10 +250,11 @@
     "overview": "در یک نگاه",
     "brand": "برند",
     "sellers": "فروشنده‌ها",
+    "stores": "{count, plural, other {<n></n> فروشگاه}}",
     "sameOnAll": "یکسان در هر {count}",
-    "sameList": "یکسان در هر {count} کالا: {names}",
+    "sameList": "یکسان در هر <n></n> کالا: <names></names>",
     "verdict": "کدام را بخرید؟",
-    "sentence": "{title} {reasons}.",
+    "sentence": "<name></name> {reasons}.",
     "leads": {
       "rating": {
         "badge": "بهترین انتخاب",

@@ -250,10 +250,11 @@
     "overview": "پوختە",
     "brand": "براند",
     "sellers": "فرۆشیارەکان",
+    "stores": "{count, plural, other {<n></n> فرۆشگا}}",
     "sameOnAll": "یەکسان لە هەر {count}",
-    "sameList": "یەکسان لە هەر {count}: {names}",
+    "sameList": "یەکسان لە هەر <n></n>: <names></names>",
     "verdict": "کامیان بکڕیت؟",
-    "sentence": "{title} {reasons}.",
+    "sentence": "<name></name> {reasons}.",
     "leads": {
       "rating": {
         "badge": "باشترین بە گشتی",

@@ -250,10 +250,11 @@
     "overview": "Overview",
     "brand": "Brand",
     "sellers": "Sellers",
+    "stores": "{count, plural, one {<n></n> store} other {<n></n> stores}}",
     "sameOnAll": "Same on all {count}",
-    "sameList": "Same on all {count}: {names}",
+    "sameList": "Same on all <n></n>: <names></names>",
     "verdict": "Which one should you buy?",
-    "sentence": "{title} {reasons}.",
+    "sentence": "<name></name> {reasons}.",
     "leads": {
       "rating": {
         "badge": "Best overall",

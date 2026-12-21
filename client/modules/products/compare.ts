@@ -11,6 +11,16 @@ export type CompareRow = {
   best: boolean[];
 };
 
+/** A number to compare by: 12 for "12 GB", 1024 for "1 TB". Options that are
+ * amounts have English labels in every language (seed: `label`). */
+function amountOf(spec: ProductSpec | null): number | null {
+  if (spec?.type === "number") return spec.value;
+  if (spec?.type !== "text" || spec.values.length !== 1) return null;
+  const [, amount, unit] =
+    /^(\d+(?:\.\d+)?) (GB|TB)$/.exec(spec.values[0]!) ?? [];
+  return amount ? Number(amount) * (unit === "TB" ? 1024 : 1) : null;
+}
+
 export function rowOf(
   { key, name, better }: Comparison["groups"][number]["attributes"][number],
   specs: (ProductSpec | null)[],
@@ -20,7 +30,7 @@ export function rowOf(
       spec && JSON.stringify(spec.type === "text" ? spec.values : spec.value),
   );
   const same = values.every((v) => v !== null && v === values[0]);
-  const numbers = specs.flatMap((s) => (s?.type === "number" ? s.value : []));
+  const numbers = specs.flatMap((s) => amountOf(s) ?? []);
   const top = better === "lower" ? Math.min(...numbers) : Math.max(...numbers);
   const marked = better !== null && new Set(numbers).size > 1;
   return {
@@ -28,9 +38,7 @@ export function rowOf(
     name,
     specs,
     same,
-    best: specs.map(
-      (spec) => marked && spec?.type === "number" && spec.value === top,
-    ),
+    best: specs.map((spec) => marked && amountOf(spec) === top),
   };
 }
 

@@ -53,8 +53,8 @@ export function CompareTable({
         </colgroup>
         <thead>
           {/* Pinned from the names down: the photos scroll away, or they would
-              cover half a laptop's screen. `h-px`: lets the empty slot stretch to the row's height. */}
-          <tr className="*:bg-background *:border-border *:sticky *:-top-[148px] *:z-10 *:h-px *:py-4 *:first:rounded-ss-2xl *:last:rounded-se-2xl">
+              cover half a laptop's screen. */}
+          <tr className="*:bg-background *:border-border *:sticky *:-top-[148px] *:z-10 *:py-4 *:first:rounded-ss-2xl *:last:rounded-se-2xl">
             <th
               scope="col"
               className="text-muted-foreground align-bottom! text-[13px] leading-[1.6] font-medium"
@@ -69,13 +69,10 @@ export function CompareTable({
             </th>
             {products.map((product) => (
               <th key={product.id} scope="col" className="font-normal">
-                <Slide
-                  on={columns}
-                  className="relative flex h-full flex-col gap-2"
-                >
+                <Slide on={columns} className="relative flex flex-col gap-2">
                   <Photo
                     product={product}
-                    className="border-border h-[132px] rounded-xl border"
+                    className="border-border h-[132px] shrink-0 rounded-xl border"
                   />
                   <button
                     type="button"
@@ -96,8 +93,14 @@ export function CompareTable({
                     product={product}
                     className="text-muted-foreground text-[13px]"
                   />
-                  <Price product={product} className="text-lg" />
-                  <AddToCart className="mt-auto h-10 px-2" />
+                  {/* In narrow columns the old price goes under: its line is kept. */}
+                  <div className="max-xl:min-h-11">
+                    <Price
+                      product={product}
+                      className="text-lg max-xl:flex-col"
+                    />
+                  </div>
+                  <AddToCart className="h-10 px-2" />
                 </Slide>
               </th>
             ))}
@@ -106,7 +109,7 @@ export function CompareTable({
                 <Link
                   href={`/categories/${category.slug}`}
                   onClick={onAdd}
-                  className="border-rail text-muted-foreground hover:border-brand hover:text-link focus-visible:ring-ring relative flex h-full min-h-[220px] flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed p-4 text-center text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
+                  className="border-rail text-muted-foreground hover:border-brand hover:text-link focus-visible:ring-ring absolute inset-x-3 inset-y-4 flex flex-col items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed p-2 text-center text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2 lg:inset-x-4"
                 >
                   <Ripple />
                   <span className="bg-muted grid size-11 place-items-center rounded-xl">

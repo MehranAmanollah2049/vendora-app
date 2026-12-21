@@ -35,7 +35,7 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { CompareTable } from "~/widgets/compare/compare-table";
 import { CompareTiles } from "~/widgets/compare/compare-tiles";
-import type { CompareGroup } from "~/widgets/compare/parts";
+import { SELLERS, type CompareGroup } from "~/widgets/compare/parts";
 import { useLeafName } from "~/widgets/compare/use-leaf-name";
 import { Verdict } from "~/widgets/compare/verdict";
 import { BackButton } from "~/widgets/phone-bars/back-button";
@@ -119,7 +119,8 @@ export function CompareView({ loaded }: { loaded?: Comparison }) {
       )}
     >
       <Ripple />
-      {t("onlyDifferences")}
+      {/* After the words on phones, before them on desktop (the boards). */}
+      <span className="md:order-last">{t("onlyDifferences")}</span>
       <SwitchTrack />
     </Switch.Root>
   );
@@ -150,8 +151,12 @@ export function CompareView({ loaded }: { loaded?: Comparison }) {
           </div>
           {state === "ready" && (
             <div className="ms-auto flex items-center gap-2">
-              {toggle("h-10 px-2")}
-              <Button variant="secondary" size="sm" onClick={clear}>
+              {toggle("h-10 px-1")}
+              <Button
+                variant="secondary"
+                onClick={clear}
+                className="h-10 px-3.5"
+              >
                 {t("clearAll")}
               </Button>
             </div>
@@ -191,34 +196,24 @@ export function CompareView({ loaded }: { loaded?: Comparison }) {
             )}
             {state === "ready" && data && (
               <>
-                <div className="border-muted flex flex-col gap-1 border-b-8 px-4 pt-3 pb-2 md:hidden">
+                <div className="border-muted flex flex-col gap-1 border-b-8 px-4 pt-3.5 pb-2.5 md:hidden">
                   <div className="text-muted-foreground flex min-h-9 items-center justify-between gap-2 text-[13px]">
                     {count}
-                    <span className="flex gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={clear}
-                        className={add ? undefined : "-me-3"}
+                    {add && (
+                      <Link
+                        href={`/categories/${data.category.slug}`}
+                        onClick={add}
+                        className={buttonVariants({
+                          variant: "secondary",
+                          size: "sm",
+                          className: "gap-1.5 font-semibold",
+                        })}
                       >
-                        {t("clearAll")}
-                      </Button>
-                      {add && (
-                        <Link
-                          href={`/categories/${data.category.slug}`}
-                          onClick={add}
-                          className={buttonVariants({
-                            variant: "secondary",
-                            size: "sm",
-                            className: "gap-1.5 font-semibold",
-                          })}
-                        >
-                          <Ripple />
-                          <Icon icon={PlusSignIcon} size={16} />
-                          {t("addShort")}
-                        </Link>
-                      )}
-                    </span>
+                        <Ripple />
+                        <Icon icon={PlusSignIcon} size={16} />
+                        {t("addShort")}
+                      </Link>
+                    )}
                   </div>
                   {/* The press fill reaches past the text, which stays on the page's
                       16px edge. */}
@@ -265,7 +260,11 @@ function groupsOf(
   t: ReturnType<typeof useT>,
 ): CompareGroup[] {
   const brand = { key: "brand", name: t("brand"), better: null };
-  const sellers = { key: "sellers", name: t("sellers"), better: null };
+  const sellers = {
+    key: SELLERS,
+    name: t("sellers"),
+    better: "higher" as const,
+  };
   return [
     {
       name: t("overview"),

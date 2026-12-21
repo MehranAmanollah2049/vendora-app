@@ -1,7 +1,7 @@
 "use client";
 
 import { MinusSignIcon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { useLocale } from "next-intl";
+import { Fragment } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { useT } from "~/i18n/use-t";
@@ -15,14 +15,20 @@ import type { ComparedProduct } from "~/modules/products/types";
 import { Icon } from "~/ui/icon";
 import { AddToCart } from "~/widgets/product-page/buy-box";
 
-import { Photo, Price, Score, Slide } from "./parts";
+import { Photo, Price, Reviews, Score, Slide, useList } from "./parts";
 
 const BADGE: Record<Lead, string> = {
   rating: "text-link border-link/25",
   price: "text-best border-best-line",
-  sales: "text-progress border-progress/25",
+  sales: "text-sales border-sales/25",
   specs: "text-specs border-specs/25",
 };
+
+/** "Apple iPhone 17" → "iPhone 17". */
+const shortName = ({ title, brand }: ComparedProduct) =>
+  brand && title.startsWith(`${brand.name} `)
+    ? title.slice(brand.name.length + 1)
+    : title;
 
 /** "Which one should you buy?" (PRD §12.12): who leads in what, and why. */
 export function Verdict({
@@ -33,19 +39,26 @@ export function Verdict({
   rows: CompareRow[];
 }) {
   const t = useT("compare");
-  const locale = useLocale();
   const verdict = verdictOf(products, rows);
-  const list = new Intl.ListFormat(locale);
-  const sentences = products.flatMap(({ title }, i) => {
+  const list = useList();
+  const sentences = products.flatMap((product, i) => {
     const { leads } = verdict[i]!;
     if (leads.length === 0) return [];
     const reasons = list.format(leads.map((lead) => t(`leads.${lead}.why`)));
-    return t("sentence", { title, reasons });
+    return (
+      <Fragment key={product.id}>
+        {/* The name as it is written: "iPhone 17" keeps its digits. */}
+        {t.rich("sentence", {
+          name: () => <bdi>{shortName(product)}</bdi>,
+          reasons,
+        })}{" "}
+      </Fragment>
+    );
   });
   return (
     <section
       aria-labelledby="verdict"
-      className="max-md:border-muted flex flex-col gap-3.5 max-md:border-t-8 max-md:px-4 max-md:pt-4 md:gap-4 md:pt-4 xl:grid xl:grid-cols-[200px_minmax(0,1fr)] xl:px-4"
+      className="max-md:border-muted flex flex-col gap-3.5 max-md:border-t-8 max-md:px-4 max-md:pt-[18px] md:gap-4 md:pt-8 md:pb-2 xl:grid xl:grid-cols-[200px_minmax(0,1fr)] xl:px-4"
     >
       <div className="flex flex-col gap-2">
         <h2
@@ -55,20 +68,29 @@ export function Verdict({
           {t("verdict")}
         </h2>
         {sentences.length > 0 && (
-          <p className="text-badge-text text-sm leading-[1.55]">
-            {sentences.join(" ")}
-          </p>
+          <p className="text-badge-text text-sm leading-[1.55]">{sentences}</p>
         )}
         <small className="text-faint text-xs leading-[1.45]">
           {t("basedOn")}
         </small>
       </div>
-      <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-4">
+      {/* Cards share 4 lines (badges, name, facts, price), so each part is level
+          across the row. */}
+      <ul
+        className={cn(
+          "grid gap-3 md:grid-cols-2 md:gap-4 min-[85.5rem]:grid-cols-4",
+          // Four in a row have no room for the price and its button yet.
+          products.length < 4 && "lg:max-[85.5rem]:grid-cols-3",
+        )}
+      >
         {products.map((product, i) => {
           const { leads, wins } = verdict[i]!;
           return (
-            <li key={product.id}>
-              <Slide className="border-border flex h-full flex-col gap-3 rounded-2xl border p-4">
+            <li
+              key={product.id}
+              className="md:row-span-4 md:grid md:grid-rows-subgrid"
+            >
+              <Slide className="border-border flex flex-col gap-3 rounded-2xl border p-4 md:row-span-4 md:grid md:grid-rows-subgrid">
                 {/* On phones, nothing to say takes no room. */}
                 <div
                   className={cn(
@@ -80,7 +102,7 @@ export function Verdict({
                     <span
                       key={lead}
                       className={cn(
-                        "pill-center h-6 gap-1.5 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap",
+                        "pill-center h-6 gap-1.5 rounded-full border px-[9px] text-xs font-semibold whitespace-nowrap",
                         BADGE[lead],
                       )}
                     >
@@ -98,61 +120,66 @@ export function Verdict({
                     className="bg-muted size-11 shrink-0 rounded-lg"
                   />
                   <strong className="line-clamp-2 text-[15px] leading-5 font-semibold">
-                    {product.title}
+                    {shortName(product)}
                   </strong>
                 </div>
-                <div className="text-muted-foreground flex flex-col gap-1 text-[13px]">
-                  <Score
-                    product={product}
-                    count={t.rich("reviews", {
-                      count: product.rating.count,
-                      n: () => <AnimatedNumber value={product.rating.count} />,
-                    })}
-                  />
-                  <span>
-                    {t.rich("bought", {
-                      count: product.sales30d,
-                      n: () => <AnimatedNumber value={product.sales30d} />,
-                    })}
-                  </span>
-                  {wins > 0 && (
+                <div className="flex flex-col gap-3">
+                  <div className="text-muted-foreground flex flex-col gap-1 text-[13px]">
+                    <Score
+                      product={product}
+                      count={t.rich("reviews", {
+                        count: product.rating.count,
+                        n: () => <Reviews value={product.rating.count} />,
+                      })}
+                    />
                     <span>
-                      {t.rich("wins", {
-                        count: wins,
-                        n: () => <AnimatedNumber value={wins} />,
+                      {t.rich("bought", {
+                        count: product.sales30d,
+                        n: () => <AnimatedNumber value={product.sales30d} />,
                       })}
                     </span>
+                    {wins > 0 && (
+                      <span>
+                        {t.rich("wins", {
+                          count: wins,
+                          n: () => <AnimatedNumber value={wins} />,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  {(product.pros.length > 0 || product.con) && (
+                    <ul className="border-muted flex flex-col gap-1.5 border-t pt-3 text-[13.5px]">
+                      {product.pros.map((pro) => (
+                        <li key={pro} className="flex items-start gap-2">
+                          <Icon
+                            icon={Tick02Icon}
+                            size={16}
+                            className="text-good mt-0.5 shrink-0"
+                          />
+                          <span className="sr-only">{t("pro")}</span>
+                          {pro}
+                        </li>
+                      ))}
+                      {product.con && (
+                        <li className="text-muted-foreground flex items-start gap-2">
+                          <Icon
+                            icon={MinusSignIcon}
+                            size={16}
+                            className="text-faint mt-0.5 shrink-0"
+                          />
+                          <span className="sr-only">{t("con")}</span>
+                          {product.con}
+                        </li>
+                      )}
+                    </ul>
                   )}
                 </div>
-                {(product.pros.length > 0 || product.con) && (
-                  <ul className="border-muted flex flex-col gap-1.5 border-t pt-3 text-sm md:text-[13px]">
-                    {product.pros.map((pro) => (
-                      <li key={pro} className="flex items-start gap-2">
-                        <Icon
-                          icon={Tick02Icon}
-                          size={16}
-                          className="text-good mt-0.5 shrink-0"
-                        />
-                        <span className="sr-only">{t("pro")}</span>
-                        {pro}
-                      </li>
-                    ))}
-                    {product.con && (
-                      <li className="text-muted-foreground flex items-start gap-2">
-                        <Icon
-                          icon={MinusSignIcon}
-                          size={16}
-                          className="text-faint mt-0.5 shrink-0"
-                        />
-                        <span className="sr-only">{t("con")}</span>
-                        {product.con}
-                      </li>
-                    )}
-                  </ul>
-                )}
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <Price product={product} className="text-lg" />
-                  <AddToCart className="max-md:h-11 md:h-10 md:px-3.5 md:text-[13px]" />
+                <div className="flex items-center justify-between gap-1.5 pt-1 md:self-end">
+                  <Price
+                    product={{ ...product, oldPrice: null }}
+                    className="text-lg rtl:md:text-base"
+                  />
+                  <AddToCart className="shrink-0 px-[18px] text-[13.5px] max-md:h-11 md:h-10 md:px-3" />
                 </div>
               </Slide>
             </li>

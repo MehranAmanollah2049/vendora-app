@@ -10,7 +10,7 @@ import { AnimatedNumber } from "~/components/animated-number";
 import { StatusBadge } from "~/components/status-badge";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
-import { formatNumber } from "~/lib/numbers";
+import { compact, formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import type { CompareRow } from "~/modules/products/compare";
 import type { ComparedProduct, ProductSpec } from "~/modules/products/types";
@@ -67,7 +67,12 @@ export function Photo({
   );
 }
 
-/** "★ 4.7 (3,412)", or `count` in words. */
+/** 3412 → "3.4K". */
+export const Reviews = ({ value }: { value: number }) => (
+  <AnimatedNumber value={value} options={compact(value, 1000)} />
+);
+
+/** "★ 4.7 (3.4K)", or `count` in words. */
 export function Score({
   product: { rating },
   count,
@@ -95,7 +100,7 @@ export function Score({
               <AnimatedNumber value={rating.avg} options={ONE_DECIMAL} />
             </span>
             <span className="text-faint">
-              ({count ?? <AnimatedNumber value={rating.count} />})
+              ({count ?? <Reviews value={rating.count} />})
             </span>
           </span>
           <span className="sr-only">
@@ -148,8 +153,20 @@ export function Price({
   );
 }
 
-export const Value = ({ spec }: { spec: ProductSpec | null }) =>
-  spec ? <SpecValue spec={spec} /> : <span className="text-faint">—</span>;
+/** The number of sellers is a row of its own ("4 stores"). */
+export const SELLERS = "sellers";
+
+export function Value({ spec }: { spec: ProductSpec | null }) {
+  const t = useT("compare");
+  if (!spec) return <span className="text-faint">—</span>;
+  if (spec.key === SELLERS && spec.type === "number") {
+    return t.rich("stores", {
+      count: spec.value,
+      n: () => <AnimatedNumber value={spec.value} />,
+    });
+  }
+  return <SpecValue spec={spec} />;
+}
 
 /** The outlined green "• Best". */
 export function BestTag() {
@@ -161,20 +178,25 @@ export function BestTag() {
   );
 }
 
+/** "a, b and c". Browsers lack Kurdish lists and would join with "and":
+ * Persian, with the same comma and "و", stands in. */
+export function useList(options?: Intl.ListFormatOptions) {
+  const locale = useLocale();
+  return new Intl.ListFormat(locale === "ckb" ? "fa" : locale, options);
+}
+
 /** "Same on all 3: Refresh rate, Storage"; `null` when nothing is. */
 export function useSameText() {
   const t = useT("compare");
-  const locale = useLocale();
+  const list = useList({ type: "unit", style: "short" });
   return (rows: CompareRow[]) => {
     const same = rows.filter((row) => row.same);
     return same.length === 0
       ? null
-      : t("sameList", {
-          count: same[0]!.specs.length,
-          names: new Intl.ListFormat(locale, {
-            type: "unit",
-            style: "short",
-          }).format(same.map((row) => row.name)),
+      : t.rich("sameList", {
+          n: () => <AnimatedNumber value={same[0]!.specs.length} />,
+          // As it is written: "5G" keeps its digit.
+          names: () => list.format(same.map((row) => row.name)),
         });
   };
 }

@@ -250,10 +250,11 @@
     "overview": "نظرة عامة",
     "brand": "العلامة",
     "sellers": "البائعون",
+    "stores": "{count, plural, one {متجر واحد} two {متجران} few {<n></n> متاجر} many {<n></n> متجرًا} other {<n></n> متجر}}",
     "sameOnAll": "نفسه في الـ{count}",
-    "sameList": "نفسه في الـ{count}: {names}",
+    "sameList": "نفسه في الـ<n></n>: <names></names>",
     "verdict": "أيها تشتري؟",
-    "sentence": "{title} {reasons}.",
+    "sentence": "<name></name> {reasons}.",
     "leads": {
       "rating": {
         "badge": "الأفضل عمومًا",

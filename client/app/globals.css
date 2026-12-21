@@ -50,7 +50,9 @@
   --color-best: var(--best);
   --color-best-line: var(--best-line);
   --color-best-soft: var(--best-soft);
+  --color-best-strong: var(--best-strong);
   --color-specs: var(--specs);
+  --color-sales: var(--sales);
   --color-rail: var(--rail);
   --color-star: var(--star);
   --color-fair: var(--fair);
@@ -129,11 +131,13 @@
   --fair: #e8891a;
   --fair-text: #c2620a;
   --good: #1e9e66;
-  /* Compare's Best marks and the "Best specs" badge (PRD §12.12). */
+  /* Compare's Best marks and its card badges (PRD §12.12). */
   --best: #17803d;
   --best-line: #bfe3cc;
   --best-soft: #eff8f2;
+  --best-strong: #0f5f2e;
   --specs: #7a4bc2;
+  --sales: #2c5fb8;
   /* AI content: the review summary pill and card (PRD §12.4). */
   --ai: #3f35a3;
   --ai-soft: #f1eefd;

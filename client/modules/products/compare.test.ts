@@ -25,6 +25,21 @@ describe("rowOf", () => {
     ]);
     expect(rowOf(attr("lower"), [num(3), num(5)]).best).toEqual([true, false]);
   });
+  it("compares amounts that are options", () => {
+    const option = (value: string): ProductSpec => ({
+      key: "k",
+      name: "K",
+      type: "text",
+      values: [value],
+    });
+    expect(
+      rowOf(attr("higher"), [option("512 GB"), option("1 TB"), null]).best,
+    ).toEqual([false, true, false]);
+    expect(rowOf(attr("higher"), [option("4K"), option("8K")]).best).toEqual([
+      false,
+      false,
+    ]);
+  });
   it("marks nothing when all are equal, not comparable or alone", () => {
     const equal = rowOf(attr("higher"), [num(5), num(5)]);
     expect(equal).toMatchObject({ same: true, best: [false, false] });
