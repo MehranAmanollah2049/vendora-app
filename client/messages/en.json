@@ -352,6 +352,25 @@
       "empty": "No recent visits",
       "emptyText": "Products you open show up here for {days} days.",
       "browse": "Browse products"
+    },
+    "addresses": {
+      "subtitle": "Your default address is picked first at checkout.",
+      "add": "Add address",
+      "more": "More for {name}",
+      "edit": "Edit",
+      "makeDefault": "Set as default",
+      "delete": "Delete",
+      "isDefault": "{name} is now your default address",
+      "deleteTitle": "Delete the {name} address?",
+      "deleteText": "{line}. Orders already placed keep their address.",
+      "keep": "Keep",
+      "deleted": "Address deleted",
+      "undo": "Undo",
+      "loadFailed": "Your addresses didn’t load",
+      "retry": "Try again",
+      "empty": "No addresses yet",
+      "emptyText": "Add one now and checkout picks it for you.",
+      "addFirst": "Add an address"
     }
   },
   "delivery": {

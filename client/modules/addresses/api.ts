@@ -40,3 +40,11 @@ export function placeAt({ lat, lng }: Point, signal?: AbortSignal) {
     signal,
   });
 }
+
+export function deleteAddress(id: string) {
+  return api.delete<void>(`/addresses/${id}`);
+}
+
+export function setDefaultAddress(id: string) {
+  return api.post<Address>(`/addresses/${id}/default`);
+}

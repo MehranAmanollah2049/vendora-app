@@ -18,7 +18,11 @@ import { useT } from "~/i18n/use-t";
 import { formatNumber, localizeDigits } from "~/lib/numbers";
 import { choosePlace } from "~/modules/addresses/chosen-place";
 import { AddressForm } from "~/modules/addresses/components/address-form";
-import { useAddresses, useAddressLine } from "~/modules/addresses/queries";
+import {
+  MAX_ADDRESSES,
+  useAddresses,
+  useAddressLine,
+} from "~/modules/addresses/queries";
 import type { Address } from "~/modules/addresses/types";
 import { useAddressLabel } from "~/modules/addresses/use-address-label";
 import { Button } from "~/ui/button";
@@ -27,7 +31,6 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 
 /** PRD §3.20. */
-const MAX_ADDRESSES = 10;
 
 /** "Where should we deliver?" (PRD §12.5, boards `Checkout`,
  * `CheckoutNewAddress` and their `Mobile…`). */
