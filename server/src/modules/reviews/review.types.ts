@@ -15,6 +15,7 @@ export type PublicStoreReview = {
   product: { slug: string; title: string };
   /** "Black · 256 GB"; empty for a product without variants. */
   variantLabel: string;
+  original: Original<Pick<PublicStoreReview, "title" | "body">>;
 };
 
 /** A review on the product's page (PRD §7.3), in the page's language. */

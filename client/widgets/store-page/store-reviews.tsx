@@ -14,6 +14,7 @@ import { readCookie } from "~/lib/api-client";
 import { formatDate } from "~/lib/dates";
 import { RatingSummary } from "~/modules/reviews/components/rating-summary";
 import { Stars } from "~/modules/reviews/components/stars";
+import { useOriginal } from "~/modules/reviews/components/translated";
 import {
   useReviewable,
   useStoreReviews,
@@ -145,31 +146,43 @@ export function StoreReviews({ store }: { store: StoreDetail }) {
 function Review({ review }: { review: StoreReview }) {
   const t = useT("reviews");
   const locale = useLocale() as Locale;
-  const { rating, title, body, author, product, variantLabel } = review;
+  const { rating, author, product, variantLabel } = review;
+  const { text, lang, toggle } = useOriginal(review);
   return (
-    <article className={ROW}>
-      <div className="flex items-center gap-2.5">
-        <Stars rating={rating} />
-        <h3 dir="auto" className="font-sans text-[15px] font-semibold">
-          {title}
-        </h3>
-      </div>
-      <p dir="auto" className="text-sm leading-[1.6] wrap-break-word">
-        {body}
-      </p>
-      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]">
-        <span dir="auto">{author}</span>
-        <StatusBadge tone="ok" size="sm">
-          {t("buyer")}
-        </StatusBadge>
-        <span>· {formatDate(review.createdAt, locale)}</span>
-        <span className="text-faint md:ms-auto">
-          {t("bought", {
-            item: [product.title, variantLabel].filter(Boolean).join(" · "),
-          })}
-        </span>
-      </div>
-    </article>
+    <Glide on={lang ?? ""}>
+      <article className={ROW}>
+        <div className="flex items-center gap-2.5">
+          <Stars rating={rating} />
+          <h3
+            dir="auto"
+            lang={lang}
+            className="font-sans text-[15px] font-semibold"
+          >
+            {text.title}
+          </h3>
+        </div>
+        <p
+          dir="auto"
+          lang={lang}
+          className="text-sm leading-[1.6] wrap-break-word"
+        >
+          {text.body}
+        </p>
+        {toggle}
+        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]">
+          <span dir="auto">{author}</span>
+          <StatusBadge tone="ok" size="sm">
+            {t("buyer")}
+          </StatusBadge>
+          <span>· {formatDate(review.createdAt, locale)}</span>
+          <span className="text-faint md:ms-auto">
+            {t("bought", {
+              item: [product.title, variantLabel].filter(Boolean).join(" · "),
+            })}
+          </span>
+        </div>
+      </article>
+    </Glide>
   );
 }
 

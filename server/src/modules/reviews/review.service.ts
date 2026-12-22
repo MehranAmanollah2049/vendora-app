@@ -91,7 +91,7 @@ export async function listStoreReviews(
     items: shown.flatMap((r): PublicStoreReview[] => {
       const product = productOf.get(String(r.productId));
       if (!product) return [];
-      const { title, body } = inLocale(textOf(r), r, locale);
+      const { title, body, original } = inLocale(textOf(r), r, locale);
       return [
         {
           id: r._id.toHexString(),
@@ -105,6 +105,11 @@ export async function listStoreReviews(
             title: localize(product.title, locale),
           },
           variantLabel: r.variantLabel ?? "",
+          original: original && {
+            lang: original.lang,
+            title: original.title,
+            body: original.body,
+          },
         },
       ];
     }),

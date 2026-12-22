@@ -117,8 +117,8 @@ Branch `feat/8i-account-reviews` · PR `My reviews and questions`
 
 Boards: `AccountReviews`, `AccountReviewsEmpty`, `AccountQuestions`, `MobileAccountReviews`, `MobileAccountReviewsEmpty`, `MobileAccountQuestions`
 
-- [ ] **8I.1** `server`: `GET /me/reviews`, `GET /me/questions` with status and reason.
-- [ ] **8I.2** `client`: Tabs with counts, review cards with Edit / Delete and the **In review / Rejected / Hidden** pills with reasons, questions with their answers.
+- [ ] **8I.1** `server`: `GET /me/reviews`, `GET /me/questions` with status and reason, each post with `original` (PRD §4.15.3).
+- [ ] **8I.2** `client`: Tabs with counts, review cards with Edit / Delete and the **In review / Rejected / Hidden** pills with reasons, questions with their answers; "Translated · Show original" on every post (`useOriginal`).
 
 **Done when:** each state from §4.15.1 shows with its pill and reason.
 

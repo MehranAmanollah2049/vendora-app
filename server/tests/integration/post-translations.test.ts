@@ -13,6 +13,7 @@ import { Review } from "../../src/modules/reviews/review.model.js";
 import type {
   PublicOwnReview,
   PublicReview,
+  PublicStoreReview,
 } from "../../src/modules/reviews/review.types.js";
 import { cookieHeader, createUser, signIn, type Jar } from "../helpers/auth.js";
 import { useTestDb } from "../helpers/db.js";
@@ -138,6 +139,29 @@ describe("reviews", () => {
     expect(await reviewIn("en", saved!._id.toHexString())).toMatchObject({
       title: persian.title,
       original: null,
+    });
+  });
+
+  it("store pages show the original beside a translation", async () => {
+    const store = data.stores.find((s) =>
+      data.reviews.some((r) => r.storeId?.equals(s._id)),
+    )!;
+    const res = await request(app)
+      .get(`/api/v1/stores/${store.slug}/reviews`)
+      .set("Accept-Language", "ckb")
+      .expect(200);
+    const [first] = (res.body as { data: PublicStoreReview[] }).data;
+    const written = data.reviews.find(
+      (r) => r._id.toHexString() === first!.id,
+    )!;
+    // Demo reviews are written in en or fa, so ckb is always a translation.
+    expect(first).toMatchObject({
+      title: written.translations.ckb!.title,
+      original: {
+        lang: written.lang,
+        title: written.title,
+        body: written.body,
+      },
     });
   });
 });
