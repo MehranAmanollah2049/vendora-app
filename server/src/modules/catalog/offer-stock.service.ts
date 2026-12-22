@@ -65,3 +65,22 @@ export async function sellStock(
     { session },
   );
 }
+
+/** What a paid shipment sold goes back on sale once it is cancelled. */
+export async function restock(
+  { offerId, qty, saleStartsAt }: Held,
+  session: ClientSession,
+): Promise<void> {
+  await Offer.updateOne(
+    { _id: offerId },
+    { $inc: { stock: qty } },
+    { session },
+  );
+  if (!saleStartsAt) return;
+  // Not when another sale has started since: that one never counted them.
+  await Offer.updateOne(
+    { _id: offerId, saleStartsAt },
+    { $inc: { saleSold: -qty } },
+    { session },
+  );
+}

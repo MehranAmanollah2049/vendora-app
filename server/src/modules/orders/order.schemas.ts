@@ -45,3 +45,18 @@ export const myOrdersQuery = z.strictObject({
     .transform(Number),
 });
 export type MyOrdersQuery = z.infer<typeof myOrdersQuery>;
+
+/** Why the buyer cancels a shipment: the choices of its dialog. */
+export const CANCEL_REASONS = [
+  "changed_mind",
+  "better_price",
+  "by_mistake",
+  "too_slow",
+  "other",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
+export const cancelShipmentBody = z.strictObject({
+  reason: z.enum(CANCEL_REASONS),
+});
+export type CancelShipmentBody = z.infer<typeof cancelShipmentBody>;

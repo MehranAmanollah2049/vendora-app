@@ -25,12 +25,30 @@ export type OrderDetail = PublicOrder & {
   paidAt: string | null;
   createdAt: string;
   address: OrderFields["address"];
+  totals: OrderFields["totals"];
+  /** Cents gone back to the wallet from it. */
+  refunded: number;
   shipments: {
     id: string;
     store: { name: string; isPlatform: boolean };
     /** The last day it is promised for. */
     arriveBy: string;
-    items: { title: string; image: string; qty: number }[];
+    status: ShipmentFields["status"];
+    /** Each status it reached, oldest first. */
+    history: { status: ShipmentFields["status"]; at: string; by: string }[];
+    /** Once it is sent. */
+    tracking: { number: string; carrier: string } | null;
+    shippingFee: number;
+    /** What the buyer paid for it, and gets back if it is cancelled. */
+    paid: number;
+    items: {
+      title: string;
+      image: string;
+      qty: number;
+      variantLabel: string;
+      unitPrice: number;
+      product: { id: string; slug: string };
+    }[];
   }[];
   /** Where a card is paid while it is waited for. */
   paymentUrl?: string;

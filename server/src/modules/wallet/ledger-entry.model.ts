@@ -54,6 +54,8 @@ const ledgerEntrySchema = new Schema<LedgerEntryFields>(
 );
 
 ledgerEntrySchema.index({ accountId: 1, _id: -1 });
+// An order's page adds up what it refunded.
+ledgerEntrySchema.index({ "ref.orderId": 1, kind: 1 }, { sparse: true });
 
 export const LedgerEntry = model<LedgerEntryFields>(
   "LedgerEntry",

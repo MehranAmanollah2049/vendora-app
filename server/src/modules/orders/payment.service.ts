@@ -104,7 +104,7 @@ export async function payOrder(
     .session(session)
     .lean();
   const params = { number: order.number };
-  const link = resultLink(orderId);
+  const link = orderLink(orderId);
   afterCommit(session, "order event", async () => {
     await realtime().publish(userChannel(userId), "order.updated", {
       id: orderId.toHexString(),
@@ -131,9 +131,8 @@ export async function payOrder(
   return order;
 }
 
-// shortcut: the result page stands in for the order page, point these at it once the user panel has one (8D)
-const resultLink = (id: Types.ObjectId) =>
-  `/checkout/result?order=${id.toHexString()}`;
+/** The buyer's order page. */
+const orderLink = (id: Types.ObjectId) => `/account/orders/${id.toHexString()}`;
 
 /** Where a card order is paid: made the first time it is asked for, so a
  * provider that was down can be tried again on the same order. */
@@ -197,7 +196,7 @@ export async function confirmPayment(intentId: string): Promise<void> {
         category: "payments",
         type: "order.refunded",
         params: { number: late.number },
-        link: resultLink(late._id),
+        link: orderLink(late._id),
       }),
     );
   });

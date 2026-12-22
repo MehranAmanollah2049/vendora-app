@@ -6,12 +6,14 @@ import { authOf } from "../../middleware/authenticate.js";
 import { checkout, toPublicOrder } from "./checkout.service.js";
 import {
   checkoutKey,
+  type CancelShipmentBody,
   type CheckoutBody,
   type MyOrdersQuery,
   type OrderParams,
 } from "./order.schemas.js";
 import {
   cancelOrder,
+  cancelShipment,
   getOrder,
   listActiveOrders,
   listMyOrders,
@@ -51,6 +53,15 @@ export const cancelOrderController: RequestHandler = async (req, res) => {
   const { id } = req.params as OrderParams;
   const order = await cancelOrder(authOf(req).user._id, id);
   res.json({ data: { order: toPublicOrder(order) } });
+};
+
+export const cancelShipmentController: RequestHandler = async (req, res) => {
+  const { id } = req.params as OrderParams;
+  const userId = authOf(req).user._id;
+  const { reason } = req.body as CancelShipmentBody;
+  const orderId = await cancelShipment(userId, id, reason);
+  const order = await getOrder(userId, orderId, requestLocale(req));
+  res.json({ data: { order } });
 };
 
 export const activeOrdersController: RequestHandler = async (req, res) => {
