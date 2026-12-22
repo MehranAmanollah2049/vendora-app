@@ -18,6 +18,7 @@ export type OrderFields = {
   /** As it was when ordering. */
   address: Pick<
     AddressFields,
+    | "label"
     | "recipientName"
     | "phone"
     | "country"
@@ -59,6 +60,7 @@ const orderSchema = new Schema<OrderFields>(
     number: { type: String, required: true, unique: true },
     userId: { type: Schema.Types.ObjectId, required: true },
     address: {
+      label: text,
       recipientName: text,
       phone: text,
       country: text,

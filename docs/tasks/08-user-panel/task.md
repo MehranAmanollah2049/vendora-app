@@ -39,7 +39,7 @@ Branch `feat/8c-account-orders` · PR `Orders list`
 Boards: `AccountOrders`, `AccountOrdersEmpty`, `MobileAccountOrders`, `MobileAccountOrdersEmpty`
 
 - [ ] **8C.1** `server`: `GET /me/orders?tab&q&page` with counts per tab.
-- [ ] **8C.2** `server`: Unpaid orders: `POST /orders/:id/cancel` (`closeUnpaidOrder(id, "cancelled")` from 7C, after checking the owner), `POST /orders/:id/payment/retry` (Pay $X).
+- [ ] **8C.2** `server`: Unpaid orders: `POST /orders/:id/payment/retry` (Pay $X). `POST /orders/:id/cancel` already exists (7E).
 - [ ] **8C.3** `client`: Tabs with counts, search by number, order cards (shipment lines, thumbnails, Pay / Cancel for unpaid, Write a review for delivered).
 
 **Done when:** each tab lists the right orders; phone loads more on scroll.
@@ -52,6 +52,7 @@ Branch `feat/8d-account-order` · PR `Order detail, tracking and cancel`
 
 Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
 
+- [ ] **8D.3** `client`: Point the result page's "Track your order" and the `order.paid` / `order.refunded` notification links at the order page (now `/account` and `/checkout/result`, marked `shortcut:`).
 - [ ] **8D.1** `server`: `GET /me/orders/:id`, cancel shipment (paid / checking) with refund to the wallet (§4.12), pay an unpaid order again.
 - [ ] **8D.2** `client`: Shipment cards with the 4-step stepper and times, tracking row with copy (from sending), cancel dialog with reason, address and payment blocks, live updates.
 

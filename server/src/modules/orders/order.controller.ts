@@ -9,6 +9,7 @@ import {
   type CheckoutBody,
   type OrderParams,
 } from "./order.schemas.js";
+import { cancelOrder, getOrder } from "./order.service.js";
 import { verifyPayment } from "./payment.service.js";
 
 const KEY_HEADER = "Idempotency-Key";
@@ -30,5 +31,17 @@ export const checkoutController: RequestHandler = async (req, res) => {
 export const verifyPaymentController: RequestHandler = async (req, res) => {
   const { id } = req.params as OrderParams;
   const order = await verifyPayment(authOf(req).user._id, id);
+  res.json({ data: { order: toPublicOrder(order) } });
+};
+
+export const getOrderController: RequestHandler = async (req, res) => {
+  const { id } = req.params as OrderParams;
+  const order = await getOrder(authOf(req).user._id, id, requestLocale(req));
+  res.json({ data: { order } });
+};
+
+export const cancelOrderController: RequestHandler = async (req, res) => {
+  const { id } = req.params as OrderParams;
+  const order = await cancelOrder(authOf(req).user._id, id);
   res.json({ data: { order: toPublicOrder(order) } });
 };

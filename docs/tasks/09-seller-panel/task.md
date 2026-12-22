@@ -85,6 +85,7 @@ Branch `feat/9f-seller-shipments` · PR `Shipments and next step`
 Boards: `SellerShipments`, `SellerShipmentsEmpty`, `SellerShipment`, `MobileSellerShipments`, `MobileSellerShipmentsEmpty`, `MobileSellerShipment`, `EmailOrderShipped`, `MobileEmailOrderShipped`
 
 - [ ] **9F.1** `server`: `POST /seller/shipments/:id/status` (next status only), tracking number rules (§4.13.1), cancel, `sale_released` on delivered; buyer notifications and the **order on the way email** (§4.19).
+- [ ] **9F.3** `server`: Point the `shipment.created` notification link at the seller's shipment (now `/`, marked `shortcut:` in `payment.service.ts`).
 - [ ] **9F.2** `client`: Active / Delivered / Cancelled tabs, detail with timeline, items and net / commission, next-step button, tracking dialog (prefilled), live updates.
 
 **Done when:** a seller moves a shipment to delivered; the buyer's order page and email follow.

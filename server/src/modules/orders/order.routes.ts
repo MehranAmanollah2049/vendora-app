@@ -5,7 +5,9 @@ import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  cancelOrderController,
   checkoutController,
+  getOrderController,
   verifyPaymentController,
 } from "./order.controller.js";
 import { checkoutBody, orderParams } from "./order.schemas.js";
@@ -38,4 +40,20 @@ orderRoutes.post(
   validate({ params: orderParams }),
   verifications,
   verifyPaymentController,
+);
+
+orderRoutes.get(
+  "/orders/:id",
+  noStore,
+  authenticate,
+  validate({ params: orderParams }),
+  getOrderController,
+);
+
+orderRoutes.post(
+  "/orders/:id/cancel",
+  noStore,
+  authenticate,
+  validate({ params: orderParams }),
+  cancelOrderController,
 );

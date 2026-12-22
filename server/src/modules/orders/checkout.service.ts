@@ -17,7 +17,7 @@ import { Order, type OrderFields } from "./order.model.js";
 import type { CheckoutBody } from "./order.schemas.js";
 import { scheduleExpiry } from "./order.service.js";
 import type { CheckoutResult, PublicOrder } from "./order.types.js";
-import { payOrder, paymentUrlOf } from "./payment.service.js";
+import { confirmPayment, payOrder, paymentUrlOf } from "./payment.service.js";
 import { Shipment, type ShipmentFields } from "./shipment.model.js";
 
 export const toPublicOrder = (order: OrderFields): PublicOrder => ({
@@ -38,6 +38,11 @@ export async function checkout(
 ): Promise<CheckoutResult> {
   const made = () => Order.findOne({ userId, checkoutKey: key }).lean();
   let order: OrderFields | null = await made();
+  if (order?.status === "pending_payment" && order.payment.intentId) {
+    // Paid on the page already, unheard of yet: never send them to pay again.
+    await confirmPayment(order.payment.intentId);
+    order = await made();
+  }
   if (!order) {
     try {
       order = await placeOrder(userId, key, body, locale);
@@ -89,7 +94,12 @@ async function placeOrder(
   return inTransaction(async (session) => {
     const shipments: Omit<ShipmentFields, "_id" | "createdAt" | "updatedAt">[] =
       [];
-    for (const { subtotal, shippingFee, lines } of view.shipments) {
+    for (const {
+      subtotal,
+      shippingFee,
+      shipsInDays,
+      lines,
+    } of view.shipments) {
       const snapshots: ShipmentFields["items"] = [];
       for (const { offerId, price, qty, product, variant } of lines) {
         const found = offers.get(offerId);
@@ -133,6 +143,7 @@ async function placeOrder(
         commissionRate,
         commission,
         sellerNet: sold - commission,
+        arriveBy: new Date(now.getTime() + shipsInDays * 86_400_000),
         status: "awaiting_payment",
         history: [{ status: "awaiting_payment", at: now, by: "buyer", userId }],
       });
@@ -149,6 +160,7 @@ async function placeOrder(
           number: await nextNumber(now, session),
           userId,
           address: {
+            label: address.label,
             recipientName: address.recipientName,
             phone: address.phone,
             country: address.country,

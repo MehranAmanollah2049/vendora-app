@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  AlertCircleIcon,
-  ArrowRight02Icon,
-  SquareLock02Icon,
-} from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
@@ -13,9 +9,8 @@ import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
-import { Logo } from "~/components/logo";
 import { Swap } from "~/components/swap";
-import { Link, useRouter } from "~/i18n/navigation";
+import { useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ApiError, session } from "~/lib/api-client";
 import { useChosenPlace } from "~/modules/addresses/chosen-place";
@@ -37,11 +32,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { BarTotal, Summary } from "~/widgets/cart/summary";
 import { AddressStep } from "~/widgets/checkout/address-step";
 import { ChangedDialog } from "~/widgets/checkout/changed-dialog";
+import { CheckoutHeader } from "~/widgets/checkout/checkout-header";
 import { PaymentStep } from "~/widgets/checkout/payment-step";
 import { ShippingStep } from "~/widgets/checkout/shipping-step";
-import { StepBar, type Step } from "~/widgets/checkout/step-bar";
+import type { Step } from "~/widgets/checkout/step-bar";
 import { BackButton } from "~/widgets/phone-bars/back-button";
-import { PageActions } from "~/widgets/phone-bars/page-actions";
+import { LanguageAndBell } from "~/widgets/phone-bars/language-and-bell";
 
 /** The code in use. Another language mounts the page anew, and must not lose
  * it. */
@@ -334,29 +330,15 @@ const BACK = {
 function Header({ step }: { step: Exclude<Step, "cart"> }) {
   const t = useT();
   return (
-    <header className="bg-background border-border max-md:sticky max-md:top-0 max-md:z-30 max-md:pt-[env(safe-area-inset-top)] md:border-b">
-      <div className="mx-auto max-w-[1320px] items-center gap-6 md:grid md:h-19 md:grid-cols-[auto_minmax(0,1fr)] md:px-6 lg:grid-cols-[200px_minmax(0,1fr)_200px]">
-        <Link
-          href="/"
-          aria-label={t("shell.homeLabel")}
-          className="focus-visible:ring-ring flex w-max rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-4 max-md:hidden"
-        >
-          <Logo size={32} />
-        </Link>
-        <div className="flex h-14 items-center gap-1 ps-1 pe-2 md:hidden">
-          <BackButton href={BACK[step]} />
-          <h1 className="text-xl font-bold">{t(`cart.steps.${step}`)}</h1>
-          <div className="ms-auto flex">
-            <PageActions cart={false} />
-          </div>
+    <CheckoutHeader step={step}>
+      <div className="flex h-14 items-center gap-1 ps-1 pe-2 md:hidden">
+        <BackButton href={BACK[step]} />
+        <h1 className="text-xl font-bold">{t(`cart.steps.${step}`)}</h1>
+        <div className="ms-auto flex">
+          <LanguageAndBell />
         </div>
-        <StepBar current={step} className="md:mb-0 md:max-w-[620px]" />
-        <p className="text-muted-foreground flex items-center gap-1.5 justify-self-end text-[13px] max-lg:hidden">
-          <Icon icon={SquareLock02Icon} size={16} className="text-ok" />
-          {t("checkout.secure")}
-        </p>
       </div>
-    </header>
+    </CheckoutHeader>
   );
 }
 

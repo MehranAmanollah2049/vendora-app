@@ -10,6 +10,7 @@ import { logger } from "../../lib/logger.js";
 import { Cart } from "../cart/cart.model.js";
 import { sellStock } from "../catalog/offer-stock.service.js";
 import { addSales } from "../catalog/product-stats.service.js";
+import { notify } from "../notifications/notification.service.js";
 import { userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import { postEntry, postToWallet } from "../wallet/ledger.service.js";
@@ -93,14 +94,44 @@ export async function payOrder(
     },
     { session },
   );
-  afterCommit(session, "order event", () =>
-    realtime().publish(userChannel(userId), "order.updated", {
+  const owners = await Store.find({
+    _id: trusted({ $in: shipments.map((s) => s.storeId) }),
+    ownerId: trusted({ $ne: null }),
+  })
+    .select("ownerId")
+    .session(session)
+    .lean();
+  const params = { number: order.number };
+  const link = resultLink(orderId);
+  afterCommit(session, "order event", async () => {
+    await realtime().publish(userChannel(userId), "order.updated", {
       id: orderId.toHexString(),
       status: "paid",
-    }),
-  );
+    });
+    await notify(userId, {
+      category: "orders",
+      type: "order.paid",
+      params,
+      link,
+    });
+    // shortcut: links to the home page, point it at the seller's shipment once the seller panel has one (9F)
+    await Promise.all(
+      owners.map((s) =>
+        notify(s.ownerId!, {
+          category: "seller",
+          type: "shipment.created",
+          params,
+          link: "/",
+        }),
+      ),
+    );
+  });
   return order;
 }
+
+// shortcut: the result page stands in for the order page, point these at it once the user panel has one (8D)
+const resultLink = (id: Types.ObjectId) =>
+  `/checkout/result?order=${id.toHexString()}`;
 
 /** Where a card order is paid: made the first time it is asked for, so a
  * provider that was down can be tried again on the same order. */
@@ -159,6 +190,14 @@ export async function confirmPayment(intentId: string): Promise<void> {
       kind: "order_refund",
       ref: { orderId: late._id, paymentIntentId: intentId },
     });
+    afterCommit(session, "late payment notice", () =>
+      notify(late.userId, {
+        category: "payments",
+        type: "order.refunded",
+        params: { number: late.number },
+        link: resultLink(late._id),
+      }),
+    );
   });
 }
 

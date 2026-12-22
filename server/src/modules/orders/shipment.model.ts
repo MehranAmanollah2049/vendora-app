@@ -38,6 +38,8 @@ export type ShipmentFields = {
   commissionRate: number;
   commission: number;
   sellerNet: number;
+  /** The last day it is promised for. */
+  arriveBy: Date;
   status: ShipmentStatus;
   history: {
     status: ShipmentStatus;
@@ -88,6 +90,7 @@ const shipmentSchema = new Schema<ShipmentFields>(
     commissionRate: { type: Number, required: true, min: 0 },
     commission: cents,
     sellerNet: cents,
+    arriveBy: { type: Date, required: true },
     status,
     history: [
       {

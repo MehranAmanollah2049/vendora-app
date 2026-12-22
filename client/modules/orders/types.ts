@@ -37,3 +37,28 @@ export type CheckoutResult = {
   /** Where a card is paid. */
   paymentUrl?: string;
 };
+
+export type Order = CheckoutResult["order"];
+
+/** `GET /orders/:id`, in one language. */
+export type OrderDetail = Order & {
+  paymentMethod: PaymentMethod;
+  paidAt: string | null;
+  createdAt: string;
+  address: {
+    label: string;
+    recipientName: string;
+    city: string;
+    line1: string;
+    line2?: string;
+  };
+  shipments: {
+    id: string;
+    store: { name: string; isPlatform: boolean };
+    /** The promised day. */
+    arriveBy: string;
+    items: { title: string; image: string; qty: number }[];
+  }[];
+  /** Where a card is paid while it is waited for. */
+  paymentUrl?: string;
+};
