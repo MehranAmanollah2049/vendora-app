@@ -405,7 +405,6 @@
       "dislikes": "{count, plural, other {# ناپەسەند}}",
       "edit": "دەستکاری",
       "delete": "سڕینەوە",
-      "view": "بینین لە پەڕەی کاڵا",
       "empty": {
         "reviews": "هێشتا هەڵسەنگاندن نییە",
         "questions": "هێشتا پرسیار نییە"
@@ -871,7 +870,6 @@
     "keep": "بیهێڵەرەوە",
     "own": "ڕای تۆ",
     "inReview": "لە پێداچوونەوەدایە",
-    "editShort": "دەستکاری",
     "ownNote": "تا ڤێندۆرا پێیدا دەچێتەوە تەنها تۆ دەیبینیت. کە بڵاوکرایەوە ئاگادارت دەکەینەوە.",
     "productEmpty": "ئەم کاڵایەت بەکارهێناوە؟ یەکەم ڕا تۆ بنووسە.",
     "sorts": {
@@ -894,7 +892,8 @@
     "like": "بەدڵمە ({count})",
     "dislike": "بەدڵم نییە ({count})",
     "summary": "پوختەی ڕاکان",
-    "summaryBy": "نووسراوە بە زیرەکی دەستکرد لە {count, plural, other {# ڕا}}"
+    "summaryBy": "نووسراوە بە زیرەکی دەستکرد لە {count, plural, other {# ڕا}}",
+    "editRow": "دەستکاریی هەڵسەنگاندن"
   },
   "notifications": {
     "withUnread": "ئاگادارکردنەوەکان، {count} نەخوێندراوە",
@@ -1189,7 +1188,13 @@
     "likeQuestion": "ئەم پرسیارەم بەدڵە ({count})",
     "dislikeQuestion": "ئەم پرسیارەم بەدڵ نییە ({count})",
     "likeAnswer": "ئەم وەڵامەم بەدڵە ({count})",
-    "dislikeAnswer": "ئەم وەڵامەم بەدڵ نییە ({count})"
+    "dislikeAnswer": "ئەم وەڵامەم بەدڵ نییە ({count})",
+    "questionEdit": "دەستکاریی پرسیار",
+    "answerEdit": "دەستکاریی وەڵام",
+    "questionEditTitle": "دەستکاریی پرسیارەکەت",
+    "answerEditTitle": "دەستکاریی وەڵامەکەت",
+    "questionUpdated": "پرسیارەکەت نوێکرایەوە و دووبارە دەپشکنرێتەوە.",
+    "answerUpdated": "وەڵامەکەت نوێکرایەوە و دووبارە دەپشکنرێتەوە."
   },
   "lists": {
     "title": "پاشەکەوت لە لیست",

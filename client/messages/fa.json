@@ -405,7 +405,6 @@
       "dislikes": "{count, plural, other {# نپسند}}",
       "edit": "ویرایش",
       "delete": "حذف",
-      "view": "دیدن در صفحهٔ کالا",
       "empty": {
         "reviews": "هنوز دیدگاهی ننوشته‌اید",
         "questions": "هنوز پرسشی نپرسیده‌اید"
@@ -871,7 +870,6 @@
     "keep": "نگهش دارید",
     "own": "نظر شما",
     "inReview": "در حال بررسی",
-    "editShort": "ویرایش",
     "ownNote": "تا وندورا بررسی‌اش کند، فقط شما آن را می‌بینید. منتشر که شد، خبرتان می‌کنیم.",
     "productEmpty": "از این کالا استفاده کرده‌اید؟ اولین نظر را شما بنویسید.",
     "sorts": {
@@ -894,7 +892,8 @@
     "like": "پسندیدن این نظر ({count})",
     "dislike": "نپسندیدن این نظر ({count})",
     "summary": "خلاصه نظرها",
-    "summaryBy": "نوشته‌شده با هوش مصنوعی از {count, plural, other {# نظر}}"
+    "summaryBy": "نوشته‌شده با هوش مصنوعی از {count, plural, other {# نظر}}",
+    "editRow": "ویرایش دیدگاه"
   },
   "notifications": {
     "withUnread": "اعلان‌ها، {count} خوانده‌نشده",
@@ -1189,7 +1188,13 @@
     "likeQuestion": "پسندیدن این سؤال ({count})",
     "dislikeQuestion": "نپسندیدن این سؤال ({count})",
     "likeAnswer": "پسندیدن این جواب ({count})",
-    "dislikeAnswer": "نپسندیدن این جواب ({count})"
+    "dislikeAnswer": "نپسندیدن این جواب ({count})",
+    "questionEdit": "ویرایش پرسش",
+    "answerEdit": "ویرایش پاسخ",
+    "questionEditTitle": "ویرایش پرسش شما",
+    "answerEditTitle": "ویرایش پاسخ شما",
+    "questionUpdated": "پرسشتان به‌روز شد و دوباره بررسی می‌شود.",
+    "answerUpdated": "پاسختان به‌روز شد و دوباره بررسی می‌شود."
   },
   "lists": {
     "title": "ذخیره در فهرست",

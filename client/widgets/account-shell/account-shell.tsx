@@ -1,7 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
 
+import { usePathname } from "~/i18n/navigation";
+import { PERSONAL } from "~/lib/query-client";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
 
 import { AccountSidebar } from "./account-sidebar";
@@ -12,6 +15,20 @@ import { AccountSidebar } from "./account-sidebar";
  * `guest`: the proxy keeps them out of the inner pages, so they only see it at
  * `/account` or right after signing out, which never redirects (PRD §13).
  */
+/** Every visit to a panel page asks the server again (owner, 2026-12-22):
+ * what is cached shows at once, then updates in place. Runs after the page's
+ * own queries mounted, so it refetches them. */
+function useFreshPanel() {
+  const client = useQueryClient();
+  const pathname = usePathname();
+  useEffect(() => {
+    void client.invalidateQueries(
+      { predicate: (q) => q.meta?.personal === PERSONAL.personal },
+      { cancelRefetch: false },
+    );
+  }, [client, pathname]);
+}
+
 export function AccountShell({
   guest,
   children,
@@ -19,6 +36,7 @@ export function AccountShell({
   guest: ReactNode;
   children: ReactNode;
 }) {
+  useFreshPanel();
   return (
     <ByViewer
       className="flex flex-1 flex-col"

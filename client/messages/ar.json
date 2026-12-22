@@ -405,7 +405,6 @@
       "dislikes": "{count, plural, other {# عدم إعجاب}}",
       "edit": "تعديل",
       "delete": "حذف",
-      "view": "عرض في صفحة المنتج",
       "empty": {
         "reviews": "لا مراجعات بعد",
         "questions": "لا أسئلة بعد"
@@ -871,7 +870,6 @@
     "keep": "إبقاء مراجعتي",
     "own": "مراجعتك",
     "inReview": "قيد التدقيق",
-    "editShort": "تعديل",
     "ownNote": "لا يراها سواك حتى تدققها فندورا. سنخبرك فور نشرها.",
     "productEmpty": "هل استخدمت هذا المنتج؟ كن أول من يراجعه.",
     "sorts": {
@@ -894,7 +892,8 @@
     "like": "أعجبتني المراجعة ({count})",
     "dislike": "لم تعجبني المراجعة ({count})",
     "summary": "ملخص المراجعات",
-    "summaryBy": "كتبه الذكاء الاصطناعي من {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}}"
+    "summaryBy": "كتبه الذكاء الاصطناعي من {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}}",
+    "editRow": "تعديل المراجعة"
   },
   "notifications": {
     "withUnread": "الإشعارات، {count} غير مقروءة",
@@ -1189,7 +1188,13 @@
     "likeQuestion": "أعجبني السؤال ({count})",
     "dislikeQuestion": "لم يعجبني السؤال ({count})",
     "likeAnswer": "أعجبتني الإجابة ({count})",
-    "dislikeAnswer": "لم تعجبني الإجابة ({count})"
+    "dislikeAnswer": "لم تعجبني الإجابة ({count})",
+    "questionEdit": "تعديل السؤال",
+    "answerEdit": "تعديل الإجابة",
+    "questionEditTitle": "تعديل سؤالك",
+    "answerEditTitle": "تعديل إجابتك",
+    "questionUpdated": "حُدّث سؤالك وسيُراجَع من جديد.",
+    "answerUpdated": "حُدّثت إجابتك وستُراجَع من جديد."
   },
   "lists": {
     "title": "حفظ في قائمة",

@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
-import { MoreLink } from "~/components/more-link";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -36,6 +35,7 @@ import { formatDate } from "~/lib/dates";
 import { scrollToTop } from "~/lib/scroll-to-top";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
+import { useDeletePost } from "~/modules/questions/queries";
 import type { MyQuestion } from "~/modules/questions/types";
 import { Stars } from "~/modules/reviews/components/stars";
 import { useOriginal } from "~/modules/reviews/components/translated";
@@ -52,6 +52,7 @@ import { TOAST_MS } from "~/ui/sonner";
 import { Tabs, TabsList, TabsTrigger } from "~/ui/tabs";
 import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
+import { QuestionDialog } from "~/widgets/product-page/question-dialog";
 import { ReviewDialog } from "~/widgets/product-page/review-dialog";
 
 const TABS = ["reviews", "questions"] as const;
@@ -93,7 +94,8 @@ export function ReviewsView() {
   const posts = data?.pages.flatMap((p) => p.data) ?? [];
   const panel = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState<MyReview | null>(null);
-  const [deleting, setDeleting] = useState<MyReview | null>(null);
+  const [asking, setAsking] = useState<MyQuestion | null>(null);
+  const [deleting, setDeleting] = useState<Deleting | null>(null);
 
   const state = isError
     ? "error"
@@ -171,11 +173,28 @@ export function ReviewsView() {
                       key={review.id}
                       review={review}
                       onEdit={() => setEditing(review)}
-                      onDelete={() => setDeleting(review)}
+                      onDelete={() =>
+                        setDeleting({
+                          kind: "review",
+                          id: review.id,
+                          productId: review.product.id,
+                        })
+                      }
                     />
                   ))
                 : (posts as MyQuestion[]).map((question) => (
-                    <QuestionItem key={question.id} question={question} />
+                    <QuestionItem
+                      key={question.id}
+                      question={question}
+                      onEdit={() => setAsking(question)}
+                      onDelete={() =>
+                        setDeleting({
+                          kind: "question",
+                          id: question.id,
+                          productId: question.product.id,
+                        })
+                      }
+                    />
                   ))}
             </ul>
           )}
@@ -202,7 +221,8 @@ export function ReviewsView() {
         )}
       </section>
       <EditDialog review={editing} onClose={() => setEditing(null)} />
-      <DeleteDialog review={deleting} onClose={() => setDeleting(null)} />
+      <EditQuestionDialog question={asking} onClose={() => setAsking(null)} />
+      <DeleteDialog post={deleting} onClose={() => setDeleting(null)} />
     </PanelPage>
   );
 }
@@ -323,6 +343,38 @@ function Votes({ likes, dislikes }: { likes: number; dislikes: number }) {
   );
 }
 
+/** Edit and Delete under a post. */
+function Actions({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const t = useT("account.reviews");
+  return (
+    <span className="ms-auto flex gap-1">
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<Icon icon={PencilEdit02Icon} size={16} />}
+        onClick={onEdit}
+      >
+        {t("edit")}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<Icon icon={Delete02Icon} size={16} />}
+        onClick={onDelete}
+        className="text-link hover:bg-brand-soft"
+      >
+        {t("delete")}
+      </Button>
+    </span>
+  );
+}
+
 function ReviewItem({
   review,
   onEdit,
@@ -359,31 +411,21 @@ function ReviewItem({
       <StatusNote kind="review" status={review.status} reason={review.reason} />
       <div className="text-muted-foreground flex items-center gap-4 text-[13px]">
         <Votes likes={review.likes} dislikes={review.dislikes} />
-        <span className="ms-auto flex gap-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Icon icon={PencilEdit02Icon} size={16} />}
-            onClick={onEdit}
-          >
-            {t("account.reviews.edit")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Icon icon={Delete02Icon} size={16} />}
-            onClick={onDelete}
-            className="text-link hover:bg-brand-soft"
-          >
-            {t("account.reviews.delete")}
-          </Button>
-        </span>
+        <Actions onEdit={onEdit} onDelete={onDelete} />
       </div>
     </Row>
   );
 }
 
-function QuestionItem({ question }: { question: MyQuestion }) {
+function QuestionItem({
+  question,
+  onEdit,
+  onDelete,
+}: {
+  question: MyQuestion;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const t = useT();
   const locale = useLocale() as Locale;
   const { text, lang, toggle } = useOriginal(question);
@@ -418,13 +460,7 @@ function QuestionItem({ question }: { question: MyQuestion }) {
       {answer && <BestAnswer answer={answer} />}
       <div className="text-muted-foreground flex items-center gap-4 text-[13px]">
         <Votes likes={question.likes} dislikes={question.dislikes} />
-        {status === "approved" && (
-          <span className="ms-auto">
-            <MoreLink href={`${productHref(question.product)}#questions`}>
-              {t("account.reviews.view")}
-            </MoreLink>
-          </span>
-        )}
+        <Actions onEdit={onEdit} onDelete={onDelete} />
       </div>
     </Row>
   );
@@ -485,49 +521,99 @@ function EditDialog({
   );
 }
 
-function DeleteDialog({
-  review,
+/** The question dialog, opened on the text as written. */
+function EditQuestionDialog({
+  question,
   onClose,
 }: {
-  review: MyReview | null;
+  question: MyQuestion | null;
   onClose: () => void;
 }) {
-  const t = useT("reviews");
+  // The dialog keeps its question while it closes.
+  const [shown, setShown] = useState(question);
+  if (question && question !== shown) setShown(question);
+  if (!shown) return null;
+  return (
+    <QuestionDialog
+      key={shown.id}
+      productId={shown.product.id}
+      question={null}
+      editing={{
+        kind: "question",
+        id: shown.id,
+        body: (shown.original ?? shown).body,
+      }}
+      open={question !== null}
+      onOpenChange={(open) => !open && onClose()}
+    />
+  );
+}
+
+type Deleting = { kind: "review" | "question"; id: string; productId: string };
+
+function DeleteDialog({
+  post,
+  onClose,
+}: {
+  post: Deleting | null;
+  onClose: () => void;
+}) {
+  const t = useT();
   const errorText = useErrorText();
   // The words stay while it closes.
-  const [shown, setShown] = useState(review);
-  if (review && review !== shown) setShown(review);
-  const remove = useDeleteReview(shown?.product.id ?? "");
+  const [shown, setShown] = useState(post);
+  if (post && post !== shown) setShown(post);
+  const productId = shown?.productId ?? "";
+  const removeReview = useDeleteReview(productId);
+  const removeQuestion = useDeletePost(productId);
+  const review = shown?.kind !== "question";
+  const copy = review
+    ? {
+        title: t("reviews.deleteTitle"),
+        text: t("reviews.deleteText"),
+        delete: t("reviews.delete"),
+        deleted: t("reviews.deleted"),
+        keep: t("reviews.keep"),
+      }
+    : {
+        title: t("questions.questionDeleteTitle"),
+        text: t("questions.questionDeleteText"),
+        delete: t("questions.questionDelete"),
+        deleted: t("questions.questionDeleted"),
+        keep: t("questions.keep"),
+      };
+  const pending = removeReview.isPending || removeQuestion.isPending;
+  const confirm = () => {
+    if (!shown || pending) return;
+    const done = {
+      onSuccess: () => {
+        onClose();
+        toast.success(copy.deleted);
+      },
+      onError: (error: Error) =>
+        toast.error(errorText(error), { duration: TOAST_MS.error }),
+    };
+    if (review) removeReview.mutate(undefined, done);
+    else removeQuestion.mutate({ kind: "question", id: shown.id }, done);
+  };
   return (
     <ResponsiveDialog
-      open={review !== null}
+      open={post !== null}
       onOpenChange={(open) => !open && onClose()}
     >
       <ResponsiveDialogContent>
-        <ResponsiveDialogHeader title={t("deleteTitle")} />
+        <ResponsiveDialogHeader title={copy.title} />
         <ResponsiveDialogBody>
           <p className="text-muted-foreground text-sm leading-[1.55]">
-            {t("deleteText")}
+            {copy.text}
           </p>
         </ResponsiveDialogBody>
         <ResponsiveDialogFooter confirm>
-          <Button
-            loading={remove.isPending}
-            onClick={() =>
-              remove.mutate(undefined, {
-                onSuccess: () => {
-                  onClose();
-                  toast.success(t("deleted"));
-                },
-                onError: (error) =>
-                  toast.error(errorText(error), { duration: TOAST_MS.error }),
-              })
-            }
-          >
-            {t("delete")}
+          <Button variant="destructive" loading={pending} onClick={confirm}>
+            {copy.delete}
           </Button>
           <Button variant="secondary" onClick={onClose}>
-            {t("keep")}
+            {copy.keep}
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

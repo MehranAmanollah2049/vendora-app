@@ -16,7 +16,7 @@ import { useT } from "~/i18n/use-t";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { ReviewFields } from "~/modules/reviews/components/review-fields";
 import { ReviewedItem } from "~/modules/reviews/components/reviewed-item";
-import { useDeleteReview, useSaveReview } from "~/modules/reviews/queries";
+import { useSaveReview } from "~/modules/reviews/queries";
 import {
   EMPTY_REVIEW,
   reviewSchema,
@@ -29,14 +29,14 @@ import { TOAST_MS } from "~/ui/sonner";
 type Props = {
   productId: string;
   item: Pick<Reviewable, "title" | "image" | "variantLabel">;
-  /** The person's review, to change or delete it. */
+  /** The person's review, to change it. */
   own: OwnReviews["review"];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-/** Write, edit or delete your review of a product (PRD §14.7, boards
- * `ProductReview`, `ProductReviewEdit`, `ProductReviewDelete`). */
+/** Write or edit your review of a product (PRD §14.7, boards
+ * `ProductReview`, `ProductReviewEdit`); the ⋯ menu deletes it. */
 export function ReviewDialog({ open, onOpenChange, ...props }: Props) {
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -58,9 +58,7 @@ function Steps({
   const errorText = useErrorText();
   // As it opened: it stays the same form while it is sent.
   const [own] = useState(current);
-  const [deleting, setDeleting] = useState(false);
   const save = useSaveReview();
-  const remove = useDeleteReview(productId);
   // Here, so "Keep my review" goes back to what was written.
   const form = useForm<ReviewValues>({
     resolver: zodResolver(reviewSchema),
@@ -86,40 +84,6 @@ function Steps({
     onError: (error: Error) =>
       toast.error(errorText(error), { duration: TOAST_MS.error }),
   });
-
-  if (deleting) {
-    return (
-      <>
-        <ResponsiveDialogHeader title={t("deleteTitle")} />
-        <ResponsiveDialogBody className="py-5">
-          <p className="text-muted-foreground text-sm leading-normal">
-            {t("deleteText")}
-          </p>
-        </ResponsiveDialogBody>
-        <ResponsiveDialogFooter confirm>
-          <Button
-            size="lg"
-            loading={remove.isPending}
-            onClick={() => {
-              if (!remove.isPending)
-                remove.mutate(undefined, done(t("deleted")));
-            }}
-            className="bg-brand hover:bg-link"
-          >
-            {t("delete")}
-          </Button>
-          <Button
-            variant="ghost"
-            disabled={remove.isPending}
-            onClick={() => setDeleting(false)}
-            className="font-semibold"
-          >
-            {t("keep")}
-          </Button>
-        </ResponsiveDialogFooter>
-      </>
-    );
-  }
 
   const submit = form.handleSubmit((review) => {
     if (save.isPending) return;
@@ -148,17 +112,6 @@ function Steps({
           >
             {t(own ? "save" : "post")}
           </Button>
-          {own && (
-            <Button
-              type="button"
-              variant="danger"
-              disabled={save.isPending}
-              onClick={() => setDeleting(true)}
-              className="font-semibold"
-            >
-              {t("delete")}
-            </Button>
-          )}
         </ResponsiveDialogFooter>
       </form>
     </>

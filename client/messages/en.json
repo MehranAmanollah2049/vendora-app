@@ -405,7 +405,6 @@
       "dislikes": "{count, plural, one {# dislike} other {# dislikes}}",
       "edit": "Edit",
       "delete": "Delete",
-      "view": "View on product",
       "empty": {
         "reviews": "No reviews yet",
         "questions": "No questions yet"
@@ -871,7 +870,6 @@
     "keep": "Keep my review",
     "own": "Your review",
     "inReview": "In review",
-    "editShort": "Edit",
     "ownNote": "Only you can see this until Vendora checks it. We will notify you once it is published.",
     "productEmpty": "Used this product? Be the first to review it.",
     "sorts": {
@@ -894,7 +892,8 @@
     "like": "Like this review ({count})",
     "dislike": "Dislike this review ({count})",
     "summary": "Review summary",
-    "summaryBy": "Written by AI from {count, plural, one {# review} other {# reviews}}"
+    "summaryBy": "Written by AI from {count, plural, one {# review} other {# reviews}}",
+    "editRow": "Edit review"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",
@@ -1189,7 +1188,13 @@
     "likeQuestion": "Like this question ({count})",
     "dislikeQuestion": "Dislike this question ({count})",
     "likeAnswer": "Like this answer ({count})",
-    "dislikeAnswer": "Dislike this answer ({count})"
+    "dislikeAnswer": "Dislike this answer ({count})",
+    "questionEdit": "Edit question",
+    "answerEdit": "Edit answer",
+    "questionEditTitle": "Edit your question",
+    "answerEditTitle": "Edit your answer",
+    "questionUpdated": "Your question is updated. It goes back up for review.",
+    "answerUpdated": "Your answer is updated. It goes back up for review."
   },
   "lists": {
     "title": "Save to list",

@@ -145,6 +145,7 @@ function DeleteBody({
       </ResponsiveDialogBody>
       <ResponsiveDialogFooter confirm>
         <Button
+          variant="destructive"
           loading={remove.isPending}
           onClick={() =>
             !remove.isPending &&

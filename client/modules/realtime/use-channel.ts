@@ -17,6 +17,9 @@ import { listen } from "./client";
 const STALE: Record<string, readonly QueryKey[]> = {
   // A post approved, rejected or hidden tells its author (PRD §4.15.1).
   "notification.created": [notificationKeys.all, reviewKeys.mine()],
+  // The author's post was translated: "Translated · Show original" shows up.
+  "review.updated": [["reviews"]],
+  "qa.updated": [["questions"], reviewKeys.mine()],
   "wallet.updated": [walletKeys.all, accountKeys.summary],
   // Paid: what was bought has left the cart.
   "order.updated": [cartKeys.all, orderKeys.all, accountKeys.summary],
