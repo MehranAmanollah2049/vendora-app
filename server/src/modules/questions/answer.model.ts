@@ -16,6 +16,8 @@ export type AnswerFields = PostTranslations<{ body: string }> & {
   likes: number;
   dislikes: number;
   status: QuestionFields["status"];
+  /** Why an admin rejected or hid it. */
+  reason?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -31,6 +33,7 @@ const answerSchema = new Schema<AnswerFields>(
     likes: { type: Number, default: 0, min: 0 },
     dislikes: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: POST_STATUSES, default: "pending" },
+    reason: String,
   },
   { timestamps: true },
 );

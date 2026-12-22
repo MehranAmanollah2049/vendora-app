@@ -70,3 +70,26 @@ export type PublicReviewable = {
   deliveredAt: string;
   reviewed: boolean;
 };
+
+/** The product a person's post is on, in one language. */
+export type PostProduct = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+};
+
+/** One of the caller's reviews in Account → Reviews & questions (PRD §7.3),
+ * whatever its status. */
+export type PublicMyReview = PublicOwnReview &
+  Pick<
+    PublicReview,
+    "isBuyer" | "variantLabel" | "likes" | "dislikes" | "createdAt"
+  > & {
+    /** Why it was rejected or hidden. */
+    reason: string | null;
+    product: PostProduct;
+  };
+
+/** Both tabs' counts, beside either page. */
+export type MyPostCounts = { reviews: number; questions: number };

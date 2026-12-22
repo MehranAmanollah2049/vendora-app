@@ -371,6 +371,49 @@
       "empty": "No addresses yet",
       "emptyText": "Add one now and checkout picks it for you.",
       "addFirst": "Add an address"
+    },
+    "reviews": {
+      "tabs": {
+        "reviews": "Reviews",
+        "questions": "Questions"
+      },
+      "status": {
+        "pending": "In review",
+        "rejected": "Rejected",
+        "hidden": "Hidden"
+      },
+      "notes": {
+        "pending": {
+          "review": "Vendora checks every review before it shows on the product page. We will notify you.",
+          "question": "Vendora checks every question before it shows on the product page. We will notify you."
+        },
+        "rejected": {
+          "review": "Not published: {reason} Edit it and it goes back up for review.",
+          "question": "Not published: {reason} Ask again without it."
+        },
+        "hidden": {
+          "review": "An admin hid this review: {reason} Only you can see it. Edit it and it goes back up for review.",
+          "question": "An admin hid this question: {reason} Only you can see it."
+        }
+      },
+      "asked": "Asked {date}",
+      "waiting": "Waiting for review",
+      "notPublished": "Not published",
+      "noAnswers": "No answers yet",
+      "answers": "{count, plural, one {# answer} other {# answers}}",
+      "likes": "{count, plural, one {# like} other {# likes}}",
+      "dislikes": "{count, plural, one {# dislike} other {# dislikes}}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "empty": {
+        "reviews": "No reviews yet",
+        "questions": "No questions yet"
+      },
+      "emptyText": {
+        "reviews": "Reviews you write on product pages show up here.",
+        "questions": "Questions you ask on product pages show up here."
+      },
+      "loadFailed": "Couldn't load your posts"
     }
   },
   "delivery": {
@@ -827,7 +870,6 @@
     "keep": "Keep my review",
     "own": "Your review",
     "inReview": "In review",
-    "editShort": "Edit",
     "ownNote": "Only you can see this until Vendora checks it. We will notify you once it is published.",
     "productEmpty": "Used this product? Be the first to review it.",
     "sorts": {
@@ -850,7 +892,8 @@
     "like": "Like this review ({count})",
     "dislike": "Dislike this review ({count})",
     "summary": "Review summary",
-    "summaryBy": "Written by AI from {count, plural, one {# review} other {# reviews}}"
+    "summaryBy": "Written by AI from {count, plural, one {# review} other {# reviews}}",
+    "editRow": "Edit review"
   },
   "notifications": {
     "withUnread": "Notifications, {count} unread",
@@ -1145,7 +1188,13 @@
     "likeQuestion": "Like this question ({count})",
     "dislikeQuestion": "Dislike this question ({count})",
     "likeAnswer": "Like this answer ({count})",
-    "dislikeAnswer": "Dislike this answer ({count})"
+    "dislikeAnswer": "Dislike this answer ({count})",
+    "questionEdit": "Edit question",
+    "answerEdit": "Edit answer",
+    "questionEditTitle": "Edit your question",
+    "answerEditTitle": "Edit your answer",
+    "questionUpdated": "Your question is updated. It goes back up for review.",
+    "answerUpdated": "Your answer is updated. It goes back up for review."
   },
   "lists": {
     "title": "Save to list",

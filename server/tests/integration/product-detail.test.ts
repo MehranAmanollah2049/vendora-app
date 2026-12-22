@@ -101,8 +101,8 @@ describe("GET /products/:idOrSlug", () => {
     );
     vi.stubGlobal("fetch", gemini);
     const env = getEnv();
-    const was = [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] as const;
-    [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] = ["gemini", "test-key"];
+    const was = env.GEMINI_API_KEY;
+    env.GEMINI_API_KEY = "test-key";
     try {
       // English and Arabic have theirs: nothing to ask for.
       await detail(product.slug, "en");
@@ -115,7 +115,7 @@ describe("GET /products/:idOrSlug", () => {
       expect(gemini).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();
-      [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] = was;
+      env.GEMINI_API_KEY = was;
     }
     expect((await Product.findById(productId).lean())!.description).toEqual({
       en,

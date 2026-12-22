@@ -338,7 +338,6 @@ function Row({ item, onLeave }: { item: Notification; onLeave: () => void }) {
       }}
       className={cn(
         "hover:bg-muted focus-visible:ring-ring relative flex items-start gap-3 rounded-xl p-2.5 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset",
-        unread && "bg-muted/50",
       )}
     >
       <Ripple />

@@ -67,8 +67,8 @@ const schema = z
     MOCKGATEWAY_SLUG: z.string().optional(),
     MOCKGATEWAY_API_KEY: z.string().optional(),
     MOCKGATEWAY_WEBHOOK_SECRET: z.string().optional(),
-    TRANSLATE_DRIVER: z.enum(["fake", "gemini"]),
-    // Voice search and review summaries; without a key there are none.
+    // Translations, voice search and review summaries; without a key there
+    // are none.
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default("gemini-helium"),
 

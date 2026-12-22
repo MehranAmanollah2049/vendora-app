@@ -14,7 +14,7 @@ import {
 } from "~/components/responsive-dialog";
 import { useT } from "~/i18n/use-t";
 import { useErrorText } from "~/modules/auth/use-error-text";
-import { usePost } from "~/modules/questions/queries";
+import { useEditPost, usePost } from "~/modules/questions/queries";
 import {
   LIMITS,
   postSchema,
@@ -28,15 +28,18 @@ import { Textarea } from "~/ui/textarea";
 
 type Props = {
   productId: string;
-  item: Pick<Reviewable, "title" | "image" | "variantLabel">;
+  /** What a new question is about. */
+  item?: Pick<Reviewable, "title" | "image" | "variantLabel">;
   /** The one to answer; none: a new question. */
   question: { id: string; body: string } | null;
+  /** The person's own question or answer to change, as written. */
+  editing?: { kind: "question" | "answer"; id: string; body: string };
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-/** Ask about a product or answer a question (PRD §14.7, boards
- * `ProductQuestion` + `Mobile…`). */
+/** Ask about a product, answer a question, or change your own (PRD §14.7,
+ * boards `ProductQuestion` + `Mobile…`). */
 export function QuestionDialog({ open, onOpenChange, ...props }: Props) {
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -52,41 +55,49 @@ function Form({
   productId,
   item,
   question,
+  editing,
   onDone,
 }: Omit<Props, "open" | "onOpenChange"> & { onDone: () => void }) {
   const t = useT();
   const id = useId();
   const errorText = useErrorText();
   const post = usePost(productId);
-  const kind = question ? "answer" : "question";
+  const edit = useEditPost(productId);
+  const kind = editing?.kind ?? (question ? "answer" : "question");
   const max = LIMITS[kind];
   const form = useForm<PostValues>({
     resolver: zodResolver(postSchema(kind)),
-    defaultValues: { body: "" },
+    defaultValues: { body: editing?.body ?? "" },
     mode: "onChange",
   });
   const body = useWatch({ control: form.control, name: "body" });
+  const pending = post.isPending || edit.isPending;
 
   const submit = form.handleSubmit((values) => {
-    if (post.isPending) return;
-    post.mutate(
-      { questionId: question?.id, ...values },
-      {
-        onSuccess: () => {
-          toast.success(t(`questions.${kind}Posted`), {
-            duration: TOAST_MS.action,
-          });
-          onDone();
-        },
-        onError: (error) =>
-          toast.error(errorText(error), { duration: TOAST_MS.error }),
+    if (pending) return;
+    const done = {
+      onSuccess: () => {
+        toast.success(t(`questions.${kind}${editing ? "Updated" : "Posted"}`), {
+          duration: TOAST_MS.action,
+        });
+        onDone();
       },
-    );
+      onError: (error: Error) =>
+        toast.error(errorText(error), { duration: TOAST_MS.error }),
+    };
+    if (editing) edit.mutate({ ...editing, ...values }, done);
+    else post.mutate({ questionId: question?.id, ...values }, done);
   });
   return (
     <>
       <ResponsiveDialogHeader
-        title={t(question ? "questions.answer" : "questions.ask")}
+        title={t(
+          editing
+            ? `questions.${kind}EditTitle`
+            : question
+              ? "questions.answer"
+              : "questions.ask",
+        )}
       />
       <form
         noValidate
@@ -97,14 +108,16 @@ function Form({
           <p className="text-muted-foreground text-sm leading-normal">
             {t(`questions.${kind}Note`)}
           </p>
-          {question ? (
+          {editing ? null : question ? (
             <p className="bg-muted shrink-0 rounded-xl px-3.5 py-3 text-sm leading-normal font-medium wrap-break-word">
               <bdi>{question.body}</bdi>
             </p>
           ) : (
-            <div className="border-border flex shrink-0 items-center gap-3 rounded-xl border p-2.5">
-              <ReviewedItem item={item} />
-            </div>
+            item && (
+              <div className="border-border flex shrink-0 items-center gap-3 rounded-xl border p-2.5">
+                <ReviewedItem item={item} />
+              </div>
+            )
           )}
           <div>
             <label
@@ -134,10 +147,12 @@ function Form({
           <Button
             type="submit"
             size="lg"
-            disabled={!form.formState.isValid}
-            loading={post.isPending}
+            disabled={
+              !form.formState.isValid || (!!editing && !form.formState.isDirty)
+            }
+            loading={pending}
           >
-            {t(`questions.${kind}Post`)}
+            {editing ? t("reviews.save") : t(`questions.${kind}Post`)}
           </Button>
         </ResponsiveDialogFooter>
       </form>

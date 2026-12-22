@@ -6,6 +6,7 @@ import { authOf } from "../../middleware/authenticate.js";
 import type {
   ListReviewsQuery,
   ListStoreReviewsQuery,
+  MyPostsQuery,
   PostReviewBody,
   ReviewParams,
   VoteBody,
@@ -15,6 +16,7 @@ import {
   deleteReview,
   listReviewable,
   listReviews,
+  listMyReviews,
   listStoreReviews,
   ownReview,
   saveReview,
@@ -45,6 +47,11 @@ export const listReviewsController: RequestHandler = async (req, res) => {
   const query = req.query as unknown as ListReviewsQuery;
   const { items, ...meta } = await listReviews(id, query, requestLocale(req));
   res.json({ data: items, meta });
+};
+
+export const myReviewsController: RequestHandler = async (req, res) => {
+  const { page } = req.query as unknown as MyPostsQuery;
+  res.json(await listMyReviews(authOf(req).user._id, page, requestLocale(req)));
 };
 
 export const ownReviewController: RequestHandler = async (req, res) => {

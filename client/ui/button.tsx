@@ -33,6 +33,9 @@ const buttonVariants = cva(
         /** Text only: "See all ›" and inline actions. */
         ghost:
           "rounded-lg text-foreground hover:bg-muted data-disabled:text-faint data-disabled:hover:bg-transparent",
+        /** Red filled main action of a delete confirm (owner, 2026-12-22). */
+        destructive:
+          "rounded-lg bg-brand text-brand-foreground hover:bg-link data-disabled:bg-primary-disabled data-disabled:hover:bg-primary-disabled",
         /** Red ghost for a destructive action ("Delete review"). */
         danger:
           "rounded-lg text-brand hover:bg-brand/8 data-disabled:text-faint data-disabled:hover:bg-transparent",

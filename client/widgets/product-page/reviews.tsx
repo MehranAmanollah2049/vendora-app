@@ -55,6 +55,7 @@ import { SortPills } from "~/widgets/product-list/sort-control";
 
 import { Clamp } from "./clamp";
 import { REVIEWS_ID, SECTION, SECTION_TITLE, SUMMARY_ID } from "./parts";
+import { PostMenu } from "./post-menu";
 import { ReviewDialog } from "./review-dialog";
 import { useOriginal } from "~/modules/reviews/components/translated";
 import { Votes } from "./votes";
@@ -216,7 +217,13 @@ export function Reviews({
             </div>
           )}
           <Collapse show={mine?.status === "pending"}>
-            {mine && <OwnReview review={mine} onEdit={() => void write()} />}
+            {mine && (
+              <OwnReview
+                productId={product.id}
+                review={mine}
+                onEdit={() => void write()}
+              />
+            )}
           </Collapse>
           <Glide
             on={
@@ -339,9 +346,11 @@ function ReviewSummary({
 
 /** The person's own, until an admin has checked it (PRD §4.15.1). */
 function OwnReview({
+  productId,
   review,
   onEdit,
 }: {
+  productId: string;
   review: NonNullable<OwnReviews["review"]>;
   onEdit: () => void;
 }) {
@@ -358,13 +367,14 @@ function OwnReview({
             {t("own")}
           </span>
           <StatusBadge tone="wait">{t("inReview")}</StatusBadge>
-          <Button
-            variant="ghost"
-            onClick={onEdit}
-            className="text-link hover:text-link-hover ms-auto -me-2 h-8 px-2.5 font-semibold"
-          >
-            {t("editShort")}
-          </Button>
+          <span className="ms-auto -me-3">
+            <PostMenu
+              productId={productId}
+              kind="review"
+              id={review.id}
+              onEdit={onEdit}
+            />
+          </span>
         </div>
         <Stars rating={review.rating} size={16} />
         <Glide on={lang ?? ""} className="flex flex-col gap-2.5">

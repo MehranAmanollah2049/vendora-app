@@ -125,8 +125,12 @@ Branch `feat/8i-account-reviews` · PR `My reviews and questions`
 
 Boards: `AccountReviews`, `AccountReviewsEmpty`, `AccountQuestions`, `MobileAccountReviews`, `MobileAccountReviewsEmpty`, `MobileAccountQuestions`
 
-- [ ] **8I.1** `server`: `GET /me/reviews`, `GET /me/questions` with status and reason, each post with `original` (PRD §4.15.3).
-- [ ] **8I.2** `client`: Tabs with counts, review cards with Edit / Delete and the **In review / Rejected / Hidden** pills with reasons, questions with their answers; "Translated · Show original" on every post (`useOriginal`).
+- [x] **8I.1** `server`: `GET /me/reviews`, `GET /me/questions` with status and reason, each post with `original` (PRD §4.15.3).
+- [x] **8I.2** `client`: Tabs with counts, review cards with Edit / Delete and the **In review / Rejected / Hidden** pills with reasons, questions with their answers; "Translated · Show original" on every post (`useOriginal`).
+- [x] **8I.3** `server`: `PATCH /questions/:id`, `PATCH /answers/:id`: edit your own; it goes back to In review (owner, 2026-12-22).
+- [x] **8I.4** `client`: questions get Edit / Delete in the panel; on the product page the pending review card's Edit becomes a ⋯ menu (Edit, Delete), the edit dialog loses Delete, and own questions and answers get Edit in their ⋯ menu (owner, 2026-12-22).
+- [x] **8I.5** `client`: delete confirms use a red main action (`Button` variant `destructive`), and every panel page refetches its data on entry (owner, 2026-12-22).
+- [x] **8I.6** `server` + `client`: the fake translator and `TRANSLATE_DRIVER` are gone: Gemini translates every post (kept in the database), and the author's channel gets `review.updated` / `qa.updated` once a translation is saved, so "Translated" shows without a reload; unread notifications lose their grey fill (owner, 2026-12-22).
 
 **Done when:** each state from §4.15.1 shows with its pill and reason.
 

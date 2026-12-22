@@ -8,6 +8,7 @@ import {
   listReviewableController,
   listReviewsController,
   listStoreReviewsController,
+  myReviewsController,
   ownReviewController,
   saveReviewController,
   voteController,
@@ -15,6 +16,7 @@ import {
 import {
   listReviewsQuery,
   listStoreReviewsQuery,
+  myPostsQuery,
   postReviewBody,
   reviewParams,
   voteBody,
@@ -50,6 +52,13 @@ reviewRoutes
     saveReviewController,
   )
   .delete(validate({ params: reviewParams }), deleteReviewController);
+reviewRoutes.get(
+  "/me/reviews",
+  noStore,
+  authenticate,
+  validate({ query: myPostsQuery }),
+  myReviewsController,
+);
 reviewRoutes
   .route("/votes/:targetType/:targetId")
   .all(noStore, authenticate)

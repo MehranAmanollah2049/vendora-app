@@ -1,5 +1,10 @@
-import type { Original, PublicVote } from "../reviews/review.types.js";
+import type {
+  Original,
+  PostProduct,
+  PublicVote,
+} from "../reviews/review.types.js";
 import type { AnswerFields } from "./answer.model.js";
+import type { QuestionFields } from "./question.model.js";
 
 /** An answer on the product's page (PRD §7.3), in the page's language. */
 export type PublicAnswer = {
@@ -42,4 +47,23 @@ export type PublicOwnQuestions = {
     questionId: string;
   } & OwnStatus)[];
   votes: PublicVote[];
+};
+
+/** One of the caller's questions in Account → Reviews & questions (PRD §7.3),
+ * whatever its status, with its most helpful public answer. */
+export type PublicMyQuestion = Pick<
+  PublicQuestion,
+  | "id"
+  | "body"
+  | "original"
+  | "likes"
+  | "dislikes"
+  | "createdAt"
+  | "answerCount"
+> & {
+  status: QuestionFields["status"];
+  /** Why it was rejected or hidden. */
+  reason: string | null;
+  answer: PublicAnswer | null;
+  product: PostProduct;
 };

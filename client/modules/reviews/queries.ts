@@ -17,12 +17,16 @@ import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
+import type { MyQuestion } from "~/modules/questions/types";
+
 import type { ReviewSort } from "./params";
 import type { ReviewValues } from "./schemas";
 import type {
   OwnReviews,
   ProductReview,
   ProductReviewsMeta,
+  MyPostsMeta,
+  MyReview,
   Reviewable,
   ReviewVote,
   StoreReview,
@@ -35,6 +39,8 @@ export const reviewKeys = {
   reviewable: () => ["reviews", "reviewable"] as const,
   product: (productId: string) => ["reviews", "product", productId] as const,
   own: (productId: string) => ["reviews", "own", productId] as const,
+  /** Account → Reviews & questions: both tabs, since each has both counts. */
+  mine: () => ["reviews", "mine"] as const,
 };
 
 /** A product's posts come in the page's language: their queries end with it,
@@ -109,6 +115,28 @@ export function useProductReviews(
   });
 }
 
+/** One of the person's own lists (PRD §7.3): a page on desktop (`page`),
+ * pages added on scroll on phones (`page` null). */
+export function useMyPosts<T extends "reviews" | "questions">(
+  kind: T,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: [...reviewKeys.mine(), kind, useLocale(), page ?? "all"],
+    queryFn: ({ pageParam, signal }) =>
+      api.list<T extends "reviews" ? MyReview : MyQuestion, MyPostsMeta>(
+        `/me/${kind}?page=${pageParam}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: on && isMember,
+    meta: PERSONAL,
+  });
+}
+
 /** The signed-in person's review of a product, and their votes there. */
 export function useOwnReviews(productId: string) {
   return useQuery({
@@ -150,6 +178,7 @@ function useReviewChanged() {
         reviewKeys.reviewable(),
         reviewKeys.product(productId),
         reviewKeys.own(productId),
+        reviewKeys.mine(),
       ].map((queryKey) => client.invalidateQueries({ queryKey })),
     );
 }

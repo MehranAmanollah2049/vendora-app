@@ -243,7 +243,12 @@ function OwnQuestion({
           </span>
           <StatusBadge tone="wait">{t("reviews.inReview")}</StatusBadge>
           <span className="ms-auto -me-3">
-            <PostMenu productId={productId} kind="question" id={question.id} />
+            <PostMenu
+              productId={productId}
+              kind="question"
+              id={question.id}
+              body={(question.original ?? question).body}
+            />
           </span>
         </div>
         <Glide on={lang ?? ""}>
@@ -323,7 +328,12 @@ function Thread({
     />
   );
   const menu = mine(question.id) && (
-    <PostMenu productId={productId} kind="question" id={question.id} />
+    <PostMenu
+      productId={productId}
+      kind="question"
+      id={question.id}
+      body={(question.original ?? question).body}
+    />
   );
   return (
     <article className={ROW}>
@@ -452,7 +462,12 @@ function PendingAnswer({
           {t("inReview")}
         </StatusBadge>
         <span className="ms-auto -me-3">
-          <PostMenu productId={productId} kind="answer" id={answer.id} />
+          <PostMenu
+            productId={productId}
+            kind="answer"
+            id={answer.id}
+            body={(answer.original ?? answer).body}
+          />
         </span>
       </AnswerHead>
       <Glide on={lang ?? ""}>
@@ -488,7 +503,12 @@ function AnswerNode({
             label={(kind, count) => t(`questions.${kind}Answer`, { count })}
           />
           {mine && (
-            <PostMenu productId={productId} kind="answer" id={answer.id} />
+            <PostMenu
+              productId={productId}
+              kind="answer"
+              id={answer.id}
+              body={(answer.original ?? answer).body}
+            />
           )}
         </span>
       </AnswerHead>

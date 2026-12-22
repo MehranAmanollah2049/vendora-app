@@ -9,10 +9,16 @@ import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
 import {
-  inLocale,
+  postText,
   translatePost,
 } from "../reviews/post-translation.service.js";
-import { shortName } from "../reviews/review.service.js";
+import {
+  MY_POSTS_PER_PAGE,
+  myPostCounts,
+  myPostsMeta,
+  postProducts,
+  shortName,
+} from "../reviews/review.service.js";
 import { Vote } from "../reviews/vote.model.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
@@ -20,6 +26,7 @@ import type { UserFields } from "../users/user.types.js";
 import { Answer, type AnswerFields } from "./answer.model.js";
 import { Question, type QuestionFields } from "./question.model.js";
 import type {
+  PublicMyQuestion,
   PublicAnswer,
   PublicOwnQuestions,
   PublicQuestion,
@@ -61,9 +68,14 @@ export async function authorsOf(posts: Post[]): Promise<(p: Post) => string> {
   };
 }
 
-/** The text, in `locale` (PRD §4.15). */
+/** The text, in `locale` (PRD §4.15.3). */
 const textIn = (p: QuestionFields | AnswerFields, locale: Locale) =>
-  inLocale({ body: p.body }, p, locale);
+  postText(
+    "questionId" in p ? "answer" : "question",
+    { body: p.body },
+    p,
+    locale,
+  );
 
 const publicPost = (p: QuestionFields | AnswerFields, locale: Locale) => ({
   id: p._id.toHexString(),
@@ -167,6 +179,56 @@ const publicAnswer = (
   author: authorOf(a),
   badge: a.badge,
 });
+
+/** One page of the caller's own questions, the newest first, in every status
+ * with the admin's reason (PRD §4.15.1), each with its most helpful answer. */
+export async function listMyQuestions(
+  userId: Types.ObjectId,
+  page: number,
+  locale: Locale,
+) {
+  const [found, counts] = await Promise.all([
+    Question.find({ userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * MY_POSTS_PER_PAGE)
+      .limit(MY_POSTS_PER_PAGE)
+      .lean(),
+    myPostCounts(userId),
+  ]);
+  const [productOf, answers] = await Promise.all([
+    postProducts(
+      found.map((q) => q.productId),
+      locale,
+    ),
+    Answer.find({
+      questionId: trusted({ $in: found.map((q) => q._id) }),
+      status: "approved",
+    }).lean(),
+  ]);
+  const best = found.map(
+    (q) =>
+      rankAnswers(answers.filter((a) => a.questionId.equals(q._id)))[0]?.item,
+  );
+  const authorOf = await authorsOf(best.flatMap((a) => a ?? []));
+  return {
+    data: found.flatMap((q, i): PublicMyQuestion[] => {
+      const product = productOf.get(String(q.productId));
+      if (!product) return [];
+      const answer = best[i];
+      return [
+        {
+          ...publicPost(q, locale),
+          answerCount: q.answerCount,
+          status: q.status,
+          reason: q.reason ?? null,
+          answer: answer ? publicAnswer(answer, authorOf, locale) : null,
+          product,
+        },
+      ];
+    }),
+    meta: myPostsMeta(page, counts.questions, counts),
+  };
+}
 
 /** The next answers of a question.
  * shortcut: all of them are ranked in memory for each page; rank in the
@@ -295,6 +357,43 @@ export async function answerQuestion(
     translatePost("answer", answer._id),
   );
   return { id: answer.id, status: "pending" };
+}
+
+/** Changes the caller's question or answer. Like a new one it waits for an
+ * admin (PRD §4.15.1) and is translated again; a public answer leaves its
+ * question's count until then. */
+export async function editPost(
+  userId: Types.ObjectId,
+  kind: "question" | "answer",
+  id: string,
+  body: string,
+): Promise<{ id: string; status: "pending" }> {
+  const Post = (kind === "question" ? Question : Answer) as typeof Answer;
+  await inTransaction(async (session) => {
+    const own = await Post.findOne({ _id: id, userId }).session(session);
+    if (!own) {
+      throw new NotFoundError(
+        kind === "question" ? "Question not found" : "Answer not found",
+      );
+    }
+    const wasPublic = own.status === "approved";
+    own.set({
+      body,
+      status: "pending",
+      reason: undefined,
+      // Translated again once saved; until then it reads as written.
+      lang: undefined,
+      translations: undefined,
+    });
+    await own.save({ session });
+    if (kind === "answer" && wasPublic) {
+      await refreshAnswerCount(own.questionId, session);
+    }
+  });
+  afterResponse(`${kind} translation`, () =>
+    translatePost(kind, new Types.ObjectId(id)),
+  );
+  return { id, status: "pending" };
 }
 
 /** After an answer became public, or a public one left. */

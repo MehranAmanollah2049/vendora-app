@@ -13,10 +13,13 @@ import {
   askQuestion,
   deleteAnswer,
   deleteQuestion,
+  editPost,
   listAnswers,
+  listMyQuestions,
   listQuestions,
   ownQuestions,
 } from "./question.service.js";
+import type { MyPostsQuery } from "../reviews/review.schemas.js";
 
 export const listQuestionsController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;
@@ -34,6 +37,13 @@ export const listAnswersController: RequestHandler = async (req, res) => {
   const { cursor } = req.query as ListAnswersQuery;
   const { items, ...meta } = await listAnswers(id, cursor, requestLocale(req));
   res.json({ data: items, meta });
+};
+
+export const myQuestionsController: RequestHandler = async (req, res) => {
+  const { page } = req.query as unknown as MyPostsQuery;
+  res.json(
+    await listMyQuestions(authOf(req).user._id, page, requestLocale(req)),
+  );
 };
 
 export const ownQuestionsController: RequestHandler = async (req, res) => {
@@ -56,6 +66,15 @@ export const answerQuestionController: RequestHandler = async (req, res) => {
   const data = await answerQuestion(authOf(req).user, id, body);
   res.status(201).json({ data });
 };
+
+/** `PATCH /questions/:id` and `PATCH /answers/:id`. */
+export const editPostController =
+  (kind: "question" | "answer"): RequestHandler =>
+  async (req, res) => {
+    const { id } = req.params as IdParams;
+    const { body } = req.body as PostBody;
+    res.json({ data: await editPost(authOf(req).user._id, kind, id, body) });
+  };
 
 export const deleteQuestionController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;

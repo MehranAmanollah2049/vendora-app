@@ -51,6 +51,7 @@ const fetched = vi.fn<typeof fetch>((input, init) => {
     return Promise.resolve(new Response(null, { status: 204 }));
   }
   if (method === "POST") return json({ id: "new", status: "pending" });
+  if (method === "PATCH") return json({ id: "mine", status: "pending" });
   if (url.endsWith("/questions/me")) return json(own);
   if (url.includes("/answers"))
     return json([answer("a3")], { nextCursor: null });
@@ -133,6 +134,39 @@ it("asks a question, only once something is written", async () => {
   await userEvent.click(post);
   await waitFor(() =>
     expect(asked("POST", /\/products\/p1\/questions$/)).toHaveLength(1),
+  );
+});
+
+it("edits the person's waiting question from its menu, as written", async () => {
+  own = {
+    questions: [
+      { id: "mine", body: "Does it float?", original: null, status: "pending" },
+    ],
+    answers: [],
+    votes: [],
+  };
+  signedIn();
+  show();
+  const card = await screen.findByRole("article", { name: "Your question" });
+  await userEvent.click(
+    within(card).getByRole("button", { name: "More actions" }),
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Edit question" }),
+  );
+  const field = await within(await screen.findByRole("dialog")).findByRole(
+    "textbox",
+  );
+  expect(field).toHaveValue("Does it float?");
+  const save = screen.getByRole("button", { name: "Save changes" });
+  expect(save).toHaveAttribute("aria-disabled", "true");
+  await userEvent.type(field, " In salt water?");
+  await waitFor(() =>
+    expect(save).not.toHaveAttribute("aria-disabled", "true"),
+  );
+  await userEvent.click(save);
+  await waitFor(() =>
+    expect(asked("PATCH", /\/questions\/mine$/)).toHaveLength(1),
   );
 });
 

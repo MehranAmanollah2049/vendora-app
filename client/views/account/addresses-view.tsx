@@ -335,7 +335,11 @@ function DeleteDialog({
               </p>
             </ResponsiveDialogBody>
             <ResponsiveDialogFooter confirm>
-              <Button loading={remove.isPending} onClick={confirm}>
+              <Button
+                variant="destructive"
+                loading={remove.isPending}
+                onClick={confirm}
+              >
                 {t("delete")}
               </Button>
               <Button variant="secondary" onClick={onClose}>

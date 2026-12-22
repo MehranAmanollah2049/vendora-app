@@ -571,7 +571,7 @@ Rules:
 #### 4.15.1 Approval of reviews, questions and answers (approved 2026-12-15)
 
 - **New and edited** reviews, questions and answers start **In review** (`pending`). Only `approved` posts are public and count toward ratings, `answerCount`, store ratings and badges.
-- **The author sees their own pending post** on the product page, on top of its list: a card "Your review" / "Your question" with an outlined **In review** pill (amber dot), the post itself and the note "Only you can see this until Vendora checks it. We will notify you once it is published."; the review card has **Edit**. The toast after posting says "Thanks! Your review is in review. We will notify you once it is published." (same for questions and answers). Account → Reviews & questions shows **In review**, **Rejected** (with the admin's reason) and **Hidden** pills.
+- **The author sees their own pending post** on the product page, on top of its list: a card "Your review" / "Your question" with an outlined **In review** pill (amber dot), the post itself and the note "Only you can see this until Vendora checks it. We will notify you once it is published."; each card has a ⋯ menu with **Edit** and **Delete** (owner, 2026-12-22); your own questions and answers can be edited the same way, and an edit goes back to **In review**. The toast after posting says "Thanks! Your review is in review. We will notify you once it is published." (same for questions and answers). Account → Reviews & questions shows **In review**, **Rejected** (with the admin's reason) and **Hidden** pills, and every review and question there has **Edit** and **Delete** buttons (owner, 2026-12-22).
 - **Admins** approve or reject (with a reason: presets per type plus free text) in **Reviews & Q&A** (§12.8). An approved post can later be **hidden** (with a reason) and **shown** again.
 - **Auto-process** (§4.13) approves pending posts after `intervalSec`, like the other queues; buyers and sellers never see a timer.
 - **Sellers** (§12.7 Reviews & questions) see the approved reviews and questions of products their store sells. They **answer** questions (the answer gets the Seller badge and goes through approval like any answer) and **report** a post to the admins with a reason. They can't approve, hide or delete.
@@ -586,9 +586,9 @@ Rules:
 #### 4.15.3 Translated reviews, questions and answers (5H, owner 2026-12-20)
 
 - **What:** people write in any language; everyone reads in the page's language. Translated: a review's title, pros, cons and text; a question's and an answer's text. Names, variants and stores aren't.
-- **When:** right after the post is saved (after the commit, so nobody waits for it), by Gemini into all four locales in one call (`TRANSLATE_DRIVER`, §8.3; `fa` in the friendly tone of §4.20). An edit drops the old translations and makes new ones. Until then, or if it fails, the post shows as written; a failed one is tried again only on the next edit.
+- **When:** right after the post is saved (after the commit, so nobody waits for it), by Gemini into all four locales in one call (needs `GEMINI_API_KEY`, §8.3; `fa` in the friendly tone of §4.20). An edit drops the old translations and makes new ones. Until then, or if it fails, the post shows as written. One with no translation (written before there was a key, or a failed try, e.g. Gemini's free tier answering 429) is translated the next time it is shown anywhere, at most once per 10 minutes per version of the post (owner, 2026-12-22). Translations are kept on the post (`lang`, `translations`, §3.16) and read from there; there is no stand-in translator: without a Gemini key posts read as written (owner, 2026-12-22). Once it is saved, the author's channel gets `review.updated` / `qa.updated`, so their open pages show "Translated" without a reload.
 - **Shown:** under every translated review, question and answer, wherever it is listed (product and store pages, the author's own pending posts, and the user, seller and admin panels), "Translated · **Show original**" swaps in the text as written, and "Original · **Show translation**" goes back (owner, 2026-12-20; everywhere, owner 2026-12-22). One `useOriginal` hook (`client/modules/reviews/components/translated.tsx`) draws it; every endpoint that lists posts returns `original`. **Edit** always opens the text as written.
-- **Product descriptions and specifications** show in the page's language too, without that line (owner, 2026-12-21). Descriptions are `L10n`, translated by "Translate all" (§4.20). One that has no translation is translated the first time its page is opened in that language (with `TRANSLATE_DRIVER=gemini`): that visitor still reads English, and the next ones the translation, kept on the product. What a person translated is never replaced; a failure is tried again after 10 minutes. **Specifications** come from the category's own translations (§4.1.1), units included ("GB" → «گیگابایت»; names like iOS or USB-C stay).
+- **Product descriptions and specifications** show in the page's language too, without that line (owner, 2026-12-21). Descriptions are `L10n`, translated by "Translate all" (§4.20). One that has no translation is translated the first time its page is opened in that language (with a Gemini key): that visitor still reads English, and the next ones the translation, kept on the product. What a person translated is never replaced; a failure is tried again after 10 minutes. **Specifications** come from the category's own translations (§4.1.1), units included ("GB" → «گیگابایت»; names like iOS or USB-C stay).
 - On the free tier Google may use the texts.
 
 ### 4.16 Questions and answers
@@ -970,6 +970,7 @@ Built in 7B (checkout address):
 - `GET /products/:id/questions/me` (5D; signed in) → `{ questions: { id, body, status }[], answers: { id, questionId, body, author, badge, status }[], votes: { id, value, likes, dislikes }[] }`: the caller's own pending and public posts there and their votes on its questions and answers
 - `POST /products/:id/questions { body }`, `POST /questions/:id/answers { body }` (public questions only) → `201 { id, status: "pending" }`. The answer's `badge` is set here: `admin` (role), `seller` (an active store with an active offer on the product), `buyer` (a delivered item of it), else `null`
 - `DELETE /questions/:id` (with its answers and every vote on them), `DELETE /answers/:id` → `204`; only your own, else `404`
+- `PATCH /questions/:id { body }`, `PATCH /answers/:id { body }` (8I) → `{ id, status: "pending" }`: only your own, else `404`; like a new post it goes back to `pending`, drops its `reason` and translations and is translated again; a public answer leaves its question's `answerCount` until approved again
 - Approval (10E, 11) goes through `approveQuestion` / `approveAnswer` (`server/src/modules/questions/question-approval.service.ts`): they update `answerCount` and send `question.approved` / `answer.approved` to the author, `question.created` (category `seller`) to the product's sellers and `answer.created` to the asker. Notification links are `/p/:id/:slug`
 
 **Shopping**
@@ -1008,6 +1009,8 @@ Built in 7B (checkout address):
 - Notifications: `GET /notifications?unread&category&cursor`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET|PUT /notifications/settings`
 - Requests: `GET /requests/me`, `POST /requests { type, payload }`, `POST /requests/:id/cancel`
 - Reviews/questions by me: `GET /me/reviews`, `GET /me/questions`
+  - `GET /me/reviews?page` (8I; signed in; 20 per page) → `{ data: { id, rating, recommend, title, pros, cons, body, original, status, reason, isBuyer, variantLabel, likes, dislikes, createdAt, product: { id, slug, title, image } }[], meta: { page, limit, total, totalPages, counts: { reviews, questions } } }`, the caller's own in every `status` (`pending` · `approved` · `rejected` · `hidden`), newest first; `reason` is the admin's (rejected or hidden, else `null`); the text in the asked language with `original` (§4.15.3). Editing a review drops its `reason`
+  - `GET /me/questions?page` (8I; same paging and `meta`) → `{ data: { id, body, original, status, reason, likes, dislikes, createdAt, answerCount, answer, product }[] }`: `answer` is the most helpful approved answer (as on the product page, with `author`, `badge`, `original`), or `null`
 
 **Seller** (`/seller/*`, requires a store)
 
@@ -1051,7 +1054,7 @@ Built in 7B (checkout address):
 - Free **Sandbox** plan (checked 2026-12-19: 200k messages/day and 100 concurrent connections). One Pusher app for local and production (owner, 2026-12-19).
 - Server publishes with the `pusher` npm package **after** the DB transaction commits. Client uses `pusher-js`, whose channel authorization calls `POST /api/v1/realtime/auth` through the API client (same-origin, cookies + CSRF header, token refresh).
 - **Channels**:
-  - `private-user-<userId>`: `notification.created`, `order.updated`, `shipment.updated`, `wallet.updated`, `request.updated`, `review.updated`, `qa.updated` (own post approved, rejected or hidden), `me.updated` (role/store changed).
+  - `private-user-<userId>`: `notification.created`, `order.updated`, `shipment.updated`, `wallet.updated`, `request.updated`, `review.updated`, `qa.updated` (own post approved, rejected, hidden or translated), `me.updated` (role/store changed).
   - `private-store-<storeId>`: `shipment.created`, `shipment.updated`, `earnings.updated`, `product.updated` (submission or edit suggestion decided), `withdrawal.updated`, `review.updated`, `qa.updated` (a post on a product the store sells was published or hidden).
   - `private-admins`: `queue.updated` (counts of waiting items), `request.created`, `order.created`, `settings.updated`.
   - `public-product-<productId>` (subscribed only on the product page): `offers.updated` (price/stock changed), `review.updated`, `qa.updated`.
@@ -1068,14 +1071,14 @@ Built in 7B (checkout address):
 
 ### 8.3 Other external services
 
-| Service     | Use                                             | Driver / fallback                                                       |
-| ----------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
-| MockGateway | card payments (Stripe template, PaymentIntents) | `PAYMENT_DRIVER=mockgateway \| fake` (`fake` in tests: instant success) |
-| Gmail SMTP  | auth emails only                                | `MAIL_DRIVER=smtp \| console` (as inventory-app)                        |
-| Vercel Blob | images                                          | `STORAGE_DRIVER=local \| vercel-blob` (as inventory-app)                |
-| Gemini      | "Translate all", posts, voice, review summary   | `TRANSLATE_DRIVER=gemini \| fake` (`fake` prefixes `[fa] …`)            |
-| Nominatim   | geocoding                                       | server proxy + cache                                                    |
-| Pusher      | realtime                                        | `REALTIME_DRIVER=pusher \| noop` (`noop` in tests)                      |
+| Service     | Use                                             | Driver / fallback                                                               |
+| ----------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| MockGateway | card payments (Stripe template, PaymentIntents) | `PAYMENT_DRIVER=mockgateway \| fake` (`fake` in tests: instant success)         |
+| Gmail SMTP  | auth emails only                                | `MAIL_DRIVER=smtp \| console` (as inventory-app)                                |
+| Vercel Blob | images                                          | `STORAGE_DRIVER=local \| vercel-blob` (as inventory-app)                        |
+| Gemini      | "Translate all", posts, voice, review summary   | `GEMINI_API_KEY` (none: no translations; owner, 2026-12-22: no fake translator) |
+| Nominatim   | geocoding                                       | server proxy + cache                                                            |
+| Pusher      | realtime                                        | `REALTIME_DRIVER=pusher \| noop` (`noop` in tests)                              |
 
 ---
 
@@ -1316,6 +1319,8 @@ Status (2026-12-13): the cart, checkout and order-result designs, desktop and ph
   - **Payment time ran out** (expired): grey clock, explanation incl. "If money was taken after this, it goes back to your wallet"; "Back to cart" + "Continue shopping".
 
 ### 12.6 User panel `/account` (approved design 2026-12-13)
+
+**Always fresh** (owner, 2026-12-22): every visit to a panel page asks the server again; what is already cached shows at once and updates in place (the account shell marks the person's queries stale on each panel route).
 
 Desktop: a 272px start-side sidebar (avatar, name, email, edit button; a black wallet strip with balance + "Top up"; nav items with icon, label and red count badges or the wallet value; "Sign out" at the bottom) and the content column of white panels (title row + body). Phone: no sidebar; the **Account** tab opens the account home (below) and every page has the top app bar (back + title + one icon action). Routes: `/account` is the dashboard on desktop and the account home on phones, whose Dashboard row opens `/account/dashboard` (the same dashboard); the other pages are `/account/{orders,wallet,lists,visits,addresses,reviews,notifications,partner,profile}`. The order tiles open `/account/orders?tab=active|unpaid|delivered|cancelled`. Panels and cards that sit in the same row have equal heights (§14.6).
 
@@ -1635,7 +1640,9 @@ One `ProductCard` everywhere a product appears in a grid or row. **Every card sh
 
 On phones each dialog is a bottom sheet (grab handle, up to 92% tall, footer pinned); the recommend buttons stack icon over label.
 
-Editing your review opens the same dialog filled in (approved 2026-12-14): title **"Edit your review"**, the primary button reads **"Save changes"** and stays disabled until something changes, and a red ghost **"Delete review"** sits under it. Delete opens a confirm in the same dialog: "Delete your review?" · "Your rating and review are removed from this product and its average. You can write a new one later." · red "Delete review" + "Keep my review".
+Editing your review opens the same dialog filled in (approved 2026-12-14): title **"Edit your review"**, the primary button reads **"Save changes"** and stays disabled until something changes. Deleting is not in the dialog (owner, 2026-12-22): it is the last item of the post's ⋯ menu (the account panel's Delete button), and asks "Delete your review?" · "Your rating and review are removed from this product and its average. You can write a new one later." Questions and answers edit the same way ("Edit your question" / "Edit your answer", the text as written).
+
+**Delete confirms** (owner, 2026-12-22): the main action is filled red (`Button` variant `destructive`) beside a secondary "Keep".
 
 **Confirm dialogs** ("Delete your review?" and every other delete): on desktop the two buttons are small (40px) and sit side by side at the end of the footer, the red one last; on phones they stay full width, one under the other (owner, 2026-12-20).
 
@@ -1688,7 +1695,7 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 | `PAYMENT_DRIVER`, `MOCKGATEWAY_SLUG`, `MOCKGATEWAY_API_KEY`, `MOCKGATEWAY_WEBHOOK_SECRET`           | gateway made from the Stripe template: its slug, its `sk_test_…` key and our own password it sends back in each webhook's `X-API-Key` header (§6) |
 | `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                                                   |
 | `JOB_DRIVER`, `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_URL` = the region's URL; token and keys belong to that region                                                                             |
-| `TRANSLATE_DRIVER`, `GEMINI_API_KEY`, `GEMINI_MODEL`                                                | `GEMINI_MODEL=gemini-helium` (free tier, fast enough for a button)                                                                                |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`                                                                    | `GEMINI_MODEL=gemini-helium` (free tier, fast enough for a button)                                                                                |
 | `NOMINATIM_USER_AGENT`                                                                              | optional; without it `Vendora/1.0 (+<APP_URL>)`                                                                                                   |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`                                                           |                                                                                                                                                   |
 
@@ -1715,7 +1722,7 @@ All keys for local development are collected once in **task 0H**, with a click-b
 
 ### 16.1 Local
 
-`pnpm dev` starts local MongoDB (replica set), the server and the client (as inventory-app). Local drivers: `MAIL_DRIVER=console`, `STORAGE_DRIVER=local`, `JOB_DRIVER=local`, `PAYMENT_DRIVER=mockgateway` (webhooks reach localhost through the MockGateway CLI `listen --forward-to`), `REALTIME_DRIVER=pusher` (dev app), `TRANSLATE_DRIVER=gemini` or `fake`.
+`pnpm dev` starts local MongoDB (replica set), the server and the client (as inventory-app). Local drivers: `MAIL_DRIVER=console`, `STORAGE_DRIVER=local`, `JOB_DRIVER=local`, `PAYMENT_DRIVER=mockgateway` (webhooks reach localhost through the MockGateway CLI `listen --forward-to`), `REALTIME_DRIVER=pusher` (dev app), translations by Gemini (`GEMINI_API_KEY`).
 
 ### 16.2 Production ($0)
 

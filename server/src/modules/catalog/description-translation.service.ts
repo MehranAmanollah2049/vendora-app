@@ -24,8 +24,7 @@ export function translateMissing(
   locale: Locale,
 ): void {
   if (description[locale] || !description.en.trim()) return;
-  // The fake's "[fa] …" is for tests: never kept on a product.
-  if (getEnv().TRANSLATE_DRIVER !== "gemini") return;
+  if (!getEnv().GEMINI_API_KEY) return;
   const key = id.toHexString();
   if (Date.now() - (asked.get(key) ?? 0) < RETRY_MS) return;
   asked.set(key, Date.now());

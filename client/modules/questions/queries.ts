@@ -87,6 +87,23 @@ export function usePost(productId: string) {
   });
 }
 
+/** Changes the person's question or answer: it goes back up for review. */
+export function useEditPost(productId: string) {
+  const changed = useQuestionsChanged(productId);
+  return useMutation({
+    mutationFn: ({
+      kind,
+      id,
+      body,
+    }: {
+      kind: "question" | "answer";
+      id: string;
+      body: string;
+    }) => api.patch(`/${kind}s/${id}`, { body }),
+    onSettled: changed,
+  });
+}
+
 export function useDeletePost(productId: string) {
   const changed = useQuestionsChanged(productId);
   return useMutation({
@@ -104,6 +121,8 @@ function useQuestionsChanged(productId: string) {
         questionKeys.product(productId),
         questionKeys.own(productId),
         ["questions", "answers"],
+        // Account → Reviews & questions.
+        ["reviews", "mine"],
       ].map((queryKey) => client.invalidateQueries({ queryKey })),
     );
 }

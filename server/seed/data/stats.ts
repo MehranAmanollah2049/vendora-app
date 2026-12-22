@@ -29,7 +29,9 @@ export function fillStats(
     const live = offers.filter(
       (o) => o.productId.equals(p._id) && o.status === "active" && o.stock > 0,
     );
-    const rated = reviews.filter((r) => r.productId.equals(p._id));
+    const rated = reviews.filter(
+      (r) => r.productId.equals(p._id) && r.status === "approved",
+    );
     Object.assign(p.stats, {
       minPrice: live.length
         ? Math.min(...live.map((o) => effectivePrice(o, ctx.now)))
@@ -51,7 +53,9 @@ export function fillStats(
       (o) => o.storeId.equals(s._id) && o.status === "active",
     );
     const productIds = new Set(active.map((o) => o.productId.toHexString()));
-    const rated = reviews.filter((r) => r.storeId?.equals(s._id));
+    const rated = reviews.filter(
+      (r) => r.storeId?.equals(s._id) && r.isBuyer && r.status === "approved",
+    );
     s.rating = {
       avg: averageRating(rated),
       count: rated.length,

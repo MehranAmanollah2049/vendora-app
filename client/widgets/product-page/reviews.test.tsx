@@ -187,15 +187,22 @@ it("a vote shows the server's counts", async () => {
   ).toBeVisible();
 });
 
-it("edits the waiting review, only once something changed, and deletes it", async () => {
+it("edits the waiting review from its menu, only once something changed, and deletes it", async () => {
   own = { review: PENDING, votes: [] };
   signedIn();
   show();
   const card = await screen.findByRole("article", { name: "Your review" });
   expect(card).toHaveTextContent("In review");
-  await userEvent.click(within(card).getByRole("button", { name: "Edit" }));
+  const menu = () =>
+    userEvent.click(within(card).getByRole("button", { name: "More actions" }));
+  await menu();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Edit review" }),
+  );
   const save = await screen.findByRole("button", { name: "Save changes" });
   expect(save).toHaveAttribute("aria-disabled", "true");
+  // Deleting lives in the menu only.
+  expect(screen.queryByRole("button", { name: "Delete review" })).toBeNull();
   await userEvent.type(screen.getByLabelText(/^Title/), "!");
   await waitFor(() =>
     expect(save).not.toHaveAttribute("aria-disabled", "true"),
@@ -204,9 +211,7 @@ it("edits the waiting review, only once something changed, and deletes it", asyn
   await waitFor(() => expect(asked("PUT", /reviews\/me$/)).toHaveLength(1));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await userEvent.click(
-    screen.getAllByRole("button", { name: "Edit your review" })[0]!,
-  );
+  await menu();
   await userEvent.click(
     await screen.findByRole("button", { name: "Delete review" }),
   );

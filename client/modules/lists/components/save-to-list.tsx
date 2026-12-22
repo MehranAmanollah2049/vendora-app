@@ -461,7 +461,8 @@ function ConfirmDelete({
             },
           })
         }
-        className="bg-brand hover:bg-link shrink-0"
+        variant="destructive"
+        className="shrink-0"
       >
         {t("delete")}
       </Button>

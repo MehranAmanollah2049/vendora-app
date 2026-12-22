@@ -88,3 +88,34 @@ export type Reviewable = {
   deliveredAt: string;
   reviewed: boolean;
 };
+
+/** A post's status (PRD §4.15.1): only `approved` ones are public. */
+export type PostStatus = "pending" | "approved" | "rejected" | "hidden";
+
+/** The product a person's post is on. */
+export type PostProduct = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+};
+
+/** `GET /me/reviews`: one of the person's reviews, whatever its status. */
+export type MyReview = NonNullable<OwnReviews["review"]> &
+  Pick<
+    ProductReview,
+    "isBuyer" | "variantLabel" | "likes" | "dislikes" | "createdAt"
+  > & {
+    /** Why an admin rejected or hid it. */
+    reason: string | null;
+    product: PostProduct;
+  };
+
+/** `meta` of `GET /me/reviews` and `GET /me/questions`. */
+export type MyPostsMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: { reviews: number; questions: number };
+};

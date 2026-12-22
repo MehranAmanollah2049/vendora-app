@@ -8,8 +8,10 @@ import {
   askQuestionController,
   deleteAnswerController,
   deleteQuestionController,
+  editPostController,
   listAnswersController,
   listQuestionsController,
+  myQuestionsController,
   ownQuestionsController,
 } from "./question.controller.js";
 import {
@@ -19,9 +21,17 @@ import {
   postAnswerBody,
   postQuestionBody,
 } from "./question.schemas.js";
+import { myPostsQuery } from "../reviews/review.schemas.js";
 
 export const questionRoutes = Router();
 
+questionRoutes.get(
+  "/me/questions",
+  noStore,
+  authenticate,
+  validate({ query: myPostsQuery }),
+  myQuestionsController,
+);
 // Not cached: who deletes their public post sees it gone at once.
 questionRoutes
   .route("/products/:id/questions")
@@ -54,17 +64,19 @@ questionRoutes
     validate({ params: idParams, body: postAnswerBody }),
     answerQuestionController,
   );
-questionRoutes.delete(
-  "/questions/:id",
-  noStore,
-  authenticate,
-  validate({ params: idParams }),
-  deleteQuestionController,
-);
-questionRoutes.delete(
-  "/answers/:id",
-  noStore,
-  authenticate,
-  validate({ params: idParams }),
-  deleteAnswerController,
-);
+questionRoutes
+  .route("/questions/:id")
+  .all(noStore, authenticate)
+  .patch(
+    validate({ params: idParams, body: postQuestionBody }),
+    editPostController("question"),
+  )
+  .delete(validate({ params: idParams }), deleteQuestionController);
+questionRoutes
+  .route("/answers/:id")
+  .all(noStore, authenticate)
+  .patch(
+    validate({ params: idParams, body: postAnswerBody }),
+    editPostController("answer"),
+  )
+  .delete(validate({ params: idParams }), deleteAnswerController);

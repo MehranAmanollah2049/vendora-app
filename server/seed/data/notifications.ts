@@ -71,13 +71,15 @@ export function buildNotifications(
       : undefined) ?? users.find((u) => u._id.equals(a.userId))!.name;
 
   const all = [
-    ...reviews.map((r) =>
-      build(r, r.userId, r.productId, (title) => ({
-        category: "reviews",
-        type: "review.approved",
-        params: { product: title },
-      })),
-    ),
+    ...reviews
+      .filter((r) => r.status === "approved")
+      .map((r) =>
+        build(r, r.userId, r.productId, (title) => ({
+          category: "reviews",
+          type: "review.approved",
+          params: { product: title },
+        })),
+      ),
     ...answers.map((a) => {
       const q = question.get(String(a.questionId))!;
       return build(a, q.userId, q.productId, (title) => ({

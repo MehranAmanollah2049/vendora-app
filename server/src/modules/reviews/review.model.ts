@@ -28,6 +28,8 @@ export type ReviewFields = PostTranslations<{
   dislikes: number;
   /** Only `approved` ones are public and count (PRD §4.15.1). */
   status: "pending" | "approved" | "rejected" | "hidden";
+  /** Why an admin rejected or hid it. */
+  reason?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -54,11 +56,14 @@ const reviewSchema = new Schema<ReviewFields>(
       enum: ["pending", "approved", "rejected", "hidden"],
       default: "pending",
     },
+    reason: String,
   },
   { timestamps: true },
 );
 
 reviewSchema.index({ productId: 1, userId: 1 }, { unique: true });
+// A person's own, the newest first.
+reviewSchema.index({ userId: 1, createdAt: -1, _id: -1 });
 // A store's, the newest first.
 reviewSchema.index({ storeId: 1, status: 1, createdAt: -1, _id: -1 });
 

@@ -371,6 +371,49 @@
       "empty": "لا عناوين بعد",
       "emptyText": "أضف عنوانًا الآن وسيُختار لك عند الدفع.",
       "addFirst": "إضافة عنوان"
+    },
+    "reviews": {
+      "tabs": {
+        "reviews": "المراجعات",
+        "questions": "الأسئلة"
+      },
+      "status": {
+        "pending": "قيد المراجعة",
+        "rejected": "مرفوض",
+        "hidden": "مخفي"
+      },
+      "notes": {
+        "pending": {
+          "review": "تراجع فندورا كل مراجعة قبل نشرها. سنُعلمك.",
+          "question": "تراجع فندورا كل سؤال قبل نشره. سنُعلمك."
+        },
+        "rejected": {
+          "review": "لم تُنشر: {reason} عدّلها لتُراجَع من جديد.",
+          "question": "لم يُنشر: {reason} اسأل مجدداً بدونه."
+        },
+        "hidden": {
+          "review": "أخفى مشرف هذه المراجعة: {reason} لا يراها غيرك. عدّلها لتُراجَع من جديد.",
+          "question": "أخفى مشرف هذا السؤال: {reason} لا يراه غيرك."
+        }
+      },
+      "asked": "سُئل في {date}",
+      "waiting": "بانتظار المراجعة",
+      "notPublished": "غير منشور",
+      "noAnswers": "لا إجابات بعد",
+      "answers": "{count, plural, one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}}",
+      "likes": "{count, plural, other {# إعجاب}}",
+      "dislikes": "{count, plural, other {# عدم إعجاب}}",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "empty": {
+        "reviews": "لا مراجعات بعد",
+        "questions": "لا أسئلة بعد"
+      },
+      "emptyText": {
+        "reviews": "تظهر هنا المراجعات التي تكتبها في صفحات المنتجات.",
+        "questions": "تظهر هنا الأسئلة التي تطرحها في صفحات المنتجات."
+      },
+      "loadFailed": "تعذّر تحميل منشوراتك"
     }
   },
   "delivery": {
@@ -827,7 +870,6 @@
     "keep": "إبقاء مراجعتي",
     "own": "مراجعتك",
     "inReview": "قيد التدقيق",
-    "editShort": "تعديل",
     "ownNote": "لا يراها سواك حتى تدققها فندورا. سنخبرك فور نشرها.",
     "productEmpty": "هل استخدمت هذا المنتج؟ كن أول من يراجعه.",
     "sorts": {
@@ -850,7 +892,8 @@
     "like": "أعجبتني المراجعة ({count})",
     "dislike": "لم تعجبني المراجعة ({count})",
     "summary": "ملخص المراجعات",
-    "summaryBy": "كتبه الذكاء الاصطناعي من {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}}"
+    "summaryBy": "كتبه الذكاء الاصطناعي من {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}}",
+    "editRow": "تعديل المراجعة"
   },
   "notifications": {
     "withUnread": "الإشعارات، {count} غير مقروءة",
@@ -1145,7 +1188,13 @@
     "likeQuestion": "أعجبني السؤال ({count})",
     "dislikeQuestion": "لم يعجبني السؤال ({count})",
     "likeAnswer": "أعجبتني الإجابة ({count})",
-    "dislikeAnswer": "لم تعجبني الإجابة ({count})"
+    "dislikeAnswer": "لم تعجبني الإجابة ({count})",
+    "questionEdit": "تعديل السؤال",
+    "answerEdit": "تعديل الإجابة",
+    "questionEditTitle": "تعديل سؤالك",
+    "answerEditTitle": "تعديل إجابتك",
+    "questionUpdated": "حُدّث سؤالك وسيُراجَع من جديد.",
+    "answerUpdated": "حُدّثت إجابتك وستُراجَع من جديد."
   },
   "lists": {
     "title": "حفظ في قائمة",

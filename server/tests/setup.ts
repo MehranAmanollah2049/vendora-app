@@ -33,7 +33,6 @@ export const TEST_ENV: Record<string, string> = {
   REALTIME_DRIVER: "noop",
   PAYMENT_DRIVER: "fake",
   MOCKGATEWAY_WEBHOOK_SECRET: "test-webhook-password",
-  TRANSLATE_DRIVER: "fake",
   LOG_LEVEL: "silent",
 };
 
