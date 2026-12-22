@@ -5,6 +5,9 @@ import { PERSONAL } from "~/lib/query-client";
 import { cancelRequest, myRequests, sendRequest } from "./api";
 import { requestKeys } from "./keys";
 
+// shortcut: the rate of the demo settings, until the client reads settings.
+export const COMMISSION = 0.05;
+
 export function useMyRequests() {
   return useQuery({
     queryKey: requestKeys.mine(),

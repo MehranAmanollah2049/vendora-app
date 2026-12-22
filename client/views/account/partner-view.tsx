@@ -24,6 +24,7 @@ import {
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
+import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
@@ -31,6 +32,7 @@ import { useMe } from "~/modules/auth/queries";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { SellerForm } from "~/modules/requests/components/seller-form";
 import {
+  COMMISSION,
   useCancelRequest,
   useMyRequests,
   useSendRequest,
@@ -41,8 +43,6 @@ import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
-
-import { COMMISSION } from "./dashboard-view";
 
 const CARD =
   "bg-background flex flex-col gap-4 px-4 py-5 max-md:border-t-8 max-md:border-muted max-md:first:border-t-0 md:gap-[18px] md:rounded-2xl md:border md:border-border md:p-6";
@@ -123,7 +123,7 @@ export function PartnerView() {
 
 function SellerCard({ request }: { request: PartnerRequest | null }) {
   const t = useT("account.partner");
-  const locale = useLocale();
+  const locale = useLocale() as Locale;
   const [form, setForm] = useState(false);
   const state = stateOf(request);
   const store = request?.store?.storeName ?? "";
