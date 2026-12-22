@@ -141,6 +141,8 @@ export async function paymentUrlOf(
   locale: Locale,
 ): Promise<string | undefined> {
   if (status !== "pending_payment") return undefined;
+  // Its page took an answer already: a second payment could charge twice.
+  if (payment.status === "processing") return undefined;
   if (payment.url) return payment.url;
   const returnUrl = new URL(
     localePath(locale, "/checkout/result"),
@@ -163,11 +165,32 @@ export async function paymentUrlOf(
 
 /** Asks the provider whether a card payment went through, and applies it.
  * Webhooks and the return page both come here, in any order and any number of
- * times. */
-export async function confirmPayment(intentId: string): Promise<void> {
+ * times. `declined`: the gateway said the card failed (its status alone
+ * can't tell a decline from a page nobody used yet). */
+export async function confirmPayment(
+  intentId: string,
+  declined = false,
+): Promise<void> {
   const order = await Order.findOne({ "payment.intentId": intentId }).lean();
   if (!order || order.payment.status === "paid") return;
   const intent = await payments().retrieveIntent(intentId);
+  const noted =
+    intent?.status === "pending"
+      ? "processing"
+      : intent?.status === "requires_payment" && declined
+        ? "failed"
+        : null;
+  if (noted) {
+    // Only words for the buyer: money that comes later is applied the same.
+    await Order.updateOne(
+      {
+        _id: order._id,
+        "payment.intentId": intentId,
+        "payment.status": trusted({ $in: ["pending", "processing", "failed"] }),
+      },
+      { $set: { "payment.status": noted } },
+    );
+  }
   if (intent?.status !== "succeeded") return;
   if (intent.amount !== order.totals.total) {
     logger.error({ orderId: order._id, intentId }, "paid amount is wrong");
@@ -230,7 +253,10 @@ export async function retryPayment(
   const { intentId } = order.payment;
   if (order.status === "pending_payment" && intentId) {
     const intent = await payments().retrieveIntent(intentId);
-    if (intent?.status === "succeeded") await confirmPayment(intentId);
+    // A payment the gateway still decides on is noted; it keeps its page.
+    if (intent?.status === "succeeded" || intent?.status === "pending") {
+      await confirmPayment(intentId);
+    }
     if (!intent || intent.status === "canceled") {
       // It can never be paid, so nothing is lost by forgetting it.
       await Order.updateOne(
@@ -239,7 +265,10 @@ export async function retryPayment(
           status: "pending_payment",
           "payment.intentId": intentId,
         },
-        { $unset: { "payment.intentId": 1, "payment.url": 1 } },
+        {
+          $unset: { "payment.intentId": 1, "payment.url": 1 },
+          $set: { "payment.status": "pending" },
+        },
       );
     }
     order = (await find())!;

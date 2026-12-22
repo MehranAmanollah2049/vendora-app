@@ -14,6 +14,7 @@ import {
   depositBody,
   depositParams,
   transactionsQuery,
+  verifyDepositBody,
 } from "./wallet.schemas.js";
 
 export const walletRoutes = Router();
@@ -47,7 +48,7 @@ walletRoutes.post(
   "/wallet/deposits/:id/verify",
   noStore,
   authenticate,
-  validate({ params: depositParams }),
+  validate({ params: depositParams, body: verifyDepositBody }),
   byUser("verify-deposit:user", 60),
   verifyDepositController,
 );

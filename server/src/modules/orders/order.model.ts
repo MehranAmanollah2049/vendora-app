@@ -40,7 +40,9 @@ export type OrderFields = {
     intentId?: string;
     /** Where the card is paid. */
     url?: string;
-    status: "pending" | "paid" | "failed" | "expired";
+    /** `processing`: the gateway still decides (PaymentIntent `pending`);
+     * `failed`: the card was declined, and can be tried again. */
+    status: "pending" | "processing" | "paid" | "failed" | "expired";
     paidAt?: Date;
   };
   status: (typeof ORDER_STATUSES)[number];
@@ -85,7 +87,7 @@ const orderSchema = new Schema<OrderFields>(
       method: { type: String, enum: ["wallet", "gateway"], required: true },
       status: {
         type: String,
-        enum: ["pending", "paid", "failed", "expired"],
+        enum: ["pending", "processing", "paid", "failed", "expired"],
         required: true,
       },
       intentId: String,

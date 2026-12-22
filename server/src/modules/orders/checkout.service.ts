@@ -26,6 +26,7 @@ export const toPublicOrder = (order: OrderFields): PublicOrder => ({
   status: order.status,
   total: order.totals.total,
   expiresAt: order.expiresAt.toISOString(),
+  paymentStatus: order.payment.status,
 });
 
 /** Turns the cart into an order that holds its stock (PRD §4.9): paid at once

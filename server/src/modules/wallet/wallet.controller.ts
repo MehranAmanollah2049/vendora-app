@@ -9,6 +9,7 @@ import {
   type DepositBody,
   type DepositParams,
   type TransactionsQuery,
+  type VerifyDepositBody,
 } from "./wallet.schemas.js";
 import {
   getWallet,
@@ -58,6 +59,7 @@ export const depositController: RequestHandler = async (req, res) => {
 
 export const verifyDepositController: RequestHandler = async (req, res) => {
   const { id } = req.params as DepositParams;
-  const deposit = await verifyDeposit(authOf(req).user._id, id);
+  const { failed } = req.body as VerifyDepositBody;
+  const deposit = await verifyDeposit(authOf(req).user._id, id, failed);
   res.json({ data: { deposit } });
 };

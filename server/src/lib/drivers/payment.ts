@@ -11,8 +11,10 @@ import { logger } from "../logger.js";
 export type PaymentIntent = {
   id: string;
   amount: number; // integer cents
-  /** A declined card stays `requires_payment`: the buyer can try again. */
-  status: "requires_payment" | "succeeded" | "canceled";
+  /** A declined card stays `requires_payment`: the buyer can try again.
+   * `pending`: the gateway still decides (3D Secure, processing, authorised
+   * but not captured); no money yet, and its page can't be used again. */
+  status: "requires_payment" | "pending" | "succeeded" | "canceled";
 };
 
 export type PaymentDriver = {
@@ -106,14 +108,20 @@ export function createMockGatewayDriver({
         intent && {
           id: intent.id,
           amount: intent.amount,
-          status:
-            intent.status === "succeeded" || intent.status === "canceled"
-              ? intent.status
-              : "requires_payment",
+          status: statusOf(intent.status),
         }
       );
     },
   };
+}
+
+/** MockGateway's Stripe statuses (PRD §8.3) in our words. */
+function statusOf(status: string): PaymentIntent["status"] {
+  if (status === "succeeded" || status === "canceled") return status;
+  if (["processing", "requires_action", "requires_capture"].includes(status)) {
+    return "pending";
+  }
+  return "requires_payment";
 }
 
 let driver: PaymentDriver | undefined;

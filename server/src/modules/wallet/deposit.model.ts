@@ -12,7 +12,10 @@ export type DepositFields = {
   intentId?: string;
   /** Where the card is paid. */
   url?: string;
-  status: "pending" | "paid";
+  /** `processing`: the gateway still decides (3D Secure, processing,
+   * authorised); `failed`: declined or canceled. Money that still comes
+   * later is credited all the same. */
+  status: "pending" | "processing" | "paid" | "failed";
   paidAt?: Date;
   createdAt: Date;
 };
@@ -24,7 +27,11 @@ const depositSchema = new Schema<DepositFields>(
     key: { type: String, required: true },
     intentId: String,
     url: String,
-    status: { type: String, enum: ["pending", "paid"], default: "pending" },
+    status: {
+      type: String,
+      enum: ["pending", "processing", "paid", "failed"],
+      default: "pending",
+    },
     paidAt: Date,
   },
   { timestamps: { createdAt: true, updatedAt: false } },

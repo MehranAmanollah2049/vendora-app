@@ -16,6 +16,15 @@ const eventBody = z.object({
   data: z.object({ object: z.object({ id: z.string().min(1).max(200) }) }),
 });
 
+/** The Stripe template's events (PRD §8.3). */
+const HEARD = [
+  "payment_intent.succeeded",
+  "payment_intent.payment_failed",
+  "payment_intent.requires_action",
+  "payment_intent.processing",
+  "payment_intent.canceled",
+];
+
 /** Machine endpoints: no cookies, so mounted before the origin check. */
 export const webhookRoutes = Router();
 
@@ -30,13 +39,15 @@ webhookRoutes.post(
   },
   async (req, res) => {
     const event = eventBody.safeParse(req.body);
-    // Anything else says nothing we act on: a declined card can be tried again.
-    if (event.data?.type === "payment_intent.succeeded") {
-      const { id, data } = event.data;
+    // Each re-reads the payment from the gateway; the type only tells a
+    // declined card from a page nobody used yet.
+    if (event.data && HEARD.includes(event.data.type)) {
+      const { id, type, data } = event.data;
+      const declined = type === "payment_intent.payment_failed";
       if (!(await WebhookEvent.exists({ _id: id }))) {
         // An order's or a top-up's: the other one finds nothing.
-        await confirmPayment(data.object.id);
-        await confirmDeposit(data.object.id);
+        await confirmPayment(data.object.id, declined);
+        await confirmDeposit(data.object.id, declined);
         // Last: an event that failed must work when it comes again.
         await WebhookEvent.updateOne({ _id: id }, {}, { upsert: true });
       }

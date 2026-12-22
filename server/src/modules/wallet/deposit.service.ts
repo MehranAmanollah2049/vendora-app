@@ -1,4 +1,4 @@
-import type { Types } from "mongoose";
+import { trusted, type Types } from "mongoose";
 
 import { getEnv } from "../../config/env.js";
 import { inTransaction } from "../../lib/after-commit.js";
@@ -48,7 +48,8 @@ async function paymentUrlOf(
   { _id, amount, status, url }: DepositFields,
   locale: Locale,
 ): Promise<string | undefined> {
-  if (status === "paid") return undefined;
+  // Its page took an answer already.
+  if (status !== "pending") return undefined;
   if (url) return url;
   const returnUrl = new URL(
     localePath(locale, "/account/wallet"),
@@ -69,11 +70,30 @@ async function paymentUrlOf(
 }
 
 /** Asks the provider whether a top-up was paid and credits the wallet, once.
- * Webhooks and the return page both come here, in any order. */
-export async function confirmDeposit(intentId: string): Promise<void> {
+ * Webhooks and the return page both come here, in any order. `declined`: the
+ * gateway or its page said the card failed (its status alone can't tell a
+ * decline from a page nobody used yet). */
+export async function confirmDeposit(
+  intentId: string,
+  declined = false,
+): Promise<void> {
   const deposit = await Deposit.findOne({ intentId }).lean();
   if (!deposit || deposit.status === "paid") return;
   const intent = await payments().retrieveIntent(intentId);
+  const noted =
+    intent?.status === "pending"
+      ? "processing"
+      : intent?.status === "canceled" ||
+          (intent?.status === "requires_payment" && declined)
+        ? "failed"
+        : null;
+  if (noted) {
+    // Only shown in the list; a payment that still comes is credited.
+    await Deposit.updateOne(
+      { _id: deposit._id, status: trusted({ $ne: "paid" }) },
+      { $set: { status: noted } },
+    );
+  }
   if (intent?.status !== "succeeded") return;
   if (intent.amount !== deposit.amount) {
     logger.error({ depositId: deposit._id, intentId }, "paid amount is wrong");
@@ -81,7 +101,7 @@ export async function confirmDeposit(intentId: string): Promise<void> {
   }
   await inTransaction(async (session) => {
     const paid = await Deposit.findOneAndUpdate(
-      { _id: deposit._id, status: "pending" },
+      { _id: deposit._id, status: trusted({ $ne: "paid" }) },
       { $set: { status: "paid", paidAt: new Date() } },
       { session },
     ).lean();
@@ -98,10 +118,11 @@ export async function confirmDeposit(intentId: string): Promise<void> {
 export async function verifyDeposit(
   userId: Types.ObjectId,
   id: string,
+  failed = false,
 ): Promise<PublicDeposit> {
   const find = () => Deposit.findOne({ _id: id, userId }).lean();
   const deposit = await find();
   if (!deposit) throw new NotFoundError("Top-up not found");
-  if (deposit.intentId) await confirmDeposit(deposit.intentId);
+  if (deposit.intentId) await confirmDeposit(deposit.intentId, failed);
   return toPublicDeposit((await find())!);
 }

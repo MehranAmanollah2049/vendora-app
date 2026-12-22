@@ -139,6 +139,18 @@ describe("local drivers", () => {
         amount: 1250,
         status: "requires_payment",
       });
+      // Every result of its payment page, in our words.
+      for (const [raw, ours] of [
+        ["succeeded", "succeeded"],
+        ["requires_payment_method", "requires_payment"],
+        ["requires_action", "pending"],
+        ["processing", "pending"],
+        ["requires_capture", "pending"],
+        ["canceled", "canceled"],
+      ]) {
+        answer.mockResolvedValueOnce(Response.json({ ...intent, status: raw }));
+        expect((await driver.retrieveIntent("pi_1"))?.status).toBe(ours);
+      }
       answer.mockResolvedValueOnce(new Response("{}", { status: 404 }));
       expect(await driver.retrieveIntent("pi_2")).toBeUndefined();
       answer.mockResolvedValueOnce(new Response("oops", { status: 500 }));

@@ -130,6 +130,106 @@ describe("crediting a top-up", () => {
     expect(await balance()).toBe(0);
   });
 
+  it("lists a failed top-up without moving money, and credits it if paid later", async () => {
+    const spy = unpaid();
+    const id = made(await deposit(2500).expect(201)).deposit.id;
+    const verify = (body: object) =>
+      send(jar, "post", `/wallet/deposits/${id}/verify`, body);
+    await verify({ failed: false }).expect(422);
+    const res = await verify({ failed: true }).expect(200);
+    expect(made(res).deposit).toMatchObject({ status: "failed" });
+
+    const list = await send(jar, "get", "/wallet/transactions", {});
+    expect(page(list).data).toEqual([
+      expect.objectContaining({
+        id,
+        kind: "deposit",
+        amount: 2500,
+        status: "failed",
+        balance: null,
+        order: null,
+      }),
+    ]);
+    expect(page(list).meta).toMatchObject({ total: 1, empty: false });
+    const payments = await send(
+      jar,
+      "get",
+      "/wallet/transactions?type=payment",
+      {},
+    );
+    expect(page(payments).meta).toMatchObject({ total: 0, empty: false });
+    expect(await balance()).toBe(0);
+
+    // The card went through after all.
+    spy.mockRestore();
+    const paid = await verify({}).expect(200);
+    expect(made(paid).deposit).toMatchObject({ status: "paid" });
+    expect(await balance()).toBe(2500);
+    const after = await send(jar, "get", "/wallet/transactions", {});
+    expect(page(after).data.map((t) => t.status)).toEqual(["done"]);
+  });
+
+  it("lists a top-up the gateway still decides on, or canceled, from its webhooks", async () => {
+    const id = made(await deposit(2500).expect(201)).deposit.id;
+    const { intentId } = (await Deposit.findById(id).lean())!;
+    const retrieve = vi.spyOn(payments(), "retrieveIntent");
+    const event = (eventId: string, type: string) =>
+      request(app)
+        .post("/api/v1/webhooks/mockgateway")
+        .set("X-API-Key", TEST_ENV.MOCKGATEWAY_WEBHOOK_SECRET!)
+        .send({ id: eventId, type, data: { object: { id: intentId } } })
+        .expect(200);
+    const statuses = async () =>
+      page(await send(jar, "get", "/wallet/transactions", {})).data.map(
+        (t) => t.status,
+      );
+
+    retrieve.mockResolvedValue({
+      id: intentId!,
+      amount: 2500,
+      status: "pending",
+    });
+    await event("evt_1", "payment_intent.requires_action");
+    expect(await statuses()).toEqual(["processing"]);
+    retrieve.mockResolvedValue({
+      id: intentId!,
+      amount: 2500,
+      status: "canceled",
+    });
+    await event("evt_2", "payment_intent.canceled");
+    expect(await statuses()).toEqual(["failed"]);
+    expect(await balance()).toBe(0);
+    // Its page took an answer: the same key gives no page again.
+    expect(
+      (await deposit(2500, (await Deposit.findById(id).lean())!.key)).body,
+    ).toMatchObject({
+      data: { deposit: { status: "failed" } },
+    });
+  });
+
+  it("marks a top-up failed from a declined-card webhook", async () => {
+    const id = made(await deposit(2500).expect(201)).deposit.id;
+    const { intentId } = (await Deposit.findById(id).lean())!;
+    vi.spyOn(payments(), "retrieveIntent").mockResolvedValue({
+      id: intentId!,
+      amount: 2500,
+      status: "requires_payment",
+    });
+    // Unused yet: nothing to say.
+    await send(jar, "post", `/wallet/deposits/${id}/verify`, {}).expect(200);
+    expect((await Deposit.findById(id).lean())!.status).toBe("pending");
+    await request(app)
+      .post("/api/v1/webhooks/mockgateway")
+      .set("X-API-Key", TEST_ENV.MOCKGATEWAY_WEBHOOK_SECRET!)
+      .send({
+        id: "evt_1",
+        type: "payment_intent.payment_failed",
+        data: { object: { id: intentId } },
+      })
+      .expect(200);
+    expect((await Deposit.findById(id).lean())!.status).toBe("failed");
+  });
+
   it("is only the buyer's own", async () => {
     unpaid();
     const id = made(await deposit(2500).expect(201)).deposit.id;

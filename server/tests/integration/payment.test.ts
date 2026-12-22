@@ -226,6 +226,63 @@ describe("paying by card", () => {
     expect((await Order.findById(id).lean())!.status).toBe("pending_payment");
   });
 
+  it("follows every result of the payment page, and pays once it succeeds", async () => {
+    const cart = await add(me.jar, a);
+    const key = randomUUID();
+    const first = (await pay(me, cart, { key }).expect(201)).body as {
+      data: CheckoutResult;
+    };
+    const { id } = first.data.order;
+    expect(first.data.order.paymentStatus).toBe("pending");
+    const intentId = await intentOf(id);
+    const intent = (await payments().retrieveIntent(intentId))!;
+    const retrieve = vi.spyOn(payments(), "retrieveIntent");
+    const event = (eventId: string, type: string) =>
+      request(app)
+        .post("/api/v1/webhooks/mockgateway")
+        .set("X-API-Key", TEST_ENV.MOCKGATEWAY_WEBHOOK_SECRET!)
+        .send({ id: eventId, type, data: { object: { id: intentId } } })
+        .expect(200);
+    const payment = async () => (await Order.findById(id).lean())!.payment;
+    const retry = () =>
+      send(me.jar, "post", `/orders/${id}/payment/retry`, {}).expect(200);
+
+    // Declined: the same page can be tried again.
+    retrieve.mockResolvedValue({ ...intent, status: "requires_payment" });
+    await event("evt_1", "payment_intent.payment_failed");
+    expect((await payment()).status).toBe("failed");
+    expect(
+      ((await retry()).body as { data: CheckoutResult }).data.paymentUrl,
+    ).toBe(first.data.paymentUrl);
+
+    // 3D Secure, processing or authorised: no second page, it could charge twice.
+    retrieve.mockResolvedValue({ ...intent, status: "pending" });
+    await event("evt_2", "payment_intent.processing");
+    expect((await payment()).status).toBe("processing");
+    const waiting = (await retry()).body as { data: CheckoutResult };
+    expect(waiting.data.paymentUrl).toBeUndefined();
+    expect(waiting.data.order).toMatchObject({
+      status: "pending_payment",
+      paymentStatus: "processing",
+    });
+    const sameKey = (await pay(me, cart, { key }).expect(201)).body as {
+      data: CheckoutResult;
+    };
+    expect(sameKey.data.paymentUrl).toBeUndefined();
+
+    // Canceled: a new payment replaces it.
+    retrieve.mockResolvedValue({ ...intent, status: "canceled" });
+    const fresh = (await retry()).body as { data: CheckoutResult };
+    expect(fresh.data.paymentUrl).toBeDefined();
+    expect(fresh.data.order.paymentStatus).toBe("pending");
+    expect(await intentOf(id)).not.toBe(intentId);
+
+    retrieve.mockRestore();
+    await hook("evt_3", await intentOf(id)).expect(200);
+    expect(await payment()).toMatchObject({ status: "paid" });
+    expect((await Order.findById(id).lean())!.status).toBe("paid");
+  });
+
   it("believes the provider, not the event", async () => {
     const { id } = orderIn(await pay(me, await add(me.jar, a)));
     const intentId = await intentOf(id);

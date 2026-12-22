@@ -16,6 +16,12 @@ export const depositParams = z.strictObject({
 });
 export type DepositParams = z.infer<typeof depositParams>;
 
+/** `failed`: the payment page sent the buyer back saying the card failed. */
+export const verifyDepositBody = z.strictObject({
+  failed: z.literal(true).optional(),
+});
+export type VerifyDepositBody = z.infer<typeof verifyDepositBody>;
+
 /** The filters of the Transactions list: what moved the money. */
 export const TRANSACTION_TYPES = [
   "all",
