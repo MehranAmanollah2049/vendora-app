@@ -33,7 +33,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { useLeafName } from "./use-leaf-name";
 
 /** Where something else is going on. */
-const HIDDEN = ["/compare", "/account", "/cart", "/checkout"];
+const HIDDEN = ["/compare", "/cart", "/checkout"];
 const SLOT = "size-11 rounded-xl border md:size-13";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
