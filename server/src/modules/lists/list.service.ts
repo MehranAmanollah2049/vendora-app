@@ -1,6 +1,9 @@
 import { trusted, Types } from "mongoose";
 
 import { ConflictError, NotFoundError } from "../../lib/errors.js";
+import type { Locale } from "../../lib/locale.js";
+import { cardOffers, productCards } from "../catalog/product-card.service.js";
+import type { PublicProductCard } from "../catalog/product-card.types.js";
 import { Product } from "../catalog/product.model.js";
 import { FavoriteList } from "./list.model.js";
 import type { FavoriteListFields, PublicList } from "./list.types.js";
@@ -142,6 +145,43 @@ export async function saveItem(
   if (!list.items.some((i) => i.productId.equals(pid))) {
     throw new ConflictError("CONFLICT", "This list is full");
   }
+}
+
+/** A list's products as cards, newest first. At most 200, so never paged
+ * (PRD §14.6). Products no longer approved are left out. */
+export async function listItems(
+  userId: Types.ObjectId,
+  listId: string,
+  locale: Locale,
+): Promise<PublicProductCard[]> {
+  const list = await FavoriteList.findOne({
+    _id: new Types.ObjectId(listId),
+    userId,
+  }).lean();
+  if (!list) throw new NotFoundError();
+  const ids = newestIds(list).map((id) => new Types.ObjectId(id));
+  return productCards(await cardOffers(ids), locale);
+}
+
+/** Out of one list, to the front of another (PRD §4.6). The product must be
+ * in the first one; the second follows `saveItem`'s rules. */
+export async function moveItem(
+  userId: Types.ObjectId,
+  listId: string,
+  productId: string,
+  toListId: string,
+): Promise<void> {
+  const from = await FavoriteList.exists({
+    _id: new Types.ObjectId(listId),
+    userId,
+    "items.productId": new Types.ObjectId(productId),
+  });
+  if (!from) throw new NotFoundError();
+  if (toListId === listId) return;
+  // Saved first: a failure leaves the product where it was. Two writes, not
+  // one transaction: at worst it ends up in both lists, never in none.
+  await saveItem(userId, toListId, productId);
+  await removeItem(userId, listId, productId);
 }
 
 /** Idempotent; a product that is gone can still be taken out. */

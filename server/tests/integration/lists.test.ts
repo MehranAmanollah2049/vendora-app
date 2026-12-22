@@ -213,6 +213,71 @@ describe("lists", () => {
     await send(jar, "delete", `/lists/${theirs.id}`).expect(404);
   });
 
+  it("lists a list's products as cards, newest first", async () => {
+    await createUser();
+    const jar = await signIn(app);
+    const [fav] = await lists(jar);
+    for (const id of ids.slice(0, 3)) await save(jar, fav!.id, id).expect(204);
+    await mongoose.connection
+      .db!.collection("products")
+      .updateOne(
+        { _id: data.products[1]!._id },
+        { $set: { status: "hidden" } },
+      );
+    const res = await request(app)
+      .get(`/api/v1/lists/${fav!.id}/items`)
+      .set("Cookie", cookieHeader(jar))
+      .expect(200);
+    const cards = (res.body as { data: { id: string; title: string }[] }).data;
+    expect(cards.map((c) => c.id)).toEqual([ids[2], ids[0]]);
+    expect(cards[0]!.title).toEqual(expect.any(String));
+  });
+
+  it("moves a product to the front of another list", async () => {
+    await createUser();
+    const jar = await signIn(app);
+    const [fav] = await lists(jar);
+    const res = await send(jar, "post", "/lists")
+      .send({ name: "Gifts" })
+      .expect(201);
+    const gifts = (res.body as { data: PublicList }).data;
+    await save(jar, gifts.id, ids[1]!).expect(204);
+    await save(jar, fav!.id, ids[0]!).expect(204);
+
+    const move = (from: string, product: string, toListId: string) =>
+      send(jar, "post", `/lists/${from}/items/${product}/move`).send({
+        toListId,
+      });
+    await move(fav!.id, ids[0]!, gifts.id).expect(204);
+    const [f, g] = await lists(jar);
+    expect(f!.productIds).toEqual([]);
+    expect(g!.productIds).toEqual([ids[0], ids[1]]);
+
+    // Not in that list, or into a list that isn't yours.
+    await move(fav!.id, ids[0]!, gifts.id).expect(404);
+    await move(gifts.id, ids[0]!, "f".repeat(24)).expect(404);
+    await move(gifts.id, ids[0]!, "nope").expect(422);
+    expect((await lists(jar))[1]!.productIds).toEqual([ids[0], ids[1]]);
+  });
+
+  it("keeps another person's list items private", async () => {
+    await createUser({ email: "other@example.com" });
+    const other = await signIn(app, "other@example.com");
+    const [theirs] = await lists(other);
+    await save(other, theirs!.id, ids[0]!).expect(204);
+
+    await createUser();
+    const jar = await signIn(app);
+    const [fav] = await lists(jar);
+    await request(app)
+      .get(`/api/v1/lists/${theirs!.id}/items`)
+      .set("Cookie", cookieHeader(jar))
+      .expect(404);
+    await send(jar, "post", `/lists/${theirs!.id}/items/${ids[0]}/move`)
+      .send({ toListId: fav!.id })
+      .expect(404);
+  });
+
   it("seeded lists validate through the model", async () => {
     for (const list of await FavoriteList.find()) await list.validate();
     expect(await FavoriteList.countDocuments()).toBe(data.favoriteLists.length);
