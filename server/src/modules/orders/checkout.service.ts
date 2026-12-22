@@ -17,7 +17,7 @@ import { Order, type OrderFields } from "./order.model.js";
 import type { CheckoutBody } from "./order.schemas.js";
 import { scheduleExpiry } from "./order.service.js";
 import type { CheckoutResult, PublicOrder } from "./order.types.js";
-import { payOrder, paymentUrlOf } from "./payment.service.js";
+import { confirmPayment, payOrder, paymentUrlOf } from "./payment.service.js";
 import { Shipment, type ShipmentFields } from "./shipment.model.js";
 
 export const toPublicOrder = (order: OrderFields): PublicOrder => ({
@@ -38,6 +38,11 @@ export async function checkout(
 ): Promise<CheckoutResult> {
   const made = () => Order.findOne({ userId, checkoutKey: key }).lean();
   let order: OrderFields | null = await made();
+  if (order?.status === "pending_payment" && order.payment.intentId) {
+    // Paid on the page already, unheard of yet: never send them to pay again.
+    await confirmPayment(order.payment.intentId);
+    order = await made();
+  }
   if (!order) {
     try {
       order = await placeOrder(userId, key, body, locale);

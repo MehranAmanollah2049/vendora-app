@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { insertDemoData } from "../../seed/demo.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { jobs } from "../../src/lib/drivers/jobs.js";
+import { payments } from "../../src/lib/drivers/payment.js";
 import type { PublicCart } from "../../src/modules/cart/cart.types.js";
 import { dealOffers } from "../../src/modules/catalog/deal.service.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
@@ -100,8 +101,13 @@ describe("POST /checkout", () => {
     const cart = await add(me.jar, a, 10);
     await Offer.updateOne({ _id: a._id }, { stock: 10 });
     const key = randomUUID();
+    // Still waiting for the card.
+    vi.spyOn(payments(), "retrieveIntent").mockImplementation((id) =>
+      Promise.resolve({ id, amount: 0, status: "requires_payment" }),
+    );
     const twins = await Promise.all([1, 2].map(() => pay(me, cart, { key })));
     const again = await pay(me, cart, { key });
+    vi.restoreAllMocks();
     const ids = [...twins, again].map((r) => orderIn(r).id);
     expect(new Set(ids).size).toBe(1);
     expect(await held(a)).toBe(10);

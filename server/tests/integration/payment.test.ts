@@ -172,11 +172,20 @@ describe("paying by card", () => {
     const { order, paymentUrl } = (res.body as { data: CheckoutResult }).data;
     expect(order.status).toBe("pending_payment");
     expect(paymentUrl).toBe(`${APP_ORIGIN}/checkout/result?order=${order.id}`);
+    const intentId = await intentOf(order.id);
+    // Not paid yet: Pay again leads to the same payment.
+    const unpaid = vi
+      .spyOn(payments(), "retrieveIntent")
+      .mockResolvedValueOnce({
+        id: intentId,
+        amount: 0,
+        status: "requires_payment",
+      });
     const again = await pay(me, cart, { key }).expect(201);
+    unpaid.mockRestore();
     expect((again.body as { data: CheckoutResult }).data.paymentUrl).toBe(
       paymentUrl,
     );
-    const intentId = await intentOf(order.id);
 
     const verify = `/orders/${order.id}/payment/verify`;
     const other = await buyer("other@example.com");
@@ -194,6 +203,18 @@ describe("paying by card", () => {
       stock: b.stock - 1,
       reserved: 0,
     });
+  });
+
+  it("never sends them to pay again for what they paid unheard of", async () => {
+    const cart = await add(me.jar, a);
+    const key = randomUUID();
+    const { id } = orderIn(await pay(me, cart, { key }).expect(201));
+    // No webhook, no return page: only Pay again.
+    const res = await pay(me, cart, { key }).expect(201);
+    const { order, paymentUrl } = (res.body as { data: CheckoutResult }).data;
+    expect(order).toMatchObject({ id, status: "paid" });
+    expect(paymentUrl).toBeUndefined();
+    expect(await Order.countDocuments({ userId: me.user._id })).toBe(1);
   });
 
   it("refuses a webhook without the password", async () => {

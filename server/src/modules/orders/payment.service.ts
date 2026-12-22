@@ -114,7 +114,7 @@ export async function payOrder(
       params,
       link,
     });
-    // shortcut: links to the home page, point it at the seller's shipment once the seller panel has one (9)
+    // shortcut: links to the home page, point it at the seller's shipment once the seller panel has one (9F)
     await Promise.all(
       owners.map((s) =>
         notify(s.ownerId!, {
@@ -129,7 +129,7 @@ export async function payOrder(
   return order;
 }
 
-// shortcut: the result page stands in for the order page, point these at it once the user panel has one (8C)
+// shortcut: the result page stands in for the order page, point these at it once the user panel has one (8D)
 const resultLink = (id: Types.ObjectId) =>
   `/checkout/result?order=${id.toHexString()}`;
 
