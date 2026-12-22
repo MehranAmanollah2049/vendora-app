@@ -4,23 +4,34 @@ import { authOf } from "../../middleware/authenticate.js";
 import type {
   ListNotificationsQuery,
   NotificationParams,
+  NotificationSettingsBody,
 } from "./notification.schemas.js";
 import {
   countUnread,
+  getSettings,
   listNotifications,
   markAllRead,
   markRead,
+  updateSettings,
 } from "./notification.service.js";
 
 export const listNotificationsController: RequestHandler = async (req, res) => {
-  const { unread, cursor, limit } =
+  const { unread, category, cursor, page, limit } =
     req.query as unknown as ListNotificationsQuery;
-  const { items, nextCursor } = await listNotifications(authOf(req).user._id, {
-    unread: unread !== undefined,
-    cursor,
-    limit,
+  const { items, nextCursor, total } = await listNotifications(
+    authOf(req).user._id,
+    { unread: unread !== undefined, category, cursor, page, limit },
+  );
+  res.json({
+    data: items,
+    meta: {
+      nextCursor,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
   });
-  res.json({ data: items, meta: { nextCursor } });
 };
 
 export const unreadCountController: RequestHandler = async (req, res) => {
@@ -35,4 +46,17 @@ export const markReadController: RequestHandler = async (req, res) => {
 export const markAllReadController: RequestHandler = async (req, res) => {
   await markAllRead(authOf(req).user._id);
   res.status(204).end();
+};
+
+export const getSettingsController: RequestHandler = async (req, res) => {
+  res.json({ data: await getSettings(authOf(req).user._id) });
+};
+
+export const updateSettingsController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await updateSettings(
+      authOf(req).user._id,
+      req.body as NotificationSettingsBody,
+    ),
+  });
 };
