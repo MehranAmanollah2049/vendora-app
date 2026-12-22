@@ -335,7 +335,7 @@ const ERRORS = {
 type TextFieldName =
   "recipientName" | "phone" | "city" | "postalCode" | "line1" | "line2";
 
-function FieldLabel({
+export function FieldLabel({
   optional = false,
   children,
   ...props
@@ -351,7 +351,7 @@ function FieldLabel({
   );
 }
 
-function TextField({
+export function TextField({
   label,
   error,
   optional,

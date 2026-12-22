@@ -22,6 +22,7 @@ import "../modules/orders/shipment.model.js";
 import "../modules/payments/webhook-event.model.js";
 import "../modules/questions/answer.model.js";
 import "../modules/questions/question.model.js";
+import "../modules/requests/request.model.js";
 import "../modules/reviews/review.model.js";
 import "../modules/reviews/vote.model.js";
 import "../modules/search/search-term.model.js";

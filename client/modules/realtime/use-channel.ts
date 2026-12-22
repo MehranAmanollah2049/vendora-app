@@ -4,8 +4,10 @@ import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 
 import { accountKeys } from "~/modules/account/queries";
+import { authKeys } from "~/modules/auth/queries";
 import { cartKeys } from "~/modules/cart/queries";
 import { orderKeys } from "~/modules/orders/keys";
+import { requestKeys } from "~/modules/requests/keys";
 import { notificationKeys } from "~/modules/notifications/keys";
 import { reviewKeys } from "~/modules/reviews/queries";
 import { walletKeys } from "~/modules/wallet/keys";
@@ -23,6 +25,9 @@ const STALE: Record<string, readonly QueryKey[]> = {
   "wallet.updated": [walletKeys.all, accountKeys.summary],
   // Paid: what was bought has left the cart.
   "order.updated": [cartKeys.all, orderKeys.all, accountKeys.summary],
+  // Approved: the new panel shows in the menu without a reload (PRD §4.23).
+  "request.updated": [requestKeys.all, authKeys.me()],
+  "me.updated": [authKeys.me()],
 };
 
 /** Keeps the cache fresh from a channel's events; `null` listens to nothing.

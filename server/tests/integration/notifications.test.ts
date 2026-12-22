@@ -73,7 +73,7 @@ describe("notify", () => {
           createdAt: expect.any(String) as string,
         },
       ],
-      meta: { nextCursor: null },
+      meta: { nextCursor: null, page: 1, limit: 20, total: 1, totalPages: 1 },
     });
     const { data } = res.body as { data: Listed[] };
     expect(publish.mock.calls).toEqual([
@@ -173,8 +173,40 @@ describe("GET /api/v1/notifications", () => {
     expect(products(unread.body)).toEqual(["b", "a"]);
   });
 
+  it("pages by number with the totals", async () => {
+    for (const name of ["a", "b", "c"]) await notify(userId, review(name));
+    const res = await get("/notifications?limit=2&page=2").expect(200);
+    expect(products(res.body)).toEqual(["a"]);
+    expect(res.body).toMatchObject({
+      meta: { page: 2, limit: 2, total: 3, totalPages: 2, nextCursor: null },
+    });
+  });
+
+  it("filters by category", async () => {
+    await notify(userId, review("a"));
+    await notify(userId, {
+      category: "orders",
+      type: "order.paid",
+      params: { number: "V-1" },
+      link: "/account/orders",
+    });
+    expect(
+      products((await get("/notifications?category=reviews")).body),
+    ).toEqual(["a"]);
+    const orders = (await get("/notifications?category=orders&unread=1"))
+      .body as { data: { type: string }[] };
+    expect(orders.data.map((n) => n.type)).toEqual(["order.paid"]);
+  });
+
   it("refuses bad queries", async () => {
-    for (const query of ["cursor=x", "limit=101", "unread=yes", "foo=1"]) {
+    for (const query of [
+      "cursor=x",
+      "limit=101",
+      "unread=yes",
+      "foo=1",
+      "category=nope",
+      "page=0",
+    ]) {
       await get(`/notifications?${query}`).expect(422);
     }
   });
@@ -220,6 +252,63 @@ describe("reading", () => {
       .post("/api/v1/notifications/read-all")
       .set("Origin", APP_ORIGIN)
       .set("Cookie", cookieHeader({ access_token: jar.access_token }))
+      .expect(403);
+  });
+});
+
+describe("/api/v1/notifications/settings", () => {
+  const put = (body: object) =>
+    request(app)
+      .put("/api/v1/notifications/settings")
+      .set("Origin", APP_ORIGIN)
+      .set("Cookie", cookieHeader(jar))
+      .set("X-CSRF-Token", jar.csrf_token)
+      .send(body);
+  const allOn = {
+    orders: true,
+    payments: true,
+    requests: true,
+    qa: true,
+    reviews: true,
+    seller: true,
+    admin: true,
+    promotions: true,
+    security: true,
+  };
+
+  it("lists every category, on by default, also for older accounts", async () => {
+    await User.collection.updateOne(
+      { _id: userId },
+      { $unset: { "notificationPrefs.security": "" } },
+    );
+    expect((await get("/notifications/settings").expect(200)).body).toEqual({
+      data: allOn,
+    });
+  });
+
+  it("turns one off, keeps the rest, and stops new ones of that kind", async () => {
+    expect((await put({ reviews: false }).expect(200)).body).toEqual({
+      data: { ...allOn, reviews: false },
+    });
+    expect((await get("/notifications/settings")).body).toEqual({
+      data: { ...allOn, reviews: false },
+    });
+    await notify(userId, review());
+    expect(await Notification.countDocuments()).toBe(0);
+    await put({ reviews: true }).expect(200);
+    await notify(userId, review());
+    expect(await Notification.countDocuments()).toBe(1);
+  });
+
+  it("refuses bad bodies, guests and a missing CSRF token", async () => {
+    for (const body of [{}, { reviews: "no" }, { nope: true }])
+      await put(body).expect(422);
+    await request(app).get("/api/v1/notifications/settings").expect(401);
+    await request(app)
+      .put("/api/v1/notifications/settings")
+      .set("Origin", APP_ORIGIN)
+      .set("Cookie", cookieHeader({ access_token: jar.access_token }))
+      .send({ reviews: false })
       .expect(403);
   });
 });

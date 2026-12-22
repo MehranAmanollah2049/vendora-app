@@ -20,6 +20,7 @@ import { ACCOUNT_NAV } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
+import { COMMISSION } from "~/modules/requests/queries";
 import { formatDate, formatDayTime, formatMonthYear } from "~/lib/dates";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
@@ -43,8 +44,6 @@ const HEAD =
   "md:border-border flex items-center justify-between gap-3 px-4 pt-4 pb-3 md:min-h-[60px] md:border-b md:px-5 md:py-0";
 const TITLE = "flex items-center gap-2 text-[17px] font-bold";
 
-// shortcut: the rate of the demo settings, until the client reads settings.
-const COMMISSION = 0.05;
 const RECENT = 4;
 
 const STEPS = [

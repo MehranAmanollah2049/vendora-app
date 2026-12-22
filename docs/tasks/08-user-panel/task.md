@@ -144,8 +144,8 @@ Branch `feat/8j-account-notifications` · PR `Notifications and settings`
 
 Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificationSettings`, `MobileAccountNotifications`, `MobileAccountNotificationsEmpty`
 
-- [ ] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`, `security`…).
-- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles, **Security** included (owner, 2026-12-19; not on the boards: same chip and toggle row as the others); the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
+- [x] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`, `security`…).
+- [x] **8J.2** `client`: All / Unread / Settings tabs, category chips (on phones one sideways-scrolling row of the same chips that brings the chosen one into view, owner 2026-12-22, in place of the boards' select), unread tint, Mark all as read, toggles, **Security** included (owner, 2026-12-19; not on the boards: same chip and toggle row as the others); the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
 
 **Done when:** turning a category off stops new notifications of that kind; a new one appears in the open list without a refresh.
 
@@ -159,8 +159,8 @@ Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `Mobile
 
 > **Name (owner, 2026-12-19):** this page is called **Become a partner**, not "Requests": page title, sidebar item, phone account row, breadcrumb and browser title, in all 4 locales; route `/account/partner`. The boards still say "Requests"; the PRD wins on text. In the code, the API and the admin panel it is still a **Request** (GLOSSARY).
 
-- [ ] **8K.1** `server`: Request model (§3.14): seller request with the store form (slug from the name, logo), admin request (confirm), cancel, request again after a rejection; live state over Pusher.
-- [ ] **8K.2** `client`: The two request cards with their live state box (pending / approved with "Open seller panel" / rejected with reason and "Request again"), the seller form dialog (full screen on phones); after approval the new panel appears in the menu without a reload.
+- [x] **8K.1** `server`: Request model (§3.14): seller request with the store form (slug from the name, logo), admin request (confirm), cancel, request again after a rejection; live state over Pusher.
+- [x] **8K.2** `client`: The two request cards with their live state box (pending / approved with "Open seller panel" / rejected with reason and "Request again"), the seller form dialog (full screen on phones); after approval the new panel appears in the menu without a reload.
 
 **Done when:** a buyer sends a seller request and sees it waiting (admins decide in 10I).
 
@@ -174,5 +174,6 @@ Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAut
 
 - [x] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
 - [x] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
+- [ ] Add the optional **logo** to the seller request (found in 8K): `logo` in the `POST /requests` seller payload (an uploaded image URL only) and the `ImageUpload` zone at the end of the 8K seller form (boards `AccountSellerForm`, `MobileAccountSellerForm`).
 
 **Done when:** an email change completes through the console email and the confirm page.
