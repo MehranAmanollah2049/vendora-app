@@ -67,10 +67,16 @@ export function AddToCart({
         className,
       )}
     >
-      <AnimatePresence initial={false} mode="popLayout" custom={from}>
+      <AnimatePresence
+        // Another seller or variant starts over without the slide: only
+        // adding or removing this offer slides (`initial` skips the mount).
+        key={offer?.id}
+        initial={false}
+        mode="popLayout"
+        custom={from}
+      >
         <motion.div
-          // Another seller or variant is another button, there at once.
-          key={`${offer?.id} ${inCart}`}
+          key={String(inCart)}
           custom={from}
           variants={{
             from: (d: number) => ({ y: `${d * 120}%` }),

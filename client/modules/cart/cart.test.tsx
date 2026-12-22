@@ -78,20 +78,43 @@ afterEach(() => {
   document.cookie = "csrf_token=; max-age=0; path=/";
 });
 
+const client = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function Button({ offer = OFFER }: { offer?: typeof OFFER }) {
+  return (
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <AddToCart offer={offer} name="Phone · Black" />
+    </NextIntlClientProvider>
+  );
+}
+
 function renderButton() {
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <AddToCart offer={OFFER} name="Phone · Black" />
-      </NextIntlClientProvider>
+    <QueryClientProvider client={client()}>
+      <Button />
     </QueryClientProvider>,
   );
   return userEvent.setup();
 }
+
+it("shows another variant's button at once, without a slide", () => {
+  const queries = client();
+  const { rerender } = render(
+    <QueryClientProvider client={queries}>
+      <Button />
+    </QueryClientProvider>,
+  );
+  rerender(
+    <QueryClientProvider client={queries}>
+      <Button offer={{ id: "b".repeat(24), price: 2500 }} />
+    </QueryClientProvider>,
+  );
+  // A slide would keep the old button on its way out beside the new one.
+  expect(screen.getAllByRole("button", { name: "Add to cart" })).toHaveLength(
+    1,
+  );
+});
 
 it("turns into a stepper that stops at the stock and goes back to the button", async () => {
   const user = renderButton();
