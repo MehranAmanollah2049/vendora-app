@@ -1,4 +1,9 @@
-import type { Original, ReviewVote } from "~/modules/reviews/types";
+import type {
+  Original,
+  PostProduct,
+  PostStatus,
+  ReviewVote,
+} from "~/modules/reviews/types";
 
 // Written from PRD §7.3, the text in the page's language.
 
@@ -44,4 +49,22 @@ export type OwnQuestions = {
     questionId: string;
   } & OwnStatus)[];
   votes: ReviewVote[];
+};
+
+/** `GET /me/questions`: one of the person's questions, whatever its status,
+ * with its most helpful public answer. */
+export type MyQuestion = Pick<
+  Question,
+  | "id"
+  | "body"
+  | "original"
+  | "likes"
+  | "dislikes"
+  | "createdAt"
+  | "answerCount"
+> & {
+  status: PostStatus;
+  reason: string | null;
+  answer: Answer | null;
+  product: PostProduct;
 };
