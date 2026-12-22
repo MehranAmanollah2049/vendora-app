@@ -49,6 +49,13 @@ const sellerRequest = (
   updatedAt: "2026-12-20T10:00:00.000Z",
 });
 
+const none: MyRequests = {
+  seller: null,
+  admin: null,
+  closeStore: null,
+  store: null,
+};
+
 let fetchMock: ReturnType<typeof vi.fn>;
 function serve(mine: MyRequests) {
   fetchMock = vi.fn((url: string, init?: RequestInit) =>
@@ -93,7 +100,7 @@ function show(user: User = me) {
 const card = (name: string) => screen.findByRole("region", { name });
 
 it("offers both requests when nothing was sent", async () => {
-  serve({ seller: null, admin: null });
+  serve(none);
   show();
   const seller = await card("Become a seller");
   expect(seller).toHaveTextContent("5% commission per sale");
@@ -108,7 +115,7 @@ it("offers both requests when nothing was sent", async () => {
 });
 
 it("shows a waiting request, and cancels it", async () => {
-  serve({ seller: sellerRequest("pending"), admin: null });
+  serve({ ...none, seller: sellerRequest("pending") });
   show();
   const seller = await card("Become a seller");
   expect(seller).toHaveTextContent("Pending");
@@ -121,10 +128,7 @@ it("shows a waiting request, and cancels it", async () => {
 });
 
 it("shows the reason of a rejection, and an admin as done", async () => {
-  serve({
-    seller: sellerRequest("rejected", "The name is taken."),
-    admin: null,
-  });
+  serve({ ...none, seller: sellerRequest("rejected", "The name is taken.") });
   show({ ...me, role: "admin" });
   const seller = await card("Become a seller");
   expect(seller).toHaveTextContent("Reason: The name is taken.");
@@ -138,15 +142,50 @@ it("shows the reason of a rejection, and an admin as done", async () => {
   ).toHaveAttribute("href", "/admin");
 });
 
-it("hides the seller card from a seller who never asked", async () => {
-  serve({ seller: null, admin: null });
+it("shows a seller their store and asks to close it", async () => {
+  serve({
+    ...none,
+    store: { name: "Morgan Audio", slug: "morgan-audio", status: "active" },
+  });
   show({ ...me, storeId: "s1" });
-  await card("Become an admin");
+  const mine = await card("Your store");
   expect(screen.queryByRole("region", { name: "Become a seller" })).toBeNull();
+  expect(mine).toHaveTextContent("Open");
+  expect(mine).toHaveTextContent("vendora.app/stores/morgan-audio");
+  await userEvent.click(
+    within(mine).getByRole("button", { name: "Close store" }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("can't be undone");
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Ask to close" }),
+  );
+  await waitFor(() => expect(posts()).toHaveLength(1));
+  expect(JSON.parse(String(posts()[0]![1]!.body))).toEqual({
+    type: "close_store",
+  });
+});
+
+it("shows a waiting close request with its cancel button", async () => {
+  serve({
+    ...none,
+    store: { name: "Morgan Audio", slug: "morgan-audio", status: "active" },
+    closeStore: {
+      ...sellerRequest("pending"),
+      type: "close_store",
+      store: null,
+    },
+  });
+  show({ ...me, storeId: "s1" });
+  const mine = await card("Your store");
+  expect(mine).toHaveTextContent("Closing requested for “Morgan Audio”");
+  expect(
+    within(mine).getByRole("button", { name: "Cancel request" }),
+  ).toBeInTheDocument();
 });
 
 it("checks the seller form and shows the store link live", async () => {
-  serve({ seller: null, admin: null });
+  serve(none);
   show();
   await userEvent.click(
     await screen.findByRole("button", { name: "Start my request" }),

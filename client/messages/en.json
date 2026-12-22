@@ -495,6 +495,24 @@
           "city": "Enter a city",
           "line1": "Enter the business address"
         }
+      },
+      "store": {
+        "title": "Your store",
+        "text": "Manage it from the seller panel, or ask to close it.",
+        "open": "“{store}” is open",
+        "openText": "Buyers find it at {link}",
+        "suspended": "“{store}” is suspended",
+        "suspendedText": "Buyers can't see it until an admin restores it.",
+        "statusOpen": "Open",
+        "statusSuspended": "Suspended",
+        "statusClosing": "Closing",
+        "pending": "Closing requested for “{store}”",
+        "rejected": "Closing not approved",
+        "close": "Close store",
+        "askTitle": "Close your store?",
+        "askText": "Once an admin approves, your store and all its products, offers, discount codes and reviews are deleted from Vendora. This can't be undone.",
+        "confirm": "Ask to close",
+        "keep": "Keep my store"
       }
     },
     "notifications": {
