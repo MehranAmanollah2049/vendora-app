@@ -1,11 +1,17 @@
 import { setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
-import { PanelView } from "~/views/account/panel-view";
+import { WalletView } from "~/views/account/wallet-view";
 
 export default async function AccountWalletPage({
   params,
 }: PageProps<"/[locale]/account/wallet">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <PanelView page="wallet" />;
+  return (
+    // Its filters, page and the top-up coming back live in the URL.
+    <Suspense>
+      <WalletView />
+    </Suspense>
+  );
 }

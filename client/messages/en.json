@@ -244,6 +244,61 @@
       },
       "cancelled": "Shipment cancelled. {amount} added to your wallet.",
       "keep": "Keep it"
+    },
+    "wallet": {
+      "available": "Available balance",
+      "cardText": "Pay for orders in one tap. Refunds land here.",
+      "noWithdrawals": "No withdrawals for buyers",
+      "last30": "Last 30 days",
+      "toppedUp": "Topped up",
+      "spent": "Spent",
+      "refunded": "Refunded",
+      "topUp": "Top up",
+      "topUpAmount": "Top up {amount}",
+      "amount": "Amount",
+      "quick": "Quick amounts",
+      "tooLow": "Enter at least {min}",
+      "tooHigh": "You can add up to {max} at a time",
+      "limits": "Enter an amount from {min} to {max}",
+      "note": "You'll pay on the test payment page, so no real money moves. From {min} to {max}.",
+      "added": "{amount} added to your wallet",
+      "failed": "The payment didn't go through. Nothing was charged.",
+      "waiting": "Still waiting for the payment. Your balance updates once it arrives.",
+      "transactions": "Transactions",
+      "type": "Type",
+      "types": {
+        "all": "All",
+        "deposit": "Top ups",
+        "payment": "Payments",
+        "refund": "Refunds"
+      },
+      "period": "Date range",
+      "periods": {
+        "30d": "Last 30 days",
+        "90d": "Last 3 months",
+        "all": "All time"
+      },
+      "loadFailed": "Couldn't load your transactions",
+      "retry": "Try again",
+      "empty": "No transactions yet",
+      "emptyText": "Top-ups, payments and refunds show up here.",
+      "noMatch": "No transactions here",
+      "noMatchText": "Try another type or a longer date range.",
+      "description": "Description",
+      "date": "Date",
+      "amountCol": "Amount",
+      "balance": "Balance",
+      "kinds": {
+        "deposit": "Top up",
+        "depositSub": "Test payment",
+        "payment": "Order {number}",
+        "paymentSub": "Paid with wallet",
+        "refund": "Refund, order {number}",
+        "refundShipment": "Shipment cancelled",
+        "refundLate": "Paid after the order ended",
+        "other": "Balance adjustment",
+        "otherSub": "By Vendora"
+      }
     }
   },
   "delivery": {
