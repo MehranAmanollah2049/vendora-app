@@ -68,6 +68,10 @@ let addresses: Address[];
 let itemCount: number;
 let lines: CartLine[];
 let sent: { method: string; url: string; body: unknown }[];
+let balance: number;
+let headers: Headers[];
+/** What `POST /checkout` answers, one after the other. */
+let answers: { status?: number; body: unknown }[];
 
 beforeEach(() => {
   router.replace.mockClear();
@@ -75,18 +79,48 @@ beforeEach(() => {
   itemCount = 1;
   lines = [];
   sent = [];
+  balance = 0;
+  headers = [];
+  answers = [];
+  router.push.mockClear();
+  sessionStorage.clear();
   document.cookie = "csrf_token=t; path=/";
   document.cookie = "deliver_address=; path=/; max-age=0";
   vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
     const reply = (data: unknown) => Promise.resolve(Response.json({ data }));
     if (init.method !== "GET") {
       const body = JSON.parse(init.body as string) as Omit<Address, "id">;
+      if (url.endsWith("/cart/discount")) {
+        const { code } = body as unknown as { code: string };
+        if (code === "NOPE") {
+          const error = {
+            code: "CODE_MIN_SUBTOTAL",
+            details: { missing: 500 },
+          };
+          return Promise.resolve(Response.json({ error }, { status: 409 }));
+        }
+        return reply({
+          code,
+          amount: 6000,
+          type: "percent",
+          value: 10,
+          maxDiscount: 6000,
+          itemCount: 1,
+          storeName: "TechHub",
+        });
+      }
       sent.push({ method: init.method!, url, body });
+      if (url.endsWith("/checkout")) {
+        headers.push(new Headers(init.headers));
+        const { status = 201, body } = answers.shift()!;
+        return Promise.resolve(Response.json(body, { status }));
+      }
       const saved = { ...HOME, ...body, id: "a2" };
       addresses = [...addresses, saved];
       return reply(saved);
     }
     if (url.endsWith("/me")) return reply({ user: { name: "Alex Morgan" } });
+    if (url.endsWith("/wallet")) return reply({ balance });
     if (url.endsWith("/addresses")) return reply(addresses);
     if (url.endsWith("/geo/countries"))
       return reply([{ code: "IQ", name: "Iraq" }]);
@@ -101,9 +135,9 @@ beforeEach(() => {
   });
 });
 
-function load() {
+function load(searchParams = "") {
   render(
-    <NuqsTestingAdapter hasMemory>
+    <NuqsTestingAdapter hasMemory searchParams={searchParams}>
       <QueryClientProvider client={makeQueryClient()}>
         <NextIntlClientProvider locale="en" messages={messages}>
           <CheckoutView />
@@ -238,4 +272,110 @@ it("goes straight to payment when nothing changed", async () => {
     ).toBeNull(),
   );
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+const order = (status: string) => ({
+  id: "o1",
+  number: "VD-26-000001",
+  status,
+  total: 25_900,
+  expiresAt: "2026-12-22T00:00:00Z",
+});
+
+it("pays from the wallet with a code", async () => {
+  addresses = [HOME];
+  lines = [lineOf("Speaker", { price: 25_400 })];
+  balance = 20_000;
+  answers = [{ body: { data: { order: order("paid") } } }];
+  const user = load("?step=payment");
+
+  // $200.00 isn't enough for $259.00, until the code takes $60.00 off.
+  expect(await screen.findByRole("radio", { name: /wallet/ })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: /Bank card/ })).toBeChecked();
+  expect(screen.getByRole("link", { name: "Top up wallet" })).toBeVisible();
+
+  const field = screen.getByRole("textbox", { name: "Discount code" });
+  const apply = screen.getByRole("button", { name: "Apply" });
+  await user.click(apply);
+  expect(await screen.findByText("Enter a code")).toBeVisible();
+  await user.type(field, "nope");
+  await user.click(apply);
+  expect(
+    await screen.findByText("Add $5.00 more to use this code"),
+  ).toBeVisible();
+  await user.clear(field);
+  await user.type(field, "winter10{Enter}");
+  expect(
+    await screen.findByText("10% off 1 item sold by TechHub · up to $60.00"),
+  ).toBeVisible();
+
+  expect(screen.getByRole("radio", { name: /wallet/ })).toBeChecked();
+  await user.click(await screen.findByRole("button", { name: /from wallet$/ }));
+  await waitFor(() =>
+    expect(router.push).toHaveBeenCalledWith("/checkout/result?order=o1"),
+  );
+  expect(sent.at(-1)!.body).toEqual({
+    addressId: "a1",
+    paymentMethod: "wallet",
+    items: [{ offerId: "Speaker", qty: 1, price: 25_400 }],
+    total: 19_900,
+    discountCode: "WINTER10",
+  });
+});
+
+it("shows what changed when the order is refused, then sends the card to its page", async () => {
+  addresses = [HOME];
+  lines = [lineOf("Speaker")];
+  const changed: Cart = {
+    shipments: [{ ...SHIPMENT, lines: [lineOf("Speaker", { price: 10_900 })] }],
+    totals: { itemCount: 1, items: 0, discount: 0, shipping: 0, total: 26_900 },
+    freeShippingOver: null,
+    saved: [],
+  };
+  const waiting = {
+    body: {
+      data: {
+        order: order("pending_payment"),
+        paymentUrl: "https://pay.example/1",
+      },
+    },
+  };
+  answers = [
+    {
+      status: 409,
+      body: { error: { code: "CART_CHANGED", details: { cart: changed } } },
+    },
+    { status: 502, body: { error: { code: "PAYMENT_PROVIDER_ERROR" } } },
+    waiting,
+  ];
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  const user = load("?step=payment");
+  await screen.findByRole("radio", { name: /Bank card/ });
+  const [pay] = await screen.findAllByRole("button", { name: /^Pay/ });
+  await waitFor(() => expect(pay).not.toHaveAttribute("aria-disabled", "true"));
+  await user.click(pay!);
+
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByRole("listitem")).toHaveTextContent(/Price went up/);
+  await user.click(dialog.getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  await user.click(pay!);
+  await waitFor(() => expect(sent).toHaveLength(2));
+  await waitFor(() => expect(pay).not.toHaveAttribute("aria-busy", "true"));
+  await user.click(pay!);
+  await waitFor(() =>
+    expect(assign).toHaveBeenCalledWith("https://pay.example/1"),
+  );
+  expect(sent.at(-1)!.body).toMatchObject({
+    paymentMethod: "gateway",
+    items: [{ price: 10_900 }],
+    total: 26_900,
+  });
+  // The same order again, so the same key; another one after the change.
+  const keys = headers.map((h) => h.get("Idempotency-Key"));
+  expect(keys[1]).toBe(keys[2]);
+  expect(keys[0]).not.toBe(keys[1]);
+  vi.unstubAllGlobals();
 });

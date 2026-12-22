@@ -14,6 +14,7 @@ import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
 import { useCart } from "~/modules/cart/queries";
+import { useWallet } from "~/modules/wallet/queries";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
@@ -93,8 +94,7 @@ export function WalletCard() {
             <p className="flex flex-col md:gap-0.5">
               <span className="text-xs opacity-80">{t("home.balance")}</span>
               <strong className="font-price text-xl leading-[1.25] font-extrabold md:text-[28px] ltr:tracking-[-0.02em]">
-                {/* shortcut: always 0, true until the ledger exists (7D). */}
-                <AnimatedNumber value={0} money />
+                <Balance />
               </strong>
             </p>
             <Link href="/account/wallet" className={PILL}>
@@ -107,6 +107,13 @@ export function WalletCard() {
       />
     </div>
   );
+}
+
+/** Counts up from $0.00 when it is known; never a wrong $0.00. */
+function Balance() {
+  const { data, isError } = useWallet();
+  if (isError && !data) return "—";
+  return <AnimatedNumber value={data?.balance ?? 0} money />;
 }
 
 /** The white shipping card. `over` is in cents, `null` when never free. */

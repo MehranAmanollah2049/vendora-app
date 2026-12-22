@@ -5,22 +5,30 @@ import {
   ArrowRight02Icon,
   SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { Logo } from "~/components/logo";
 import { Swap } from "~/components/swap";
 import { Link, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
-import { session } from "~/lib/api-client";
+import { ApiError, session } from "~/lib/api-client";
 import { useChosenPlace } from "~/modules/addresses/chosen-place";
 import { useAddresses } from "~/modules/addresses/queries";
 import { useMe } from "~/modules/auth/queries";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { changesOf, type CartChange } from "~/modules/cart/changes";
-import { useCart } from "~/modules/cart/queries";
+import { cartKeys, useCart } from "~/modules/cart/queries";
+import type { Cart } from "~/modules/cart/types";
+import { itemsOf, useCheckout, useDiscount } from "~/modules/orders/queries";
+import type { PaymentMethod } from "~/modules/orders/types";
+import { walletKeys } from "~/modules/wallet/keys";
+import { useWallet } from "~/modules/wallet/queries";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
@@ -29,13 +37,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { BarTotal, Summary } from "~/widgets/cart/summary";
 import { AddressStep } from "~/widgets/checkout/address-step";
 import { ChangedDialog } from "~/widgets/checkout/changed-dialog";
-import { DeliverCard } from "~/widgets/checkout/deliver-card";
+import { PaymentStep } from "~/widgets/checkout/payment-step";
 import { ShippingStep } from "~/widgets/checkout/shipping-step";
 import { StepBar, type Step } from "~/widgets/checkout/step-bar";
 import { BackButton } from "~/widgets/phone-bars/back-button";
 
 /** `/checkout` (PRD §12.5, boards `Checkout`, `MobileCheckout` and their
- * `…NewAddress`, `…Shipping` and `…Changed`): one page, its steps in
+ * `…NewAddress`, `…Shipping`, `…Payment`, `…Wallet` and `…Changed`): one page, its steps in
  * `?step=`. */
 export function CheckoutView() {
   const t = useT();
@@ -54,11 +62,37 @@ export function CheckoutView() {
   );
   const step = chosen ? asked : "address";
 
-  const empty = cart?.totals.itemCount === 0;
+  const client = useQueryClient();
+  const cartKey = cartKeys.of(useLocale());
+  const [code, setCode] = useState<string | null>(null);
+  const discount = useDiscount(code, cart);
+  const total = (cart?.totals.total ?? 0) - (discount.data?.amount ?? 0);
+  const wallet = useWallet();
+  const [picked, setPicked] = useState<PaymentMethod>("wallet");
+  const canUseWallet = !!wallet.data && wallet.data.balance >= total;
+  const method = canUseWallet ? picked : "gateway";
+  const { mutate, reset, isPending, isSuccess } = useCheckout();
+  /** From the press until this page is gone. */
+  const paying = isPending || isSuccess;
+
+  // What was paid for leaves the cart, which is no reason to go back to it.
+  const empty = cart?.totals.itemCount === 0 && !paying;
   useEffect(() => {
     if (signedOut) session.onSignedOut();
     else if (empty) router.replace("/cart");
   }, [signedOut, empty, router]);
+
+  useEffect(() => {
+    // Back from the payment page, the browser shows this one as it was left.
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      reset();
+      void client.invalidateQueries({ queryKey: cartKeys.all });
+      void client.invalidateQueries({ queryKey: walletKeys.all });
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [client, reset]);
 
   const errorText = useErrorText();
   const [checking, setChecking] = useState(false);
@@ -84,6 +118,64 @@ export function CheckoutView() {
     else void setStep("payment");
   };
 
+  const pay = () => {
+    if (paying || !cart || !chosen) return;
+    mutate(
+      {
+        addressId: chosen.id,
+        paymentMethod: method,
+        items: itemsOf(cart),
+        total,
+        discountCode: discount.data?.code,
+      },
+      {
+        onSuccess: ({ order, paymentUrl }) => {
+          if (paymentUrl) {
+            window.location.assign(paymentUrl);
+            return;
+          }
+          void client.invalidateQueries({ queryKey: cartKeys.all });
+          void client.invalidateQueries({ queryKey: walletKeys.all });
+          router.push(`/checkout/result?order=${order.id}`);
+        },
+        onError: (error) => refused(error, cart),
+      },
+    );
+  };
+
+  /** Nothing was charged: shows why, and what is true now. */
+  const refused = (error: Error, seen: Cart) => {
+    const { code: reason = "", details } =
+      error instanceof ApiError ? error : {};
+    if (reason === "CART_CHANGED" && details?.cart) {
+      const now = details.cart as Cart;
+      client.setQueryData(cartKey, now);
+      // The code's discount can be what changed.
+      if (code) void discount.refetch();
+      if (now.totals.itemCount === 0) return;
+      setChanges(changesOf(seen, now));
+      setAsking(true);
+      return;
+    }
+    if (reason.startsWith("CODE_")) {
+      // Asked again, its field says why.
+      void discount.refetch();
+      return;
+    }
+    if (reason === "INSUFFICIENT_FUNDS") {
+      void client.invalidateQueries({ queryKey: walletKeys.all });
+    }
+    toast.error(
+      reason === "INSUFFICIENT_FUNDS"
+        ? t("checkout.pay.walletLow")
+        : reason === "PAYMENT_PROVIDER_ERROR"
+          ? t("checkout.pay.pageDown")
+          : errorText(error),
+      { duration: TOAST_MS.error },
+    );
+  };
+
+  const amount = { n: () => <AnimatedNumber value={total} money /> };
   const next =
     step === "address"
       ? {
@@ -91,15 +183,30 @@ export function CheckoutView() {
           reason:
             addresses?.length === 0 ? t("checkout.addFirstTip") : undefined,
           onClick: () => void setStep("shipping"),
+          label: t("checkout.toShipping"),
+          short: t("checkout.continue"),
         }
       : step === "shipping"
         ? {
             ready: !!cart,
             loading: checking,
             onClick: () => void toPayment(),
+            label: t("checkout.toPayment"),
+            short: t("checkout.continue"),
           }
-        : // shortcut: payment only shows where it goes, 7D adds the methods and Pay.
-          undefined;
+        : {
+            // Never with a total that is about to change.
+            ready: !!cart && !wallet.isPending && !discount.isFetching,
+            loading: paying,
+            onClick: pay,
+            label: t.rich(
+              method === "wallet"
+                ? "checkout.pay.payWallet"
+                : "checkout.pay.pay",
+              amount,
+            ),
+            short: t.rich("checkout.pay.pay", amount),
+          };
 
   return (
     <>
@@ -111,7 +218,17 @@ export function CheckoutView() {
             {step === "shipping" && chosen ? (
               <ShippingStep address={chosen} cart={cart} />
             ) : step === "payment" && chosen ? (
-              <DeliverCard address={chosen} />
+              <PaymentStep
+                address={chosen}
+                cart={cart}
+                total={total}
+                wallet={wallet}
+                method={method}
+                onMethod={setPicked}
+                code={code}
+                onCode={setCode}
+                discount={discount}
+              />
             ) : (
               <AddressStep chosen={chosen} />
             )}
@@ -119,22 +236,17 @@ export function CheckoutView() {
           {cart ? (
             <Summary
               cart={cart}
-              note={t("checkout.codeNote")}
-              // Phones have the total in the bar.
-              className="max-md:hidden"
+              code={discount.data}
+              note={t(
+                step === "payment" ? "checkout.pay.held" : "checkout.codeNote",
+              )}
+              // Phones have the total in the bar, and all of it before paying.
+              className={step === "payment" ? undefined : "max-md:hidden"}
               action={
-                next ? (
-                  <Continue {...next}>
-                    {t(
-                      step === "address"
-                        ? "checkout.toShipping"
-                        : "checkout.toPayment",
-                    )}
-                    <Icon icon={ArrowRight02Icon} size={18} flip />
-                  </Continue>
-                ) : (
-                  <></>
-                )
+                <Continue {...next} className="max-md:hidden">
+                  {next.label}
+                  <Icon icon={ArrowRight02Icon} size={18} flip />
+                </Continue>
               }
             />
           ) : isError ? (
@@ -158,27 +270,25 @@ export function CheckoutView() {
           )}
         </div>
       </main>
-      {next && (
-        <div
-          data-action-bar
-          className="bg-background border-border fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(15_16_18/.12)] md:hidden"
-        >
-          {cart ? (
-            <BarTotal cart={cart} />
-          ) : (
-            <Skeleton className="h-9 w-24 rounded-lg" />
-          )}
-          <Continue {...next} className="max-w-[210px] flex-1">
-            {t("checkout.continue")}
-          </Continue>
-        </div>
-      )}
+      <div
+        data-action-bar
+        className="bg-background border-border fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(15_16_18/.12)] md:hidden"
+      >
+        {cart ? (
+          <BarTotal cart={cart} code={discount.data} />
+        ) : (
+          <Skeleton className="h-9 w-24 rounded-lg" />
+        )}
+        <Continue {...next} className="max-w-[210px] flex-1">
+          {next.short}
+        </Continue>
+      </div>
       {cart && (
         <ChangedDialog
           open={asking}
           onOpenChange={setAsking}
           changes={changes}
-          total={cart.totals.total}
+          total={total}
           onContinue={() => {
             setAsking(false);
             void setStep("payment");
@@ -224,7 +334,10 @@ function Header({ step }: { step: Exclude<Step, "cart"> }) {
 function Continue({
   ready,
   reason,
-  ...props
+  loading,
+  onClick,
+  className,
+  children,
 }: {
   ready: boolean;
   /** Why it is off. */
@@ -234,7 +347,11 @@ function Continue({
   className?: string;
   children: React.ReactNode;
 }) {
-  const button = <Button size="lg" disabled={!ready} {...props} />;
+  const button = (
+    <Button size="lg" disabled={!ready} {...{ loading, onClick, className }}>
+      {children}
+    </Button>
+  );
   if (!reason) return button;
   return (
     <Tooltip>

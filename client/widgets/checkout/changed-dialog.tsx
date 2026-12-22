@@ -48,11 +48,14 @@ export function ChangedDialog({
               {t("changed.text")}
             </p>
           </div>
-          <ul className="border-border divide-border mt-4 divide-y rounded-[14px] border">
-            {changes.map((change) => (
-              <Changed key={change.line.offerId} change={change} />
-            ))}
-          </ul>
+          {/* None when only the shipping fee or the code's discount changed. */}
+          {changes.length > 0 && (
+            <ul className="border-border divide-border mt-4 divide-y rounded-[14px] border">
+              {changes.map((change) => (
+                <Changed key={change.line.offerId} change={change} />
+              ))}
+            </ul>
+          )}
           <p className="mt-3.5 flex items-center justify-between gap-3 text-sm">
             {t("changed.total")}
             <strong className="font-price text-base font-extrabold">
