@@ -59,9 +59,8 @@ export async function translatePost(
   kind: keyof typeof POSTS,
   id: Types.ObjectId,
 ): Promise<void> {
-  // The fake driver would show "[fa] …" as a translation; without Gemini a
-  // post reads as written, like a description (PRD §4.15.3).
-  if (getEnv().TRANSLATE_DRIVER !== "gemini") return;
+  // Without Gemini a post reads as written (PRD §4.15.3).
+  if (!getEnv().GEMINI_API_KEY) return;
   const { model, fields } = POSTS[kind];
   // One model at a time; the three are alike where it matters here.
   const posts = model as unknown as typeof Question;

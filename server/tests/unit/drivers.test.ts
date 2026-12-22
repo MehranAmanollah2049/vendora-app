@@ -16,10 +16,7 @@ import {
   realtime,
 } from "../../src/lib/drivers/realtime.js";
 import { createLocalDriver } from "../../src/lib/drivers/storage.js";
-import {
-  parseTranslations,
-  translator,
-} from "../../src/lib/drivers/translate.js";
+import { parseTranslations } from "../../src/lib/drivers/translate.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -161,18 +158,6 @@ describe("local drivers", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("translate: the fake driver prefixes the locale", async () => {
-    const { lang, texts } = await translator().translateAll(["Red mug"]);
-    expect(lang).toBe("en");
-    expect(texts).toEqual({
-      en: ["Red mug"],
-      fa: ["[fa] Red mug"],
-      ar: ["[ar] Red mug"],
-      ckb: ["[ckb] Red mug"],
-    });
-    expect((await translator().translateAll(["لیوان قرمز"])).lang).toBe("fa");
   });
 
   it("translate: Gemini's answer must cover every text in every locale", () => {

@@ -23,7 +23,7 @@ import { cookieHeader, createUser, signIn, type Jar } from "../helpers/auth.js";
 import { useTestDb } from "../helpers/db.js";
 import { APP_ORIGIN } from "../setup.js";
 
-// Gemini answers like the fake driver: "[fa] …" into every other locale.
+// Gemini answers "[fa] …" into every locale but the one it was written in.
 vi.mock("../../src/lib/drivers/gemini.js", async (original) => ({
   ...(await original<typeof Gemini>()),
   askGemini: vi.fn((parts: { text: string }[]) => {
@@ -66,9 +66,9 @@ const persian = { rating: 5, ...text };
 
 let jar: Jar;
 const env = getEnv();
-const driver = env.TRANSLATE_DRIVER;
+const key = env.GEMINI_API_KEY;
 beforeEach(async () => {
-  env.TRANSLATE_DRIVER = "gemini";
+  env.GEMINI_API_KEY = "test-key";
   await insertDemoData(mongoose.connection.db!, data);
   await createUser();
   jar = await signIn(app);
@@ -171,8 +171,8 @@ describe("reviews", () => {
     }
   });
 
-  it("is not made by the fake driver: the post reads as written", async () => {
-    env.TRANSLATE_DRIVER = "fake";
+  it("is not made without a Gemini key: the post reads as written", async () => {
+    env.GEMINI_API_KEY = undefined;
     await send("put", `${base}/reviews/me`, persian).expect(201);
     await settleAfterResponse();
     const saved = await Review.findOne({ title: persian.title }).lean();
@@ -205,7 +205,7 @@ describe("reviews", () => {
 });
 
 afterEach(() => {
-  env.TRANSLATE_DRIVER = driver;
+  env.GEMINI_API_KEY = key;
 });
 
 describe("questions and answers", () => {
