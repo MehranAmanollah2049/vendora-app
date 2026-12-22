@@ -99,8 +99,8 @@ Branch `feat/8g-account-visits` · PR `Recent visits`
 
 Boards: `AccountVisits`, `AccountVisitsEmpty`, `MobileAccountVisits`, `MobileAccountVisitsEmpty`
 
-- [ ] **8G.1** `server`: Remove one, clear all (7 days, 20 max).
-- [ ] **8G.2** `client`: Cards grouped by day with Remove, Clear all.
+- [x] **8G.1** `server`: Remove one, clear all (7 days, 20 max).
+- [x] **8G.2** `client`: Cards grouped by day with Remove, Clear all.
 
 **Done when:** visits from product pages appear grouped by day.
 

@@ -873,6 +873,8 @@ Built in 3B (home, bottom half):
 - `StoreCard` = `{ slug, name, isPlatform, logo, description, city, country, rating: { avg, count }, salesCount, productCount, likes }`, in the page's language; `logo` and `description` may be `null`.
 - `GET /visits` → `{ data: (ProductCard & { visitedAt })[] }`, the caller's own, the newest first. Not paged (at most 20).
 - `POST /visits { productId }` → `204`: records a visit; a repeat moves it to the front. `404` for a product that isn't approved.
+- `DELETE /visits/:productId` (8G) → `204`: removes one; one that isn't there is still `204`.
+- `DELETE /visits` (8G) → `204`: clears all of the caller's.
 
 Built in 4A (product list):
 
