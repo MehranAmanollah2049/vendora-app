@@ -134,13 +134,13 @@ export function OrdersView() {
           q={q}
           busy={isPlaceholderData && isFetching}
           onSearch={(next) => void setParams({ q: next || null, page: null })}
-          className="mx-4 mt-3 mb-1 md:hidden"
+          className="mx-4 my-3 md:hidden"
         />
 
         <Swap id={`${tab}-${state}`}>
           {state === "loading" &&
             (counts[tab] > 0 ? (
-              <div className="flex flex-col gap-3 p-4 md:p-5">
+              <div className="flex flex-col md:gap-3 md:p-5">
                 {Array.from({ length: Math.min(counts[tab], 2) }, (_, i) => (
                   <OrderSkeleton key={i} />
                 ))}
@@ -187,7 +187,7 @@ export function OrdersView() {
             />
           )}
           {state === "ready" && (
-            <div className="flex flex-col gap-3 p-4 md:p-5">
+            <div className="flex flex-col md:gap-3 md:p-5">
               {orders.map((order) => (
                 <OrderCard
                   key={order.id}
@@ -393,7 +393,7 @@ function OrderSkeleton() {
   return (
     <div
       aria-hidden
-      className="border-border flex flex-col gap-3 rounded-2xl border px-4 py-3.5 md:p-5"
+      className="max-md:border-muted md:border-border flex flex-col gap-3 px-4 py-3.5 max-md:border-t-8 md:rounded-2xl md:border md:p-5"
     >
       <div className="flex items-center gap-3">
         <Skeleton className="h-6 w-24 rounded-full" />

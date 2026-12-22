@@ -111,7 +111,7 @@ function HoldLine({ expiresAt }: { expiresAt: string }) {
  * shipment (or the hold, delivery or refund) and the payment line; the first
  * items; Pay / Cancel order while unpaid, Write a review once delivered.
  * Phones: status and Details, then number and total, then the date; each
- * order is its own card (owner, 2026-12-22).
+ * order is its own section under an 8px grey band (owner, 2026-12-22).
  */
 export const OrderCard = memo(function OrderCard({
   order,
@@ -135,7 +135,7 @@ export const OrderCard = memo(function OrderCard({
   return (
     <article
       aria-label={td("order", { number: order.number })}
-      className="bg-background border-border rounded-2xl border"
+      className="bg-background max-md:border-muted md:border-border max-md:border-t-8 md:rounded-2xl md:border"
     >
       <div className="md:border-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 px-4 pt-3.5 pb-2.5 md:flex md:flex-wrap md:gap-3 md:border-b md:px-5 md:py-4">
         <StatusBadge
