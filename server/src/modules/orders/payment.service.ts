@@ -14,7 +14,9 @@ import { notify } from "../notifications/notification.service.js";
 import { userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import { postEntry, postToWallet } from "../wallet/ledger.service.js";
+import { toPublicOrder } from "./checkout.service.js";
 import { Order, type OrderFields } from "./order.model.js";
+import type { CheckoutResult } from "./order.types.js";
 import { Shipment } from "./shipment.model.js";
 
 /** Turns an unpaid order into a paid one (PRD §4.9 step 6), once: `null` when
@@ -212,4 +214,39 @@ export async function verifyPayment(
   if (!order.payment.intentId) return order;
   await confirmPayment(order.payment.intentId);
   return (await find())!;
+}
+
+/** "Pay $X" on an unpaid order (PRD §4.9 step 8): the page to pay it on. One
+ * paid meanwhile is applied instead; a payment the provider gave up on is
+ * replaced by a new one. A declined card keeps its payment, which can be
+ * tried again. An order that is over has no page. */
+export async function retryPayment(
+  userId: Types.ObjectId,
+  orderId: string,
+  locale: Locale,
+): Promise<CheckoutResult> {
+  const find = () => Order.findOne({ _id: orderId, userId }).lean();
+  let order = await find();
+  if (!order) throw new NotFoundError("Order not found");
+  const { intentId } = order.payment;
+  if (order.status === "pending_payment" && intentId) {
+    const intent = await payments().retrieveIntent(intentId);
+    if (intent?.status === "succeeded") await confirmPayment(intentId);
+    if (!intent || intent.status === "canceled") {
+      // It can never be paid, so nothing is lost by forgetting it.
+      await Order.updateOne(
+        {
+          _id: order._id,
+          status: "pending_payment",
+          "payment.intentId": intentId,
+        },
+        { $unset: { "payment.intentId": 1, "payment.url": 1 } },
+      );
+    }
+    order = (await find())!;
+  }
+  return {
+    order: toPublicOrder(order),
+    paymentUrl: await paymentUrlOf(order, locale),
+  };
 }

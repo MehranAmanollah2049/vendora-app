@@ -1,4 +1,6 @@
 import type { OrderFields } from "./order.model.js";
+import type { OrderTab } from "./order.schemas.js";
+import type { ShipmentFields } from "./shipment.model.js";
 
 /** What `POST /checkout` answers with (PRD §7.3). */
 export type PublicOrder = {
@@ -52,3 +54,27 @@ export type ActiveOrder = {
     trackingNumber: string | null;
   }[];
 };
+
+/** One order of `GET /me/orders` (PRD §7.3), in one language. */
+export type OrderCard = PublicOrder & {
+  createdAt: string;
+  paymentMethod: OrderFields["payment"]["method"];
+  paidAt: string | null;
+  shipments: {
+    id: string;
+    store: { name: string };
+    status: ShipmentFields["status"];
+    /** When it reached that status. */
+    since: string;
+  }[];
+  /** The first few, for the thumbnails. */
+  items: {
+    title: string;
+    image: string;
+    qty: number;
+    product: { id: string; slug: string };
+  }[];
+};
+
+/** What `GET /me/orders` answers with besides its page: the tabs' counts. */
+export type OrderCounts = Record<OrderTab, number>;
