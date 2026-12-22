@@ -67,15 +67,10 @@ export function AddToCart({
         className,
       )}
     >
-      <AnimatePresence
-        // Another seller or variant starts over without the slide: only
-        // adding or removing this offer slides (`initial` skips the mount).
-        key={offer?.id}
-        initial={false}
-        mode="popLayout"
-        custom={from}
-      >
+      <AnimatePresence initial={false} mode="popLayout" custom={from}>
         <motion.div
+          // Keyed by "in the cart" alone: another seller or variant slides
+          // only when that changes (button ↔ stepper), else it stays put.
           key={String(inCart)}
           custom={from}
           variants={{

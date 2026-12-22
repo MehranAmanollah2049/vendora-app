@@ -116,6 +116,28 @@ it("shows another variant's button at once, without a slide", () => {
   );
 });
 
+it("slides to the stepper for a variant already in the cart", async () => {
+  const other = { id: "b".repeat(24), price: 2500 };
+  setGuestItems([{ offerId: other.id, qty: 1, price: other.price }]);
+  const queries = client();
+  const { rerender } = render(
+    <QueryClientProvider client={queries}>
+      <Button />
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(sent).toHaveBeenCalled());
+  rerender(
+    <QueryClientProvider client={queries}>
+      <Button offer={other} />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("button", { name: "Add one" });
+  // The button is still sliding out.
+  expect(
+    screen.getByRole("button", { name: "Add to cart" }),
+  ).toBeInTheDocument();
+});
+
 it("turns into a stepper that stops at the stock and goes back to the button", async () => {
   const user = renderButton();
   await user.click(screen.getByRole("button", { name: "Add to cart" }));
