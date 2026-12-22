@@ -44,7 +44,7 @@ const HEAD =
 const TITLE = "flex items-center gap-2 text-[17px] font-bold";
 
 // shortcut: the rate of the demo settings, until the client reads settings.
-const COMMISSION = 0.05;
+export const COMMISSION = 0.05;
 const RECENT = 4;
 
 const STEPS = [
