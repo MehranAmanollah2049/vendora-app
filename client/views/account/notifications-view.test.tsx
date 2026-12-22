@@ -115,6 +115,9 @@ it("lists them with the unread one marked, and filters by category", async () =>
     lamp.querySelector('[aria-label="Unread"]:not([aria-hidden="true"])'),
   ).toBeNull();
   expect(screen.getByRole("tab", { name: /Unread/ })).toHaveTextContent("1");
+  expect(
+    screen.getAllByRole("button", { name: "Mark all as read" }).length,
+  ).toBeGreaterThan(0);
 
   fireEvent.click(screen.getByRole("button", { name: "Security" }));
   await waitFor(() =>

@@ -88,6 +88,7 @@ function useCategories(): NotificationCategory[] {
  */
 export function NotificationsView() {
   const t = useT("account.notifications");
+  const tn = useT("notifications");
   const ts = useT("shell");
   const [{ tab, category, page }, setParams] = useQueryStates(params);
   const unread = useUnreadCount().data ?? 0;
@@ -106,7 +107,7 @@ export function NotificationsView() {
         canMarkAll && (
           <Button
             variant="icon"
-            aria-label={t("markAll")}
+            aria-label={tn("markAll")}
             disabled={markAll.isPending}
             onClick={markAllRead}
           >
@@ -124,7 +125,7 @@ export function NotificationsView() {
               loading={markAll.isPending}
               onClick={markAllRead}
             >
-              {t("markAll")}
+              {tn("markAll")}
             </Button>
           )}
         </div>
