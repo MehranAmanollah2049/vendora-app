@@ -6,10 +6,11 @@ import { PERSONAL } from "~/lib/query-client";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
-import type { FavoriteList } from "./types";
+import type { FavoriteList, ListItem } from "./types";
 
 export const listKeys = {
   all: ["lists"] as const,
+  items: (id: string) => [...listKeys.all, id, "items"] as const,
 };
 
 export const isMember = () => readCookie("csrf_token") !== undefined;
@@ -105,5 +106,45 @@ export function useDeleteList() {
       ),
     onError: (error) =>
       toast.error(errorText(error), { duration: TOAST_MS.error }),
+  });
+}
+
+/** One list's products as cards, newest first (8F). All of them: a list
+ * holds 200 at most, so it isn't paged (PRD §14.6). */
+export function useListItems(id: string) {
+  return useQuery({
+    queryKey: listKeys.items(id),
+    queryFn: ({ signal }) =>
+      api.get<ListItem[]>(`/lists/${id}/items`, { signal }),
+    enabled: isMember,
+    meta: PERSONAL,
+  });
+}
+
+/** Takes a product out of `listId` and, with `to`, puts it at the front of
+ * that list. Both caches change only once the server agrees. */
+export function useMoveItem(listId: string) {
+  const client = useQueryClient();
+  const errorText = useErrorText();
+  return useMutation({
+    mutationFn: ({ productId, to }: { productId: string; to?: string }) =>
+      to
+        ? api.post(`/lists/${listId}/items/${productId}/move`, {
+            toListId: to,
+          })
+        : api.delete(`/lists/${listId}/items/${productId}`),
+    onSuccess: (_, { productId, to }) => {
+      client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
+        withItem(lists, { add: to ? [to] : [], remove: [listId] }, productId),
+      );
+      client.setQueryData<ListItem[]>(listKeys.items(listId), (items = []) =>
+        items.filter((item) => item.id !== productId),
+      );
+      if (to) void client.invalidateQueries({ queryKey: listKeys.items(to) });
+    },
+    onError: (error) => {
+      toast.error(errorText(error), { duration: TOAST_MS.error });
+      void client.invalidateQueries({ queryKey: listKeys.all });
+    },
   });
 }
