@@ -415,6 +415,88 @@
       },
       "loadFailed": "Couldn't load your posts"
     },
+    "partner": {
+      "subtitle": "Open your own store, or help run Vendora.",
+      "loadFailed": "Your requests didn’t load",
+      "retry": "Try again",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "waiting": "An admin is reviewing it. We will notify you either way.",
+      "again": "Request again",
+      "rejected": "Request not approved",
+      "reason": "Reason: {reason}",
+      "cancel": "Cancel request",
+      "cancelled": "Request cancelled",
+      "sent": "Request sent",
+      "send": "Send request",
+      "keep": "Not now",
+      "seller": {
+        "title": "Become a seller",
+        "text": "Open your own store and sell next to the official Vendora store.",
+        "start": "Start my request",
+        "open": "Open seller panel",
+        "pending": "Request sent for “{store}”",
+        "approved": "Your store “{store}” is open",
+        "approvedText": "Add your first product from the seller panel. It's now in your account menu.",
+        "points": {
+          "commission": "{rate} commission per sale, nothing else",
+          "earnings": "Earnings move to your balance once delivered",
+          "store": "Your own store page, discount codes and Q&A"
+        }
+      },
+      "admin": {
+        "title": "Become an admin",
+        "text": "Run the marketplace: review products, requests and payouts. In this demo anyone can ask.",
+        "start": "Request admin access",
+        "open": "Open admin panel",
+        "pending": "Request sent",
+        "approved": "You're an admin now",
+        "approvedText": "The admin panel is in your account menu.",
+        "askTitle": "Request admin access?",
+        "askText": "An admin reviews the request. Admins see every order, request and setting.",
+        "points": {
+          "products": "Approve products and edit suggestions",
+          "sellers": "Approve sellers and withdrawals",
+          "settings": "Manage discount codes and settings"
+        }
+      },
+      "form": {
+        "title": "Become a seller",
+        "text": "Tell buyers who you are. An admin reviews it, usually within a day.",
+        "storeName": "Store name",
+        "storeNameHint": "e.g. Morgan Audio",
+        "link": "Your store link:",
+        "slugHint": "your-store-name",
+        "description": "Description",
+        "descriptionHint": "What do you sell? Buyers see this on your store page.",
+        "businessType": "Business type",
+        "types": {
+          "individual": "Individual",
+          "company": "Company"
+        },
+        "email": "Contact email",
+        "phone": "Contact phone",
+        "country": "Country",
+        "city": "City",
+        "line1": "Business address",
+        "send": "Send request",
+        "cancel": "Cancel",
+        "sent": "Request sent",
+        "errors": {
+          "storeName": "Name your store (2 to 60 characters)",
+          "description": "Add a short description",
+          "businessType": "Choose a business type",
+          "email": "Enter a valid email",
+          "phone": "Add the country code, like +964",
+          "country": "Choose a country",
+          "city": "Enter a city",
+          "line1": "Enter the business address"
+        }
+      }
+    },
     "notifications": {
       "tabs": {
         "all": "All",
