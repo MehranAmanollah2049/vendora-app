@@ -53,3 +53,15 @@ export async function releaseStock(
     { session },
   );
 }
+
+/** What an unpaid order held is sold once it is paid. */
+export async function sellStock(
+  { offerId, qty }: Held,
+  session: ClientSession,
+): Promise<void> {
+  await Offer.updateOne(
+    { _id: offerId },
+    { $inc: { stock: -qty, reserved: -qty } },
+    { session },
+  );
+}

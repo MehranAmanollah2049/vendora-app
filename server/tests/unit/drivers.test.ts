@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { jobs, onJob } from "../../src/lib/drivers/jobs.js";
 import { consoleOutbox, sendMail } from "../../src/lib/drivers/mail.js";
-import { createFakePaymentDriver } from "../../src/lib/drivers/payment.js";
+import {
+  createFakePaymentDriver,
+  createMockGatewayDriver,
+} from "../../src/lib/drivers/payment.js";
 import {
   createPusherDriver,
   realtime,
@@ -81,10 +84,71 @@ describe("local drivers", () => {
 
   it("payment: the fake driver succeeds at once and can be re-read", async () => {
     const driver = createFakePaymentDriver();
-    const intent = await driver.createIntent(1250);
-    expect(intent).toMatchObject({ amount: 1250, status: "succeeded" });
-    expect(await driver.retrieveIntent(intent.id)).toEqual(intent);
+    const { id, url } = await driver.createIntent({
+      amount: 1250,
+      orderId: "o1",
+      returnUrl: "http://localhost:3000/back",
+    });
+    expect(url).toBe("http://localhost:3000/back");
+    expect(await driver.retrieveIntent(id)).toEqual({
+      id,
+      amount: 1250,
+      status: "succeeded",
+    });
     expect(await driver.retrieveIntent("pi_unknown")).toBeUndefined();
+  });
+
+  it("payment: the MockGateway driver speaks the Stripe template", async () => {
+    const driver = createMockGatewayDriver({
+      MOCKGATEWAY_SLUG: "shop",
+      MOCKGATEWAY_API_KEY: "sk_test_1",
+    });
+    const intent = {
+      id: "pi_1",
+      amount: 1250,
+      amount_received: 1250,
+      status: "requires_payment_method",
+    };
+    const answer = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", answer);
+    try {
+      answer.mockResolvedValueOnce(
+        Response.json({
+          ...intent,
+          next_action: { redirect_to_url: { url: "https://pay.example/1" } },
+        }),
+      );
+      const order = { amount: 1250, orderId: "o1", returnUrl: "http://x/back" };
+      expect(await driver.createIntent(order)).toEqual({
+        id: "pi_1",
+        url: "https://pay.example/1",
+      });
+      const [url, init] = answer.mock.calls[0]!;
+      expect(url).toBe("https://mockgateway.com/api/pg/shop/init");
+      expect(JSON.parse(init!.body as string)).toEqual({
+        amount: 1250,
+        currency: "usd",
+        metadata: { order_id: "o1" },
+        return_url: "http://x/back",
+      });
+
+      // Declined or not tried yet: both can still be paid.
+      answer.mockResolvedValueOnce(Response.json(intent));
+      expect(await driver.retrieveIntent("pi_1")).toEqual({
+        id: "pi_1",
+        amount: 1250,
+        status: "requires_payment",
+      });
+      answer.mockResolvedValueOnce(new Response("{}", { status: 404 }));
+      expect(await driver.retrieveIntent("pi_2")).toBeUndefined();
+      answer.mockResolvedValueOnce(new Response("oops", { status: 500 }));
+      await expect(driver.retrieveIntent("pi_1")).rejects.toMatchObject({
+        status: 502,
+        code: "PAYMENT_PROVIDER_ERROR",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("translate: the fake driver prefixes the locale", async () => {

@@ -22,6 +22,7 @@ export function checkDemoData(ctx: SeedContext): string[] {
     ...checkRefs(data),
     ...checkProducts(data),
     ...checkTotals(ctx, data),
+    ...checkLedger(data),
   );
   return problems;
 }
@@ -170,6 +171,20 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
     }
   }
   return problems;
+}
+
+/** Every balance is the sum of its entries (PRD §3.12). */
+function checkLedger({ accounts, ledgerEntries }: DemoData): string[] {
+  return accounts.flatMap((account) =>
+    (["available", "pending"] as const).flatMap((bucket) => {
+      const sum = ledgerEntries
+        .filter((e) => e.accountId.equals(account._id) && e.bucket === bucket)
+        .reduce((total, e) => total + e.amount, 0);
+      return sum === account[bucket]
+        ? []
+        : [`account ${account.owner}: ${bucket} isn't the sum of its entries`];
+    }),
+  );
 }
 
 /** The amounts PRD §18.3 and task 0G promise. */

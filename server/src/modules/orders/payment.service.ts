@@ -1,0 +1,176 @@
+import { trusted, type ClientSession, type Types } from "mongoose";
+
+import { getEnv } from "../../config/env.js";
+import { afterCommit, inTransaction } from "../../lib/after-commit.js";
+import { payments } from "../../lib/drivers/payment.js";
+import { realtime } from "../../lib/drivers/realtime.js";
+import { NotFoundError } from "../../lib/errors.js";
+import { localePath, type Locale } from "../../lib/locale.js";
+import { logger } from "../../lib/logger.js";
+import { Cart } from "../cart/cart.model.js";
+import { sellStock } from "../catalog/offer-stock.service.js";
+import { addSales } from "../catalog/product-stats.service.js";
+import { userChannel } from "../realtime/realtime.service.js";
+import { Store } from "../stores/store.model.js";
+import { postEntry, postToWallet } from "../wallet/ledger.service.js";
+import { Order, type OrderFields } from "./order.model.js";
+import { Shipment } from "./shipment.model.js";
+
+/** Turns an unpaid order into a paid one (PRD §4.9 step 6), once: `null` when
+ * it isn't unpaid any more. A wallet pays here; a card has paid already. */
+export async function payOrder(
+  orderId: Types.ObjectId,
+  session: ClientSession,
+): Promise<OrderFields | null> {
+  const now = new Date();
+  const order = await Order.findOneAndUpdate(
+    { _id: orderId, status: "pending_payment" },
+    {
+      $set: { status: "paid", "payment.status": "paid", "payment.paidAt": now },
+    },
+    { session, returnDocument: "after" },
+  ).lean();
+  if (!order) return null;
+  const { userId, payment, totals } = order;
+  if (payment.method === "wallet") {
+    await postToWallet(session, userId, {
+      amount: -totals.total,
+      kind: "order_payment",
+      ref: { orderId },
+    });
+  }
+
+  await Shipment.updateMany(
+    { orderId },
+    {
+      $set: { status: "paid" },
+      $push: { history: { status: "paid", at: now, by: "buyer", userId } },
+    },
+    { session },
+  );
+  const shipments = await Shipment.find({ orderId }).session(session).lean();
+  const vendora = await Store.findOne({ isPlatform: true })
+    .select("_id")
+    .session(session)
+    .lean();
+  // One at a time: a transaction can't run two operations at once.
+  for (const s of shipments) {
+    const ref = { orderId, shipmentId: s._id };
+    await postEntry(session, {
+      owner: s.storeId.equals(vendora?._id)
+        ? "platform"
+        : `store:${s.storeId.toHexString()}`,
+      bucket: "pending",
+      amount: s.sellerNet,
+      kind: "sale_pending",
+      ref,
+    });
+    for (const [kind, amount] of [
+      ["commission", s.commission],
+      ["shipping_fee", s.shippingFee],
+      ["platform_discount", -s.platformDiscount],
+    ] as const) {
+      const bucket = "available";
+      await postEntry(session, {
+        owner: "platform",
+        bucket,
+        amount,
+        kind,
+        ref,
+      });
+    }
+    for (const item of s.items) {
+      await sellStock(item, session);
+      await addSales(item.productId, item.qty, session);
+    }
+  }
+  const bought = shipments.flatMap((s) => s.items.map((i) => i.offerId));
+  await Cart.updateOne(
+    { userId },
+    {
+      $pull: { items: { offerId: { $in: bought } } },
+      $inc: { version: 1 },
+    },
+    { session },
+  );
+  afterCommit(session, "order event", () =>
+    realtime().publish(userChannel(userId), "order.updated", {
+      id: orderId.toHexString(),
+      status: "paid",
+    }),
+  );
+  return order;
+}
+
+/** Where a card order is paid: made the first time it is asked for, so a
+ * provider that was down can be tried again on the same order. */
+export async function paymentUrlOf(
+  { _id, status, totals, payment }: OrderFields,
+  locale: Locale,
+): Promise<string | undefined> {
+  if (status !== "pending_payment") return undefined;
+  if (payment.url) return payment.url;
+  const returnUrl = new URL(
+    localePath(locale, "/checkout/result"),
+    getEnv().APP_URL,
+  );
+  returnUrl.searchParams.set("order", _id.toHexString());
+  const { id, url } = await payments().createIntent({
+    amount: totals.total,
+    orderId: _id.toHexString(),
+    returnUrl: returnUrl.href,
+  });
+  const { matchedCount } = await Order.updateOne(
+    { _id, "payment.intentId": null },
+    { $set: { "payment.intentId": id, "payment.url": url } },
+  );
+  if (matchedCount === 1) return url;
+  // The same checkout, sent twice at once: only one of the pages is used.
+  return (await Order.findById(_id).lean())?.payment.url;
+}
+
+/** Asks the provider whether a card payment went through, and applies it.
+ * Webhooks and the return page both come here, in any order and any number of
+ * times. */
+export async function confirmPayment(intentId: string): Promise<void> {
+  const order = await Order.findOne({ "payment.intentId": intentId }).lean();
+  if (!order || order.payment.status === "paid") return;
+  const intent = await payments().retrieveIntent(intentId);
+  if (intent?.status !== "succeeded") return;
+  if (intent.amount !== order.totals.total) {
+    logger.error({ orderId: order._id, intentId }, "paid amount is wrong");
+    return;
+  }
+  await inTransaction(async (session) => {
+    if (await payOrder(order._id, session)) return;
+    // Too late, the order has ended: the money goes to their wallet.
+    const late = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        status: trusted({ $in: ["expired", "cancelled"] }),
+        "payment.status": trusted({ $ne: "paid" }),
+      },
+      { $set: { "payment.status": "paid", "payment.paidAt": new Date() } },
+      { session },
+    ).lean();
+    if (!late) return;
+    await postToWallet(session, late.userId, {
+      amount: intent.amount,
+      kind: "order_refund",
+      ref: { orderId: late._id, paymentIntentId: intentId },
+    });
+  });
+}
+
+/** The buyer is back from the payment page, maybe before the webhook. */
+export async function verifyPayment(
+  userId: Types.ObjectId,
+  orderId: string,
+): Promise<OrderFields> {
+  const find = () => Order.findOne({ _id: orderId, userId }).lean();
+  const order = await find();
+  if (!order) throw new NotFoundError("Order not found");
+  if (!order.payment.intentId) return order;
+  await confirmPayment(order.payment.intentId);
+  return (await find())!;
+}

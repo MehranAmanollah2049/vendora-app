@@ -9,6 +9,7 @@ import { buildBanners } from "./data/banners.js";
 import { buildBrands } from "./data/brands.js";
 import { buildCategories } from "./data/categories.js";
 import { buildCommunity } from "./data/community.js";
+import { buildDiscountCodes } from "./data/discounts.js";
 import { buildLists } from "./data/lists.js";
 import { buildNotifications } from "./data/notifications.js";
 import { buildOrders } from "./data/orders.js";
@@ -21,6 +22,7 @@ import { buildStoreLikes } from "./data/store-likes.js";
 import { buildStores } from "./data/stores.js";
 import { buildUsers } from "./data/users.js";
 import { buildVisits } from "./data/visits.js";
+import { buildWallets } from "./data/wallets.js";
 
 /** Collection names, as Mongoose will name the models' collections. */
 export const DEMO_COLLECTIONS = {
@@ -45,6 +47,9 @@ export const DEMO_COLLECTIONS = {
   visits: "visits",
   favoriteLists: "favoritelists",
   searchTerms: "searchterms",
+  discountCodes: "discountcodes",
+  accounts: "accounts",
+  ledgerEntries: "ledgerentries",
 } as const;
 
 export function buildDemoData(ctx: SeedContext) {
@@ -115,6 +120,8 @@ export function buildDemoData(ctx: SeedContext) {
     visits: buildVisits(ctx, users, products),
     favoriteLists: buildLists(ctx, users, products),
     searchTerms: buildSearchTerms(ctx),
+    discountCodes: buildDiscountCodes(ctx),
+    ...buildWallets(ctx),
   };
 }
 

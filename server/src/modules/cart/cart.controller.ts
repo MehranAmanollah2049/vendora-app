@@ -2,6 +2,7 @@ import type { Request, RequestHandler, Response } from "express";
 
 import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
+import type { DiscountBody } from "../discounts/discount.schemas.js";
 import type {
   AddItemBody,
   GuestCartBody,
@@ -10,6 +11,7 @@ import type {
 } from "./cart.schemas.js";
 import {
   addItem,
+  discountCart,
   getCart,
   mergeCart,
   moveToCart,
@@ -63,4 +65,9 @@ export const saveForLaterController: RequestHandler = async (req, res) => {
 export const moveToCartController: RequestHandler = async (req, res) => {
   await moveToCart(me(req), offerOf(req), (req.body as QtyBody).qty);
   await sendCart(req, res);
+};
+
+export const discountController: RequestHandler = async (req, res) => {
+  const { code } = req.body as DiscountBody;
+  res.json({ data: await discountCart(me(req), code) });
 };

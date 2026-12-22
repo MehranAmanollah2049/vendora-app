@@ -1,8 +1,8 @@
 // The only place the server reads configuration (PRD §15.1).
 // Every variable is validated at boot; the process exits with a clear list of
 // what is missing or invalid instead of failing later at first use.
-// Variables the server doesn't read yet (QStash, MockGateway)
-// join this schema in the task that first uses them.
+// Variables the server doesn't read yet (QStash) join this schema in the task
+// that first uses them.
 import { z } from "zod";
 
 const LOG_LEVELS = [
@@ -62,7 +62,11 @@ const schema = z
     PUSHER_KEY: z.string().optional(),
     PUSHER_SECRET: z.string().optional(),
     PUSHER_CLUSTER: z.string().optional(),
-    PAYMENT_DRIVER: z.enum(["fake"]),
+    PAYMENT_DRIVER: z.enum(["fake", "mockgateway"]),
+    // For the mockgateway driver only.
+    MOCKGATEWAY_SLUG: z.string().optional(),
+    MOCKGATEWAY_API_KEY: z.string().optional(),
+    MOCKGATEWAY_WEBHOOK_SECRET: z.string().optional(),
     TRANSLATE_DRIVER: z.enum(["fake", "gemini"]),
     // Voice search and review summaries; without a key there are none.
     GEMINI_API_KEY: z.string().optional(),
@@ -97,6 +101,15 @@ const schema = z
         "PUSHER_CLUSTER",
       ] as const) {
         if (!env[key]) problem(key, "Required when REALTIME_DRIVER=pusher");
+      }
+    }
+    if (env.PAYMENT_DRIVER === "mockgateway") {
+      for (const key of [
+        "MOCKGATEWAY_SLUG",
+        "MOCKGATEWAY_API_KEY",
+        "MOCKGATEWAY_WEBHOOK_SECRET",
+      ] as const) {
+        if (!env[key]) problem(key, "Required when PAYMENT_DRIVER=mockgateway");
       }
     }
     if (env.NODE_ENV === "production") {
