@@ -28,6 +28,12 @@ const record = (jar: Jar, body: object) =>
     .set("Cookie", cookieHeader(jar))
     .set("X-CSRF-Token", jar.csrf_token)
     .send(body);
+const remove = (jar: Jar, path: string) =>
+  request(app)
+    .delete(`/api/v1/visits${path}`)
+    .set("Origin", APP_ORIGIN)
+    .set("Cookie", cookieHeader(jar))
+    .set("X-CSRF-Token", jar.csrf_token);
 const list = async (jar: Jar) => {
   const res = await request(app)
     .get("/api/v1/visits")
@@ -99,6 +105,27 @@ describe("visits", () => {
         { $set: { status: "hidden" } },
       );
     await record(jar, { productId: ids[0] }).expect(404);
+  });
+
+  it("removes one, or clears the caller's own only", async () => {
+    await createUser();
+    const jar = await signIn(app);
+    for (const id of [ids[0], ids[1], ids[2]]) {
+      await record(jar, { productId: id }).expect(204);
+    }
+    await remove(jar, `/${ids[1]}`).expect(204);
+    await remove(jar, `/${ids[1]}`).expect(204);
+    expect((await list(jar)).map((v) => v.id)).toEqual([ids[2], ids[0]]);
+    await remove(jar, "/nope").expect(422);
+
+    const others = await Visit.countDocuments();
+    await remove(jar, "").expect(204);
+    expect(await list(jar)).toEqual([]);
+    expect(await Visit.countDocuments()).toBe(others - 2);
+    await request(app)
+      .delete("/api/v1/visits")
+      .set("Origin", APP_ORIGIN)
+      .expect(401);
   });
 
   it("seeded visits validate through the model", async () => {

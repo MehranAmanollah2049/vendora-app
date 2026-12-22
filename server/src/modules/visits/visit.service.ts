@@ -51,3 +51,15 @@ export async function listVisits(
       .visitedAt.toISOString(),
   }));
 }
+
+/** Removing one that isn't there is not an error: the list ends the same. */
+export async function removeVisit(
+  userId: Types.ObjectId,
+  productId: string,
+): Promise<void> {
+  await Visit.deleteOne({ userId, productId: new Types.ObjectId(productId) });
+}
+
+export async function clearVisits(userId: Types.ObjectId): Promise<void> {
+  await Visit.deleteMany({ userId });
+}

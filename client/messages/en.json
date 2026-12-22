@@ -337,6 +337,21 @@
       "moved": "Moved to {name}",
       "remove": "Remove {title} from this list",
       "removed": "Removed from {name}"
+    },
+    "visits": {
+      "subtitle": "Products you opened in the last {days} days, up to {count}.",
+      "clear": "Clear all",
+      "clearAll": "Clear all recent visits",
+      "cleared": "Recent visits cleared",
+      "today": "Today",
+      "remove": "Remove {title} from recent visits",
+      "removeShort": "Remove",
+      "removed": "Removed from recent visits",
+      "loadFailed": "Your recent visits didn’t load",
+      "retry": "Try again",
+      "empty": "No recent visits",
+      "emptyText": "Products you open show up here for {days} days.",
+      "browse": "Browse products"
     }
   },
   "delivery": {
