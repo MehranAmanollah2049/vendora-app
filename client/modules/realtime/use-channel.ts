@@ -4,6 +4,7 @@ import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 
 import { cartKeys } from "~/modules/cart/queries";
+import { orderKeys } from "~/modules/orders/keys";
 import { notificationKeys } from "~/modules/notifications/keys";
 import { walletKeys } from "~/modules/wallet/keys";
 
@@ -15,7 +16,7 @@ const STALE: Record<string, readonly QueryKey[]> = {
   "notification.created": [notificationKeys.all],
   "wallet.updated": [walletKeys.all],
   // Paid: what was bought has left the cart.
-  "order.updated": [cartKeys.all],
+  "order.updated": [cartKeys.all, orderKeys.all],
 };
 
 /** Keeps the cache fresh from a channel's events; `null` listens to nothing.

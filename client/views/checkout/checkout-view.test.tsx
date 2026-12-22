@@ -384,3 +384,20 @@ it("shows what changed when the order is refused, then sends the card to its pag
   expect(keys[0]).not.toBe(keys[1]);
   vi.unstubAllGlobals();
 });
+
+it("goes to the result when the card was paid meanwhile, without a new order", async () => {
+  addresses = [HOME];
+  lines = [lineOf("Speaker")];
+  answers = [{ status: 201, body: { data: { order: order("paid") } } }];
+  const user = load("?step=payment");
+  await screen.findByRole("radio", { name: /Bank card/ });
+  const [pay] = await screen.findAllByRole("button", { name: /^Pay/ });
+  await waitFor(() => expect(pay).not.toHaveAttribute("aria-disabled", "true"));
+  await user.click(pay!);
+  await waitFor(() =>
+    expect(router.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/checkout\/result\?order=/),
+    ),
+  );
+  expect(sent.filter((s) => s.url.endsWith("/checkout"))).toHaveLength(1);
+});

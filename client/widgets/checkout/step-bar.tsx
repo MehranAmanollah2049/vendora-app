@@ -25,16 +25,19 @@ const STEPS = [
 export type Step = (typeof STEPS)[number]["key"];
 
 /** Cart → Address → Shipping → Payment (PRD §12.5). The steps that are done
- * lead back to themselves. */
+ * lead back to themselves; `done`: all of them, once paid. */
 export function StepBar({
   current,
   className,
 }: {
-  current: Step;
+  current: Step | "done";
   className?: string;
 }) {
   const t = useT("cart.steps");
-  const at = STEPS.findIndex(({ key }) => key === current);
+  const at =
+    current === "done"
+      ? STEPS.length
+      : STEPS.findIndex(({ key }) => key === current);
   return (
     <ol
       aria-label={t("label")}

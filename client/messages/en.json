@@ -612,6 +612,26 @@
           "title": "New question on your product",
           "body": "Someone asked about {product}."
         }
+      },
+      "order": {
+        "paid": {
+          "title": "Order {number} is paid",
+          "body": "Thanks! The sellers are getting it ready."
+        },
+        "expired": {
+          "title": "Order {number} ran out of time",
+          "body": "It wasn't paid in time, so the items were released. They're still in your cart."
+        },
+        "refunded": {
+          "title": "Money for order {number} is in your wallet",
+          "body": "The payment came after the order ended, so we put it in your wallet."
+        }
+      },
+      "shipment": {
+        "created": {
+          "title": "New order to send",
+          "body": "Order {number} has items from your store."
+        }
       }
     }
   },
@@ -993,6 +1013,50 @@
       "payWallet": "Pay <n></n> from wallet",
       "held": "After you pay, your items are held for 15 minutes. If payment doesn't finish in time, the order is cancelled and nothing is charged.",
       "pageDown": "The payment page isn't available. Try again."
+    },
+    "result": {
+      "pageTitle": "Order result",
+      "close": "Close",
+      "notFound": "We couldn't find this order",
+      "loadFailed": "Couldn't load your order",
+      "retry": "Try again",
+      "shop": "Continue shopping",
+      "toCart": "Back to cart",
+      "track": "Track your order",
+      "number": "Order number",
+      "paid": "Paid",
+      "paidWith": "<n></n> · {method, select, wallet {Vendora wallet} other {Bank card}}",
+      "deliverTo": "Deliver to",
+      "shipment": "Shipment {n} · {store}",
+      "arrives": "Arrives {date}",
+      "thumb": "{name}, quantity {count}",
+      "success": {
+        "title": "Thanks, your order is placed",
+        "lead": "Each shipment has its own tracking on your orders page."
+      },
+      "pending": {
+        "title": "Confirming your payment",
+        "lead": "This usually takes a few seconds. Please keep this page open.",
+        "created": "Order created, items held for you",
+        "sent": "Payment sent by the test gateway",
+        "confirming": "Confirming the payment"
+      },
+      "failed": {
+        "title": "Your payment didn't go through",
+        "lead": "The test gateway declined the payment, so nothing was charged. Your order is waiting for payment.",
+        "held": "Your items are held for <b></b>. Try again before then.",
+        "retry": "Try again",
+        "change": "Change payment method",
+        "cancel": "Cancel this order"
+      },
+      "expired": {
+        "title": "Payment time ran out",
+        "lead": "Order {number} wasn't paid within {minutes, plural, one {# minute} other {# minutes}}, so we cancelled it and released the items. They're still in your cart. If money was taken after this, it goes back to your wallet."
+      },
+      "cancelled": {
+        "title": "Order cancelled",
+        "lead": "Nothing was charged and the items are released. They're still in your cart."
+      }
     }
   },
   "address": {
