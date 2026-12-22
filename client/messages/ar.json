@@ -939,7 +939,7 @@
     "toShipping": "المتابعة إلى الشحن",
     "continue": "متابعة",
     "codeNote": "لديك رمز خصم؟ ستضيفه عند الدفع.",
-    "deliverTo": "التوصيل إلى {name}",
+    "deliverTo": "التوصيل إلى <n></n>",
     "change": "تغيير",
     "toPayment": "المتابعة إلى الدفع",
     "shipmentOf": "الشحنة {n} من {total}",

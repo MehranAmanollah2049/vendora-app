@@ -94,7 +94,10 @@ export function AddressStep({ chosen }: { chosen: Address | undefined }) {
       className="md:border-border px-4 py-5 md:rounded-2xl md:border md:p-5"
     >
       <div className="mb-4 flex min-h-[22px] items-center justify-between gap-3">
-        <h2 id="deliver-to" className="text-lg leading-tight font-bold">
+        <h2
+          id="deliver-to"
+          className="text-lg leading-tight font-bold ltr:tracking-[-0.02em]"
+        >
           {t("checkout.where")}
         </h2>
         {!!data?.length && (
@@ -157,10 +160,12 @@ function List({
                   aria-hidden
                   className="border-faint/50 group-has-checked/place:border-brand mt-px size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/place:border-[6px]"
                 />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  {/* Room for Edit. */}
-                  <span className="flex min-h-[22px] items-center gap-2 pe-18 text-[15px] font-semibold">
-                    <bdi className="truncate">{title}</bdi>
+                {/* The end padding is Edit's column. */}
+                <span className="flex min-w-0 flex-1 flex-col gap-1 pe-18">
+                  <span className="flex min-h-[22px] items-center gap-2 text-sm font-semibold">
+                    <bdi className="text-muted-foreground truncate">
+                      {title}
+                    </bdi>
                     {address.isDefault && (
                       <StatusBadge
                         tone="off"

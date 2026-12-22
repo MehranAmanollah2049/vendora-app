@@ -939,7 +939,7 @@
     "toShipping": "Continue to shipping",
     "continue": "Continue",
     "codeNote": "Have a discount code? You'll add it at payment.",
-    "deliverTo": "Deliver to {name}",
+    "deliverTo": "Deliver to <n></n>",
     "change": "Change",
     "toPayment": "Continue to payment",
     "shipmentOf": "Shipment {n} of {total}",

@@ -6,6 +6,7 @@ import {
   CreditCardIcon,
   DeliveryTruck01Icon,
   InformationCircleIcon,
+  Location01Icon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
@@ -15,6 +16,7 @@ import { AnimatedNumber } from "~/components/animated-number";
 import { Collapse } from "~/components/collapse";
 import { FieldError } from "~/components/field-error";
 import { Swap } from "~/components/swap";
+import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
@@ -22,7 +24,6 @@ import { formatMoney } from "~/lib/money";
 import { formatNumber, INTL_LOCALE } from "~/lib/numbers";
 import { useAddressLine } from "~/modules/addresses/queries";
 import type { Address } from "~/modules/addresses/types";
-import { useAddressLabel } from "~/modules/addresses/use-address-label";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import type { Cart } from "~/modules/cart/types";
 import type { useDiscount } from "~/modules/orders/queries";
@@ -34,11 +35,11 @@ import { Input } from "~/ui/input";
 import { Skeleton } from "~/ui/skeleton";
 import { arrivalOf } from "~/widgets/cart/shipment";
 
-import { StepLink } from "./deliver-card";
+import { DeliverTo, StepLink } from "./deliver-card";
 
 const BLOCK =
   "max-md:not-first:border-muted md:border-border px-4 py-5 max-md:not-first:border-t-8 md:rounded-2xl md:border md:p-5";
-const TITLE = "text-lg leading-tight font-bold";
+const TITLE = "text-lg leading-tight font-bold ltr:tracking-[-0.02em]";
 
 /** How it is paid (PRD §12.5, boards `CheckoutPayment`, `CheckoutWallet`,
  * `MobileCheckoutPayment`). */
@@ -137,10 +138,8 @@ function Methods({
         end={
           balance !== undefined && (
             <span className="flex flex-col items-end gap-0.5 max-md:hidden">
-              <span className="font-price text-[15px] font-bold">
-                {amount()}
-              </span>
-              <span className="text-muted-foreground text-xs">
+              <span className="font-price text-sm font-bold">{amount()}</span>
+              <span className="text-muted-foreground text-xs font-medium">
                 {t("home.balance")}
               </span>
             </span>
@@ -166,7 +165,7 @@ function Methods({
         )}
       </Method>
       <Collapse show={balance !== undefined && !enough}>
-        <p className="text-fair-text flex items-start gap-2 px-0.5 text-[13px] leading-normal">
+        <p className="text-fair-text -mt-0.5 flex items-start gap-2 px-0.5 text-[13px] leading-normal md:-mt-1">
           <Icon icon={InformationCircleIcon} size={16} className="mt-0.5" />
           <span>
             {t.rich("checkout.pay.short", {
@@ -177,12 +176,12 @@ function Methods({
                 />
               ),
             })}{" "}
-            <StepLink
+            <Link
               href="/account/wallet"
-              className="inline-flex text-[13px]"
+              className="text-link hover:text-link-hover focus-visible:ring-ring rounded-lg font-medium whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2"
             >
               {t("checkout.pay.topUp")}
-            </StepLink>
+            </Link>
           </span>
         </p>
       </Collapse>
@@ -232,13 +231,13 @@ function Method({
       />
       <span
         aria-hidden
-        className="border-faint/50 group-has-checked/pay:border-brand size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/pay:border-[6px] max-md:order-last"
+        className="border-faint/50 group-has-checked/pay:border-brand group-has-disabled/pay:bg-muted size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/pay:border-[6px] max-md:order-last"
       />
       <span className="bg-muted text-ink-hover grid size-10 shrink-0 place-items-center rounded-xl">
         <Icon icon={icon} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="group-has-disabled/pay:text-muted-foreground text-[15px] leading-[22px] font-semibold">
+        <span className="group-has-disabled/pay:text-muted-foreground text-[15px] leading-5 font-semibold">
           {title}
         </span>
         <span className="text-muted-foreground text-[13px] leading-[1.45] md:text-sm">
@@ -297,7 +296,7 @@ function CodeForm({
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          className="flex-1 font-medium uppercase placeholder:font-normal placeholder:normal-case"
+          className="flex-1 font-medium uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case ltr:tracking-[.04em]"
         />
         <Button type="submit" variant="secondary" loading={isFetching}>
           {t("apply")}
@@ -399,7 +398,6 @@ function Review({
   const t = useT();
   const locale = useLocale() as Locale;
   const lineOf = useAddressLine();
-  const { icon, title } = useAddressLabel()(address.label);
   const shipments =
     cart?.shipments.filter((s) => s.lines.some((l) => l.stock > 0)) ?? [];
   const days = [...new Set(shipments.map((s) => s.shipsInDays))]
@@ -411,8 +409,8 @@ function Review({
       className={`${BLOCK} divide-border divide-y`}
     >
       <ReviewRow
-        icon={icon}
-        title={t("checkout.deliverTo", { name: title })}
+        icon={Location01Icon}
+        title={<DeliverTo label={address.label} />}
         text={lineOf(address)}
         link={<StepLink href="/checkout">{t("checkout.change")}</StepLink>}
       />
@@ -420,7 +418,7 @@ function Review({
         <ReviewRow
           icon={DeliveryTruck01Icon}
           title={
-            <>
+            <span className="text-muted-foreground text-sm leading-5">
               {t.rich("checkout.pay.shipments", {
                 count: shipments.length,
                 n: () => <AnimatedNumber value={shipments.length} />,
@@ -430,7 +428,7 @@ function Review({
                 count: cart.totals.itemCount,
                 n: () => <AnimatedNumber value={cart.totals.itemCount} />,
               })}
-            </>
+            </span>
           }
           text={t("checkout.pay.arriving", {
             dates: new Intl.ListFormat(INTL_LOCALE[locale]).format(days),
@@ -465,9 +463,9 @@ const ReviewRow = ({
     <span className="bg-muted text-ink-hover grid size-10 shrink-0 place-items-center rounded-xl">
       <Icon icon={icon} />
     </span>
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <p className="text-sm font-semibold">{title}</p>
-      <p className="text-muted-foreground text-[13px] leading-[1.45] wrap-anywhere">
+    <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+      <p className="text-[15px] leading-5 font-semibold">{title}</p>
+      <p className="text-muted-foreground text-sm leading-[1.45] wrap-anywhere">
         {text}
       </p>
     </div>

@@ -41,6 +41,11 @@ import { PaymentStep } from "~/widgets/checkout/payment-step";
 import { ShippingStep } from "~/widgets/checkout/shipping-step";
 import { StepBar, type Step } from "~/widgets/checkout/step-bar";
 import { BackButton } from "~/widgets/phone-bars/back-button";
+import { PageActions } from "~/widgets/phone-bars/page-actions";
+
+/** The code in use. Another language mounts the page anew, and must not lose
+ * it. */
+let keptCode: string | null = null;
 
 /** `/checkout` (PRD §12.5, boards `Checkout`, `MobileCheckout` and their
  * `…NewAddress`, `…Shipping`, `…Payment`, `…Wallet` and `…Changed`): one page, its steps in
@@ -64,16 +69,23 @@ export function CheckoutView() {
 
   const client = useQueryClient();
   const cartKey = cartKeys.of(useLocale());
-  const [code, setCode] = useState<string | null>(null);
+  const [code, setShownCode] = useState(keptCode);
+  const setCode = (next: string | null) => {
+    keptCode = next;
+    setShownCode(next);
+  };
   const discount = useDiscount(code, cart);
   const total = (cart?.totals.total ?? 0) - (discount.data?.amount ?? 0);
   const wallet = useWallet();
   const [picked, setPicked] = useState<PaymentMethod>("wallet");
-  const canUseWallet = !!wallet.data && wallet.data.balance >= total;
-  const method = canUseWallet ? picked : "gateway";
-  const { mutate, reset, isPending, isSuccess } = useCheckout();
+  const { mutate, reset, isPending, isSuccess, variables } = useCheckout();
   /** From the press until this page is gone. */
   const paying = isPending || isSuccess;
+  // The payment itself lowers the balance, which is no reason to grey it out.
+  const paidByWallet = paying && variables?.paymentMethod === "wallet";
+  const canUseWallet =
+    paidByWallet || (!!wallet.data && wallet.data.balance >= total);
+  const method = canUseWallet ? picked : "gateway";
 
   // What was paid for leaves the cart, which is no reason to go back to it.
   const empty = cart?.totals.itemCount === 0 && !paying;
@@ -134,8 +146,17 @@ export function CheckoutView() {
             window.location.assign(paymentUrl);
             return;
           }
-          void client.invalidateQueries({ queryKey: cartKeys.all });
-          void client.invalidateQueries({ queryKey: walletKeys.all });
+          keptCode = null;
+          // For the next page: this one keeps showing what was paid.
+          const refetchType = "none";
+          void client.invalidateQueries({
+            queryKey: cartKeys.all,
+            refetchType,
+          });
+          void client.invalidateQueries({
+            queryKey: walletKeys.all,
+            refetchType,
+          });
           router.push(`/checkout/result?order=${order.id}`);
         },
         onError: (error) => refused(error, cart),
@@ -199,13 +220,18 @@ export function CheckoutView() {
             ready: !!cart && !wallet.isPending && !discount.isFetching,
             loading: paying,
             onClick: pay,
-            label: t.rich(
-              method === "wallet"
-                ? "checkout.pay.payWallet"
-                : "checkout.pay.pay",
-              amount,
+            // One piece: the button's gap is for its icon, not for the words.
+            label: (
+              <span>
+                {t.rich(
+                  method === "wallet"
+                    ? "checkout.pay.payWallet"
+                    : "checkout.pay.pay",
+                  amount,
+                )}
+              </span>
             ),
-            short: t.rich("checkout.pay.pay", amount),
+            short: <span>{t.rich("checkout.pay.pay", amount)}</span>,
           };
 
   return (
@@ -317,9 +343,12 @@ function Header({ step }: { step: Exclude<Step, "cart"> }) {
         >
           <Logo size={32} />
         </Link>
-        <div className="flex h-14 items-center gap-1 ps-1 pe-4 md:hidden">
+        <div className="flex h-14 items-center gap-1 ps-1 pe-2 md:hidden">
           <BackButton href={BACK[step]} />
           <h1 className="text-xl font-bold">{t(`cart.steps.${step}`)}</h1>
+          <div className="ms-auto flex">
+            <PageActions cart={false} />
+          </div>
         </div>
         <StepBar current={step} className="md:mb-0 md:max-w-[620px]" />
         <p className="text-muted-foreground flex items-center gap-1.5 justify-self-end text-[13px] max-lg:hidden">

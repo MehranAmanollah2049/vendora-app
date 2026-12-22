@@ -939,7 +939,7 @@
     "toShipping": "ادامه به ارسال",
     "continue": "ادامه",
     "codeNote": "کد تخفیف دارید؟ هنگام پرداخت وارد کنید.",
-    "deliverTo": "ارسال به {name}",
+    "deliverTo": "ارسال به <n></n>",
     "change": "تغییر",
     "toPayment": "ادامه به پرداخت",
     "shipmentOf": "مرسوله {n} از {total}",

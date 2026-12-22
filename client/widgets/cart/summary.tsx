@@ -50,7 +50,9 @@ export function Summary({
       )}
     >
       <div className="border-border flex flex-col gap-3.5 md:rounded-2xl md:border md:p-5">
-        <h2 className="text-[17px] font-bold">{t("summary")}</h2>
+        <h2 className="text-[17px] font-bold ltr:tracking-[-0.02em]">
+          {t("summary")}
+        </h2>
         <dl className="flex flex-col gap-3.5">
           <Row
             label={t.rich("itemsRow", {

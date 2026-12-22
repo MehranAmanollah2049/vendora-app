@@ -19,6 +19,9 @@ vi.mock("~/i18n/navigation", () => ({
     <a href={href} {...props} />
   ),
 }));
+vi.mock("~/widgets/phone-bars/page-actions", () => ({
+  PageActions: () => null,
+}));
 
 const place = {
   name: "Gulan Street, Erbil, Iraq",
@@ -187,7 +190,9 @@ it("adds the first address from the map, chooses it and continues", async () => 
   await user.click(
     screen.getByRole("button", { name: "Continue to shipping" }),
   );
-  expect(await screen.findByText("Deliver to Home")).toBeVisible();
+  expect(
+    await screen.findByRole("heading", { name: "Deliver to Home" }),
+  ).toBeVisible();
 });
 
 it("edits an address, keeping its own name", async () => {

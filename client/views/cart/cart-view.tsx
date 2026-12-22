@@ -27,6 +27,7 @@ import { Folding } from "~/widgets/cart/folding";
 import { Saved } from "~/widgets/cart/saved";
 import { Shipment } from "~/widgets/cart/shipment";
 import { CartBar, Summary } from "~/widgets/cart/summary";
+import { PageActions } from "~/widgets/phone-bars/page-actions";
 import { StepBar } from "~/widgets/checkout/step-bar";
 
 const GRID =
@@ -72,6 +73,9 @@ export function CartView() {
         <div className="flex h-14 items-center gap-2">
           <h1 className="text-xl font-bold">{t("shell.cart")}</h1>
           {pill}
+          <div className="ms-auto -me-2 flex">
+            <PageActions cart={false} />
+          </div>
         </div>
       </div>
       <div className="mx-auto w-full max-w-[1320px] md:px-6 md:pt-6 md:pb-16">
