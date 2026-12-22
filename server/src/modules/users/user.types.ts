@@ -31,6 +31,7 @@ export type PublicUser = {
   storeId: string | null;
   avatarUrl: string | null;
   locale: Locale;
+  createdAt: string;
 };
 
 export type UserFields = {

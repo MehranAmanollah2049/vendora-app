@@ -33,3 +33,22 @@ export type OrderDetail = PublicOrder & {
   /** Where a card is paid while it is waited for. */
   paymentUrl?: string;
 };
+
+/** One order of `GET /me/active-orders` (PRD §7.3), in one language. */
+export type ActiveOrder = {
+  id: string;
+  number: string;
+  createdAt: string;
+  shipments: {
+    id: string;
+    store: { name: string };
+    status: "paid" | "checking" | "sending" | "delivered" | "cancelled";
+    /** When it reached that status. */
+    since: string;
+    /** The first item, and how many there are. */
+    item: { title: string; image: string };
+    itemCount: number;
+    /** While it is on its way. */
+    trackingNumber: string | null;
+  }[];
+};
