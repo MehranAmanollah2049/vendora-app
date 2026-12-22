@@ -57,8 +57,19 @@ export type NotificationContent =
     }
   | {
       category: "security";
-      type: "password.reset";
+      type: "password.reset" | "password.changed";
       params: Record<string, never>;
+    }
+  | {
+      /** `email` is the new address. */
+      category: "security";
+      type: "email.changed";
+      params: { email: string };
+    }
+  | {
+      category: "security";
+      type: "account.connected" | "account.disconnected";
+      params: { provider: "google" | "telegram" };
     };
 
 export type NotificationFields = {

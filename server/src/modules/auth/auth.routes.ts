@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { authenticate } from "../../middleware/authenticate.js";
+import { authenticate, authOf } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
@@ -29,6 +29,9 @@ import {
   telegramBody,
   updateMeBody,
   verifyCodeBody,
+  changeEmailBody,
+  changePasswordBody,
+  uploadImageQuery,
   type ForgotPasswordBody,
   type LoginBody,
   type SignupBody,
@@ -36,8 +39,22 @@ import {
 import {
   googleCallbackController,
   googleErrorRedirect,
+  googleLinkStartController,
   googleStartController,
 } from "./google.controller.js";
+import { imageUpload } from "../uploads/upload.middleware.js";
+import {
+  changeEmailController,
+  changePasswordController,
+  confirmEmailController,
+  connectTelegramController,
+  disconnectController,
+  endSessionController,
+  logoutAllController,
+  securityController,
+  sessionsController,
+  uploadImageController,
+} from "./account.controller.js";
 
 const QUARTER_HOUR = 15 * 60;
 
@@ -94,6 +111,15 @@ const resetPerIp = rateLimit({
   limit: 20,
   windowSeconds: QUARTER_HOUR,
 });
+/** Per signed-in user, after `authenticate`. */
+const perUser = (name: string, limit: number, windowSeconds: number) =>
+  rateLimit({ name, limit, windowSeconds }, (req) => authOf(req).user.id);
+/** Slows guessing the current password from a stolen session. */
+const passwordChangePerUser = perUser("password-change:user", 5, QUARTER_HOUR);
+/** Each one emails someone. */
+const emailChangePerUser = perUser("email-change:user", 5, 60 * 60);
+const uploadPerUser = perUser("upload:user", 30, 60 * 60);
+
 const refreshPerIp = rateLimit({
   name: "refresh:ip",
   limit: 30,
@@ -134,6 +160,13 @@ authRoutes.post("/auth/code/resend", resendCodeController);
 // CSRF-checked: the callback is protected by `state`, and the start only sets
 // a cookie and leaves for Google.
 authRoutes.get("/auth/google", googlePerIp, googleStartController);
+// Connecting Google from the profile starts signed in (PRD §12.6).
+authRoutes.get(
+  "/auth/google/link",
+  googlePerIp,
+  authenticate,
+  googleLinkStartController,
+);
 authRoutes.get("/auth/google/callback", googlePerIp, googleCallbackController);
 authRoutes.use("/auth/google", googleErrorRedirect);
 // Telegram sign-in: anonymous like login, and counted with it.
@@ -164,9 +197,18 @@ authRoutes.post(
   validate({ body: resetPasswordBody }),
   resetPasswordController,
 );
+// The emailed link that confirms a new email: works in any browser, signed
+// in or not, so it is anonymous like the reset link.
+authRoutes.post(
+  "/auth/confirm-email",
+  resetPerIp,
+  validate({ body: resetLinkBody }),
+  confirmEmailController,
+);
 authRoutes.post("/auth/refresh", refreshPerIp, refreshController);
 authRoutes.get("/auth/csrf", authenticate, csrfController);
 authRoutes.post("/auth/logout", authenticate, logoutController);
+authRoutes.post("/auth/logout-all", authenticate, logoutAllController);
 
 authRoutes.get("/me", authenticate, meController);
 authRoutes.patch(
@@ -174,4 +216,45 @@ authRoutes.patch(
   authenticate,
   validate({ body: updateMeBody }),
   updateMeController,
+);
+
+// Profile & security (PRD §12.6).
+authRoutes.get("/me/security", authenticate, securityController);
+authRoutes.patch(
+  "/me/password",
+  authenticate,
+  passwordChangePerUser,
+  validate({ body: changePasswordBody }),
+  changePasswordController,
+);
+authRoutes.post(
+  "/me/email",
+  authenticate,
+  emailChangePerUser,
+  validate({ body: changeEmailBody }),
+  changeEmailController,
+);
+authRoutes.get("/me/sessions", authenticate, sessionsController);
+authRoutes.delete("/me/sessions/:id", authenticate, endSessionController);
+authRoutes.post(
+  "/me/telegram",
+  authenticate,
+  validate({ body: telegramBody }),
+  connectTelegramController,
+);
+authRoutes.delete(
+  "/me/telegram",
+  authenticate,
+  disconnectController("telegram"),
+);
+authRoutes.delete("/me/google", authenticate, disconnectController("google"));
+// The file is read only after the person is known.
+authRoutes.post(
+  "/uploads/images",
+  noStore,
+  authenticate,
+  validate({ query: uploadImageQuery }),
+  uploadPerUser,
+  imageUpload,
+  uploadImageController,
 );

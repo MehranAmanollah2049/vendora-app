@@ -2,12 +2,13 @@ import { model, Schema, type HydratedDocument, type Types } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
 
-export const ONE_TIME_TOKEN_TYPES = ["password_reset"] as const;
+export const ONE_TIME_TOKEN_TYPES = ["password_reset", "verify_email"] as const;
 export type OneTimeTokenType = (typeof ONE_TIME_TOKEN_TYPES)[number];
 
 /** How long each kind of link works (PRD §5). */
 export const ONE_TIME_TOKEN_TTL_SECONDS: Record<OneTimeTokenType, number> = {
   password_reset: 30 * 60,
+  verify_email: 30 * 60,
 };
 
 export type OneTimeTokenFields = {

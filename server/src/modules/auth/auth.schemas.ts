@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { API_BASE_PATH } from "../../config/api.js";
+import { LOCAL_FILE_NAME } from "../../lib/drivers/storage.js";
 import { LOCALES } from "../../lib/locale.js";
 import { passwordProblem } from "../../lib/password-policy.js";
 
@@ -104,7 +106,46 @@ export const telegramBody = z.strictObject({
 
 export type TelegramBody = z.infer<typeof telegramBody>;
 
-/** `PATCH /me`. */
-export const updateMeBody = z.strictObject({ locale: z.enum(LOCALES) });
+/** A photo this server stored (`POST /uploads/images`), never a link to
+ * another site. shortcut: local driver URLs only, widen with Vercel Blob. */
+const AVATAR_URL = new RegExp(
+  `^${API_BASE_PATH}/uploads/${LOCAL_FILE_NAME.source.slice(1)}`,
+);
+
+/** `PATCH /me`: any of the profile's own fields. */
+export const updateMeBody = z
+  .strictObject({
+    name: signupBody.shape.name.optional(),
+    locale: z.enum(LOCALES).optional(),
+    avatarUrl: z
+      .string()
+      .regex(AVATAR_URL, "Upload the photo first")
+      .nullable()
+      .optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, "Nothing to change");
 
 export type UpdateMeBody = z.infer<typeof updateMeBody>;
+
+/** `PATCH /me/password`. The policy needs the account's email, so the
+ * service applies it to `newPassword`; the current one is only capped, like
+ * at sign-in. */
+export const changePasswordBody = z.strictObject({
+  currentPassword: loginBody.shape.password,
+  newPassword: z
+    .string("Enter a new password")
+    .max(128, "Use at most 128 characters"),
+});
+
+export type ChangePasswordBody = z.infer<typeof changePasswordBody>;
+
+/** `POST /me/email`. */
+export const changeEmailBody = z.strictObject({
+  newEmail: loginBody.shape.email,
+});
+
+export type ChangeEmailBody = z.infer<typeof changeEmailBody>;
+
+/** `POST /uploads/images?kind=`. shortcut: `avatar` only; `product`,
+ * `banner` and `logo` join with the seller and admin tasks. */
+export const uploadImageQuery = z.strictObject({ kind: z.enum(["avatar"]) });

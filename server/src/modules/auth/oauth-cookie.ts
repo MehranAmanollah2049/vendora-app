@@ -23,6 +23,8 @@ const oauthState = z.object({
   locale: z.enum(LOCALES),
   /** Epoch milliseconds; checked as well as the cookie's own Max-Age. */
   expiresAt: z.number(),
+  /** Connect mode (Profile): the signed-in user Google gets linked to. */
+  linkUserId: z.string().optional(),
 });
 
 export type OAuthState = z.infer<typeof oauthState>;
