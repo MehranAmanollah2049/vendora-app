@@ -43,6 +43,17 @@ export function formatDayMonth(
   }).format(new Date(iso));
 }
 
+/** A day without its year and a 24-hour time, e.g. "Dec 12, 08:30". */
+export function formatDayTime(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
 /** Both on the same calendar day, in the user's time zone. */
 export function isSameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();

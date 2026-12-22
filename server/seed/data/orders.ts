@@ -1,6 +1,6 @@
-// Delivered orders (PRD §3.11) behind the buyers' reviews, and a few nobody
+// Delivered orders (PRD §3.11) behind the buyers' reviews, a few nobody
 // has reviewed yet, so "Write a review" on a store's page has something to
-// offer. shortcut: one product each and no ledger entries; 12A makes orders in
+// offer, and two on the way for the dashboard. shortcut: one product each and no ledger entries; 12A makes orders in
 // every status through the services.
 import type { Types } from "mongoose";
 
@@ -23,6 +23,22 @@ const TO_REVIEW: [store: string, days: number][] = [
   ["techhub", 19],
   ["vendora", 9],
   ["gadget-corner", 12],
+];
+
+/** What `user@example.com` has on the way: hours ago, and per shipment the
+ * store and how far it got. */
+const ON_THE_WAY: [
+  hours: number,
+  shipments: [store: string, status: "paid" | "checking" | "sending"][],
+][] = [
+  [
+    30,
+    [
+      ["vendora", "sending"],
+      ["techhub", "checking"],
+    ],
+  ],
+  [3, [["gadget-corner", "paid"]]],
 ];
 
 export function buildOrders(
@@ -105,48 +121,22 @@ export function buildOrders(
 
   const orders: OrderFields[] = [];
   const shipments: ShipmentFields[] = [];
-  purchases.sort((a, b) => a.at.getTime() - b.at.getTime());
-  purchases.forEach(({ userId, offer, at }, i) => {
-    const key = `${userId.toHexString()}:${offer.productId.toHexString()}`;
-    const orderId = oid(`order:${key}`);
+  const shipmentOf = (
+    key: string,
+    orderId: Types.ObjectId,
+    offer: OfferDoc,
+    status: ShipmentFields["status"],
+    history: ShipmentFields["history"],
+    stamps: { createdAt: Date; updatedAt: Date },
+  ): ShipmentFields => {
     const product = productOf.get(String(offer.productId))!;
     const store = data.stores.find((s) => s._id.equals(offer.storeId))!;
-    const a = data.addresses.find((x) => x.userId.equals(userId))!;
     const price = effectivePrice(offer, ctx.now);
-    const free = price >= settings!.freeShippingOver;
-    const shippingFee = free ? 0 : settings!.shippingFee;
+    const shippingFee =
+      price >= settings!.freeShippingOver ? 0 : settings!.shippingFee;
     const commissionRate = store.isPlatform ? 0 : settings!.commissionRate;
     const commission = Math.round(price * commissionRate);
-    const daysBefore = (days: number) => new Date(at.getTime() - days * DAY);
-    const createdAt = daysBefore(3);
-    const stamps = { createdAt, updatedAt: at };
-    orders.push({
-      _id: orderId,
-      number: `VD-${String(createdAt.getUTCFullYear()).slice(2)}-${String(i + 1).padStart(6, "0")}`,
-      userId,
-      address: {
-        label: a.label,
-        recipientName: a.recipientName,
-        phone: a.phone,
-        country: a.country,
-        city: a.city,
-        line1: a.line1,
-        ...(a.line2 && { line2: a.line2 }),
-      },
-      totals: {
-        itemsSubtotal: price,
-        discount: 0,
-        shipping: shippingFee,
-        total: price + shippingFee,
-      },
-      payment: { method: "gateway", status: "paid", paidAt: createdAt },
-      status: "completed",
-      expiresAt: new Date(
-        createdAt.getTime() + settings!.paymentTimeoutMin * 60_000,
-      ),
-      ...stamps,
-    });
-    shipments.push({
+    return {
       _id: oid(`shipment:${key}`),
       orderId,
       storeId: offer.storeId,
@@ -172,16 +162,120 @@ export function buildOrders(
       commissionRate,
       commission,
       sellerNet: price - commission,
-      arriveBy: at,
-      status: "delivered",
-      history: [
+      arriveBy: new Date(stamps.createdAt.getTime() + 4 * DAY),
+      status,
+      history,
+      ...(status === "sending" && {
+        tracking: {
+          number: `VX${String(Math.floor(random() * 1e10)).padStart(10, "0")}`,
+          carrier: "Vendora Express",
+          setAt: history.at(-1)!.at,
+          by: "auto" as const,
+        },
+      }),
+      ...stamps,
+    };
+  };
+  const orderOf = (
+    key: string,
+    userId: Types.ObjectId,
+    lines: ShipmentFields[],
+    status: OrderFields["status"],
+    stamps: { createdAt: Date; updatedAt: Date },
+  ): OrderFields => {
+    const { createdAt } = stamps;
+    const a = data.addresses.find((x) => x.userId.equals(userId))!;
+    const itemsSubtotal = lines.reduce((sum, l) => sum + l.subtotal, 0);
+    const shipping = lines.reduce((sum, l) => sum + l.shippingFee, 0);
+    return {
+      _id: oid(`order:${key}`),
+      number: `VD-${String(createdAt.getUTCFullYear()).slice(2)}-${String(orders.length + 1).padStart(6, "0")}`,
+      userId,
+      address: {
+        label: a.label,
+        recipientName: a.recipientName,
+        phone: a.phone,
+        country: a.country,
+        city: a.city,
+        line1: a.line1,
+        ...(a.line2 && { line2: a.line2 }),
+      },
+      totals: {
+        itemsSubtotal,
+        discount: 0,
+        shipping,
+        total: itemsSubtotal + shipping,
+      },
+      payment: { method: "gateway", status: "paid", paidAt: createdAt },
+      status,
+      expiresAt: new Date(
+        createdAt.getTime() + settings!.paymentTimeoutMin * 60_000,
+      ),
+      ...stamps,
+    };
+  };
+
+  purchases.sort((a, b) => a.at.getTime() - b.at.getTime());
+  for (const { userId, offer, at } of purchases) {
+    const key = `${userId.toHexString()}:${offer.productId.toHexString()}`;
+    const daysBefore = (days: number) => new Date(at.getTime() - days * DAY);
+    const createdAt = daysBefore(3);
+    const stamps = { createdAt, updatedAt: at };
+    const line = shipmentOf(
+      key,
+      oid(`order:${key}`),
+      offer,
+      "delivered",
+      [
         { status: "paid", at: createdAt, by: "buyer" },
         { status: "checking", at: daysBefore(2), by: "auto" },
         { status: "sending", at: daysBefore(1), by: "auto" },
         { status: "delivered", at, by: "auto" },
       ],
-      ...stamps,
+      stamps,
+    );
+    line.arriveBy = at;
+    orders.push(orderOf(key, userId, [line], "completed", stamps));
+    shipments.push(line);
+  }
+
+  // What the buyer has on the way, for the dashboard's Active orders.
+  const STEPS = ["paid", "checking", "sending"] as const;
+  const HOUR = DAY / 24;
+  /** Hours after ordering each step was reached. */
+  const AFTER = [0, 2, 20];
+  ON_THE_WAY.forEach(([hours, stores], n) => {
+    const key = `active:${n}`;
+    const createdAt = new Date(ctx.now.getTime() - hours * HOUR);
+    const stamps = { createdAt, updatedAt: createdAt };
+    const lines = stores.map(([store, status], i) => {
+      const offer = active.find(
+        (o) =>
+          o.storeId.equals(oid(`store:${store}`)) &&
+          !known.has(String(o.productId)),
+      )!;
+      known.add(String(offer.productId));
+      const history = STEPS.slice(0, STEPS.indexOf(status) + 1).map(
+        (step, s) => ({
+          status: step,
+          at: new Date(createdAt.getTime() + AFTER[s]! * HOUR),
+          by: s === 0 ? ("buyer" as const) : ("auto" as const),
+        }),
+      );
+      return shipmentOf(
+        `${key}:${i}`,
+        oid(`order:${key}`),
+        offer,
+        status,
+        history,
+        {
+          createdAt,
+          updatedAt: history.at(-1)!.at,
+        },
+      );
     });
+    orders.push(orderOf(key, buyer, lines, "paid", stamps));
+    shipments.push(...lines);
   });
   return { orders, shipments };
 }

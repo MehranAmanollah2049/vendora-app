@@ -5,10 +5,12 @@ import { api } from "~/lib/api-client";
 import { withProgress } from "~/lib/progress";
 import { PERSONAL } from "~/lib/query-client";
 import { cartKeys, linesOf } from "~/modules/cart/queries";
+import { isMember } from "~/modules/lists/queries";
 import type { Cart } from "~/modules/cart/types";
 
 import { orderKeys } from "./keys";
 import type {
+  ActiveOrder,
   CheckoutInput,
   CheckoutResult,
   Discount,
@@ -90,6 +92,16 @@ export const useOrder = (id: string) =>
     queryFn: async () =>
       (await api.get<{ order: OrderDetail }>(`/orders/${id}`)).order,
     enabled: !!id,
+    meta: PERSONAL,
+  });
+
+/** The newest paid orders and where each shipment is (the dashboard). */
+export const useActiveOrders = () =>
+  useQuery({
+    queryKey: orderKeys.active(useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<ActiveOrder[]>("/me/active-orders", { signal }),
+    enabled: isMember,
     meta: PERSONAL,
   });
 

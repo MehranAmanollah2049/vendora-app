@@ -25,8 +25,8 @@ Branch `feat/8b-account-dashboard` · PR `Dashboard`
 
 Boards: `AccountOverview`, `AccountOverviewEmpty`, `MobileAccountDashboard`, `MobileAccountOverviewEmpty`
 
-- [ ] **8B.1** `server`: Active orders with per-shipment status for the dashboard.
-- [ ] **8B.2** `client`: "Hi, name", wallet card + order tiles, Active orders with the mini stepper, Recently viewed, Sell on Vendora card; empty state.
+- [x] **8B.1** `server`: Active orders with per-shipment status for the dashboard.
+- [x] **8B.2** `client`: "Hi, name", wallet card + order tiles, Active orders with the mini stepper, Recently viewed, Sell on Vendora card; empty state.
 
 **Done when:** matches both boards with a buyer that has orders and a new buyer.
 

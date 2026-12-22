@@ -104,6 +104,32 @@
       "unpaid": "Unpaid",
       "delivered": "Delivered",
       "cancelled": "Cancelled"
+    },
+    "dashboard": {
+      "hi": "Hi, {name}",
+      "since": "Member since {date}",
+      "allOrders": "All orders",
+      "active": "Active orders",
+      "placed": "Placed {date} · {count, plural, one {# shipment} other {# shipments}}",
+      "details": "Details",
+      "more": "{item} +{count} more",
+      "line": "{store} · <b>{status}</b> {when}",
+      "sinceTime": "since {time}",
+      "on": "on {date}",
+      "tracking": "Tracking <b>{number}</b>",
+      "steps": {
+        "paid": "Paid",
+        "checking": "Checking",
+        "sending": "Sending",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      },
+      "none": "Nothing on the way",
+      "noneText": "Orders you place show up here until they're delivered.",
+      "sell": "Sell on Vendora",
+      "sellText": "Open your own store, reach buyers in four languages and pay a {rate} commission only when you sell.",
+      "startSelling": "Start selling",
+      "order": "Order {number}"
     }
   },
   "delivery": {

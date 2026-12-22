@@ -801,7 +801,7 @@ The detailed request/response shapes are written into this section **step by ste
 
 Built in 1A (password sign-in):
 
-- `User` = `{ id, name, email, role, storeId, avatarUrl, locale }`; `storeId` and `avatarUrl` may be `null`.
+- `User` = `{ id, name, email, role, storeId, avatarUrl, locale, createdAt }`; `storeId` and `avatarUrl` may be `null`; `createdAt` (8B) is when they signed up.
 - `Challenge` = `{ purpose: "sign_in", email, codeExpiresAt, resendAvailableAt, attemptsLeft, resendsLeft }`, the pending Sign-in code. It's tied to the browser by the HttpOnly `code_challenge` cookie, which lasts 30 minutes.
 - `POST /auth/login { email, password }` → `202 { data: { challenge } }` and the code email, in the page's language (`Accept-Language`). `401 INVALID_CREDENTIALS` for a wrong email, a wrong password or an inactive account alike; `502 EMAIL_FAILED` when the email can't be sent.
 - `GET /auth/code` → `{ data: { challenge } }`, or `404` when there is none.
@@ -981,6 +981,8 @@ Built in 7B (checkout address):
 - `order.updated { id, status }` (Pusher, the buyer's channel) when an order is paid, expires or is cancelled. Notifications (7E): `order.paid` and `order.expired` (`orders`), `order.refunded` (`payments`: money came after the order ended and went to the wallet), `shipment.created` (`seller`, to the store's owner); `params: { number }`.
 
 **Account home**: `GET /me/summary` (8A; signed in) → `{ balance, orders: { inProgress, unpaid, delivered, cancelled } }`: the wallet in cents and the order tiles by order status (`paid` · `pending_payment` · `completed` · `cancelled` + `expired`). The Orders nav badge is `inProgress + unpaid`; the Notifications badge is `GET /notifications/unread-count`. `order.updated` and `wallet.updated` make it stale.
+
+**Dashboard**: `GET /me/active-orders` (8B; signed in) → `{ data: { id, number, createdAt, shipments: { id, store: { name }, status, since, item: { title, image }, itemCount, trackingNumber }[] }[] }`: the newest 5 `paid` orders, newest first, with each shipment's `status` (`paid` · `checking` · `sending` · `delivered` · `cancelled`), `since` (when it got there), its first item (in the asked language) and `trackingNumber` while `sending` (else `null`). `order.updated` makes it stale.
 
 **Wallet**: `GET /wallet` (7D) → `{ balance }`, `GET /wallet/transactions?kind&from&to&cursor`, `POST /wallet/deposits { amount }` (Idempotency-Key) → `{ paymentUrl }`, `POST /wallet/deposits/:intentId/verify`
 

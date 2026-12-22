@@ -13,7 +13,7 @@ import { userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import { toPublicOrder } from "./checkout.service.js";
 import { Order, type OrderFields } from "./order.model.js";
-import type { OrderDetail } from "./order.types.js";
+import type { ActiveOrder, OrderDetail } from "./order.types.js";
 import { paymentUrlOf } from "./payment.service.js";
 import { Shipment } from "./shipment.model.js";
 
@@ -139,6 +139,55 @@ export async function getOrder(
     }),
     paymentUrl: await paymentUrlOf(order, locale),
   };
+}
+
+const ACTIVE_SHOWN = 5;
+
+/** The buyer's newest paid orders with where each shipment is, for the
+ * dashboard (PRD §12.6). The tiles count them all. */
+export async function listActiveOrders(
+  userId: Types.ObjectId,
+  locale: Locale,
+): Promise<ActiveOrder[]> {
+  const orders = await Order.find({ userId, status: "paid" })
+    .sort({ createdAt: -1 })
+    .limit(ACTIVE_SHOWN)
+    .select("number createdAt")
+    .lean();
+  const shipments = await Shipment.find({
+    orderId: trusted({ $in: orders.map((o) => o._id) }),
+  })
+    .sort({ _id: 1 })
+    .select("orderId storeId status history items tracking")
+    .lean();
+  const stores = await Store.find({
+    _id: trusted({ $in: shipments.map((s) => s.storeId) }),
+  })
+    .select("name")
+    .lean();
+  return orders.map((o) => ({
+    id: o._id.toHexString(),
+    number: o.number,
+    createdAt: o.createdAt.toISOString(),
+    shipments: shipments
+      .filter((s) => s.orderId.equals(o._id))
+      .map((s) => ({
+        id: s._id.toHexString(),
+        store: {
+          name: stores.find((x) => x._id.equals(s.storeId))?.name ?? "",
+        },
+        // A paid order's shipments are past `awaiting_payment`.
+        status: s.status as ActiveOrder["shipments"][number]["status"],
+        since: (s.history.at(-1)?.at ?? o.createdAt).toISOString(),
+        item: {
+          title: localize(s.items[0]!.title, locale),
+          image: s.items[0]!.image,
+        },
+        itemCount: s.items.length,
+        trackingNumber:
+          s.status === "sending" ? (s.tracking?.number ?? null) : null,
+      })),
+  }));
 }
 
 /** The buyer gives up on an order that waits for payment (PRD §4.9 step 8). */

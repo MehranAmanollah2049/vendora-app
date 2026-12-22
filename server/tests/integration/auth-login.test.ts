@@ -100,6 +100,7 @@ describe("POST /api/v1/auth/login", () => {
     });
     expect(Object.keys(body.data.user).sort()).toEqual([
       "avatarUrl",
+      "createdAt",
       "email",
       "id",
       "locale",

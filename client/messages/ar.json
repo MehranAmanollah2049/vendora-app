@@ -104,6 +104,32 @@
       "unpaid": "غير مدفوع",
       "delivered": "تم التسليم",
       "cancelled": "ملغى"
+    },
+    "dashboard": {
+      "hi": "مرحبًا {name}",
+      "since": "عضو منذ {date}",
+      "allOrders": "كل الطلبات",
+      "active": "الطلبات الجارية",
+      "placed": "طُلب في {date} · {count, plural, one {شحنة واحدة} two {شحنتان} few {# شحنات} other {# شحنة}}",
+      "details": "التفاصيل",
+      "more": "{item} و{count} أخرى",
+      "line": "{store} · <b>{status}</b> {when}",
+      "sinceTime": "منذ {time}",
+      "on": "في {date}",
+      "tracking": "رقم التتبع <b>{number}</b>",
+      "steps": {
+        "paid": "مدفوع",
+        "checking": "قيد المراجعة",
+        "sending": "قيد الشحن",
+        "delivered": "تم التسليم",
+        "cancelled": "ملغى"
+      },
+      "none": "لا شيء في الطريق",
+      "noneText": "تظهر طلباتك هنا حتى تسليمها.",
+      "sell": "بِع على Vendora",
+      "sellText": "افتح متجرك، وصِل إلى المشترين بأربع لغات وادفع عمولة {rate} فقط عند البيع.",
+      "startSelling": "ابدأ البيع",
+      "order": "الطلب {number}"
     }
   },
   "delivery": {

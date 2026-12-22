@@ -72,5 +72,6 @@ export function toPublicUser(user: UserFields): PublicUser {
     storeId: user.storeId?.toHexString() ?? null,
     avatarUrl: user.avatarUrl ?? null,
     locale: user.locale,
+    createdAt: user.createdAt.toISOString(),
   };
 }

@@ -10,6 +10,8 @@ export type User = {
   storeId: string | null;
   avatarUrl: string | null;
   locale: Locale;
+  /** When they signed up. */
+  createdAt: string;
 };
 
 export type LoginInput = { email: string; password: string };
