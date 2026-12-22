@@ -179,3 +179,54 @@ describe("GET /me/questions", () => {
     });
   });
 });
+
+describe("PATCH /questions/:id and /answers/:id", () => {
+  const patch = (url: string, as: Jar, body: unknown) =>
+    request(app)
+      .patch(`/api/v1${url}`)
+      .set("Origin", APP_ORIGIN)
+      .set("Cookie", cookieHeader(as))
+      .set("X-CSRF-Token", as.csrf_token)
+      .send({ body });
+
+  it("puts an edited question back in review without its reason", async () => {
+    const refused = await Question.findOne({ body: "Call me?" }).lean();
+    await patch(
+      `/questions/${refused!._id.toHexString()}`,
+      jar,
+      "Fold it?",
+    ).expect(200);
+    const now = await Question.findById(refused!._id).lean();
+    expect(now).toMatchObject({ body: "Fold it?", status: "pending" });
+    expect(now?.reason).toBeUndefined();
+  });
+
+  it("takes an edited public answer out of the count", async () => {
+    const yes = await Answer.findOne({ body: "Yes." }).lean();
+    await patch(`/answers/${yes!._id.toHexString()}`, jar, "Yes, flat.").expect(
+      200,
+    );
+    expect(await Answer.findById(yes!._id).lean()).toMatchObject({
+      body: "Yes, flat.",
+      status: "pending",
+    });
+    expect((await Question.findById(yes!.questionId).lean())?.answerCount).toBe(
+      1,
+    );
+  });
+
+  it("is only the author's, and checks the text", async () => {
+    const q = await Question.findOne({ body: "Does it fold?" }).lean();
+    await createUser({ email: "other@example.com" });
+    const other = await signIn(app, "other@example.com");
+    await patch(`/questions/${q!._id.toHexString()}`, other, "Mine?").expect(
+      404,
+    );
+    await patch(`/questions/${q!._id.toHexString()}`, jar, " ").expect(422);
+    await request(app)
+      .patch(`/api/v1/questions/${q!._id.toHexString()}`)
+      .set("Origin", APP_ORIGIN)
+      .send({ body: "Hi" })
+      .expect((res) => expect([401, 403]).toContain(res.status));
+  });
+});

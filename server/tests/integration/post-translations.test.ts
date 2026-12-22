@@ -5,6 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
 import { getEnv } from "../../src/config/env.js";
+import { askGemini } from "../../src/lib/drivers/gemini.js";
+import type * as Gemini from "../../src/lib/drivers/gemini.js";
+import { realtime } from "../../src/lib/drivers/realtime.js";
+import { LOCALES } from "../../src/lib/locale.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { Answer } from "../../src/modules/questions/answer.model.js";
 import { Question } from "../../src/modules/questions/question.model.js";
@@ -18,6 +22,26 @@ import type {
 import { cookieHeader, createUser, signIn, type Jar } from "../helpers/auth.js";
 import { useTestDb } from "../helpers/db.js";
 import { APP_ORIGIN } from "../setup.js";
+
+// Gemini answers like the fake driver: "[fa] …" into every other locale.
+vi.mock("../../src/lib/drivers/gemini.js", async (original) => ({
+  ...(await original<typeof Gemini>()),
+  askGemini: vi.fn((parts: { text: string }[]) => {
+    const texts = JSON.parse(parts[1]!.text) as string[];
+    const lang = texts.some((t) => /[\u0600-\u06FF]/.test(t)) ? "fa" : "en";
+    return Promise.resolve(
+      JSON.stringify({
+        lang,
+        ...Object.fromEntries(
+          LOCALES.map((l) => [
+            l,
+            l === lang ? texts : texts.map((t) => `[${l}] ${t}`),
+          ]),
+        ),
+      }),
+    );
+  }),
+}));
 
 useTestDb();
 const app = createApp();
@@ -41,7 +65,10 @@ const text = {
 const persian = { rating: 5, ...text };
 
 let jar: Jar;
+const env = getEnv();
+const driver = env.TRANSLATE_DRIVER;
 beforeEach(async () => {
+  env.TRANSLATE_DRIVER = "gemini";
   await insertDemoData(mongoose.connection.db!, data);
   await createUser();
   jar = await signIn(app);
@@ -116,23 +143,9 @@ describe("reviews", () => {
   });
 
   it("a failed translation keeps the post as written", async () => {
-    const env = getEnv();
-    const was = [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] as const;
-    env.TRANSLATE_DRIVER = "gemini";
-    env.GEMINI_API_KEY = "test-key";
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn<typeof fetch>()
-        .mockResolvedValue(new Response("", { status: 429 })),
-    );
-    try {
-      await send("put", `${base}/reviews/me`, persian).expect(201);
-      await settleAfterResponse();
-    } finally {
-      vi.unstubAllGlobals();
-      [env.TRANSLATE_DRIVER, env.GEMINI_API_KEY] = was;
-    }
+    vi.mocked(askGemini).mockRejectedValueOnce(new Error("429"));
+    await send("put", `${base}/reviews/me`, persian).expect(201);
+    await settleAfterResponse();
     const saved = await Review.findOne({ title: persian.title }).lean();
     expect(saved?.lang).toBeUndefined();
     await Review.updateOne({ _id: saved!._id }, { status: "approved" });
@@ -140,6 +153,31 @@ describe("reviews", () => {
       title: persian.title,
       original: null,
     });
+  });
+
+  it("tells the author once it is translated", async () => {
+    const publish = vi.spyOn(realtime(), "publish");
+    try {
+      await send("put", `${base}/reviews/me`, persian).expect(201);
+      await settleAfterResponse();
+      const saved = await Review.findOne({ title: persian.title }).lean();
+      expect(publish).toHaveBeenCalledWith(
+        `private-user-${saved!.userId.toHexString()}`,
+        "review.updated",
+        { id: saved!._id.toHexString() },
+      );
+    } finally {
+      publish.mockRestore();
+    }
+  });
+
+  it("is not made by the fake driver: the post reads as written", async () => {
+    env.TRANSLATE_DRIVER = "fake";
+    await send("put", `${base}/reviews/me`, persian).expect(201);
+    await settleAfterResponse();
+    const saved = await Review.findOne({ title: persian.title }).lean();
+    expect(saved?.lang).toBeUndefined();
+    expect(saved?.translations).toBeUndefined();
   });
 
   it("store pages show the original beside a translation", async () => {
@@ -166,7 +204,9 @@ describe("reviews", () => {
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  env.TRANSLATE_DRIVER = driver;
+});
 
 describe("questions and answers", () => {
   it("read in the page's language", async () => {

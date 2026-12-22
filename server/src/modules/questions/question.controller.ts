@@ -13,6 +13,7 @@ import {
   askQuestion,
   deleteAnswer,
   deleteQuestion,
+  editPost,
   listAnswers,
   listMyQuestions,
   listQuestions,
@@ -65,6 +66,15 @@ export const answerQuestionController: RequestHandler = async (req, res) => {
   const data = await answerQuestion(authOf(req).user, id, body);
   res.status(201).json({ data });
 };
+
+/** `PATCH /questions/:id` and `PATCH /answers/:id`. */
+export const editPostController =
+  (kind: "question" | "answer"): RequestHandler =>
+  async (req, res) => {
+    const { id } = req.params as IdParams;
+    const { body } = req.body as PostBody;
+    res.json({ data: await editPost(authOf(req).user._id, kind, id, body) });
+  };
 
 export const deleteQuestionController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;

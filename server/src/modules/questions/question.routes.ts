@@ -8,6 +8,7 @@ import {
   askQuestionController,
   deleteAnswerController,
   deleteQuestionController,
+  editPostController,
   listAnswersController,
   listQuestionsController,
   myQuestionsController,
@@ -63,17 +64,19 @@ questionRoutes
     validate({ params: idParams, body: postAnswerBody }),
     answerQuestionController,
   );
-questionRoutes.delete(
-  "/questions/:id",
-  noStore,
-  authenticate,
-  validate({ params: idParams }),
-  deleteQuestionController,
-);
-questionRoutes.delete(
-  "/answers/:id",
-  noStore,
-  authenticate,
-  validate({ params: idParams }),
-  deleteAnswerController,
-);
+questionRoutes
+  .route("/questions/:id")
+  .all(noStore, authenticate)
+  .patch(
+    validate({ params: idParams, body: postQuestionBody }),
+    editPostController("question"),
+  )
+  .delete(validate({ params: idParams }), deleteQuestionController);
+questionRoutes
+  .route("/answers/:id")
+  .all(noStore, authenticate)
+  .patch(
+    validate({ params: idParams, body: postAnswerBody }),
+    editPostController("answer"),
+  )
+  .delete(validate({ params: idParams }), deleteAnswerController);

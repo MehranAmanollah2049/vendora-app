@@ -354,6 +354,43 @@ export async function answerQuestion(
   return { id: answer.id, status: "pending" };
 }
 
+/** Changes the caller's question or answer. Like a new one it waits for an
+ * admin (PRD §4.15.1) and is translated again; a public answer leaves its
+ * question's count until then. */
+export async function editPost(
+  userId: Types.ObjectId,
+  kind: "question" | "answer",
+  id: string,
+  body: string,
+): Promise<{ id: string; status: "pending" }> {
+  const Post = (kind === "question" ? Question : Answer) as typeof Answer;
+  await inTransaction(async (session) => {
+    const own = await Post.findOne({ _id: id, userId }).session(session);
+    if (!own) {
+      throw new NotFoundError(
+        kind === "question" ? "Question not found" : "Answer not found",
+      );
+    }
+    const wasPublic = own.status === "approved";
+    own.set({
+      body,
+      status: "pending",
+      reason: undefined,
+      // Translated again once saved; until then it reads as written.
+      lang: undefined,
+      translations: undefined,
+    });
+    await own.save({ session });
+    if (kind === "answer" && wasPublic) {
+      await refreshAnswerCount(own.questionId, session);
+    }
+  });
+  afterResponse(`${kind} translation`, () =>
+    translatePost(kind, new Types.ObjectId(id)),
+  );
+  return { id, status: "pending" };
+}
+
 /** After an answer became public, or a public one left. */
 export async function refreshAnswerCount(
   questionId: Types.ObjectId,
