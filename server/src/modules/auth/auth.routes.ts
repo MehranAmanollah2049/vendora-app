@@ -200,7 +200,7 @@ authRoutes.post(
 // The emailed link that confirms a new email: works in any browser, signed
 // in or not, so it is anonymous like the reset link.
 authRoutes.post(
-  "/auth/confirm-email",
+  "/auth/verify-email",
   resetPerIp,
   validate({ body: resetLinkBody }),
   confirmEmailController,

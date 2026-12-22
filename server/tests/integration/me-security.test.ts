@@ -26,6 +26,15 @@ import { APP_ORIGIN } from "../setup.js";
 useTestDb();
 const app = createApp();
 
+type Res = { body: unknown };
+const dataOf = <T>(res: Res) => (res.body as { data: T }).data;
+const errorOf = (res: Res) =>
+  (
+    res.body as {
+      error: { code: string; details: { fields: Record<string, string> } };
+    }
+  ).error;
+
 type Method = "get" | "post" | "patch" | "delete";
 
 /** A signed-in call with the CSRF token. */
@@ -55,7 +64,7 @@ describe("PATCH /me (profile)", () => {
     const res = await call(jar, "patch", "/me")
       .send({ name: "  Ada Lovelace ", avatarUrl: url })
       .expect(200);
-    expect(res.body.data.user).toMatchObject({
+    expect(dataOf<{ user: object }>(res).user).toMatchObject({
       name: "Ada Lovelace",
       avatarUrl: url,
     });
@@ -84,7 +93,7 @@ describe("POST /uploads/images", () => {
     const res = await call(jar, "post", "/uploads/images?kind=avatar")
       .attach("file", png, "me.png")
       .expect(201);
-    const url = res.body.data.url as string;
+    const url = dataOf<{ url: string }>(res).url;
     expect(url).toMatch(/^\/api\/v1\/uploads\/[0-9a-f-]{36}\.webp$/);
     const served = await request(app).get(url).buffer(true).expect(200);
     const meta = await sharp(served.body as Buffer).metadata();
@@ -123,17 +132,17 @@ describe("PATCH /me/password", () => {
   it("refuses a wrong current password, a weak one and the same one", async () => {
     const wrong = await change(jar, "nope-nope-1", "blue-lantern-42");
     expect(wrong.status).toBe(422);
-    expect(wrong.body.error.details.fields).toHaveProperty("currentPassword");
+    expect(errorOf(wrong).details.fields).toHaveProperty("currentPassword");
     for (const next of ["short1", PASSWORD]) {
       const res = await change(jar, PASSWORD, next).expect(422);
-      expect(res.body.error.details.fields).toHaveProperty("newPassword");
+      expect(errorOf(res).details.fields).toHaveProperty("newPassword");
     }
   });
 
   it("answers NO_PASSWORD for an account made with Google", async () => {
     await User.updateOne({}, { passwordHash: null });
     const res = await change(jar, "anything", "blue-lantern-42").expect(409);
-    expect(res.body.error.code).toBe("NO_PASSWORD");
+    expect(errorOf(res).code).toBe("NO_PASSWORD");
   });
 });
 
@@ -146,20 +155,24 @@ describe("email change", () => {
     /\/confirm-email\?token=([\w-]{43})\b/.exec(text)![1]!;
   const confirm = (token: string) =>
     request(app)
-      .post("/api/v1/auth/confirm-email")
+      .post("/api/v1/auth/verify-email")
       .set("Origin", APP_ORIGIN)
       .send({ token });
 
   it("emails a link to the new address; opening it changes the email", async () => {
     const res = await ask("New@Example.com", "fa").expect(202);
-    expect(res.body.data.emailChange.email).toBe("new@example.com");
+    expect(
+      dataOf<{ emailChange: { email: string } }>(res).emailChange.email,
+    ).toBe("new@example.com");
     const mail = lastMailTo("new@example.com");
     expect(mail.text).toContain("/fa/confirm-email?token=");
     const security = await call(jar, "get", "/me/security").expect(200);
-    expect(security.body.data.emailChange.email).toBe("new@example.com");
+    expect(
+      dataOf<{ emailChange: { email: string } }>(security).emailChange.email,
+    ).toBe("new@example.com");
 
     const done = await confirm(tokenIn(mail.text)).expect(200);
-    expect(done.body.data).toEqual({ email: "new@example.com" });
+    expect(dataOf(done)).toEqual({ email: "new@example.com" });
     expect((await User.findOne())?.email).toBe("new@example.com");
     await settleAfterResponse();
     expect(lastMailTo("person@example.com").text).toContain("new@example.com");
@@ -180,7 +193,7 @@ describe("email change", () => {
     await ask("person@example.com").expect(422);
     await createUser({ email: "taken@example.com" });
     const res = await ask("taken@example.com").expect(409);
-    expect(res.body.error.code).toBe("EMAIL_TAKEN");
+    expect(errorOf(res).code).toBe("EMAIL_TAKEN");
     expect(sentMail()).toHaveLength(0);
   });
 
@@ -197,10 +210,11 @@ describe("sessions", () => {
     const second = await signIn(app);
     const third = await signIn(app);
     const list = await call(jar, "get", "/me/sessions").expect(200);
-    expect(list.body.data).toHaveLength(3);
-    expect(list.body.data.find((s: { current: boolean }) => s.current).id).toBe(
-      sessionIdOf(jar),
-    );
+    expect(dataOf(list)).toHaveLength(3);
+    expect(
+      dataOf<{ id: string; current: boolean }[]>(list).find((s) => s.current)
+        ?.id,
+    ).toBe(sessionIdOf(jar));
 
     await call(jar, "delete", `/me/sessions/${sessionIdOf(second)}`).expect(
       204,
@@ -232,7 +246,7 @@ describe("connected accounts", () => {
     };
     const realFetch = globalThis.fetch;
     vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
-      String(input) === TELEGRAM.jwksUrl
+      input === TELEGRAM.jwksUrl
         ? Promise.resolve(Response.json({ keys: [jwk] }))
         : realFetch(input, init),
     );
@@ -251,7 +265,7 @@ describe("connected accounts", () => {
       .send({ idToken: await idToken() })
       .expect(204);
     const res = await call(jar, "get", "/me/security").expect(200);
-    expect(res.body.data).toEqual({
+    expect(dataOf(res)).toEqual({
       hasPassword: true,
       emailChange: null,
       google: false,
@@ -274,6 +288,6 @@ describe("connected accounts", () => {
     const res = await call(jar, "post", "/me/telegram")
       .send({ idToken: await idToken() })
       .expect(409);
-    expect(res.body.error.code).toBe("TELEGRAM_ALREADY_LINKED");
+    expect(errorOf(res).code).toBe("TELEGRAM_ALREADY_LINKED");
   });
 });

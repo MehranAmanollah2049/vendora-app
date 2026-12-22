@@ -107,7 +107,7 @@ export async function requestEmailChange(
 }
 
 /**
- * `POST /auth/confirm-email`: the pending address becomes the account's
+ * `POST /auth/verify-email`: the pending address becomes the account's
  * email, verified now. Works in any browser, signed in or not. Reset links
  * sent to the old address stop working, and that address gets a note.
  */
