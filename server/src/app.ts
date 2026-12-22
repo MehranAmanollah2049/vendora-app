@@ -25,6 +25,7 @@ import { homeRoutes } from "./modules/home/home.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
 import { questionRoutes } from "./modules/questions/question.routes.js";
+import { requestRoutes } from "./modules/requests/request.routes.js";
 import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
 import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
@@ -87,6 +88,7 @@ export function createApp() {
   api.use(notificationRoutes);
   api.use(realtimeRoutes);
   api.use(addressRoutes);
+  api.use(requestRoutes);
   api.use(geoRoutes);
   api.use(brandRoutes);
   api.use(categoryRoutes);
