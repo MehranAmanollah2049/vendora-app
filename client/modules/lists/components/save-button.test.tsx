@@ -40,6 +40,22 @@ beforeEach(() => {
       const { name } = JSON.parse(init!.body as string) as { name: string };
       return Promise.resolve(Response.json({ data: { id: "gifts", name } }));
     }
+    // Like the server, so a refetch after a save sees it.
+    const item = /\/lists\/(\w+)\/items\/(\w+)$/.exec(url);
+    if (item) {
+      const [, list, product] = item;
+      lists = lists.map((l) =>
+        l.id !== list
+          ? l
+          : {
+              ...l,
+              productIds: [
+                ...(method === "PUT" ? [product!] : []),
+                ...l.productIds.filter((id) => id !== product),
+              ],
+            },
+      );
+    }
     if (method !== "GET")
       return Promise.resolve(new Response(null, { status: 204 }));
     return Promise.resolve(Response.json({ data: lists }));

@@ -52,10 +52,13 @@ export function useChangeLists(productId: string) {
         ...remove.map((list) => api.delete(path(list))),
       ]);
     },
-    onSuccess: (_, change) =>
+    onSuccess: (_, change) => {
       client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
         withItem(lists, change, productId),
-      ),
+      );
+      // The ticks change at once; the photos and the lists' pages come back.
+      void client.invalidateQueries({ queryKey: listKeys.all });
+    },
     onError: (error) => {
       toast.error(errorText(error), { duration: TOAST_MS.error });
       // Some of them may have gone through.
@@ -140,7 +143,8 @@ export function useMoveItem(listId: string) {
       client.setQueryData<ListItem[]>(listKeys.items(listId), (items = []) =>
         items.filter((item) => item.id !== productId),
       );
-      if (to) void client.invalidateQueries({ queryKey: listKeys.items(to) });
+      // The photos and the target's page come back from the server.
+      void client.invalidateQueries({ queryKey: listKeys.all });
     },
     onError: (error) => {
       toast.error(errorText(error), { duration: TOAST_MS.error });
