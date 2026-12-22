@@ -1,10 +1,10 @@
-// The AI review summary (PRD §4.15.2): Gemini sums up a product's approved
+// The AI review summary (PRD §4.15.2): the AI sums up a product's approved
 // reviews in every language at once, and the product keeps it.
 import { Types } from "mongoose";
 
-import { getEnv } from "../../config/env.js";
 import { afterResponse } from "../../lib/after-response.js";
-import { askGemini, reasonOf } from "../../lib/drivers/gemini.js";
+import { aiEnabled, askAi } from "../../lib/drivers/ai.js";
+import { reasonOf } from "../../lib/drivers/gemini.js";
 import { jobs, onJob } from "../../lib/drivers/jobs.js";
 import { LOCALES, type L10n } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
@@ -34,7 +34,7 @@ export function requestSummary({
   if (
     !reviewSummary?.pros &&
     stats.ratingCount >= SUMMARY_MIN_REVIEWS &&
-    getEnv().GEMINI_API_KEY
+    aiEnabled()
   ) {
     afterResponse("review summary", () => scheduleSummary(_id, 0));
   }
@@ -58,7 +58,7 @@ onJob("review-summary", async ({ productId }) => {
   await summarizeReviews(new Types.ObjectId(id));
 });
 
-/** Writes the product's summary, or takes it away below the minimum. Gemini
+/** Writes the product's summary, or takes it away below the minimum. The AI
  * failing leaves the old one: the next change or page view tries again. */
 export async function summarizeReviews(productId: Types.ObjectId) {
   const [count, reviews] = await Promise.all([
@@ -74,20 +74,18 @@ export async function summarizeReviews(productId: Types.ObjectId) {
     return;
   }
   try {
-    const answer = await askGemini(
+    const answer = await askAi(
       [
-        { text: PROMPT },
-        {
-          text: JSON.stringify(
-            reviews.map(({ rating, title, pros, cons, body }) => ({
-              rating,
-              title,
-              pros,
-              cons,
-              body,
-            })),
-          ),
-        },
+        PROMPT,
+        JSON.stringify(
+          reviews.map(({ rating, title, pros, cons, body }) => ({
+            rating,
+            title,
+            pros,
+            cons,
+            body,
+          })),
+        ),
       ],
       30_000,
       { json: true, temperature: 0.3 },
@@ -102,7 +100,7 @@ export async function summarizeReviews(productId: Types.ObjectId) {
   }
 }
 
-/** Gemini's JSON: the text needs English; a pro or con without it is dropped,
+/** The AI's JSON: the text needs English; a pro or con without it is dropped,
  * and empty languages fall back. */
 export function parseSummary(answer: string): {
   text: L10n;

@@ -2,8 +2,8 @@
 // first time its page is opened in another language than English.
 import type { Types } from "mongoose";
 
-import { getEnv } from "../../config/env.js";
 import { afterResponse } from "../../lib/after-response.js";
+import { aiEnabled } from "../../lib/drivers/ai.js";
 import { reasonOf } from "../../lib/drivers/gemini.js";
 import { translator } from "../../lib/drivers/translate.js";
 import { LOCALES, type L10n, type Locale } from "../../lib/locale.js";
@@ -24,7 +24,7 @@ export function translateMissing(
   locale: Locale,
 ): void {
   if (description[locale] || !description.en.trim()) return;
-  if (!getEnv().GEMINI_API_KEY) return;
+  if (!aiEnabled()) return;
   const key = id.toHexString();
   if (Date.now() - (asked.get(key) ?? 0) < RETRY_MS) return;
   asked.set(key, Date.now());

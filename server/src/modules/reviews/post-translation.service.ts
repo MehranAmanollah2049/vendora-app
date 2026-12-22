@@ -1,9 +1,9 @@
 // Reviews, questions and answers in the reader's language (PRD §4.15): each
 // post is translated into every locale after it is saved; until then, or if
 // that fails, everyone reads it as written.
-import { getEnv } from "../../config/env.js";
 import type { Types } from "mongoose";
 
+import { aiEnabled } from "../../lib/drivers/ai.js";
 import { reasonOf } from "../../lib/drivers/gemini.js";
 import { afterResponse } from "../../lib/after-response.js";
 import { realtime } from "../../lib/drivers/realtime.js";
@@ -72,7 +72,7 @@ export function postText<W extends Written>(
   post: PostTranslations<W> & { _id: Types.ObjectId; updatedAt: Date },
   locale: Locale,
 ): InLocale<W> {
-  if (!post.lang && getEnv().GEMINI_API_KEY) {
+  if (!post.lang && aiEnabled()) {
     const key = `${kind}:${post._id.toHexString()}:${post.updatedAt.getTime()}`;
     if (Date.now() - (asked.get(key) ?? 0) >= RETRY_MS) {
       asked.set(key, Date.now());
@@ -98,7 +98,7 @@ export async function translatePost(kind: Kind, id: Types.ObjectId) {
 
 async function translateNow(kind: Kind, id: Types.ObjectId): Promise<void> {
   // Without Gemini a post reads as written (PRD §4.15.3).
-  if (!getEnv().GEMINI_API_KEY) return;
+  if (!aiEnabled()) return;
   const { model, fields } = POSTS[kind];
   // One model at a time; the three are alike where it matters here.
   const posts = model as unknown as typeof Question;
