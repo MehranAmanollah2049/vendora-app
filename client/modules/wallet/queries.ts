@@ -31,8 +31,8 @@ export function useWallet() {
 }
 
 /** The Transactions list: page `page` on desktop, or with `page` `null`
- * (phones) the pages loaded so far, the next one on demand. The rows shown
- * stay while another filter loads. */
+ * (phones) the pages loaded so far, the next one on demand. Another filter
+ * or page shows its skeleton while it loads (owner, 2026-12-22). */
 export function useTransactions(
   type: TransactionType,
   period: TransactionPeriod,
@@ -49,7 +49,6 @@ export function useTransactions(
     initialPageParam: page ?? 1,
     getNextPageParam: ({ meta }) =>
       page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
-    placeholderData: (last) => last,
     enabled: on && isMember,
     meta: PERSONAL,
   });
@@ -76,18 +75,20 @@ export const useDeposit = () =>
 const VERIFY_TRIES = 6;
 
 /** Back from the payment page: asks the gateway until the top-up is paid, as
- * the webhook can be late. `gaveUp`: it still wasn't. */
-export function useVerifyDeposit(id: string | null) {
+ * the webhook can be late. `failed`: the page said the card failed, which is
+ * recorded once. `gaveUp`: it still wasn't paid. */
+export function useVerifyDeposit(id: string | null, failed: boolean) {
   const client = useQueryClient();
   // Not under `walletKeys`: refreshing the wallet mustn't ask again.
-  const queryKey = ["deposit-verify", id];
+  const queryKey = ["deposit-verify", id, failed];
   const { data } = useQuery({
     queryKey,
     queryFn: async () => {
       const { deposit } = await api.post<{ deposit: Deposit }>(
         `/wallet/deposits/${id}/verify`,
+        failed ? { failed: true } : {},
       );
-      if (deposit.status === "paid") {
+      if (deposit.status !== "pending") {
         // The sidebar's balance and the Wallet nav value come from the summary.
         void client.invalidateQueries({ queryKey: walletKeys.all });
         void client.invalidateQueries({ queryKey: accountKeys.summary });
@@ -97,15 +98,14 @@ export function useVerifyDeposit(id: string | null) {
     },
     enabled: !!id && isMember,
     refetchInterval: ({ state }) =>
-      state.data?.deposit.status !== "paid" &&
-      (state.data?.tries ?? 0) < VERIFY_TRIES
+      state.data?.deposit.status === "pending" &&
+      (state.data.tries ?? 0) < VERIFY_TRIES
         ? 3000
         : false,
     meta: PERSONAL,
   });
   return {
     deposit: data?.deposit,
-    gaveUp:
-      data?.deposit.status !== "paid" && (data?.tries ?? 0) >= VERIFY_TRIES,
+    gaveUp: data?.deposit.status === "pending" && data.tries >= VERIFY_TRIES,
   };
 }

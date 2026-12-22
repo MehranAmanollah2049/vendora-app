@@ -62,6 +62,7 @@ beforeEach(() => {
     status: "paid",
     total: 10_998,
     expiresAt: at(11),
+    paymentStatus: "paid",
     createdAt: at(11),
     paymentMethod: "gateway",
     paidAt: at(11),

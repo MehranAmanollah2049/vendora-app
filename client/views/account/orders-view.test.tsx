@@ -31,6 +31,7 @@ const order = (
   status,
   total: 12_999,
   expiresAt: new Date(Date.now() + 600_000).toISOString(),
+  paymentStatus: "pending",
   createdAt: "2026-12-13T10:00:00.000Z",
   paymentMethod: "gateway",
   paidAt: null,

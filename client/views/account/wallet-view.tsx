@@ -2,10 +2,11 @@
 
 import {
   Alert02Icon,
-  CheckmarkCircle02Icon,
   InformationCircleIcon,
   Invoice01Icon,
+  HourglassIcon,
   MoneyAdd01Icon,
+  MoneyRemove01Icon,
   MoneyReceive01Icon,
   MoneySend01Icon,
   Wallet01Icon,
@@ -20,11 +21,11 @@ import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { AnimatedNumber } from "~/components/animated-number";
-import { BusyMark } from "~/components/busy-mark";
+import { LoadingNumber } from "~/components/loading-number";
 import { EmptyState } from "~/components/empty-state";
 import { LogoMark } from "~/components/logo";
 import { ResponsiveSelect } from "~/components/responsive-select";
+import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import type { Locale } from "~/i18n/routing";
@@ -81,9 +82,9 @@ const PANEL_TITLE =
 export function WalletView() {
   const t = useT();
   const [query, setParams] = useQueryStates(params);
-  const added = useReturn(
+  useReturn(
     query.deposit,
-    query.redirect_status,
+    query.redirect_status === "failed",
     () => void setParams({ deposit: null, redirect_status: null }),
   );
   return (
@@ -93,7 +94,7 @@ export function WalletView() {
           <BalanceCard />
           <Last30Days />
         </div>
-        <TopUp added={added} />
+        <TopUp />
       </div>
       <Transactions />
     </PanelPage>
@@ -101,41 +102,33 @@ export function WalletView() {
 }
 
 /** Handles the return from the payment page: asks until the top-up is
- * paid, then says so once. `added`: the amount just added. */
-function useReturn(
-  id: string | null,
-  status: string | null,
-  done: () => void,
-): number | null {
+ * paid (or records that it failed), then says so once. */
+function useReturn(id: string | null, failed: boolean, done: () => void) {
   const t = useT("account.wallet");
-  const failed = status === "failed";
-  const { deposit, gaveUp } = useVerifyDeposit(failed ? null : id);
+  const { deposit, gaveUp } = useVerifyDeposit(id, failed);
   const locale = useLocale() as Locale;
-  const [added, setAdded] = useState<number | null>(null);
-  const paid = deposit?.status === "paid";
-  // Stays after the address is cleaned up.
-  if (paid && added !== deposit.amount) setAdded(deposit.amount);
   const handled = useRef<string | null>(null);
   useEffect(() => {
-    if (!id || handled.current === id) return;
-    if (failed) {
-      toast.error(t("failed"), { duration: TOAST_MS.error });
-    } else if (paid) {
+    if (!id || handled.current === id || !deposit) return;
+    if (deposit.status === "paid") {
       toast.success(
         t("added", { amount: formatMoney(deposit.amount, locale) }),
       );
+    } else if (deposit.status === "failed") {
+      toast.error(t("failed"), { duration: TOAST_MS.error });
+    } else if (deposit.status === "processing") {
+      toast.info(t("processing"));
     } else if (gaveUp) {
       toast.info(t("waiting"));
     } else return;
     handled.current = id;
     done();
-  }, [id, failed, paid, gaveUp, deposit, locale, t, done]);
-  return added;
+  }, [id, gaveUp, deposit, locale, t, done]);
 }
 
 function BalanceCard() {
   const t = useT("account.wallet");
-  const balance = useWallet().data?.balance ?? 0;
+  const balance = useWallet().data?.balance;
   return (
     <section
       aria-label={t("available")}
@@ -150,7 +143,7 @@ function BalanceCard() {
       </div>
       <p className="flex flex-col gap-2">
         <strong className="font-price text-[30px] leading-none font-extrabold md:text-[34px] ltr:tracking-[-0.02em]">
-          <AnimatedNumber value={balance} money />
+          <LoadingNumber value={balance} money onDark />
         </strong>
         <span className="text-faint text-[13px]">{t("cardText")}</span>
       </p>
@@ -186,7 +179,7 @@ function Last30Days() {
           >
             <dt className="text-muted-foreground text-[13px]">{t(key)}</dt>
             <dd className="text-[15px] font-extrabold md:text-[17px]">
-              <AnimatedNumber value={value ?? 0} money />
+              <LoadingNumber value={value} money />
             </dd>
           </div>
         ))}
@@ -195,7 +188,7 @@ function Last30Days() {
   );
 }
 
-function TopUp({ added }: { added: number | null }) {
+function TopUp() {
   const t = useT("account.wallet");
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
@@ -322,15 +315,6 @@ function TopUp({ added }: { added: number | null }) {
             </TooltipContent>
           </Tooltip>
         )}
-        {added !== null && (
-          <p
-            role="status"
-            className="bg-ok/10 text-ok flex items-center gap-2 rounded-xl px-3.5 py-3 text-[13px] font-medium md:text-sm"
-          >
-            <Icon icon={CheckmarkCircle02Icon} size={18} />
-            {t("added", { amount: formatMoney(added, locale) })}
-          </p>
-        )}
         <p className="text-muted-foreground flex items-start gap-2 text-[13px] leading-[1.45]">
           <Icon
             icon={InformationCircleIcon}
@@ -357,18 +341,10 @@ function Transactions() {
     phone ? null : page,
     phone !== null,
   );
-  const { data, isPending, isError, isFetching, isPlaceholderData } = query;
+  const { data, isPending, isError, isFetching } = query;
   const rows = data?.pages.flatMap((p) => p.data) ?? [];
   const meta = data?.pages[0]?.meta;
   const panel = useRef<HTMLElement>(null);
-  // The filter of the rows on screen: the old ones stay while new ones load.
-  const key = `${type}-${period}-${phone ? "" : page}`;
-  const [shown, setShown] = useState(key);
-  if (data && !isPlaceholderData && shown !== key) setShown(key);
-  const wallet = useWallet().data;
-  const hasAny =
-    !!wallet &&
-    (wallet.balance > 0 || Object.values(wallet.last30Days).some((n) => n > 0));
   const state = isError
     ? "error"
     : isPending
@@ -387,9 +363,8 @@ function Transactions() {
       aria-labelledby="transactions"
       className={cn(PANEL, "max-md:border-muted max-md:border-t-8 md:mt-5")}
     >
-      <h2 id="transactions" className={cn(PANEL_TITLE, "gap-2")}>
+      <h2 id="transactions" className={PANEL_TITLE}>
         {t("transactions")}
-        <BusyMark on={isPlaceholderData && isFetching} />
       </h2>
       <div className="md:border-border flex flex-wrap items-center justify-between gap-3 px-4 pb-3 md:border-b md:px-5 md:py-3.5">
         <div
@@ -427,9 +402,8 @@ function Transactions() {
         />
       </div>
 
-      <Swap id={`${shown}-${state}`}>
-        {state === "loading" &&
-          (hasAny ? <TransactionsSkeleton /> : <div className="h-40" />)}
+      <Swap id={`${type}-${period}-${phone ? "" : page}-${state}`}>
+        {state === "loading" && <TransactionsSkeleton />}
         {state === "error" && (
           <EmptyState
             icon={Invoice01Icon}
@@ -482,31 +456,66 @@ function Transactions() {
 }
 
 /** What a row says: its title, its line and its icon. */
+/** Each scenario's icon tile color (the status pill colors). */
+const TONES = {
+  ok: "bg-ok/10 text-ok",
+  wait: "bg-wait/12 text-wait",
+  danger: "bg-danger/10 text-danger",
+  ink: "bg-muted text-foreground",
+  progress: "bg-progress/10 text-progress",
+  off: "bg-muted text-off",
+};
+
+/** What a row says: its title, its line, its icon and the icon's color. */
 function useDescribe() {
   const t = useT("account.wallet.kinds");
-  return ({ kind, order, shipment }: Transaction) => {
+  return ({ kind, status, order, shipment }: Transaction) => {
     const number = order?.number ?? "";
     switch (kind) {
       case "deposit":
+        if (status === "failed") {
+          return {
+            icon: MoneyRemove01Icon,
+            tone: TONES.danger,
+            title: t("deposit"),
+            sub: t("depositFailed"),
+          };
+        }
+        if (status === "processing") {
+          return {
+            icon: HourglassIcon,
+            tone: TONES.wait,
+            title: t("deposit"),
+            sub: t("depositProcessing"),
+          };
+        }
         return {
           icon: MoneyAdd01Icon,
+          tone: TONES.ok,
           title: t("deposit"),
           sub: t("depositSub"),
         };
       case "order_payment":
         return {
           icon: MoneySend01Icon,
+          tone: TONES.ink,
           title: t("payment", { number }),
           sub: t("paymentSub"),
         };
       case "order_refund":
         return {
           icon: MoneyReceive01Icon,
+          tone: TONES.progress,
           title: t("refund", { number }),
           sub: t(shipment ? "refundShipment" : "refundLate"),
         };
       default:
-        return { icon: Wallet01Icon, title: t("other"), sub: t("otherSub") };
+        return {
+          icon: Wallet01Icon,
+          tone: TONES.off,
+          title: t("other"),
+          sub: t("otherSub"),
+        };
     }
   };
 }
@@ -514,6 +523,14 @@ function useDescribe() {
 function Amount({ row }: { row: Transaction }) {
   const locale = useLocale() as Locale;
   const plus = row.amount > 0;
+  // A failed or processing top-up moved nothing: no sign, no color.
+  if (row.status !== "done") {
+    return (
+      <span className="text-faint font-bold whitespace-nowrap">
+        {formatMoney(row.amount, locale)}
+      </span>
+    );
+  }
   return (
     <span
       dir="ltr"
@@ -525,6 +542,21 @@ function Amount({ row }: { row: Transaction }) {
   );
 }
 
+/** What the wallet held after it, or the Failed pill. */
+function Balance({ row }: { row: Transaction }) {
+  const t = useT("account.wallet");
+  const locale = useLocale() as Locale;
+  if (row.status !== "done" || row.balance === null) {
+    const failed = row.status === "failed";
+    return (
+      <StatusBadge tone={failed ? "danger" : "wait"} size="sm">
+        {t(failed ? "failedPill" : "processingPill")}
+      </StatusBadge>
+    );
+  }
+  return formatMoney(row.balance, locale);
+}
+
 function KindIcon({
   row,
   className,
@@ -532,13 +564,13 @@ function KindIcon({
   row: Transaction;
   className?: string;
 }) {
-  const { icon } = useDescribe()(row);
+  const { icon, tone } = useDescribe()(row);
   return (
     <span
       aria-hidden
       className={cn(
         "grid flex-none place-items-center rounded-full",
-        row.amount > 0 ? "bg-ok/10 text-ok" : "bg-muted text-foreground",
+        tone,
         className,
       )}
     >
@@ -596,7 +628,7 @@ function TransactionTable({ rows }: { rows: Transaction[] }) {
                 <Amount row={row} />
               </td>
               <td className={cn(cell, "text-end")}>
-                {formatMoney(row.balance, locale)}
+                <Balance row={row} />
               </td>
             </tr>
           );
@@ -626,27 +658,70 @@ function TransactionRow({ row, first }: { row: Transaction; first: boolean }) {
       <span className="flex flex-col items-end gap-0.5 text-sm">
         <Amount row={row} />
         <small className="text-faint text-xs">
-          {formatMoney(row.balance, locale)}
+          <Balance row={row} />
         </small>
       </span>
     </li>
   );
 }
 
+/** Shaped like the table on desktop (the same 4 columns and 20px cell
+ * padding) and the list on phones. */
 function TransactionsSkeleton() {
+  const cols = "grid grid-cols-[44%_20%_18%_18%] items-center";
+  const cell = "flex px-5";
   return (
     <div aria-hidden className="flex flex-col">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div
-          key={i}
-          className="border-border flex items-center gap-3 px-4 py-3 not-first:border-t md:h-16 md:px-5 md:py-0"
-        >
-          <Skeleton className="size-10 rounded-full md:size-9" />
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Skeleton className="h-4 w-40 max-w-full" />
-            <Skeleton className="h-3 w-24" />
+      <div
+        className={cn(
+          cols,
+          "bg-muted/50 border-border h-11 border-b max-md:hidden",
+        )}
+      >
+        <span className={cell}>
+          <Skeleton className="h-3 w-20" />
+        </span>
+        <span className={cell}>
+          <Skeleton className="h-3 w-10" />
+        </span>
+        <span className={cn(cell, "justify-end")}>
+          <Skeleton className="h-3 w-14" />
+        </span>
+        <span className={cn(cell, "justify-end")}>
+          <Skeleton className="h-3 w-14" />
+        </span>
+      </div>
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className="border-border not-first:border-t">
+          <div className={cn(cols, "h-16 max-md:hidden")}>
+            <span className={cn(cell, "items-center gap-3")}>
+              <Skeleton className="size-9 flex-none rounded-full" />
+              <span className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-36 max-w-full" />
+                <Skeleton className="h-3 w-24 max-w-full" />
+              </span>
+            </span>
+            <span className={cell}>
+              <Skeleton className="h-4 w-24" />
+            </span>
+            <span className={cn(cell, "justify-end")}>
+              <Skeleton className="h-4 w-16" />
+            </span>
+            <span className={cn(cell, "justify-end")}>
+              <Skeleton className="h-4 w-16" />
+            </span>
           </div>
-          <Skeleton className="h-4 w-16" />
+          <div className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:hidden">
+            <Skeleton className="size-10 rounded-full" />
+            <span className="flex flex-col gap-1.5">
+              <Skeleton className="h-4 w-36 max-w-full" />
+              <Skeleton className="h-3 w-24" />
+            </span>
+            <span className="flex flex-col items-end gap-1.5">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-3 w-12" />
+            </span>
+          </div>
         </div>
       ))}
     </div>

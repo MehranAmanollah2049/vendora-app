@@ -10,7 +10,7 @@ import {
 import { useLocale } from "next-intl";
 import Image from "next/image";
 
-import { AnimatedNumber } from "~/components/animated-number";
+import { LoadingNumber } from "~/components/loading-number";
 import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
 import { MoreLink } from "~/components/more-link";
@@ -132,7 +132,10 @@ export function DashboardView() {
             <h2 className={TITLE}>
               {t("account.dashboard.active")}
               <span className="pill-center bg-muted text-badge-text h-[22px] rounded-full px-[9px] text-xs font-semibold">
-                <AnimatedNumber value={summary?.orders.inProgress ?? 0} />
+                <LoadingNumber
+                  value={summary?.orders.inProgress}
+                  className="w-3"
+                />
               </span>
             </h2>
             <MoreLink href={`${ACCOUNT_NAV.orders.href}?tab=active`}>

@@ -21,8 +21,10 @@ export type Transaction = {
   kind: string;
   /** Signed. */
   amount: number;
-  /** What the wallet held right after it. */
-  balance: number;
+  /** `failed`: a top-up whose payment failed; it moved no money. */
+  status: "done" | "failed" | "processing";
+  /** What the wallet held right after it; `null` when it failed. */
+  balance: number | null;
   at: string;
   order: { id: string; number: string } | null;
   /** A refund of a cancelled shipment. */
@@ -32,7 +34,7 @@ export type Transaction = {
 export type Deposit = {
   id: string;
   amount: number;
-  status: "pending" | "paid";
+  status: "pending" | "processing" | "paid" | "failed";
 };
 
 export type TransactionsMeta = {
