@@ -682,6 +682,7 @@ All state lives in the URL (nuqs) so lists are shareable:
   - **You already have an account** (sign-up with a taken email): black "Sign in" button, no code.
   - **Reset password**: black "Set a new password" button, "works once, for 30 minutes", the plain link under it.
   - **Confirm new email** (sent to the new address): "Confirm email" button, same link rules.
+  - **Email changed** (to the old address, once the change is confirmed; board `AuthEmailChanged` promises it): the new address and "Someone else may be using your account" if it wasn't them.
   - **Order on the way** (when a shipment goes to `sending`; skipped when the `orders` category is off): a 4-step progress bar, the shipment's items, order total, "Track your order".
   - Every link and the logo image come from `APP_URL` (never a hard-coded domain, §13.3); the sender is `MAIL_FROM`, the Gmail account that sends. Each email is in the language of the page that asked for it. Persian emails use the friendly tone (§4.20).
 
@@ -789,7 +790,7 @@ Same as inventory-app §7.1:
 
 ### 7.2 Error codes (non-exhaustive)
 
-Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `VOICE_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`, `MAP_UNAVAILABLE`.
+Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `NO_PASSWORD`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `VOICE_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`, `MAP_UNAVAILABLE`.
 
 ### 7.3 Endpoints
 
@@ -797,7 +798,7 @@ The detailed request/response shapes are written into this section **step by ste
 
 **Health**: `GET /health` → `{ data: { api: "up", db: "up" | "down", apiVersion, commit } }`; `200` when `db` is up, `503` when down; `Cache-Control: no-store`; `commit` is `VERCEL_GIT_COMMIT_SHA` or `"local"`.
 
-**Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|reset-password/check|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `PATCH /me/password`, `POST|DELETE /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`, `POST /me/avatar`.
+**Auth & me** (as inventory-app, minus invites): `POST /auth/signup|login|code/verify|code/resend|logout|logout-all|refresh|forgot-password|reset-password|reset-password/check|verify-email|telegram`, `GET /auth/code|csrf|google|google/callback|google/link`, `GET|PATCH /me`, `GET /me/security`, `PATCH /me/password`, `POST /me/email`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST|DELETE /me/telegram`, `DELETE /me/google`; the photo goes through `POST /uploads/images?kind=avatar` (8L).
 
 Built in 1A (password sign-in):
 
@@ -831,7 +832,19 @@ Built in 1D (forgot and reset password):
 
 Built in 2A (language on the profile):
 
-- `PATCH /me { locale }` → `{ data: { user } }`: saves the interface language (`en`, `fa`, `ar` or `ckb`). `422 VALIDATION_ERROR` for anything else. The other profile fields join it in 8L.
+- `PATCH /me { locale }` → `{ data: { user } }`: saves the interface language (`en`, `fa`, `ar` or `ckb`). `422 VALIDATION_ERROR` for anything else.
+
+Built in 8L (profile and security; each change sends its `security` notification, §4.19: `password.changed`, `email.changed { email }`, `account.connected|disconnected { provider }`):
+
+- `PATCH /me { name?, locale?, avatarUrl? }` (at least one) → `{ data: { user } }`. `name` 2–80 characters; `avatarUrl` is a URL `POST /uploads/images` answered, or `null` to remove the photo; any other URL is `422`.
+- `POST /uploads/images?kind=avatar` (signed in; `multipart/form-data`, one `file`) → `201 { data: { url } }`: a JPEG, PNG or WebP up to 5 MB, decided from its bytes, re-encoded to a 512px square WebP without metadata. `415 UNSUPPORTED_MEDIA`, `413 PAYLOAD_TOO_LARGE`; 30 an hour per user. The seller and admin kinds join with their tasks.
+- `GET /me/security` → `{ data: { hasPassword, emailChange: { email, expiresAt } | null, google, telegram: { username } | null } }`.
+- `PATCH /me/password { currentPassword, newPassword }` → `204`; every other Session ends, this one stays. `422` on `currentPassword` (wrong) or `newPassword` (policy of §5, or the same password); `409 NO_PASSWORD` for an account made with Google (it sets one through "Forgot password"); 5 per 15 minutes per user.
+- `POST /me/email { newEmail }` → `202 { data: { emailChange } }`: a 30-minute link to `/confirm-email?token=…` goes to the new address, in the page's language; a newer request kills the older link. `422` for the current address, `409 EMAIL_TAKEN`, `502 EMAIL_FAILED`; 5 an hour per user.
+- `POST /auth/verify-email { token }` (anonymous, any browser) → `{ data: { email } }`: the new address becomes the account's email, verified; reset links stop working and the old address gets the **Email changed** note. `404 TOKEN_INVALID_OR_EXPIRED`, `409 EMAIL_TAKEN` (taken meanwhile); counted with the reset limit.
+- `GET /me/sessions` → `{ data: { id, device, createdAt, lastUsedAt, current }[] }`, live ones, most recently used first. `DELETE /me/sessions/:id` → `204` (this device's cookies go too); `404` for another person's or an ended one. `POST /auth/logout-all` → `204`: every Session but this one.
+- `GET /auth/google/link?locale` (signed in, a page navigation) → Google, then back to `/account/profile?google=connected`, or `?google=failed` when that Google account belongs to someone else. No new Session.
+- `POST /me/telegram { idToken }` → `204` (`409 TELEGRAM_ALREADY_LINKED`). `DELETE /me/google`, `DELETE /me/telegram` → `204`, always allowed: every account can still sign in with its email.
 
 Built in 2B (notifications and realtime):
 

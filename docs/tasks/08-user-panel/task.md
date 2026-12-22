@@ -172,7 +172,7 @@ Branch `feat/8l-account-profile` · PR `Profile, email, password and connected a
 
 Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAuthEmailChanged`, `EmailConfirmChange`
 
-- [ ] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
-- [ ] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
+- [x] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
+- [x] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
 
 **Done when:** an email change completes through the console email and the confirm page.
