@@ -6,7 +6,7 @@ import {
   PlusSignIcon,
 } from "@hugeicons/core-free-icons";
 
-import { AnimatedNumber } from "~/components/animated-number";
+import { LoadingNumber } from "~/components/loading-number";
 import {
   ACCOUNT_NAV,
   ACCOUNT_SIDEBAR,
@@ -91,7 +91,7 @@ export function AccountSidebar({
         <p className="flex flex-col gap-1">
           <span className="text-faint text-xs">{t("account.balance")}</span>
           <strong className="font-price text-lg leading-none font-extrabold">
-            <AnimatedNumber value={summary?.balance ?? 0} money />
+            <LoadingNumber value={summary?.balance} money onDark />
           </strong>
         </p>
         <Link
@@ -133,7 +133,11 @@ export function AccountSidebar({
               </span>
               {key === "wallet" ? (
                 <span className="text-muted-foreground text-[13px] font-medium">
-                  <AnimatedNumber value={summary?.balance ?? 0} money />
+                  <LoadingNumber
+                    value={summary?.balance}
+                    money
+                    className="w-14"
+                  />
                 </span>
               ) : (
                 key in badges && <CountBadge count={badges[key] ?? 0} />

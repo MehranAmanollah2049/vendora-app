@@ -289,7 +289,15 @@ function PayBanner({
             retry.mutate(order.id, {
               onSuccess: ({ paymentUrl, order: now }) => {
                 if (paymentUrl) return;
-                toast.info(to(now.status === "paid" ? "paidAlready" : "over"));
+                toast.info(
+                  to(
+                    now.status === "paid"
+                      ? "paidAlready"
+                      : now.paymentStatus === "processing"
+                        ? "processing"
+                        : "over",
+                  ),
+                );
               },
               onError: (error) =>
                 toast.error(errorText(error), { duration: TOAST_MS.error }),

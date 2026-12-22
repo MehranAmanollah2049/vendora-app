@@ -30,6 +30,7 @@ const ORDER: OrderDetail = {
   status: "pending_payment",
   total: 174_899,
   expiresAt: new Date(Date.now() + 13 * 60_000).toISOString(),
+  paymentStatus: "pending",
   createdAt: new Date(Date.now() - 2 * 60_000).toISOString(),
   paymentMethod: "gateway",
   paidAt: null,

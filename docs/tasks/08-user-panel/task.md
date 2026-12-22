@@ -71,10 +71,12 @@ Branch `feat/8e-account-wallet` · PR `Wallet and top up`
 
 Boards: `AccountWallet`, `AccountWalletEmpty`, `MobileAccountWallet`, `MobileAccountWalletEmpty`
 
-- [ ] **8E.1** `server`: Top up through MockGateway (deposit webhook), `GET /me/wallet` (balance, last 30 days), transactions.
-- [ ] **8E.2** `client`: Black balance card, Last 30 days, Top up panel (chips, limits), transactions with filters.
+- [x] **8E.1** `server`: Top up through MockGateway (deposit webhook), `GET /wallet` (balance, last 30 days), transactions.
+- [x] **8E.2** `client`: Black balance card, Last 30 days, Top up panel (chips, limits), transactions with filters.
 
 **Done when:** a mock top-up raises the balance live; numbers animate.
+
+- [ ] Notify the buyer when a top-up lands (`payments` category, "$X added to your wallet", as on the `AccountNotifications` board), with 8J.
 
 ---
 

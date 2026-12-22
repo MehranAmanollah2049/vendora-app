@@ -11,16 +11,20 @@ import { logger } from "../logger.js";
 export type PaymentIntent = {
   id: string;
   amount: number; // integer cents
-  /** A declined card stays `requires_payment`: the buyer can try again. */
-  status: "requires_payment" | "succeeded" | "canceled";
+  /** A declined card stays `requires_payment`: the buyer can try again.
+   * `pending`: the gateway still decides (3D Secure, processing, authorised
+   * but not captured); no money yet, and its page can't be used again. */
+  status: "requires_payment" | "pending" | "succeeded" | "canceled";
 };
 
 export type PaymentDriver = {
   /** `url`: where the buyer pays. They come back to `returnUrl`, with
    * `redirect_status=succeeded|failed` added. */
+  /** For an order or for a wallet top-up. */
   createIntent(input: {
     amount: number;
-    orderId: string;
+    orderId?: string;
+    depositId?: string;
     returnUrl: string;
   }): Promise<{ id: string; url: string }>;
   /** Re-reads the intent from the provider: webhooks never trust the body. */
@@ -86,11 +90,11 @@ export function createMockGatewayDriver({
     }
   }
   return {
-    async createIntent({ amount, orderId, returnUrl }) {
+    async createIntent({ amount, orderId, depositId, returnUrl }) {
       const intent = (await call("/init", newIntentShape, {
         amount,
         currency: "usd",
-        metadata: { order_id: orderId },
+        metadata: orderId ? { order_id: orderId } : { deposit_id: depositId },
         return_url: returnUrl,
       }))!;
       return { id: intent.id, url: intent.next_action.redirect_to_url.url };
@@ -104,14 +108,20 @@ export function createMockGatewayDriver({
         intent && {
           id: intent.id,
           amount: intent.amount,
-          status:
-            intent.status === "succeeded" || intent.status === "canceled"
-              ? intent.status
-              : "requires_payment",
+          status: statusOf(intent.status),
         }
       );
     },
   };
+}
+
+/** MockGateway's Stripe statuses (PRD §8.3) in our words. */
+function statusOf(status: string): PaymentIntent["status"] {
+  if (status === "succeeded" || status === "canceled") return status;
+  if (["processing", "requires_action", "requires_capture"].includes(status)) {
+    return "pending";
+  }
+  return "requires_payment";
 }
 
 let driver: PaymentDriver | undefined;

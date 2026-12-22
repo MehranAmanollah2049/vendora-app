@@ -10,7 +10,7 @@ import {
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 
-import { AnimatedNumber } from "~/components/animated-number";
+import { LoadingNumber } from "~/components/loading-number";
 import { LogoMark } from "~/components/logo";
 import { ACCOUNT_NAV } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
@@ -47,7 +47,7 @@ export function WalletCard({ className }: { className?: string }) {
       </div>
       <p className="flex flex-col gap-2">
         <strong className="font-price text-[30px] leading-none font-extrabold md:text-[34px] ltr:tracking-[-0.02em]">
-          <AnimatedNumber value={summary?.balance ?? 0} money />
+          <LoadingNumber value={summary?.balance} money onDark />
         </strong>
         <span className="text-faint text-[13px]">{t("account.refunds")}</span>
       </p>

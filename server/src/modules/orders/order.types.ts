@@ -11,6 +11,9 @@ export type PublicOrder = {
   total: number;
   /** Until then its items are held. */
   expiresAt: string;
+  /** A card payment that waits: `processing` (the gateway still decides) or
+   * `failed` (declined, can be tried again). */
+  paymentStatus: OrderFields["payment"]["status"];
 };
 
 export type CheckoutResult = {

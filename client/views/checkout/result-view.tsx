@@ -45,7 +45,8 @@ import { TOAST_MS } from "~/ui/sonner";
 import { CheckoutHeader } from "~/widgets/checkout/checkout-header";
 import { LanguageAndBell } from "~/widgets/phone-bars/language-and-bell";
 
-type Result = "success" | "pending" | "failed" | "expired" | "cancelled";
+type Result =
+  "success" | "pending" | "processing" | "failed" | "expired" | "cancelled";
 
 /** What the order says, and for one that still waits, what the payment page
  * said. `redirect_status` is a hint for the words only: the money is what the
@@ -55,12 +56,15 @@ function resultOf(order: OrderDetail, declined: boolean): Result {
   if (order.status === "expired" || order.status === "cancelled") {
     return order.status;
   }
+  // The gateway still decides: its page can't be used again.
+  if (order.paymentStatus === "processing") return "processing";
   return declined ? "failed" : "pending";
 }
 
 const LOOKS: Record<Result, { icon: IconSvgElement; className: string }> = {
   success: { icon: Tick02Icon, className: "bg-best-soft text-best" },
   pending: { icon: Loading03Icon, className: "bg-brand-soft text-brand" },
+  processing: { icon: Clock01Icon, className: "bg-brand-soft text-brand" },
   failed: { icon: Cancel01Icon, className: "bg-brand-soft text-link" },
   expired: { icon: Clock01Icon, className: "bg-muted text-muted-foreground" },
   cancelled: {
@@ -404,7 +408,7 @@ function Actions({
 
   return (
     <div className={className}>
-      {result === "success" ? (
+      {result === "success" || result === "processing" ? (
         <>
           {link(`/account/orders/${order.id}`, t("track"), true)}
           {link("/", t("shop"))}

@@ -72,7 +72,7 @@ export function OrdersView() {
   const [{ tab, q, page }, setParams] = useQueryStates(params);
   const phone = useMediaQuery(PANEL_PHONE);
   const query = useMyOrders(tab, q, phone ? null : page, phone !== null);
-  const { data, isPending, isError, isPlaceholderData, isFetching } = query;
+  const { data, isPending, isError, isFetching } = query;
   const summary = useAccountSummary().data?.orders;
   const meta = data?.pages[0]?.meta;
   const counts = meta?.counts ?? {
@@ -122,7 +122,7 @@ export function OrdersView() {
             </TabsList>
             <Search
               q={q}
-              busy={isPlaceholderData && isFetching}
+              busy={!!q && isPending && isFetching}
               onSearch={(next) =>
                 void setParams({ q: next || null, page: null })
               }
@@ -132,18 +132,22 @@ export function OrdersView() {
         </Tabs>
         <Search
           q={q}
-          busy={isPlaceholderData && isFetching}
+          busy={!!q && isPending && isFetching}
           onSearch={(next) => void setParams({ q: next || null, page: null })}
           className="mx-4 my-3 md:hidden"
         />
 
         <Swap id={`${tab}-${state}`}>
           {state === "loading" &&
-            (counts[tab] > 0 ? (
+            // Unknown counts (summary not here yet) still get a skeleton.
+            ((!meta && !summary) || counts[tab] > 0 ? (
               <div className="flex flex-col md:gap-3 md:p-5">
-                {Array.from({ length: Math.min(counts[tab], 2) }, (_, i) => (
-                  <OrderSkeleton key={i} />
-                ))}
+                {Array.from(
+                  { length: Math.min(counts[tab] || 2, 2) },
+                  (_, i) => (
+                    <OrderSkeleton key={i} />
+                  ),
+                )}
               </div>
             ) : (
               <div className="h-40" />
@@ -322,7 +326,15 @@ function UnpaidActions({
           retry.mutate(order.id, {
             onSuccess: ({ paymentUrl, order: now }) => {
               if (paymentUrl) return;
-              toast.info(t(now.status === "paid" ? "paidAlready" : "over"));
+              toast.info(
+                t(
+                  now.status === "paid"
+                    ? "paidAlready"
+                    : now.paymentStatus === "processing"
+                      ? "processing"
+                      : "over",
+                ),
+              );
             },
             onError: (error) =>
               toast.error(errorText(error), { duration: TOAST_MS.error }),

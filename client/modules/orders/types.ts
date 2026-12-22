@@ -33,6 +33,10 @@ export type CheckoutResult = {
     status: "pending_payment" | "paid" | "completed" | "cancelled" | "expired";
     total: number;
     expiresAt: string;
+    /** A card payment that waits: `processing` (the gateway still decides:
+     * 3D Secure, processing, authorised) or `failed` (declined, can be
+     * tried again). */
+    paymentStatus: "pending" | "processing" | "paid" | "failed" | "expired";
   };
   /** Where a card is paid. */
   paymentUrl?: string;

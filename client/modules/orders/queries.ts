@@ -90,7 +90,9 @@ async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   const over =
     input.paymentMethod === "gateway" &&
     input.total > 0 &&
-    result.order.status !== "paid";
+    result.order.status !== "paid" &&
+    // Still decided by the gateway: that order goes on, no second one.
+    result.order.paymentStatus !== "processing";
   return over ? send() : result;
 }
 
@@ -130,15 +132,20 @@ export function useVerify(id: string, on: boolean) {
       const { order } = await api.post<{ order: Order }>(
         `/orders/${id}/payment/verify`,
       );
-      if (order.status !== "pending_payment") {
-        void client.invalidateQueries({ queryKey: orderKeys.all });
-      }
+      // Paid or over, or the gateway still decides: nothing to ask again.
+      const settled =
+        order.status !== "pending_payment" ||
+        order.paymentStatus === "processing";
+      if (settled) void client.invalidateQueries({ queryKey: orderKeys.all });
       const last = client.getQueryData<{ tries: number }>(queryKey);
       return { order, tries: (last?.tries ?? 0) + 1 };
     },
     enabled: on,
     refetchInterval: ({ state }) =>
-      (state.data?.tries ?? 0) < VERIFY_TRIES ? 3000 : false,
+      state.data?.order.paymentStatus !== "processing" &&
+      (state.data?.tries ?? 0) < VERIFY_TRIES
+        ? 3000
+        : false,
     meta: PERSONAL,
   });
   return { gaveUp: (data?.tries ?? 0) >= VERIFY_TRIES };
@@ -175,8 +182,8 @@ export function useCancelShipment() {
 }
 
 /** The Orders page's list: page `page` of the tab on desktop, or with `page`
- * `null` (phones) the pages loaded so far, the next one on demand. While the
- * search changes, the results shown stay until the new ones come. */
+ * `null` (phones) the pages loaded so far, the next one on demand. A new
+ * tab, search or page shows its skeleton while it loads (owner, 2026-12-22). */
 export function useMyOrders(
   tab: OrderTab,
   q: string,
@@ -194,10 +201,6 @@ export function useMyOrders(
     initialPageParam: page ?? 1,
     getNextPageParam: ({ meta }) =>
       page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
-    placeholderData: (last, lastQuery) => {
-      const was = lastQuery?.queryKey;
-      return was?.[3] === key[3] && was[5] === key[5] ? last : undefined;
-    },
     enabled: on && isMember,
     meta: PERSONAL,
   });
