@@ -131,6 +131,9 @@ it("shows each tab's orders with what can be done with them", async () => {
   expect(card.getByText("Waiting for payment")).toBeInTheDocument();
   expect(card.getByRole("timer")).toHaveTextContent(/Pay within \d+:\d\d/);
   expect(card.getByText("×2")).toBeInTheDocument();
+  expect(
+    card.getByRole("link", { name: "Details" }).querySelector("svg"),
+  ).not.toBeNull();
   expect(card.getByRole("button", { name: "Pay $129.99" })).toBeInTheDocument();
   expect(
     card.getByRole("button", { name: "Cancel order" }),

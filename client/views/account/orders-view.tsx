@@ -140,7 +140,7 @@ export function OrdersView() {
         <Swap id={`${tab}-${state}`}>
           {state === "loading" &&
             (counts[tab] > 0 ? (
-              <div className="flex flex-col gap-3 md:p-5">
+              <div className="flex flex-col gap-3 p-4 md:p-5">
                 {Array.from({ length: Math.min(counts[tab], 2) }, (_, i) => (
                   <OrderSkeleton key={i} />
                 ))}
@@ -187,12 +187,11 @@ export function OrdersView() {
             />
           )}
           {state === "ready" && (
-            <div className="flex flex-col md:gap-3 md:p-5">
-              {orders.map((order, i) => (
+            <div className="flex flex-col gap-3 p-4 md:p-5">
+              {orders.map((order) => (
                 <OrderCard
                   key={order.id}
                   order={order}
-                  first={i === 0}
                   actions={
                     <UnpaidActions
                       order={order}
@@ -394,7 +393,7 @@ function OrderSkeleton() {
   return (
     <div
       aria-hidden
-      className="md:border-border flex flex-col gap-3 px-4 py-3.5 md:rounded-2xl md:border md:p-5"
+      className="border-border flex flex-col gap-3 rounded-2xl border px-4 py-3.5 md:p-5"
     >
       <div className="flex items-center gap-3">
         <Skeleton className="h-6 w-24 rounded-full" />

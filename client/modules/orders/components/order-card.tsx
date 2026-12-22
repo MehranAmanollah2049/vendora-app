@@ -110,17 +110,16 @@ function HoldLine({ expiresAt }: { expiresAt: string }) {
  * `MobileAccountOrders`): status, number, date, total and Details; a line per
  * shipment (or the hold, delivery or refund) and the payment line; the first
  * items; Pay / Cancel order while unpaid, Write a review once delivered.
- * Phones: status and Details, then number and total, then the date.
+ * Phones: status and Details, then number and total, then the date; each
+ * order is its own card (owner, 2026-12-22).
  */
 export const OrderCard = memo(function OrderCard({
   order,
   actions,
-  first,
 }: {
   order: Card;
   /** Pay and Cancel for an unpaid one. */
   actions?: ReactNode;
-  first: boolean;
 }) {
   const t = useT("account.orders");
   const td = useT("account.dashboard");
@@ -136,10 +135,7 @@ export const OrderCard = memo(function OrderCard({
   return (
     <article
       aria-label={td("order", { number: order.number })}
-      className={cn(
-        "bg-background md:border-border md:rounded-2xl md:border",
-        !first && "max-md:border-muted max-md:border-t-8",
-      )}
+      className="bg-background border-border rounded-2xl border"
     >
       <div className="md:border-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 px-4 pt-3.5 pb-2.5 md:flex md:flex-wrap md:gap-3 md:border-b md:px-5 md:py-4">
         <StatusBadge
@@ -149,7 +145,7 @@ export const OrderCard = memo(function OrderCard({
         >
           {t(`status.${tab}`)}
         </StatusBadge>
-        <span className="col-start-2 row-start-1 md:order-last">
+        <span className="col-start-2 row-start-1 justify-self-end md:order-last">
           <MoreLink href={`/account/orders/${order.id}`}>
             {td("details")}
           </MoreLink>
