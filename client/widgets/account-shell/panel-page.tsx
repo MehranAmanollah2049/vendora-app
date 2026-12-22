@@ -2,15 +2,17 @@ import type { ReactNode } from "react";
 
 import { BackButton } from "~/widgets/phone-bars/back-button";
 
-/** One user panel page (PRD §12.6): the phone app bar (back to the account
- * home and the title) and the desktop title row, or `heading` in its place
+/** One user panel page (PRD §12.6): the phone app bar (back to `back`, the
+ * account home by default, and the title) and the desktop title row, or `heading` in its place
  * on every screen. */
 export function PanelPage({
   title,
+  back = "/account",
   heading,
   children,
 }: {
   title: string;
+  back?: string;
   heading?: ReactNode;
   children?: ReactNode;
 }) {
@@ -18,7 +20,7 @@ export function PanelPage({
     <>
       <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-14 items-center gap-1 px-2">
-          <BackButton href="/account" />
+          <BackButton href={back} />
           <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold">
             {title}
           </h1>

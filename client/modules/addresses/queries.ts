@@ -51,7 +51,16 @@ export function useCountries() {
 export function useAddressLine() {
   const { data } = useCountries();
   const locale = useLocale() as Locale;
-  return ({ line1, line2, city, postalCode, country }: Address) => {
+  return ({
+    line1,
+    line2,
+    city,
+    postalCode,
+    country,
+  }: Pick<Address, "line1" | "city" | "country"> & {
+    line2?: string | null;
+    postalCode?: string | null;
+  }) => {
     const parts = [
       line1,
       line2,

@@ -406,8 +406,7 @@ function Actions({
     <div className={className}>
       {result === "success" ? (
         <>
-          {/* shortcut: opens the account home, link the order page once the user panel has one (8D) */}
-          {link("/account", t("track"), true)}
+          {link(`/account/orders/${order.id}`, t("track"), true)}
           {link("/", t("shop"))}
         </>
       ) : result === "failed" ? (

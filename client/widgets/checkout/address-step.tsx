@@ -215,7 +215,7 @@ function List({
 export function Recipient({
   address: { recipientName, phone },
 }: {
-  address: Address;
+  address: Pick<Address, "recipientName" | "phone">;
 }) {
   const locale = useLocale() as Locale;
   return (
