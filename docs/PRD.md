@@ -586,7 +586,7 @@ Rules:
 #### 4.15.3 Translated reviews, questions and answers (5H, owner 2026-12-20)
 
 - **What:** people write in any language; everyone reads in the page's language. Translated: a review's title, pros, cons and text; a question's and an answer's text. Names, variants and stores aren't.
-- **When:** right after the post is saved (after the commit, so nobody waits for it), by Gemini into all four locales in one call (needs `GEMINI_API_KEY`, §8.3; `fa` in the friendly tone of §4.20). An edit drops the old translations and makes new ones. Until then, or if it fails, the post shows as written. One with no translation (written before there was a key, or a failed try, e.g. Gemini's free tier answering 429) is translated the next time it is shown anywhere, at most once per 10 minutes per version of the post (owner, 2026-12-22). Translations are kept on the post (`lang`, `translations`, §3.16) and read from there; there is no stand-in translator: without a Gemini key posts read as written (owner, 2026-12-22). Once it is saved, the author's channel gets `review.updated` / `qa.updated`, so their open pages show "Translated" without a reload.
+- **When:** right after the post is saved (after the commit, so nobody waits for it), by Gemini (Groq when Gemini fails) into all four locales in one call (needs `GEMINI_API_KEY` or `GROQ_API_KEY`, §8.3; `fa` in the friendly tone of §4.20). An edit drops the old translations and makes new ones. Until then, or if it fails, the post shows as written. One with no translation (written before there was a key, or a failed try, e.g. Gemini's free tier answering 429) is translated the next time it is shown anywhere, at most once per 10 minutes per version of the post (owner, 2026-12-22). Translations are kept on the post (`lang`, `translations`, §3.16) and read from there; there is no stand-in translator: without a Gemini key posts read as written (owner, 2026-12-22). Once it is saved, the author's channel gets `review.updated` / `qa.updated`, so their open pages show "Translated" without a reload.
 - **Shown:** under every translated review, question and answer, wherever it is listed (product and store pages, the author's own pending posts, and the user, seller and admin panels), "Translated · **Show original**" swaps in the text as written, and "Original · **Show translation**" goes back (owner, 2026-12-20; everywhere, owner 2026-12-22). One `useOriginal` hook (`client/modules/reviews/components/translated.tsx`) draws it; every endpoint that lists posts returns `original`. **Edit** always opens the text as written.
 - **Product descriptions and specifications** show in the page's language too, without that line (owner, 2026-12-21). Descriptions are `L10n`, translated by "Translate all" (§4.20). One that has no translation is translated the first time its page is opened in that language (with a Gemini key): that visitor still reads English, and the next ones the translation, kept on the product. What a person translated is never replaced; a failure is tried again after 10 minutes. **Specifications** come from the category's own translations (§4.1.1), units included ("GB" → «گیگابایت»; names like iOS or USB-C stay).
 - On the free tier Google may use the texts.
@@ -1071,14 +1071,15 @@ Built in 7B (checkout address):
 
 ### 8.3 Other external services
 
-| Service     | Use                                             | Driver / fallback                                                               |
-| ----------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| MockGateway | card payments (Stripe template, PaymentIntents) | `PAYMENT_DRIVER=mockgateway \| fake` (`fake` in tests: instant success)         |
-| Gmail SMTP  | auth emails only                                | `MAIL_DRIVER=smtp \| console` (as inventory-app)                                |
-| Vercel Blob | images                                          | `STORAGE_DRIVER=local \| vercel-blob` (as inventory-app)                        |
-| Gemini      | "Translate all", posts, voice, review summary   | `GEMINI_API_KEY` (none: no translations; owner, 2026-12-22: no fake translator) |
-| Nominatim   | geocoding                                       | server proxy + cache                                                            |
-| Pusher      | realtime                                        | `REALTIME_DRIVER=pusher \| noop` (`noop` in tests)                              |
+| Service     | Use                                               | Driver / fallback                                                                                   |
+| ----------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| MockGateway | card payments (Stripe template, PaymentIntents)   | `PAYMENT_DRIVER=mockgateway \| fake` (`fake` in tests: instant success)                             |
+| Gmail SMTP  | auth emails only                                  | `MAIL_DRIVER=smtp \| console` (as inventory-app)                                                    |
+| Vercel Blob | images                                            | `STORAGE_DRIVER=local \| vercel-blob` (as inventory-app)                                            |
+| Gemini      | "Translate all", posts, voice, review summary     | `GEMINI_API_KEY` (none: no translations; owner, 2026-12-22: no fake translator)                     |
+| Groq        | translations and review summary when Gemini fails | `GROQ_API_KEY`: asked when Gemini fails (429, timeout) or has no key; not voice (owner, 2026-12-22) |
+| Nominatim   | geocoding                                         | server proxy + cache                                                                                |
+| Pusher      | realtime                                          | `REALTIME_DRIVER=pusher \| noop` (`noop` in tests)                                                  |
 
 ---
 
@@ -1696,6 +1697,7 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 | `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                                                   |
 | `JOB_DRIVER`, `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_URL` = the region's URL; token and keys belong to that region                                                                             |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`                                                                    | `GEMINI_MODEL=gemini-helium` (free tier, fast enough for a button)                                                                                |
+| `GROQ_API_KEY`, `GROQ_MODEL`                                                                        | optional fallback for translations and summaries; `GROQ_MODEL=openai/gpt-oss-120b` (free tier)                                                    |
 | `NOMINATIM_USER_AGENT`                                                                              | optional; without it `Vendora/1.0 (+<APP_URL>)`                                                                                                   |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`                                                           |                                                                                                                                                   |
 
@@ -1716,6 +1718,7 @@ All keys for local development are collected once in **task 0H**, with a click-b
 | Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                              |
 | MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook) |
 | Gemini         | Translation step        | Google AI Studio API key                                                                              |
+| Groq           | AI fallback             | console.groq.com → API Keys → Create API Key (free, no card)                                          |
 | Vercel         | Deploy phase            | CLI login or scoped token                                                                             |
 
 ## 16. Environments and deployment
