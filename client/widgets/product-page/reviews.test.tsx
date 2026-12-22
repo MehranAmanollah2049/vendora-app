@@ -37,6 +37,7 @@ const review = (id: string): ProductReview => ({
   cons: [],
   body: "Does what it says.",
   author: "Omar F.",
+  authorPhoto: null,
   isBuyer: true,
   variantLabel: "Black",
   store: "TechHub",

@@ -46,11 +46,12 @@ export function Initials({
         {letters}
       </span>
       {src && (
+        // Opaque, so a transparent photo never shows the initials under it.
         // eslint-disable-next-line @next/next/no-img-element -- our own upload, already 512px WebP
         <img
           src={src}
           alt=""
-          className="col-start-1 row-start-1 size-full rounded-full object-cover"
+          className="bg-background col-start-1 row-start-1 size-full rounded-full object-cover"
         />
       )}
     </span>

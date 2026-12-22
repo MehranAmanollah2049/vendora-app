@@ -217,7 +217,6 @@ export function useSaveProfile() {
       ...input
     }: {
       name: string;
-      locale: Locale;
       /** A new file, `null` to remove, `undefined` to keep. */
       photo: File | null | undefined;
     }) =>

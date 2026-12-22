@@ -30,6 +30,7 @@ import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import type { ProductDetail } from "~/modules/products/types";
 import { RatingSummary } from "~/modules/reviews/components/rating-summary";
+import { PostAuthor } from "~/modules/reviews/components/post-author";
 import { Stars } from "~/modules/reviews/components/stars";
 import {
   REVIEW_SORTS,
@@ -437,6 +438,24 @@ function Review({
             className="text-muted-foreground -me-2 shrink-0 text-[13px] max-md:-mt-[9px]"
           />
         </div>
+        <PostAuthor
+          className="-mt-1"
+          name={author}
+          photo={review.authorPhoto}
+          badges={
+            review.isBuyer && (
+              <StatusBadge tone="ok" size="sm">
+                {t("reviews.buyer")}
+              </StatusBadge>
+            )
+          }
+          about={about.map((part, i) => (
+            <span key={part}>
+              {i > 0 && " · "}
+              <bdi>{part}</bdi>
+            </span>
+          ))}
+        />
         {says && (
           <span
             className={cn(
@@ -480,24 +499,6 @@ function Review({
           </ul>
         )}
         {toggle}
-        <div className="text-muted-foreground mt-1 flex flex-col gap-1 text-xs md:text-[13px]">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span dir="auto">{author}</span>
-            {review.isBuyer && (
-              <StatusBadge tone="ok" size="sm">
-                {t("reviews.buyer")}
-              </StatusBadge>
-            )}
-          </span>
-          <span>
-            {about.map((part, i) => (
-              <span key={part}>
-                {i > 0 && " · "}
-                <bdi>{part}</bdi>
-              </span>
-            ))}
-          </span>
-        </div>
       </article>
     </Glide>
   );
@@ -520,17 +521,20 @@ function ReviewsSkeleton({ count }: { count: number }) {
             <Skeleton className="h-7 w-11" />
             <Skeleton className="h-7 w-11" />
           </div>
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="size-9 rounded-full" />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-5 w-14 rounded-full" />
+              </div>
+              <Skeleton className="h-3 w-44" />
+            </div>
+          </div>
           <Skeleton className="h-3.5 w-40" />
           <div className="flex flex-col gap-2 py-1">
             <Skeleton className="h-3 w-full" />
             <Skeleton className="h-3 w-4/5" />
-          </div>
-          <div className="mt-1 flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-5 w-14 rounded-full" />
-            </div>
-            <Skeleton className="h-3 w-44" />
           </div>
         </div>
       ))}

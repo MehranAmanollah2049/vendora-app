@@ -103,33 +103,37 @@ function show() {
 
 const sent = (method: string, path: string) =>
   calls.filter((c) => c.method === method && c.path === path);
+/** The settings row whose text includes `text`. */
+const rowOf = async (text: string) =>
+  (await screen.findByText(text)).closest("li")!;
 
-it("saves only once something changed", async () => {
+it("saves the profile from its dialog once something changed", async () => {
   const user = show();
-  const save = await screen.findByRole("button", { name: "Save changes" });
+  await user.click(await screen.findByRole("button", { name: "Edit profile" }));
+  const dialog = await screen.findByRole("dialog");
+  const save = within(dialog).getByRole("button", { name: "Save changes" });
   expect(save).toHaveAttribute("aria-disabled", "true");
   answers["PATCH /me"] = () =>
     Response.json({ data: { user: { ...USER, name: "Ada King" } } });
-  const name = screen.getByRole("textbox", { name: "Full name" });
+  const name = within(dialog).getByRole("textbox", { name: "Full name" });
   await user.clear(name);
   await user.type(name, "Ada King");
   await user.click(save);
   await waitFor(() =>
-    expect(sent("PATCH", "/me")[0]?.body).toEqual({
-      name: "Ada King",
-      locale: "en",
-    }),
+    expect(sent("PATCH", "/me")[0]?.body).toEqual({ name: "Ada King" }),
   );
 });
 
 it("sends a confirm link to a new email and says where it went", async () => {
   const user = show();
-  await user.click(await screen.findByRole("button", { name: "Change" }));
+  await user.click(
+    within(await rowOf("ada@example.com")).getByRole("button", {
+      name: "Change",
+    }),
+  );
   const input = screen.getByRole("textbox", { name: "New email" });
   await user.type(input, "not-an-email");
-  await user.click(
-    screen.getByRole("button", { name: "Send confirmation link" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Send link" }));
   expect(await screen.findByText(/Enter a valid email/)).toBeInTheDocument();
   expect(sent("POST", "/me/email")).toHaveLength(0);
 
@@ -143,10 +147,9 @@ it("sends a confirm link to a new email and says where it went", async () => {
     Response.json({ data: { ...SECURITY, emailChange: change } });
   await user.clear(input);
   await user.type(input, "new@example.com");
-  await user.click(
-    screen.getByRole("button", { name: "Send confirmation link" }),
-  );
-  expect(await screen.findByText("new@example.com")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Send link" }));
+  expect(await screen.findByText("Check your inbox")).toBeInTheDocument();
+  expect(screen.getByText("new@example.com")).toBeInTheDocument();
   expect(sent("POST", "/me/email")[0]?.body).toEqual({
     newEmail: "new@example.com",
   });
@@ -159,14 +162,16 @@ it("shows a taken email on the field", async () => {
       { status: 409 },
     );
   const user = show();
-  await user.click(await screen.findByRole("button", { name: "Change" }));
+  await user.click(
+    within(await rowOf("ada@example.com")).getByRole("button", {
+      name: "Change",
+    }),
+  );
   await user.type(
     screen.getByRole("textbox", { name: "New email" }),
     "taken@example.com",
   );
-  await user.click(
-    screen.getByRole("button", { name: "Send confirmation link" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Send link" }));
   expect(
     await screen.findByText("An account with this email already exists"),
   ).toBeInTheDocument();
@@ -175,7 +180,7 @@ it("shows a taken email on the field", async () => {
 it("changes the password, checking the repeat first", async () => {
   const user = show();
   await user.click(
-    await screen.findByRole("button", { name: "Change password" }),
+    within(await rowOf("Password")).getByRole("button", { name: "Change" }),
   );
   const dialog = await screen.findByRole("dialog");
   const update = within(dialog).getByRole("button", {
@@ -227,7 +232,7 @@ it("puts a wrong current password on its field", async () => {
     );
   const user = show();
   await user.click(
-    await screen.findByRole("button", { name: "Change password" }),
+    within(await rowOf("Password")).getByRole("button", { name: "Change" }),
   );
   const dialog = await screen.findByRole("dialog");
   await user.type(within(dialog).getByLabelText("Current password"), "wrong-1");

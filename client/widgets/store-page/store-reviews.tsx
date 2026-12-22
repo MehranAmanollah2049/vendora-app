@@ -13,6 +13,7 @@ import { useT } from "~/i18n/use-t";
 import { readCookie } from "~/lib/api-client";
 import { formatDate } from "~/lib/dates";
 import { RatingSummary } from "~/modules/reviews/components/rating-summary";
+import { PostAuthor } from "~/modules/reviews/components/post-author";
 import { Stars } from "~/modules/reviews/components/stars";
 import { useOriginal } from "~/modules/reviews/components/translated";
 import {
@@ -161,6 +162,28 @@ function Review({ review }: { review: StoreReview }) {
             {text.title}
           </h3>
         </div>
+        <PostAuthor
+          className="-mt-1"
+          name={author}
+          photo={review.authorPhoto}
+          badges={
+            <StatusBadge tone="ok" size="sm">
+              {t("buyer")}
+            </StatusBadge>
+          }
+          about={
+            <>
+              {formatDate(review.createdAt, locale)} ·{" "}
+              <bdi>
+                {t("bought", {
+                  item: [product.title, variantLabel]
+                    .filter(Boolean)
+                    .join(" · "),
+                })}
+              </bdi>
+            </>
+          }
+        />
         <p
           dir="auto"
           lang={lang}
@@ -169,18 +192,6 @@ function Review({ review }: { review: StoreReview }) {
           {text.body}
         </p>
         {toggle}
-        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]">
-          <span dir="auto">{author}</span>
-          <StatusBadge tone="ok" size="sm">
-            {t("buyer")}
-          </StatusBadge>
-          <span>· {formatDate(review.createdAt, locale)}</span>
-          <span className="text-faint md:ms-auto">
-            {t("bought", {
-              item: [product.title, variantLabel].filter(Boolean).join(" · "),
-            })}
-          </span>
-        </div>
       </article>
     </Glide>
   );
@@ -199,12 +210,17 @@ function ReviewsSkeleton({ count }: { count: number }) {
             <Skeleton className="h-4 w-21" />
             <Skeleton className="h-4 w-40" />
           </div>
-          <Skeleton className="h-4 w-full max-w-[560px]" />
-          <div className="flex gap-2">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-4 w-14 rounded-full" />
-            <Skeleton className="h-4 w-20" />
+          <div className="-mt-1 flex items-center gap-2.5">
+            <Skeleton className="size-9 rounded-full" />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-5 w-14 rounded-full" />
+              </div>
+              <Skeleton className="h-3 w-44" />
+            </div>
           </div>
+          <Skeleton className="h-4 w-full max-w-[560px]" />
         </div>
       ))}
     </>
