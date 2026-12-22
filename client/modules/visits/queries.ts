@@ -1,9 +1,12 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useEffect } from "react";
+import { toast } from "sonner";
 
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
+import { useErrorText } from "~/modules/auth/use-error-text";
+import { TOAST_MS } from "~/ui/sonner";
 
 import type { Visit } from "./types";
 
@@ -35,4 +38,24 @@ export function useRecordVisit(productId: string) {
       () => undefined,
     );
   }, [client, productId]);
+}
+
+/** Removes one visit (`productId`), or all of them without one. The lists in
+ * every language drop it at once. */
+export function useRemoveVisits() {
+  const client = useQueryClient();
+  const errorText = useErrorText();
+  return useMutation({
+    mutationFn: (productId?: string) =>
+      api.delete(productId ? `/visits/${productId}` : "/visits"),
+    onSuccess: (_, productId) => {
+      client.setQueriesData<Visit[]>({ queryKey: visitKeys.all }, (visits) =>
+        productId ? visits?.filter((v) => v.id !== productId) : [],
+      );
+    },
+    onError: (error) => {
+      toast.error(errorText(error), { duration: TOAST_MS.error });
+      void client.invalidateQueries({ queryKey: visitKeys.all });
+    },
+  });
 }
