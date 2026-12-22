@@ -1,6 +1,7 @@
 import { trusted, type Types } from "mongoose";
 
 import { Order } from "../orders/order.model.js";
+import { readSettings } from "../settings/settings.service.js";
 import { Account } from "./account.model.js";
 import { Deposit } from "./deposit.model.js";
 import { LedgerEntry, type LedgerEntryFields } from "./ledger-entry.model.js";
@@ -71,19 +72,24 @@ export async function listTransactions(
   };
   // shortcut: reads the first `page` pages of both and merges them in memory, fine for one buyer's wallet; page in the database (one collection or $unionWith) if wallets reach thousands of rows.
   const end = page * TRANSACTIONS_PER_PAGE;
-  const [entries, entryCount, failed, failedCount] = await Promise.all([
-    entryFilter
-      ? LedgerEntry.find(entryFilter)
-          .sort({ at: -1, _id: -1 })
-          .limit(end)
-          .lean()
-      : [],
-    entryFilter ? LedgerEntry.countDocuments(entryFilter) : 0,
-    failedFilter
-      ? Deposit.find(failedFilter).sort({ createdAt: -1 }).limit(end).lean()
-      : [],
-    failedFilter ? Deposit.countDocuments(failedFilter) : 0,
-  ]);
+  const [entries, entryCount, failed, failedCount, settings] =
+    await Promise.all([
+      entryFilter
+        ? LedgerEntry.find(entryFilter)
+            .sort({ at: -1, _id: -1 })
+            .limit(end)
+            .lean()
+        : [],
+      entryFilter ? LedgerEntry.countDocuments(entryFilter) : 0,
+      failedFilter
+        ? Deposit.find(failedFilter).sort({ createdAt: -1 }).limit(end).lean()
+        : [],
+      failedFilter ? Deposit.countDocuments(failedFilter) : 0,
+      readSettings(),
+    ]);
+  // MockGateway never moves a processing payment on, so after an unpaid
+  // order's hold time it reads as failed; a late success still credits it.
+  const expired = new Date(Date.now() - settings.paymentTimeoutMin * 60_000);
   const rows: (Omit<Transaction, "order"> & { orderId?: string })[] = [
     ...entries.map(({ _id, kind, amount, balanceAfter, at, ref }) => ({
       id: _id.toHexString(),
@@ -99,7 +105,10 @@ export async function listTransactions(
       id: _id.toHexString(),
       kind: "deposit" as const,
       amount,
-      status: status as "failed" | "processing",
+      status:
+        status === "processing" && createdAt > expired
+          ? ("processing" as const)
+          : ("failed" as const),
       balance: null,
       at: createdAt,
       shipment: false,

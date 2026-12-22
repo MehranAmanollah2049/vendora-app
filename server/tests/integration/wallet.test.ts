@@ -191,6 +191,12 @@ describe("crediting a top-up", () => {
     });
     await event("evt_1", "payment_intent.requires_action");
     expect(await statuses()).toEqual(["processing"]);
+    // Past an unpaid order's hold time (15 min) it reads as failed.
+    await Deposit.collection.updateOne(
+      { _id: new Types.ObjectId(id) },
+      { $set: { createdAt: new Date(Date.now() - 16 * 60_000) } },
+    );
+    expect(await statuses()).toEqual(["failed"]);
     retrieve.mockResolvedValue({
       id: intentId!,
       amount: 2500,
