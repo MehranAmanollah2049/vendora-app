@@ -71,6 +71,9 @@ const schema = z
     // are none.
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default("gemini-helium"),
+    // Translations and review summaries when Gemini fails or has no key.
+    GROQ_API_KEY: z.string().optional(),
+    GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
 
     // Who we are to OpenStreetMap's Nominatim (PRD §4.22); its policy asks for a
     // way to reach us, so without one APP_URL stands in.

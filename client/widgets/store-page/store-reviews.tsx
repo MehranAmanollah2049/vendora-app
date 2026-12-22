@@ -164,7 +164,7 @@ function Review({ review }: { review: StoreReview }) {
         <p
           dir="auto"
           lang={lang}
-          className="text-sm leading-[1.6] wrap-break-word"
+          className="text-sm leading-[1.6] wrap-break-word whitespace-pre-line"
         >
           {text.body}
         </p>

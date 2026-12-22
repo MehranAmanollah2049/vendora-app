@@ -252,7 +252,7 @@ function OwnQuestion({
           </span>
         </div>
         <Glide on={lang ?? ""}>
-          <p className="text-[15px] leading-normal font-semibold wrap-break-word">
+          <p className="text-[15px] leading-normal font-semibold wrap-break-word whitespace-pre-line">
             <bdi lang={lang}>{text.body}</bdi>
           </p>
         </Glide>
@@ -346,7 +346,7 @@ function Thread({
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Glide on={lang ?? ""}>
-              <h3 className="font-sans text-[15px] leading-normal font-semibold wrap-break-word max-md:text-sm">
+              <h3 className="font-sans text-[15px] leading-normal font-semibold wrap-break-word whitespace-pre-line max-md:text-sm">
                 <bdi lang={lang}>{text.body}</bdi>
               </h3>
             </Glide>

@@ -26,7 +26,7 @@ Requests flow `route → middleware → controller → service → model` (PRD �
 - **Category attributes drive validation**: product specs and variant attrs are validated against the category's inherited `AttributeDef`s (PRD §4.1.1).
 - **Inputs:** every input is parsed by a strict Zod schema (unknown keys → `422`). Services copy allowed fields explicitly.
 - **Errors:** services throw typed `AppError`s; the error handler renders `{ error: { code, message, details, requestId } }`.
-- **External services sit behind drivers** (`MAIL_DRIVER`, `STORAGE_DRIVER`, `PAYMENT_DRIVER`, `JOB_DRIVER`, `REALTIME_DRIVER`, `TRANSLATE_DRIVER`; PRD §8.3). Tests use the fake/noop/local drivers and never hit the network.
+- **External services sit behind drivers** (`MAIL_DRIVER`, `STORAGE_DRIVER`, `PAYMENT_DRIVER`, `JOB_DRIVER`, `REALTIME_DRIVER`, AI via Gemini, Groq as fallback; PRD §8.3). Tests use the fake/noop/local drivers and never hit the network.
 - **Machine endpoints** (MockGateway webhook, QStash callbacks) verify signatures, are idempotent, and re-read the source of truth before applying (PRD §6).
 - **Env:** config comes only from `src/config/env.ts`. A new variable also goes into `.env.example` and PRD §15.1; ask the owner to set its value in `server/.env`, which you can't read.
 - **Security:** the checklist is PRD §6. Re-read it when touching auth, money, uploads, webhooks, queries built from user input, or logging.
