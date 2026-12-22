@@ -37,7 +37,7 @@ import { PaymentStep } from "~/widgets/checkout/payment-step";
 import { ShippingStep } from "~/widgets/checkout/shipping-step";
 import type { Step } from "~/widgets/checkout/step-bar";
 import { BackButton } from "~/widgets/phone-bars/back-button";
-import { PageActions } from "~/widgets/phone-bars/page-actions";
+import { LanguageAndBell } from "~/widgets/phone-bars/language-and-bell";
 
 /** The code in use. Another language mounts the page anew, and must not lose
  * it. */
@@ -335,7 +335,7 @@ function Header({ step }: { step: Exclude<Step, "cart"> }) {
         <BackButton href={BACK[step]} />
         <h1 className="text-xl font-bold">{t(`cart.steps.${step}`)}</h1>
         <div className="ms-auto flex">
-          <PageActions cart={false} />
+          <LanguageAndBell />
         </div>
       </div>
     </CheckoutHeader>

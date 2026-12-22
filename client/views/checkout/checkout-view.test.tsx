@@ -20,8 +20,8 @@ vi.mock("~/i18n/navigation", () => ({
     <a href={href} {...props} />
   ),
 }));
-vi.mock("~/widgets/phone-bars/page-actions", () => ({
-  PageActions: () => null,
+vi.mock("~/widgets/phone-bars/language-and-bell", () => ({
+  LanguageAndBell: () => null,
 }));
 
 const place = {

@@ -6,13 +6,12 @@ import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
 import { useSaveLocale } from "~/modules/auth/queries";
-import { SearchBox } from "~/widgets/search/search-box";
 import { NotificationsMenu } from "~/widgets/site-header/notifications-menu";
 
 import { StepBar, type Step } from "./step-bar";
 
 /** The checkout and result pages' minimal header (PRD §12.5): logo · step bar
- * · search, language and, signed in, the bell. `children` is the phone's own
+ * · language and, signed in, the bell. `children` is the phone's own
  * top bar. */
 export function CheckoutHeader({
   step,
@@ -36,7 +35,6 @@ export function CheckoutHeader({
         {children}
         <StepBar current={step} className="md:mb-0 md:max-w-[620px]" />
         <div className="flex items-center justify-self-end max-md:hidden">
-          <SearchBox as="icon" />
           <LanguageButton as="header" onPick={saveLocale} />
           <ByViewer
             className="flex"

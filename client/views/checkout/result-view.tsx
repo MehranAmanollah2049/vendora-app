@@ -42,6 +42,7 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { CheckoutHeader } from "~/widgets/checkout/checkout-header";
+import { LanguageAndBell } from "~/widgets/phone-bars/language-and-bell";
 
 type Result = "success" | "pending" | "failed" | "expired" | "cancelled";
 
@@ -97,7 +98,10 @@ export function ResultView() {
   return (
     <>
       <CheckoutHeader step={result === "success" ? "done" : "payment"}>
-        <div className="flex h-14 items-center justify-end px-1.5 md:hidden">
+        <div className="flex h-14 items-center justify-between px-1.5 md:hidden">
+          <div className="flex">
+            <LanguageAndBell />
+          </div>
           <Link
             href="/"
             aria-label={t("close")}

@@ -20,6 +20,10 @@ vi.mock("~/i18n/navigation", () => ({
   ),
 }));
 
+vi.mock("~/widgets/phone-bars/language-and-bell", () => ({
+  LanguageAndBell: () => null,
+}));
+
 const ORDER: OrderDetail = {
   id: "o1",
   number: "VD-26-000042",
