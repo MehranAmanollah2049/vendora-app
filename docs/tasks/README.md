@@ -37,7 +37,7 @@ Every task lists:
 | 05  | [Single product](05-single-product/task.md)          | 5A–5H   | Done                      |
 | 06  | [Stores](06-stores/task.md)                          | 6A–6B   | Done                      |
 | 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | In progress (7D.1, owner) |
-| 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | In progress (8A done)     |
+| 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | In progress (8A–8B done)  |
 | 09  | [Seller panel](09-seller-panel/task.md)              | 9A–9J   | Not started               |
 | 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Not started               |
 | 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Not started               |
