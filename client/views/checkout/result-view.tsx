@@ -169,7 +169,7 @@ function Done({ order, result }: { order: OrderDetail; result: Result }) {
         aria-live="polite"
         className={cn(
           BOX,
-          "flex-1 px-4 pt-1 pb-6 md:flex-none md:px-6 md:pt-12 md:pb-6",
+          "flex-1 px-4 pt-8 pb-6 md:flex-none md:px-6 md:pt-12 md:pb-6",
         )}
       >
         <span
@@ -203,7 +203,7 @@ function Done({ order, result }: { order: OrderDetail; result: Result }) {
       <Actions
         order={order}
         result={result}
-        className="bg-background border-border sticky bottom-0 flex flex-col gap-2.5 border-t px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] md:static md:mx-auto md:max-w-[560px] md:flex-row md:flex-wrap md:justify-center md:border-0 md:px-6 md:pt-0 md:pb-16"
+        className="bg-background border-border sticky bottom-0 flex flex-col gap-2.5 border-t px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] md:static md:mx-auto md:grid md:w-full md:max-w-[560px] md:grid-cols-2 md:border-0 md:px-6 md:pt-0 md:pb-16"
       />
     </>
   );
@@ -380,7 +380,6 @@ function Actions({
       className={buttonVariants({
         variant: primary ? "primary" : "secondary",
         size: "lg",
-        className: "md:px-6",
       })}
     >
       <Ripple />
@@ -410,7 +409,6 @@ function Actions({
         <>
           <Button
             size="lg"
-            className="md:px-6"
             disabled={!order.paymentUrl}
             onClick={() => window.location.assign(order.paymentUrl!)}
           >
@@ -420,7 +418,6 @@ function Actions({
           <Button
             variant="secondary"
             size="lg"
-            className="md:px-6"
             loading={cancel.isPending && why === "change"}
             onClick={() =>
               giveUp("change", () => router.push("/checkout?step=payment"))
@@ -439,7 +436,7 @@ function Actions({
         <button
           type="button"
           onClick={() => giveUp("cancel")}
-          className="text-muted-foreground hover:text-link focus-visible:ring-ring self-center rounded-lg px-2 py-1.5 text-sm font-medium underline underline-offset-3 transition-colors duration-200 outline-none focus-visible:ring-2 md:basis-full"
+          className="text-muted-foreground hover:text-link focus-visible:ring-ring self-center rounded-lg px-2 py-1.5 text-sm font-medium underline underline-offset-3 transition-colors duration-200 outline-none focus-visible:ring-2 md:col-span-2 md:justify-self-center"
         >
           {t("failed.cancel")}
         </button>
@@ -449,7 +446,7 @@ function Actions({
 }
 
 const Loading = () => (
-  <div className={cn(BOX, "px-4 pt-1 pb-6 md:px-6 md:pt-12 md:pb-16")}>
+  <div className={cn(BOX, "px-4 pt-8 pb-6 md:px-6 md:pt-12 md:pb-16")}>
     <Skeleton className="mb-1.5 size-20 rounded-full" />
     <Skeleton className="h-8 w-72 max-w-full" />
     <Skeleton className="h-5 w-96 max-w-full" />
