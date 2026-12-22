@@ -26,5 +26,6 @@ Boards: `Store`, `MobileStore`, `StoreReview`, `StoreReviewNone`, `MobileStoreRe
 
 - [x] **6B.1** `server`: `GET /stores/:slug`, its products, `StoreLike` (then turn on the like button of the store card, 3B), `GET /stores/:slug/reviews` and `/reviewable` (§7.3).
 - [x] **6B.2** `client`: `/stores/[slug]`: header, like button (social only), products list, about + returns, reviews list and the store review dialog (or "nothing to review").
+- [x] **6B.3** `server` `client`: "Translated · Show original" on store reviews (`original` in `GET /stores/:slug/reviews`), and on the author's own pending reviews, questions and answers on the product page (owner, 2026-12-22, PRD §4.15.3).
 
 **Done when:** a store page matches the boards; likes never touch the user's lists.
