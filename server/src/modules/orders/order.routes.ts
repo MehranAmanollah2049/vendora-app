@@ -9,9 +9,11 @@ import {
   cancelOrderController,
   checkoutController,
   getOrderController,
+  myOrdersController,
+  retryPaymentController,
   verifyPaymentController,
 } from "./order.controller.js";
-import { checkoutBody, orderParams } from "./order.schemas.js";
+import { checkoutBody, myOrdersQuery, orderParams } from "./order.schemas.js";
 
 export const orderRoutes = Router();
 
@@ -29,7 +31,8 @@ orderRoutes.post(
   checkoutController,
 );
 
-// Each one asks the payment provider, which has its own limit.
+// Each one asks the payment provider, which has its own limit: verify and
+// retry share it.
 const verifications = rateLimit(
   { name: "verify-payment:user", limit: 60, windowSeconds: 15 * 60 },
   (req) => authOf(req).user._id.toHexString(),
@@ -41,6 +44,14 @@ orderRoutes.post(
   validate({ params: orderParams }),
   verifications,
   verifyPaymentController,
+);
+orderRoutes.post(
+  "/orders/:id/payment/retry",
+  noStore,
+  authenticate,
+  validate({ params: orderParams }),
+  verifications,
+  retryPaymentController,
 );
 
 orderRoutes.get(
@@ -64,4 +75,12 @@ orderRoutes.get(
   noStore,
   authenticate,
   activeOrdersController,
+);
+
+orderRoutes.get(
+  "/me/orders",
+  noStore,
+  authenticate,
+  validate({ query: myOrdersQuery }),
+  myOrdersController,
 );

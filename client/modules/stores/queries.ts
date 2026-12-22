@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import { usePathname, useRouter } from "~/i18n/navigation";
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
-import { withProgress } from "~/lib/progress";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
@@ -67,11 +66,9 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
   const { mutate, isPending } = useMutation({
     mutationFn: (like: boolean) => {
       const path = `/stores/${slug}/like`;
-      return withProgress(
-        like
-          ? api.put<Omit<StoreLike, "slug">>(path)
-          : api.delete<Omit<StoreLike, "slug">>(path),
-      );
+      return like
+        ? api.put<Omit<StoreLike, "slug">>(path)
+        : api.delete<Omit<StoreLike, "slug">>(path);
     },
     onSuccess: (now) => {
       const key = storeKeys.likes();

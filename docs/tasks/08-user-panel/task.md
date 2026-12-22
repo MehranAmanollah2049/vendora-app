@@ -38,9 +38,11 @@ Branch `feat/8c-account-orders` · PR `Orders list`
 
 Boards: `AccountOrders`, `AccountOrdersEmpty`, `MobileAccountOrders`, `MobileAccountOrdersEmpty`
 
-- [ ] **8C.1** `server`: `GET /me/orders?tab&q&page` with counts per tab.
-- [ ] **8C.2** `server`: Unpaid orders: `POST /orders/:id/payment/retry` (Pay $X). `POST /orders/:id/cancel` already exists (7E).
-- [ ] **8C.3** `client`: Tabs with counts, search by number, order cards (shipment lines, thumbnails, Pay / Cancel for unpaid, Write a review for delivered).
+- [x] **8C.1** `server`: `GET /me/orders?tab&q&page` with counts per tab.
+- [x] **8C.2** `server`: Unpaid orders: `POST /orders/:id/payment/retry` (Pay $X). `POST /orders/:id/cancel` already exists (7E).
+- [x] **8C.3** `client`: Tabs with counts, search by number, order cards (shipment lines, thumbnails, Pay / Cancel for unpaid, Write a review for delivered).
+- [x] **8C.4** `client`: The top progress bar is for page navigations only (owner, 2026-12-22): every other wait shows a spinner where it happens (`BusyMark` beside counts and titles, spinners on sign out, mark all read, cancel order, the map pin), and lint keeps `startProgress` inside `lib/progress`.
+- [ ] **8C.5** `client`: The heart's direct save, store likes and review/question votes no longer show the top bar while they wait; their pop plays when the answer comes. Decide with the owner whether they need their own pending look.
 
 **Done when:** each tab lists the right orders; phone loads more on scroll.
 

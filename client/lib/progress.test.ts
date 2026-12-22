@@ -1,11 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
-import {
-  endNavigation,
-  startNavigation,
-  startProgress,
-  withProgress,
-} from "./progress";
+import { endNavigation, startNavigation, startProgress } from "./progress";
 
 const shown = () => document.querySelector("#nprogress") !== null;
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -32,19 +27,11 @@ it("shows one bar until the last wait is over", async () => {
   expect(shown()).toBe(false);
 });
 
-it("shows nothing for a quick answer, and ends when work fails", async () => {
-  expect(await withProgress(Promise.resolve("ok"))).toBe("ok");
+it("shows nothing for a quick answer", async () => {
+  const end = startProgress();
+  await pass(50);
+  end();
   await pass(500);
-  expect(shown()).toBe(false);
-
-  let fail!: (error: Error) => void;
-  const work = withProgress(new Promise((_, reject) => (fail = reject)));
-  const failed = expect(work).rejects.toThrow("no");
-  await pass(200);
-  expect(shown()).toBe(true);
-  fail(new Error("no"));
-  await failed;
-  await pass(1000);
   expect(shown()).toBe(false);
 });
 

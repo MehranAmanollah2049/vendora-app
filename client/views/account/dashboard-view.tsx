@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight01Icon,
   CreditCardIcon,
   DeliveryTruck01Icon,
   PackageDeliveredIcon,
@@ -10,11 +9,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import Image from "next/image";
-import type { ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
+import { MoreLink } from "~/components/more-link";
 import { SeeAll } from "~/components/slider";
 import { Swap } from "~/components/swap";
 import { ACCOUNT_NAV } from "~/config/nav";
@@ -69,24 +68,6 @@ function cornersOf(i: number, n: number) {
     i > 0 && "md:rounded-ss-none md:rounded-es-none",
     i !== RECENT - 1 && "md:rounded-se-none md:rounded-ee-none",
     i === RECENT - 1 && "md:rounded-e-[15px]",
-  );
-}
-
-/** An inline red link with a chevron that slides on hover. */
-function MoreLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="group/link text-link hover:text-link-hover focus-visible:ring-ring relative inline-flex shrink-0 items-center gap-0.5 rounded-sm text-[13px] font-medium transition-colors duration-200 outline-none before:absolute before:-inset-x-2 before:-inset-y-3 focus-visible:ring-2 md:text-sm"
-    >
-      {children}
-      <Icon
-        icon={ArrowRight01Icon}
-        size={16}
-        flip
-        className="transition-transform duration-300 group-hover/link:translate-x-[3px] rtl:group-hover/link:-translate-x-[3px]"
-      />
-    </Link>
   );
 }
 

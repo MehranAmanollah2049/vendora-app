@@ -40,6 +40,7 @@ import { Button, buttonVariants } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
+import { Spinner } from "~/ui/spinner";
 import { TOAST_MS } from "~/ui/sonner";
 import { CheckoutHeader } from "~/widgets/checkout/checkout-header";
 import { LanguageAndBell } from "~/widgets/phone-bars/language-and-bell";
@@ -440,9 +441,17 @@ function Actions({
         <button
           type="button"
           onClick={() => giveUp("cancel")}
-          className="text-muted-foreground hover:text-link focus-visible:ring-ring self-center rounded-lg px-2 py-1.5 text-sm font-medium underline underline-offset-3 transition-colors duration-200 outline-none focus-visible:ring-2 md:col-span-2 md:justify-self-center"
+          aria-busy={(cancel.isPending && why === "cancel") || undefined}
+          className="text-muted-foreground hover:text-link focus-visible:ring-ring relative self-center rounded-lg px-2 py-1.5 text-sm font-medium underline underline-offset-3 transition-colors duration-200 outline-none focus-visible:ring-2 md:col-span-2 md:justify-self-center"
         >
           {t("failed.cancel")}
+          {/* After the words, outside the button, so nothing moves. */}
+          {cancel.isPending && why === "cancel" && (
+            <Spinner
+              size={14}
+              className="absolute -end-4 top-1/2 -translate-y-1/2"
+            />
+          )}
         </button>
       )}
     </div>

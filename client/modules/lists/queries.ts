@@ -3,7 +3,6 @@ import { toast } from "sonner";
 
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
-import { withProgress } from "~/lib/progress";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
@@ -47,12 +46,10 @@ export function useChangeLists(productId: string) {
   return useMutation({
     mutationFn: ({ add, remove }: Change) => {
       const path = (list: string) => `/lists/${list}/items/${productId}`;
-      return withProgress(
-        Promise.all([
-          ...add.map((list) => api.put(path(list))),
-          ...remove.map((list) => api.delete(path(list))),
-        ]),
-      );
+      return Promise.all([
+        ...add.map((list) => api.put(path(list))),
+        ...remove.map((list) => api.delete(path(list))),
+      ]);
     },
     onSuccess: (_, change) =>
       client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
@@ -70,8 +67,7 @@ export function useCreateList() {
   const client = useQueryClient();
   const errorText = useErrorText();
   return useMutation({
-    mutationFn: (name: string) =>
-      withProgress(api.post<FavoriteList>("/lists", { name })),
+    mutationFn: (name: string) => api.post<FavoriteList>("/lists", { name }),
     onSuccess: (list) =>
       client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) => [
         ...lists,
@@ -87,9 +83,7 @@ export function useRenameList() {
   const errorText = useErrorText();
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
-      withProgress(
-        api.patch<{ id: string; name: string }>(`/lists/${id}`, { name }),
-      ),
+      api.patch<{ id: string; name: string }>(`/lists/${id}`, { name }),
     onSuccess: ({ id, name }) =>
       client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
         lists.map((l) => (l.id === id ? { ...l, name } : l)),
@@ -104,7 +98,7 @@ export function useDeleteList() {
   const client = useQueryClient();
   const errorText = useErrorText();
   return useMutation({
-    mutationFn: (id: string) => withProgress(api.delete(`/lists/${id}`)),
+    mutationFn: (id: string) => api.delete(`/lists/${id}`),
     onSuccess: (_, id) =>
       client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
         lists.filter((l) => l.id !== id),

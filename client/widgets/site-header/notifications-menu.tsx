@@ -52,6 +52,7 @@ import {
 } from "~/ui/popover";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
+import { Spinner } from "~/ui/spinner";
 
 const PAGE = "/account/notifications";
 
@@ -178,8 +179,15 @@ function Actions({
         // Keeps its place while it fades, so nothing beside it moves.
         disabled={!unread || markAll.isPending}
         onClick={() => markAll.mutate()}
-        className={cn(TEXT_LINK, !unread && "invisible opacity-0")}
+        className={cn(TEXT_LINK, "relative", !unread && "invisible opacity-0")}
       >
+        {/* Before the words, outside the button, so nothing moves. */}
+        {markAll.isPending && (
+          <Spinner
+            size={14}
+            className="absolute -start-5 top-1/2 -translate-y-1/2"
+          />
+        )}
         {t("markAll")}
       </button>
       <Link

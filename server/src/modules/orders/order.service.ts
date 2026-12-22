@@ -10,10 +10,17 @@ import { refreshOfferStats } from "../catalog/product-stats.service.js";
 import { releaseCode } from "../discounts/discount.service.js";
 import { notify } from "../notifications/notification.service.js";
 import { userChannel } from "../realtime/realtime.service.js";
+import { Product } from "../catalog/product.model.js";
 import { Store } from "../stores/store.model.js";
 import { toPublicOrder } from "./checkout.service.js";
 import { Order, type OrderFields } from "./order.model.js";
-import type { ActiveOrder, OrderDetail } from "./order.types.js";
+import type { MyOrdersQuery, OrderTab } from "./order.schemas.js";
+import type {
+  ActiveOrder,
+  OrderCard,
+  OrderCounts,
+  OrderDetail,
+} from "./order.types.js";
 import { paymentUrlOf } from "./payment.service.js";
 import { Shipment } from "./shipment.model.js";
 
@@ -200,4 +207,98 @@ export async function cancelOrder(
   // Already paid or over: nothing changes, and the order says what it is.
   await closeUnpaidOrder(orderId, "cancelled");
   return (await find())!;
+}
+
+/** The order statuses each tab of the Orders page shows (PRD §12.6), as the
+ * account home's tiles count them. */
+const TAB_STATUSES: Record<OrderTab, OrderFields["status"][]> = {
+  active: ["paid"],
+  unpaid: ["pending_payment"],
+  delivered: ["completed"],
+  cancelled: ["cancelled", "expired"],
+};
+export const ORDERS_PER_PAGE = 20;
+const THUMBS = 4;
+
+/** One page of the buyer's orders in a tab, newest first, optionally only
+ * those whose number holds `q`, with every tab's count (PRD §12.6). */
+export async function listMyOrders(
+  userId: Types.ObjectId,
+  { tab, q, page }: MyOrdersQuery,
+  locale: Locale,
+): Promise<{ data: OrderCard[]; total: number; counts: OrderCounts }> {
+  const filter = {
+    userId,
+    status: trusted({ $in: TAB_STATUSES[tab] }),
+    // `q` holds only letters, digits and dashes.
+    ...(q && { number: new RegExp(q, "i") }),
+  };
+  const [orders, total, groups] = await Promise.all([
+    Order.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * ORDERS_PER_PAGE)
+      .limit(ORDERS_PER_PAGE)
+      .lean(),
+    Order.countDocuments(filter),
+    Order.aggregate<{ _id: OrderFields["status"]; n: number }>([
+      { $match: { userId } },
+      { $group: { _id: "$status", n: { $sum: 1 } } },
+    ]),
+  ]);
+  const counts = { active: 0, unpaid: 0, delivered: 0, cancelled: 0 };
+  for (const { _id, n } of groups) {
+    const t = (Object.keys(TAB_STATUSES) as OrderTab[]).find((k) =>
+      TAB_STATUSES[k].includes(_id),
+    );
+    if (t) counts[t] += n;
+  }
+
+  const shipments = await Shipment.find({
+    orderId: trusted({ $in: orders.map((o) => o._id) }),
+  })
+    .sort({ _id: 1 })
+    .select("orderId storeId status history items")
+    .lean();
+  const [stores, products] = await Promise.all([
+    Store.find({ _id: trusted({ $in: shipments.map((s) => s.storeId) }) })
+      .select("name")
+      .lean(),
+    Product.find({
+      _id: trusted({
+        $in: shipments.flatMap((s) => s.items.map((i) => i.productId)),
+      }),
+    })
+      .select("slug")
+      .lean(),
+  ]);
+  const data = orders.map((o) => {
+    const own = shipments.filter((s) => s.orderId.equals(o._id));
+    return {
+      ...toPublicOrder(o),
+      createdAt: o.createdAt.toISOString(),
+      paymentMethod: o.payment.method,
+      paidAt: o.payment.paidAt?.toISOString() ?? null,
+      shipments: own.map((s) => ({
+        id: s._id.toHexString(),
+        store: {
+          name: stores.find((x) => x._id.equals(s.storeId))?.name ?? "",
+        },
+        status: s.status,
+        since: (s.history.at(-1)?.at ?? o.createdAt).toISOString(),
+      })),
+      items: own
+        .flatMap((s) => s.items)
+        .slice(0, THUMBS)
+        .map((i) => ({
+          title: localize(i.title, locale),
+          image: i.image,
+          qty: i.qty,
+          product: {
+            id: i.productId.toHexString(),
+            slug: products.find((p) => p._id.equals(i.productId))?.slug ?? "",
+          },
+        })),
+    };
+  });
+  return { data, total, counts };
 }

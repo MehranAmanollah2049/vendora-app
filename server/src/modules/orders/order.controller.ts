@@ -7,10 +7,17 @@ import { checkout, toPublicOrder } from "./checkout.service.js";
 import {
   checkoutKey,
   type CheckoutBody,
+  type MyOrdersQuery,
   type OrderParams,
 } from "./order.schemas.js";
-import { cancelOrder, getOrder, listActiveOrders } from "./order.service.js";
-import { verifyPayment } from "./payment.service.js";
+import {
+  cancelOrder,
+  getOrder,
+  listActiveOrders,
+  listMyOrders,
+  ORDERS_PER_PAGE,
+} from "./order.service.js";
+import { retryPayment, verifyPayment } from "./payment.service.js";
 
 const KEY_HEADER = "Idempotency-Key";
 
@@ -49,4 +56,30 @@ export const cancelOrderController: RequestHandler = async (req, res) => {
 export const activeOrdersController: RequestHandler = async (req, res) => {
   const data = await listActiveOrders(authOf(req).user._id, requestLocale(req));
   res.json({ data });
+};
+
+export const retryPaymentController: RequestHandler = async (req, res) => {
+  const { id } = req.params as OrderParams;
+  const data = await retryPayment(authOf(req).user._id, id, requestLocale(req));
+  res.json({ data });
+};
+
+export const myOrdersController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as MyOrdersQuery;
+  const { data, total, counts } = await listMyOrders(
+    authOf(req).user._id,
+    query,
+    requestLocale(req),
+  );
+  const limit = ORDERS_PER_PAGE;
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      counts,
+    },
+  });
 };

@@ -15,7 +15,6 @@ import {
 
 import { Glide } from "~/components/glide";
 import { useT } from "~/i18n/use-t";
-import { startProgress } from "~/lib/progress";
 import { cn } from "~/lib/utils";
 import {
   MAX_QUERY,
@@ -25,6 +24,7 @@ import {
 } from "~/modules/search/queries";
 import type { Suggestions } from "~/modules/search/types";
 import { Button } from "~/ui/button";
+import { Spinner } from "~/ui/spinner";
 import { Icon } from "~/ui/icon";
 
 import { ClearButton, ROUND } from "./clear-button";
@@ -120,7 +120,6 @@ export function SearchPanel({
   const loading = !answer && !(found.isError && settled === q);
   // Old suggestions stay while the next load; the skeleton speaks for itself.
   const waiting = found.isFetching && !loading;
-  useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
@@ -182,15 +181,26 @@ export function SearchPanel({
               : "bg-muted h-[42px] rounded-full ps-4 pe-[3px]",
           )}
         >
-          <Icon
-            icon={Search01Icon}
-            size={18}
-            className={cn(
-              "text-faint",
-              // On phones it gives way to the back arrow.
-              full ? "search-unpop absolute -start-6" : "me-2.5",
-            )}
-          />
+          {/* Old suggestions stay while the next load: the magnifier spins. */}
+          {waiting ? (
+            <Spinner
+              size={18}
+              className={cn(
+                "text-faint",
+                full ? "search-unpop absolute -start-6" : "me-2.5",
+              )}
+            />
+          ) : (
+            <Icon
+              icon={Search01Icon}
+              size={18}
+              className={cn(
+                "text-faint",
+                // On phones it gives way to the back arrow.
+                full ? "search-unpop absolute -start-6" : "me-2.5",
+              )}
+            />
+          )}
           <input
             ref={input}
             type="search"

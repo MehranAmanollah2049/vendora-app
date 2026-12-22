@@ -16,7 +16,6 @@ import { toast } from "sonner";
 
 import { Collapse } from "~/components/collapse";
 import { useT } from "~/i18n/use-t";
-import { withProgress } from "~/lib/progress";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { Icon } from "~/ui/icon";
@@ -66,6 +65,8 @@ export function MapPicker({
   const lookup = useRef<AbortController>(null);
   const [found, setFound] = useState<boolean>();
   const [locating, setLocating] = useState(false);
+  /** The address under the pin is being looked up. */
+  const [naming, setNaming] = useState(false);
   const [query, setQuery] = useState("");
   const search = useMutation({ mutationFn: searchPlaces });
 
@@ -75,6 +76,7 @@ export function MapPicker({
   function pick(next: Point, place?: Place) {
     at.current = next;
     lookup.current?.abort();
+    setNaming(false);
     const mine = (lookup.current = new AbortController());
     onPick(next, place);
     if (place) return setFound(true);
@@ -83,8 +85,10 @@ export function MapPicker({
 
   async function lookUp(next: Point, signal: AbortSignal) {
     if (signal.aborted) return;
-    const place = await withProgress(placeAt(next, signal)).catch(() => null);
+    setNaming(true);
+    const place = await placeAt(next, signal).catch(() => null);
     if (signal.aborted) return;
+    setNaming(false);
     setFound(place !== null);
     if (place) onPick(next, place);
   }
@@ -191,6 +195,15 @@ export function MapPicker({
             size={40}
             className="text-background [&>path:first-of-type]:fill-brand pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[92%] drop-shadow-[0_4px_6px_rgb(15_16_18/0.3)]"
           />
+          <span
+            aria-hidden
+            className={cn(
+              "bg-background text-muted-foreground pointer-events-none absolute top-1/2 left-1/2 mt-2.5 grid size-6 -translate-x-1/2 place-items-center rounded-full shadow-[0_1px_3px_rgb(15_16_18/0.2)] transition-transform duration-200",
+              !naming && "scale-0",
+            )}
+          >
+            <Spinner size={14} idle={!naming} />
+          </span>
           <span className="bg-background/90 text-ink-hover pointer-events-none absolute start-3 bottom-3 flex h-7 items-center rounded-lg px-2.5 text-xs font-medium max-sm:hidden">
             {t("dragHint")}
           </span>

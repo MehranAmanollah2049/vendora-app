@@ -24,6 +24,7 @@ import { useUnreadCount } from "~/modules/notifications/queries";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+import { Spinner } from "~/ui/spinner";
 
 import { CountBadge } from "./count-badge";
 
@@ -149,7 +150,11 @@ export function AccountSidebar({
           className={cn(ITEM, "text-link hover:text-link-hover")}
         >
           <Ripple />
-          <Icon icon={Logout01Icon} size={20} flip />
+          {signOut.isPending ? (
+            <Spinner size={20} />
+          ) : (
+            <Icon icon={Logout01Icon} size={20} flip />
+          )}
           {t("shell.signOut")}
         </button>
       </div>
