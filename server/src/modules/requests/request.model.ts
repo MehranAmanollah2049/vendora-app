@@ -2,7 +2,7 @@ import { model, Schema, type Types } from "mongoose";
 
 import type { BUSINESS_TYPES } from "../stores/store.model.js";
 
-export const REQUEST_TYPES = ["seller", "admin"] as const;
+export const REQUEST_TYPES = ["seller", "admin", "close_store"] as const;
 export const REQUEST_STATUSES = [
   "pending",
   "approved",
@@ -27,7 +27,7 @@ export type RequestFields = {
   _id: Types.ObjectId;
   type: (typeof REQUEST_TYPES)[number];
   userId: Types.ObjectId;
-  /** `{}` for an admin request. */
+  /** `{}` for an admin or close-store request. */
   payload: SellerPayload | Record<string, never>;
   status: (typeof REQUEST_STATUSES)[number];
   /** `"auto"` or the admin's id. */

@@ -31,6 +31,10 @@ export const requestBody = z.discriminatedUnion("type", [
     type: z.literal("admin"),
     payload: z.strictObject({}).default({}),
   }),
+  z.strictObject({
+    type: z.literal("close_store"),
+    payload: z.strictObject({}).default({}),
+  }),
 ]);
 export type RequestBody = z.infer<typeof requestBody>;
 
