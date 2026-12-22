@@ -3,10 +3,15 @@ import { trusted, type Types } from "mongoose";
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { jobs, onJob } from "../../lib/drivers/jobs.js";
 import { realtime } from "../../lib/drivers/realtime.js";
-import { NotFoundError } from "../../lib/errors.js";
+import { ConflictError, NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
-import { releaseStock } from "../catalog/offer-stock.service.js";
-import { refreshOfferStats } from "../catalog/product-stats.service.js";
+import { releaseStock, restock } from "../catalog/offer-stock.service.js";
+import {
+  addSales,
+  refreshOfferStats,
+} from "../catalog/product-stats.service.js";
+import { LedgerEntry } from "../wallet/ledger-entry.model.js";
+import { postEntry, postToWallet } from "../wallet/ledger.service.js";
 import { releaseCode } from "../discounts/discount.service.js";
 import { notify } from "../notifications/notification.service.js";
 import { userChannel } from "../realtime/realtime.service.js";
@@ -14,7 +19,7 @@ import { Product } from "../catalog/product.model.js";
 import { Store } from "../stores/store.model.js";
 import { toPublicOrder } from "./checkout.service.js";
 import { Order, type OrderFields } from "./order.model.js";
-import type { MyOrdersQuery, OrderTab } from "./order.schemas.js";
+import type { CancelReason, MyOrdersQuery, OrderTab } from "./order.schemas.js";
 import type {
   ActiveOrder,
   OrderCard,
@@ -22,7 +27,7 @@ import type {
   OrderDetail,
 } from "./order.types.js";
 import { paymentUrlOf } from "./payment.service.js";
-import { Shipment } from "./shipment.model.js";
+import { Shipment, type ShipmentFields } from "./shipment.model.js";
 
 /** An unpaid order ends, by its deadline or its buyer, and gives back the
  * stock and the discount code it held (PRD §4.9). Nothing happens to one that isn't unpaid any
@@ -105,7 +110,8 @@ export async function resumeExpiries(): Promise<void> {
   await Promise.all(unpaid.map(scheduleExpiry));
 }
 
-/** One of the buyer's orders, for its result page (PRD §12.5). */
+/** One of the buyer's orders, for its result page and its order page
+ * (PRD §12.5, §12.6). */
 export async function getOrder(
   userId: Types.ObjectId,
   orderId: string,
@@ -116,18 +122,31 @@ export async function getOrder(
   const shipments = await Shipment.find({ orderId: order._id })
     .sort({ _id: 1 })
     .lean();
-  const stores = await Store.find({
-    _id: trusted({ $in: shipments.map((s) => s.storeId) }),
-  })
-    .select("name isPlatform")
-    .lean();
-  const { payment, address, createdAt } = order;
+  const [stores, products, refunds] = await Promise.all([
+    Store.find({ _id: trusted({ $in: shipments.map((s) => s.storeId) }) })
+      .select("name isPlatform")
+      .lean(),
+    Product.find({
+      _id: trusted({
+        $in: shipments.flatMap((s) => s.items.map((i) => i.productId)),
+      }),
+    })
+      .select("slug")
+      .lean(),
+    LedgerEntry.find({ "ref.orderId": order._id, kind: "order_refund" })
+      .select("amount")
+      .lean(),
+  ]);
+  const { payment, address, createdAt, totals } = order;
+  const sent = new Set(["sending", "delivered"]);
   return {
     ...toPublicOrder(order),
     paymentMethod: payment.method,
     paidAt: payment.paidAt?.toISOString() ?? null,
     createdAt: createdAt.toISOString(),
     address,
+    totals,
+    refunded: refunds.reduce((sum, e) => sum + e.amount, 0),
     shipments: shipments.map((s) => {
       const store = stores.find((x) => x._id.equals(s.storeId));
       return {
@@ -137,10 +156,28 @@ export async function getOrder(
           isPlatform: store?.isPlatform ?? false,
         },
         arriveBy: s.arriveBy.toISOString(),
+        status: s.status,
+        history: s.history.map(({ status, at, by }) => ({
+          status,
+          at: at.toISOString(),
+          by,
+        })),
+        tracking:
+          s.tracking && sent.has(s.status)
+            ? { number: s.tracking.number, carrier: s.tracking.carrier }
+            : null,
+        shippingFee: s.shippingFee,
+        paid: paidFor(s),
         items: s.items.map((i) => ({
           title: localize(i.title, locale),
           image: i.image,
           qty: i.qty,
+          variantLabel: i.variantLabel,
+          unitPrice: i.unitPrice,
+          product: {
+            id: i.productId.toHexString(),
+            slug: products.find((p) => p._id.equals(i.productId))?.slug ?? "",
+          },
         })),
       };
     }),
@@ -207,6 +244,115 @@ export async function cancelOrder(
   // Already paid or over: nothing changes, and the order says what it is.
   await closeUnpaidOrder(orderId, "cancelled");
   return (await find())!;
+}
+
+/** What the buyer paid for one shipment, and gets back if it is cancelled. */
+export const paidFor = (
+  s: Pick<
+    ShipmentFields,
+    "subtotal" | "sellerDiscount" | "platformDiscount" | "shippingFee"
+  >,
+) => s.subtotal - s.sellerDiscount - s.platformDiscount + s.shippingFee;
+
+/** The buyer stops a paid shipment before it is sent (PRD §4.12): the money
+ * goes back to their wallet, the stock back on sale, and every entry of its
+ * sale is reversed, all at once. The last one left cancels its order. */
+export async function cancelShipment(
+  userId: Types.ObjectId,
+  shipmentId: string,
+  reason: CancelReason,
+): Promise<string> {
+  const found = await Shipment.findById(shipmentId).select("orderId").lean();
+  if (!found || !(await Order.exists({ _id: found.orderId, userId }))) {
+    throw new NotFoundError("Shipment not found");
+  }
+  return inTransaction(async (session) => {
+    const s = await Shipment.findOneAndUpdate(
+      { _id: shipmentId, status: trusted({ $in: ["paid", "checking"] }) },
+      {
+        $set: { status: "cancelled" },
+        $unset: { autoAt: 1 },
+        $push: {
+          history: {
+            status: "cancelled",
+            at: new Date(),
+            by: "buyer",
+            userId,
+            note: reason,
+          },
+        },
+      },
+      { session },
+    ).lean();
+    if (!s) {
+      throw new ConflictError(
+        "SHIPMENT_NOT_CANCELLABLE",
+        "It is on its way and can no longer be cancelled",
+      );
+    }
+    const { orderId } = s;
+    const ref = { orderId, shipmentId: s._id };
+    await postToWallet(session, userId, {
+      amount: paidFor(s),
+      kind: "order_refund",
+      ref,
+    });
+    const store = await Store.findById(s.storeId)
+      .select("isPlatform")
+      .session(session)
+      .lean();
+    await postEntry(session, {
+      owner: store?.isPlatform
+        ? "platform"
+        : `store:${s.storeId.toHexString()}`,
+      bucket: "pending",
+      amount: -s.sellerNet,
+      kind: "sale_reversed",
+      ref,
+    });
+    // One at a time: a transaction can't run two operations at once.
+    for (const [kind, amount] of [
+      ["commission", -s.commission],
+      ["shipping_fee", -s.shippingFee],
+      ["platform_discount", s.platformDiscount],
+    ] as const) {
+      await postEntry(session, {
+        owner: "platform",
+        bucket: "available",
+        amount,
+        kind,
+        ref,
+      });
+    }
+    for (const item of s.items) {
+      await restock(item, session);
+      await addSales(item.productId, -item.qty, session);
+    }
+    for (const id of new Set(s.items.map((i) => i.productId.toHexString()))) {
+      const { productId } = s.items.find((i) => i.productId.equals(id))!;
+      await refreshOfferStats(productId, session);
+    }
+    const left = await Shipment.exists({
+      orderId,
+      status: trusted({ $ne: "cancelled" }),
+    }).session(session);
+    if (!left) {
+      await Order.updateOne(
+        { _id: orderId },
+        { $set: { status: "cancelled" } },
+        { session },
+      );
+      await releaseCode(orderId, session);
+    }
+    const status = left ? "paid" : "cancelled";
+    afterCommit(session, "order event", () =>
+      realtime().publish(userChannel(userId), "order.updated", {
+        id: orderId.toHexString(),
+        status,
+      }),
+    );
+    return orderId.toHexString();
+  });
 }
 
 /** The order statuses each tab of the Orders page shows (PRD §12.6), as the

@@ -51,17 +51,57 @@ export type OrderDetail = Order & {
     city: string;
     line1: string;
     line2?: string;
+    phone: string;
+    postalCode?: string;
+    country: string;
   };
+  totals: {
+    itemsSubtotal: number;
+    discount: number;
+    shipping: number;
+    total: number;
+  };
+  /** Gone back to the wallet from it. */
+  refunded: number;
   shipments: {
     id: string;
     store: { name: string; isPlatform: boolean };
     /** The promised day. */
     arriveBy: string;
-    items: { title: string; image: string; qty: number }[];
+    status: ShipmentStatus | "awaiting_payment";
+    /** Each status it reached, oldest first. */
+    history: {
+      status: ShipmentStatus | "awaiting_payment";
+      at: string;
+      by: "auto" | "buyer" | "seller";
+    }[];
+    /** Once it is sent. */
+    tracking: { number: string; carrier: string } | null;
+    shippingFee: number;
+    /** What was paid for it, and comes back if it is cancelled. */
+    paid: number;
+    items: {
+      title: string;
+      image: string;
+      qty: number;
+      variantLabel: string;
+      unitPrice: number;
+      product: { id: string; slug: string };
+    }[];
   }[];
   /** Where a card is paid while it is waited for. */
   paymentUrl?: string;
 };
+
+/** Why the buyer cancels a shipment. */
+export const CANCEL_REASONS = [
+  "changed_mind",
+  "better_price",
+  "by_mistake",
+  "too_slow",
+  "other",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
 
 export type ShipmentStatus =
   "paid" | "checking" | "sending" | "delivered" | "cancelled";

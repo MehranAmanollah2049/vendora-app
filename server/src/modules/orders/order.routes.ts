@@ -7,13 +7,19 @@ import { validate } from "../../middleware/validate.js";
 import {
   activeOrdersController,
   cancelOrderController,
+  cancelShipmentController,
   checkoutController,
   getOrderController,
   myOrdersController,
   retryPaymentController,
   verifyPaymentController,
 } from "./order.controller.js";
-import { checkoutBody, myOrdersQuery, orderParams } from "./order.schemas.js";
+import {
+  cancelShipmentBody,
+  checkoutBody,
+  myOrdersQuery,
+  orderParams,
+} from "./order.schemas.js";
 
 export const orderRoutes = Router();
 
@@ -68,6 +74,15 @@ orderRoutes.post(
   authenticate,
   validate({ params: orderParams }),
   cancelOrderController,
+  cancelShipmentController,
+);
+
+orderRoutes.post(
+  "/shipments/:id/cancel",
+  noStore,
+  authenticate,
+  validate({ params: orderParams, body: cancelShipmentBody }),
+  cancelShipmentController,
 );
 
 orderRoutes.get(

@@ -8,13 +8,16 @@ import { useLocale } from "next-intl";
 
 import { api } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
+import { accountKeys } from "~/modules/account/queries";
 import { cartKeys, linesOf } from "~/modules/cart/queries";
 import { isMember } from "~/modules/lists/queries";
 import type { Cart } from "~/modules/cart/types";
+import { walletKeys } from "~/modules/wallet/keys";
 
 import { orderKeys } from "./keys";
 import type {
   ActiveOrder,
+  CancelReason,
   CheckoutInput,
   CheckoutResult,
   Discount,
@@ -150,6 +153,23 @@ export function useCancelOrder() {
         client.invalidateQueries({ queryKey: orderKeys.all }),
         // Its stock is back.
         client.invalidateQueries({ queryKey: cartKeys.all }),
+      ]),
+  });
+}
+
+/** Stops a paid shipment before it is sent; its money goes back to the
+ * wallet. The answer is the order as it is now. */
+export function useCancelShipment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: CancelReason }) =>
+      api.post<{ order: OrderDetail }>(`/shipments/${id}/cancel`, { reason }),
+    // The wallet and the tiles follow from their realtime events too.
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: orderKeys.all }),
+        client.invalidateQueries({ queryKey: walletKeys.all }),
+        client.invalidateQueries({ queryKey: accountKeys.summary }),
       ]),
   });
 }

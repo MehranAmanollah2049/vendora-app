@@ -43,7 +43,7 @@ export const tabOf = ({ status }: Pick<Card, "status">): OrderTab =>
         ? "delivered"
         : "cancelled";
 
-const TONE: Record<OrderTab, StatusTone> = {
+export const ORDER_TONE: Record<OrderTab, StatusTone> = {
   active: "progress",
   unpaid: "wait",
   delivered: "ok",
@@ -73,10 +73,10 @@ function Line({
   );
 }
 
-/** "Pay within 12:04 to keep these items"; the list is asked again once the
- * time is up, as the expiry event can be late or missed. */
-function HoldLine({ expiresAt }: { expiresAt: string }) {
-  const t = useT("account.orders");
+/** The time left to pay, "12:04" in the page's digits (a blank one until
+ * the clock is known). Orders are asked again once it is up, as the expiry
+ * event can be late or missed. */
+export function useHoldTime(expiresAt: string): string {
   const locale = useLocale() as Locale;
   const client = useQueryClient();
   const now = useNow();
@@ -86,17 +86,24 @@ function HoldLine({ expiresAt }: { expiresAt: string }) {
   useEffect(() => {
     if (over) void client.invalidateQueries({ queryKey: orderKeys.all });
   }, [over, client]);
-  const time = localizeDigits(
+  if (now === null) return "\u2007:\u2007\u2007";
+  return localizeDigits(
     `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`,
     locale,
   );
+}
+
+/** "Pay within 12:04 to keep these items". */
+function HoldLine({ expiresAt }: { expiresAt: string }) {
+  const t = useT("account.orders");
+  const time = useHoldTime(expiresAt);
   return (
     <Line icon={HourglassIcon} tone="red">
       <span role="timer">
         {t.rich("payWithin", {
           b: () => (
             <b className="tabular-nums" dir="ltr">
-              {now === null ? "\u2007:\u2007\u2007" : time}
+              {time}
             </b>
           ),
         })}
@@ -139,7 +146,7 @@ export const OrderCard = memo(function OrderCard({
     >
       <div className="md:border-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 px-4 pt-3.5 pb-2.5 md:flex md:flex-wrap md:gap-3 md:border-b md:px-5 md:py-4">
         <StatusBadge
-          tone={TONE[tab]}
+          tone={ORDER_TONE[tab]}
           live={tab === "active"}
           className="justify-self-start"
         >
@@ -189,7 +196,7 @@ export const OrderCard = memo(function OrderCard({
             </Line>
           )}
           {tab === "cancelled" && (
-            // shortcut: no refunded amount, as only unpaid orders can be cancelled yet; show it once shipments can be (8D)
+            // shortcut: no amount, as `GET /me/orders` doesn't send it; add `refunded` there if buyers ask
             <Line icon={order.paidAt ? MoneyReceive01Icon : CancelCircleIcon}>
               {t(order.paidAt ? "refunded" : "cancelledUnpaid")}
             </Line>
