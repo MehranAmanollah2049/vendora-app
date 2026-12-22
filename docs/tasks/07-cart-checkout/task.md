@@ -58,12 +58,10 @@ Branch `feat/7d-checkout-payment` · PR `Wallet and card payment`
 
 Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
 
-> From 7C: `POST /checkout` (`server/src/modules/orders/checkout.service.ts`) makes the unpaid order; add `wallet` to its `paymentMethod`, the discount code and `paymentUrl`. Paying moves `reserved` to sold: add that helper to `catalog/offer-stock.service.ts`. The client has no Pay button yet: `?step=payment` shows only the "Deliver to" card. On `409 CART_CHANGED` put `details.cart` in the cart's query, and show `ChangedDialog` with `changesOf(seen, details.cart)`.
-
 - [ ] **7D.1** `owner`: MockGateway: keys, redirect URL and webhook come from 0H; while testing payments keep `mockgateway listen` running. First check the gateway's settings against guide G in 0H: webhook URL from the CLI, the `X-API-Key` header, the webhook selected, the redirect URL.
-- [ ] **7D.2** `server`: Accounts + immutable ledger (§3.12), wallet payment, card payment through MockGateway (webhook checked by its `X-API-Key` password, §6, + verify), discount code apply (§4.14).
-- [ ] **7D.3** `client`: Wallet and card radio cards (short wallet greyed with Top up), discount code row, "Pay $X".
-- [ ] **7D.4** `client`: The home wallet card (3A) shows the real balance, live; until then it is always $0.00.
+- [x] **7D.2** `server`: Accounts + immutable ledger (§3.12), wallet payment, card payment through MockGateway (webhook checked by its `X-API-Key` password, §6, + verify), discount code apply (§4.14).
+- [x] **7D.3** `client`: Wallet and card radio cards (short wallet greyed with Top up), discount code row, "Pay $X".
+- [x] **7D.4** `client`: The home wallet card (3A) shows the real balance, live; until then it is always $0.00.
 
 **Done when:** paying by wallet and by mock card marks the order paid and writes balanced ledger entries.
 
@@ -74,6 +72,8 @@ Boards: `CheckoutPayment`, `CheckoutWallet`, `MobileCheckoutPayment`
 Branch `feat/7e-checkout-results` · PR `Success, pending, failed and expired`
 
 Boards: `CheckoutSuccess`, `CheckoutPending`, `CheckoutFailed`, `CheckoutExpired`, `MobileCheckoutSuccess`, `MobileCheckoutFailed`
+
+> From 7D: checkout and MockGateway send the buyer to `/checkout/result?order=<id>` (after a card also `payment_intent` and `redirect_status`, never trusted). `POST /orders/:id/payment/verify` gives the order's status, and `order.updated` arrives live (`client/modules/realtime/use-channel.ts`). Paying sends no notifications yet: order paid, a store's new shipment, and money that came after the order expired and went to the wallet (`server/src/modules/orders/payment.service.ts`).
 
 - [ ] **7E.1** `server`: Order status endpoint for the result page; paid / failed / expired notifications.
 - [ ] **7E.2** `client`: The four result pages, live update from pending to paid.

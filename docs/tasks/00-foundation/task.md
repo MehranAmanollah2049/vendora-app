@@ -212,7 +212,7 @@ Local development keeps `JOB_DRIVER=local` (an in-process timer), because QStash
 5. Webhook, through MockGateway's CLI (its servers can't reach localhost):
    - `npm install -g mockgateway-cli`
    - **Webhooks → CLI → Create a CLI token** (shown once), then `mockgateway login --token '<token>'` with the quotes.
-   - `mockgateway listen --forward-to http://localhost:4000/api/v1/webhooks/mockgateway --label vendora` and copy the URL it prints. It stays the same across restarts (released after 30 days unused).
+   - `mockgateway listen --forward-to http://localhost:4000/api/v1/webhooks/mockgateway` (without `--label`: each label has its own URL) and copy the URL it prints. It stays the same across restarts (released after 30 days unused).
    - **Webhooks → Configurations** → new webhook: `Vendora`, `POST`, that URL, **API Key / Headers** with the header `X-API-Key` = the password from step 3 → save, then choose it in the gateway's **Settings**.
 
 The endpoint is built in 7D, so until then deliveries show as failed. Production URLs (13C): `https://<client>/checkout/result` and `https://<server>/api/v1/webhooks/mockgateway`.
