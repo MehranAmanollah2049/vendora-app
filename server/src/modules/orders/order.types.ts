@@ -16,3 +16,20 @@ export type CheckoutResult = {
   /** Where a card is paid; none once the order is paid or over. */
   paymentUrl?: string;
 };
+
+/** What `GET /orders/:id` answers with (PRD §7.3), in one language. */
+export type OrderDetail = PublicOrder & {
+  paymentMethod: OrderFields["payment"]["method"];
+  paidAt: string | null;
+  createdAt: string;
+  address: OrderFields["address"];
+  shipments: {
+    id: string;
+    store: { name: string; isPlatform: boolean };
+    /** The last day it is promised for. */
+    arriveBy: string;
+    items: { title: string; image: string; qty: number }[];
+  }[];
+  /** Where a card is paid while it is waited for. */
+  paymentUrl?: string;
+};

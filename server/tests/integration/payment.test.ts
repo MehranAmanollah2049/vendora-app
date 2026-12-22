@@ -16,7 +16,11 @@ import { split } from "../../src/modules/discounts/discount.service.js";
 import { Redemption } from "../../src/modules/discounts/redemption.model.js";
 import { Order } from "../../src/modules/orders/order.model.js";
 import { closeUnpaidOrder } from "../../src/modules/orders/order.service.js";
-import type { CheckoutResult } from "../../src/modules/orders/order.types.js";
+import { Notification } from "../../src/modules/notifications/notification.model.js";
+import type {
+  CheckoutResult,
+  OrderDetail,
+} from "../../src/modules/orders/order.types.js";
 import { confirmPayment } from "../../src/modules/orders/payment.service.js";
 import { Shipment } from "../../src/modules/orders/shipment.model.js";
 import {
@@ -403,5 +407,99 @@ describe("discount codes", () => {
     expect(split(2000, [667, 667, 667]).sort()).toEqual([666, 667, 667]);
     expect(split(10, [1, 99])).toEqual([0, 10]);
     expect(split(2001, [667, 667, 667])).toEqual([667, 667, 667]);
+  });
+});
+
+describe("the result page", () => {
+  const detail = (res: { body: unknown }) =>
+    (res.body as { data: { order: OrderDetail } }).data.order;
+
+  it("shows the buyer's own order, with what it waits for", async () => {
+    await add(me.jar, a);
+    const cart = await add(me.jar, b);
+    const { id } = orderIn(await pay(me, cart));
+    const other = await buyer("other@example.com");
+    await send(other.jar, "get", `/orders/${id}`, {}).expect(404);
+
+    const order = detail(
+      await send(me.jar, "get", `/orders/${id}`, {}).expect(200),
+    );
+    expect(order).toMatchObject({
+      id,
+      status: "pending_payment",
+      paymentMethod: "gateway",
+      paidAt: null,
+      total: cart.totals.total,
+      address: { label: "Home", line1: "60 Meter St" },
+      paymentUrl: `${APP_ORIGIN}/checkout/result?order=${id}`,
+    });
+    expect(order.shipments.map((s) => s.store.isPlatform).sort()).toEqual([
+      false,
+      true,
+    ]);
+    expect(order.shipments[0]!.items[0]).toMatchObject({ qty: 1 });
+    expect(Date.parse(order.shipments[0]!.arriveBy)).toBeGreaterThan(0);
+  });
+
+  it("cancels an unpaid order and gives its items back, once", async () => {
+    const { id } = orderIn(await pay(me, await add(me.jar, a)));
+    const other = await buyer("other@example.com");
+    await send(other.jar, "post", `/orders/${id}/cancel`, {}).expect(404);
+    const [first, second] = await Promise.all([
+      send(me.jar, "post", `/orders/${id}/cancel`, {}).expect(200),
+      send(me.jar, "post", `/orders/${id}/cancel`, {}).expect(200),
+    ]);
+    expect(orderIn(first).status).toBe("cancelled");
+    expect(orderIn(second).status).toBe("cancelled");
+    expect(await held(a)).toBe(0);
+    const order = detail(await send(me.jar, "get", `/orders/${id}`, {}));
+    expect(order.paymentUrl).toBeUndefined();
+  });
+
+  it("leaves a paid order as it is", async () => {
+    await topUp(me.user, 10_000_000);
+    const cart = await add(me.jar, a);
+    const { id } = orderIn(await pay(me, cart, { paymentMethod: "wallet" }));
+    const res = await send(me.jar, "post", `/orders/${id}/cancel`, {}).expect(
+      200,
+    );
+    expect(orderIn(res).status).toBe("paid");
+  });
+});
+
+describe("notifications", () => {
+  const typesOf = async (userId: mongoose.Types.ObjectId) =>
+    (await Notification.find({ userId }).lean())
+      .filter((n) => n.category !== "security")
+      .map((n) => n.type)
+      .sort();
+
+  it("tells the buyer it is paid, and each seller of a new shipment", async () => {
+    await topUp(me.user, 10_000_000);
+    await add(me.jar, a);
+    const cart = await add(me.jar, b);
+    await pay(me, cart, { paymentMethod: "wallet" }).expect(201);
+    await settleAfterResponse();
+    expect(await typesOf(me.user._id)).toEqual(["order.paid"]);
+    const seller = data.stores.find((s) => s._id.equals(b.storeId))!;
+    expect(await typesOf(seller.ownerId!)).toContain("shipment.created");
+  });
+
+  it("tells the buyer when time ran out, and when money came too late", async () => {
+    const { id } = orderIn(await pay(me, await add(me.jar, a)));
+    await closeUnpaidOrder(id, "expired");
+    await confirmPayment(await intentOf(id));
+    await settleAfterResponse();
+    expect(await typesOf(me.user._id)).toEqual([
+      "order.expired",
+      "order.refunded",
+    ]);
+  });
+
+  it("says nothing to a buyer who cancelled", async () => {
+    const { id } = orderIn(await pay(me, await add(me.jar, a)));
+    await closeUnpaidOrder(id, "cancelled");
+    await settleAfterResponse();
+    expect(await typesOf(me.user._id)).toEqual([]);
   });
 });

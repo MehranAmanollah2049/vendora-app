@@ -89,7 +89,12 @@ async function placeOrder(
   return inTransaction(async (session) => {
     const shipments: Omit<ShipmentFields, "_id" | "createdAt" | "updatedAt">[] =
       [];
-    for (const { subtotal, shippingFee, lines } of view.shipments) {
+    for (const {
+      subtotal,
+      shippingFee,
+      shipsInDays,
+      lines,
+    } of view.shipments) {
       const snapshots: ShipmentFields["items"] = [];
       for (const { offerId, price, qty, product, variant } of lines) {
         const found = offers.get(offerId);
@@ -133,6 +138,7 @@ async function placeOrder(
         commissionRate,
         commission,
         sellerNet: sold - commission,
+        arriveBy: new Date(now.getTime() + shipsInDays * 86_400_000),
         status: "awaiting_payment",
         history: [{ status: "awaiting_payment", at: now, by: "buyer", userId }],
       });
@@ -149,6 +155,7 @@ async function placeOrder(
           number: await nextNumber(now, session),
           userId,
           address: {
+            label: address.label,
             recipientName: address.recipientName,
             phone: address.phone,
             country: address.country,

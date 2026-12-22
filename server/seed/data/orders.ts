@@ -125,6 +125,7 @@ export function buildOrders(
       number: `VD-${String(createdAt.getUTCFullYear()).slice(2)}-${String(i + 1).padStart(6, "0")}`,
       userId,
       address: {
+        label: a.label,
         recipientName: a.recipientName,
         phone: a.phone,
         country: a.country,
@@ -171,6 +172,7 @@ export function buildOrders(
       commissionRate,
       commission,
       sellerNet: price - commission,
+      arriveBy: at,
       status: "delivered",
       history: [
         { status: "paid", at: createdAt, by: "buyer" },

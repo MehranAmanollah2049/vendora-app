@@ -39,6 +39,23 @@ export type NotificationContent =
       params: { method: SignInMethod; device: string };
     }
   | {
+      category: "orders";
+      type: "order.paid" | "order.expired";
+      params: { number: string };
+    }
+  | {
+      /** Money that came after its order ended, put in the wallet. */
+      category: "payments";
+      type: "order.refunded";
+      params: { number: string };
+    }
+  | {
+      /** To the owner of the store that sends it. */
+      category: "seller";
+      type: "shipment.created";
+      params: { number: string };
+    }
+  | {
       category: "security";
       type: "password.reset";
       params: Record<string, never>;
