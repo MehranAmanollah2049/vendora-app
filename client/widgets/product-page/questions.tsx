@@ -42,7 +42,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { QUESTIONS_ID, SECTION, SECTION_TITLE } from "./parts";
 import { PostMenu } from "./post-menu";
 import { QuestionDialog } from "./question-dialog";
-import { useOriginal } from "./translated";
+import { useOriginal } from "~/modules/reviews/components/translated";
 import { Votes } from "./votes";
 
 /** A question and its answers: one continuous line runs from just under the
@@ -230,6 +230,7 @@ function OwnQuestion({
   question: OwnQuestions["questions"][number];
 }) {
   const t = useT();
+  const { text, lang, toggle } = useOriginal(question);
   return (
     <div className="pt-1 pb-4">
       <article
@@ -245,9 +246,12 @@ function OwnQuestion({
             <PostMenu productId={productId} kind="question" id={question.id} />
           </span>
         </div>
-        <p className="text-[15px] leading-normal font-semibold wrap-break-word">
-          <bdi>{question.body}</bdi>
-        </p>
+        <Glide on={lang ?? ""}>
+          <p className="text-[15px] leading-normal font-semibold wrap-break-word">
+            <bdi lang={lang}>{text.body}</bdi>
+          </p>
+        </Glide>
+        {toggle}
         <Note />
       </article>
     </div>
@@ -349,21 +353,7 @@ function Thread({
         </div>
         <div className={TREE}>
           {waiting.map((a) => (
-            <div
-              key={a.id}
-              className={cn(ANSWER_NODE, "flex flex-col gap-1.5")}
-            >
-              <AnswerHead author={a.author} badge={a.badge}>
-                <StatusBadge tone="wait" size="sm">
-                  {t("reviews.inReview")}
-                </StatusBadge>
-                <span className="ms-auto -me-3">
-                  <PostMenu productId={productId} kind="answer" id={a.id} />
-                </span>
-              </AnswerHead>
-              <AnswerText body={a.body} />
-              <Note className="mt-1 py-2" />
-            </div>
+            <PendingAnswer key={a.id} productId={productId} answer={a} />
           ))}
           {answers.map((answer) => (
             <AnswerNode
@@ -444,6 +434,35 @@ const AnswerText = ({ body, lang }: { body: string; lang?: string }) => (
     <bdi lang={lang}>{body}</bdi>
   </p>
 );
+
+/** The person's own answer, "In review" (PRD §4.15.1). */
+function PendingAnswer({
+  productId,
+  answer,
+}: {
+  productId: string;
+  answer: OwnQuestions["answers"][number];
+}) {
+  const t = useT("reviews");
+  const { text, lang, toggle } = useOriginal(answer, "pt-0.5");
+  return (
+    <div className={cn(ANSWER_NODE, "flex flex-col gap-1.5")}>
+      <AnswerHead author={answer.author} badge={answer.badge}>
+        <StatusBadge tone="wait" size="sm">
+          {t("inReview")}
+        </StatusBadge>
+        <span className="ms-auto -me-3">
+          <PostMenu productId={productId} kind="answer" id={answer.id} />
+        </span>
+      </AnswerHead>
+      <Glide on={lang ?? ""}>
+        <AnswerText body={text.body} lang={lang} />
+      </Glide>
+      {toggle}
+      <Note className="mt-1 py-2" />
+    </div>
+  );
+}
 
 function AnswerNode({
   productId,

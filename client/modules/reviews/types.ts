@@ -16,6 +16,7 @@ export type StoreReview = {
   product: { slug: string; title: string };
   /** "Black · 256 GB", or empty. */
   variantLabel: string;
+  original: Original<Pick<StoreReview, "title" | "body">>;
 };
 
 /** A review on the product's page, in the page's language. */

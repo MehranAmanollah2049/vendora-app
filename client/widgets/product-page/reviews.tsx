@@ -56,7 +56,7 @@ import { SortPills } from "~/widgets/product-list/sort-control";
 import { Clamp } from "./clamp";
 import { REVIEWS_ID, SECTION, SECTION_TITLE, SUMMARY_ID } from "./parts";
 import { ReviewDialog } from "./review-dialog";
-import { useOriginal } from "./translated";
+import { useOriginal } from "~/modules/reviews/components/translated";
 import { Votes } from "./votes";
 
 /** Phones: three lines of the text, then "Read more". */
@@ -346,6 +346,7 @@ function OwnReview({
   onEdit: () => void;
 }) {
   const t = useT("reviews");
+  const { text, lang, toggle } = useOriginal(review);
   return (
     <div className="pt-1 pb-4">
       <article
@@ -366,12 +367,15 @@ function OwnReview({
           </Button>
         </div>
         <Stars rating={review.rating} size={16} />
-        <h3 className="font-sans text-[15px] font-semibold wrap-break-word">
-          <bdi>{review.title}</bdi>
-        </h3>
-        <p className="text-sm leading-[1.55] wrap-break-word whitespace-pre-line">
-          <bdi>{review.body}</bdi>
-        </p>
+        <Glide on={lang ?? ""} className="flex flex-col gap-2.5">
+          <h3 className="font-sans text-[15px] font-semibold wrap-break-word">
+            <bdi lang={lang}>{text.title}</bdi>
+          </h3>
+          <p className="text-sm leading-[1.55] wrap-break-word whitespace-pre-line">
+            <bdi lang={lang}>{text.body}</bdi>
+          </p>
+        </Glide>
+        {toggle}
         <p className="bg-muted text-muted-foreground flex gap-2 rounded-lg px-3 py-2.5 text-[13px] leading-[1.45]">
           <Icon
             icon={InformationCircleIcon}
