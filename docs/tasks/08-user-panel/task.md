@@ -54,11 +54,14 @@ Branch `feat/8d-account-order` · PR `Order detail, tracking and cancel`
 
 Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
 
-- [ ] **8D.3** `client`: Point the result page's "Track your order" and the `order.paid` / `order.refunded` notification links at the order page (now `/account` and `/checkout/result`, marked `shortcut:`).
-- [ ] **8D.1** `server`: `GET /me/orders/:id`, cancel shipment (paid / checking) with refund to the wallet (§4.12), pay an unpaid order again.
-- [ ] **8D.2** `client`: Shipment cards with the 4-step stepper and times, tracking row with copy (from sending), cancel dialog with reason, address and payment blocks, live updates.
+- [x] **8D.3** `client`: Point the result page's "Track your order" and the `order.paid` / `order.refunded` notification links at the order page (now `/account` and `/checkout/result`, marked `shortcut:`).
+- [x] **8D.1** `server`: `GET /me/orders/:id` (built as fields added to `GET /orders/:id`, which the result page already used), cancel shipment (paid / checking) with refund to the wallet (§4.12), pay an unpaid order again.
+- [x] **8D.2** `client`: Shipment cards with the 4-step stepper and times, tracking row with copy (from sending), cancel dialog with reason, address and payment blocks, live updates.
 
 **Done when:** cancelling refunds the wallet and updates the page live.
+
+- [ ] **8D.4** `client`: Shipment items have no color dot: shipments keep only `variantLabel`, not the variant's hex. Snapshot `hex` at checkout if the owner wants the dot.
+- [ ] **8D.5** `server`: Tell the store's owner when a buyer cancels their shipment (a `shipment.cancelled` notification) once the seller panel has a shipment page to link to (9F).
 
 ---
 
