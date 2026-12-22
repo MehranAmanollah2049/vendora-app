@@ -948,7 +948,6 @@
   },
   "checkout": {
     "title": "Checkout",
-    "secure": "Secure checkout",
     "where": "Where should we deliver?",
     "savedCount": "<n></n> of {max} saved",
     "edit": "Edit",

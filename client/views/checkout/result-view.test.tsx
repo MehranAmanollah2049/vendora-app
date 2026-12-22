@@ -14,6 +14,7 @@ import { ResultView } from "./result-view";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("~/i18n/navigation", () => ({
   useRouter: () => router,
+  usePathname: () => "/checkout",
   Link: ({ href, ...props }: React.ComponentProps<"a">) => (
     <a href={href} {...props} />
   ),
