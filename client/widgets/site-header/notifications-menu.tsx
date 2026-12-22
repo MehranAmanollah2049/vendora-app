@@ -58,7 +58,9 @@ export function NotificationsMenu({
   const t = useT();
   const [open, setOpen] = useState(false);
   const hydrated = useHydrated();
-  const unread = useUnreadCount().data ?? 0;
+  const count = useUnreadCount().data ?? 0;
+  // The server has no count; a cached one must wait for hydration to match it.
+  const unread = hydrated ? count : 0;
   // Loaded with the bell, not on the click: it opens straight into the list
   // or the empty state.
   useLatestNotifications();
