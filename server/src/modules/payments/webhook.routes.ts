@@ -6,6 +6,7 @@ import { UnauthorizedError } from "../../lib/errors.js";
 import { safeEqual } from "../../lib/tokens.js";
 import { ensureDb } from "../../middleware/ensure-db.js";
 import { confirmPayment } from "../orders/payment.service.js";
+import { confirmDeposit } from "../wallet/deposit.service.js";
 import { WebhookEvent } from "./webhook-event.model.js";
 
 /** What we read of an event; MockGateway sends much more. */
@@ -33,7 +34,9 @@ webhookRoutes.post(
     if (event.data?.type === "payment_intent.succeeded") {
       const { id, data } = event.data;
       if (!(await WebhookEvent.exists({ _id: id }))) {
+        // An order's or a top-up's: the other one finds nothing.
         await confirmPayment(data.object.id);
+        await confirmDeposit(data.object.id);
         // Last: an event that failed must work when it comes again.
         await WebhookEvent.updateOne({ _id: id }, {}, { upsert: true });
       }

@@ -139,7 +139,9 @@ describe("paying from the wallet", () => {
     publish.mockRestore();
 
     const wallet = await send(me.jar, "get", "/wallet", {}).expect(200);
-    expect(wallet.body).toEqual({ data: { balance: 10_000_000 - total } });
+    expect((wallet.body as { data: unknown }).data).toMatchObject({
+      balance: 10_000_000 - total,
+    });
     expect(await closeUnpaidOrder(order.id, "expired")).toBe(false);
   });
 

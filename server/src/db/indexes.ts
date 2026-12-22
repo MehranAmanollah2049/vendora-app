@@ -30,6 +30,7 @@ import "../modules/stores/store.model.js";
 import "../modules/users/user.model.js";
 import "../modules/visits/visit.model.js";
 import "../modules/wallet/account.model.js";
+import "../modules/wallet/deposit.model.js";
 import "../modules/wallet/ledger-entry.model.js";
 
 /** Builds every model's indexes (TTLs, uniques). The demo seed drops the

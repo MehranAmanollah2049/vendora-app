@@ -18,9 +18,11 @@ export type PaymentIntent = {
 export type PaymentDriver = {
   /** `url`: where the buyer pays. They come back to `returnUrl`, with
    * `redirect_status=succeeded|failed` added. */
+  /** For an order or for a wallet top-up. */
   createIntent(input: {
     amount: number;
-    orderId: string;
+    orderId?: string;
+    depositId?: string;
     returnUrl: string;
   }): Promise<{ id: string; url: string }>;
   /** Re-reads the intent from the provider: webhooks never trust the body. */
@@ -86,11 +88,11 @@ export function createMockGatewayDriver({
     }
   }
   return {
-    async createIntent({ amount, orderId, returnUrl }) {
+    async createIntent({ amount, orderId, depositId, returnUrl }) {
       const intent = (await call("/init", newIntentShape, {
         amount,
         currency: "usd",
-        metadata: { order_id: orderId },
+        metadata: orderId ? { order_id: orderId } : { deposit_id: depositId },
         return_url: returnUrl,
       }))!;
       return { id: intent.id, url: intent.next_action.redirect_to_url.url };
