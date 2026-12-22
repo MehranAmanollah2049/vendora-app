@@ -433,7 +433,7 @@ function QuestionItem({
   return (
     <Row product={question.product}>
       <Glide on={lang ?? ""}>
-        <h3 className="font-sans text-[15px] font-semibold wrap-break-word">
+        <h3 className="font-sans text-[15px] font-semibold wrap-break-word whitespace-pre-line">
           <bdi lang={lang}>{text.body}</bdi>
         </h3>
       </Glide>
