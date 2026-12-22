@@ -9,7 +9,7 @@ import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
 import {
-  inLocale,
+  postText,
   translatePost,
 } from "../reviews/post-translation.service.js";
 import {
@@ -68,9 +68,14 @@ export async function authorsOf(posts: Post[]): Promise<(p: Post) => string> {
   };
 }
 
-/** The text, in `locale` (PRD §4.15). */
+/** The text, in `locale` (PRD §4.15.3). */
 const textIn = (p: QuestionFields | AnswerFields, locale: Locale) =>
-  inLocale({ body: p.body }, p, locale);
+  postText(
+    "questionId" in p ? "answer" : "question",
+    { body: p.body },
+    p,
+    locale,
+  );
 
 const publicPost = (p: QuestionFields | AnswerFields, locale: Locale) => ({
   id: p._id.toHexString(),

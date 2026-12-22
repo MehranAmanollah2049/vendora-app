@@ -14,7 +14,7 @@ import { deliveredItems } from "../orders/delivered-items.service.js";
 import { activeStore } from "../stores/store-page.service.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
-import { inLocale, translatePost } from "./post-translation.service.js";
+import { postText, translatePost } from "./post-translation.service.js";
 import { scheduleSummary } from "./review-summary.service.js";
 import { Review, type ReviewFields } from "./review.model.js";
 import { Question } from "../questions/question.model.js";
@@ -95,7 +95,12 @@ export async function listStoreReviews(
     items: shown.flatMap((r): PublicStoreReview[] => {
       const product = productOf.get(String(r.productId));
       if (!product) return [];
-      const { title, body, original } = inLocale(textOf(r), r, locale);
+      const { title, body, original } = postText(
+        "review",
+        textOf(r),
+        r,
+        locale,
+      );
       return [
         {
           id: r._id.toHexString(),
@@ -246,7 +251,7 @@ const written = (r: ReviewFields, locale: Locale) => ({
   id: r._id.toHexString(),
   rating: r.rating,
   recommend: r.recommend ?? null,
-  ...inLocale(textOf(r), r, locale),
+  ...postText("review", textOf(r), r, locale),
 });
 
 /** What the caller has on a product's reviews: their own one, and their

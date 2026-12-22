@@ -171,6 +171,26 @@ describe("reviews", () => {
     }
   });
 
+  it("one never translated is translated once it is shown", async () => {
+    env.GEMINI_API_KEY = undefined;
+    await send("put", `${base}/reviews/me`, persian).expect(201);
+    await settleAfterResponse();
+    const saved = await Review.findOne({ title: persian.title }).lean();
+    expect(saved?.lang).toBeUndefined();
+    await Review.updateOne({ _id: saved!._id }, { status: "approved" });
+    env.GEMINI_API_KEY = "test-key";
+    // Shown as written this time; translated right after.
+    expect(await reviewIn("en", saved!._id.toHexString())).toMatchObject({
+      title: persian.title,
+      original: null,
+    });
+    await settleAfterResponse();
+    expect(await reviewIn("en", saved!._id.toHexString())).toMatchObject({
+      title: "[en] عالی بود",
+      original: { lang: "fa", title: persian.title },
+    });
+  });
+
   it("is not made without a Gemini key: the post reads as written", async () => {
     env.GEMINI_API_KEY = undefined;
     await send("put", `${base}/reviews/me`, persian).expect(201);
