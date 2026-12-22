@@ -105,7 +105,7 @@ export async function approveAnswer(id: Types.ObjectId): Promise<void> {
       .lean();
     if (!question) throw new NotFoundError("Question not found");
     afterCommit(session, "answer approved", async () => {
-      const author = (await authorsOf([answer]))(answer);
+      const { author } = (await authorsOf([answer]))(answer);
       await tell(question.productId, (product) => [
         {
           to: answer.userId,

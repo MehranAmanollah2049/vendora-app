@@ -13,6 +13,7 @@ import type {
 } from "../../src/modules/reviews/review.types.js";
 import { Vote } from "../../src/modules/reviews/vote.model.js";
 import { Store } from "../../src/modules/stores/store.model.js";
+import { User } from "../../src/modules/users/user.model.js";
 import { cookieHeader, createUser, signIn, type Jar } from "../helpers/auth.js";
 import { useTestDb } from "../helpers/db.js";
 import { APP_ORIGIN } from "../setup.js";
@@ -123,6 +124,18 @@ describe("the list", () => {
     expect(items.every((r) => r.rating === rating)).toBe(true);
     expect(items).toHaveLength(meta.stars[rating]!);
     expect(meta.total).toBe(seeded.length);
+  });
+
+  it("shows each author's photo, or none", async () => {
+    const photo = "/api/v1/uploads/0f8fad5b-d9cb-469f-a165-70867728950e.webp";
+    const reviewer = seeded[0]!.userId;
+    await User.updateOne({ _id: reviewer }, { avatarUrl: photo });
+    const items = await all("");
+    const mine = items.find((r) => r.id === seeded[0]!._id.toHexString());
+    expect(mine?.authorPhoto).toBe(photo);
+    expect(items.filter((r) => r.authorPhoto === null).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it("refuses bad queries and unknown products", async () => {

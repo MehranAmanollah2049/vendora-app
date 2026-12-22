@@ -13,6 +13,8 @@ export type PublicAnswer = {
   original: Original<{ body: string }>;
   /** "Omar F."; a seller's is the store, an admin's is Vendora. */
   author: string;
+  /** Their profile photo, or the store's logo; `null`: initials. */
+  authorPhoto: string | null;
   badge: AnswerFields["badge"];
   likes: number;
   dislikes: number;
@@ -25,6 +27,7 @@ export type PublicQuestion = {
   body: string;
   original: Original<{ body: string }>;
   author: string;
+  authorPhoto: string | null;
   likes: number;
   dislikes: number;
   createdAt: string;
@@ -42,7 +45,7 @@ export type PublicOwnQuestions = {
   questions: (Pick<PublicQuestion, "id" | "body" | "original"> & OwnStatus)[];
   answers: (Pick<
     PublicAnswer,
-    "id" | "body" | "original" | "author" | "badge"
+    "id" | "body" | "original" | "author" | "authorPhoto" | "badge"
   > & {
     questionId: string;
   } & OwnStatus)[];

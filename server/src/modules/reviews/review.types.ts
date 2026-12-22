@@ -11,6 +11,8 @@ export type PublicStoreReview = {
   body: string;
   /** "Omar F." */
   author: string;
+  /** Their profile photo; `null`: initials. */
+  authorPhoto: string | null;
   createdAt: string;
   product: { slug: string; title: string };
   /** "Black · 256 GB"; empty for a product without variants. */
@@ -29,6 +31,8 @@ export type PublicReview = {
   body: string;
   /** "Omar F." */
   author: string;
+  /** Their profile photo; `null`: initials. */
+  authorPhoto: string | null;
   isBuyer: boolean;
   /** "Black · 256 GB"; empty when not bought here, or without variants. */
   variantLabel: string;
