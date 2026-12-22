@@ -15,7 +15,7 @@ Boards: `Seller`, `SellerDashboard`, `SellerDashboardEmpty`, `MobileSeller`, `Mo
 - [ ] **9A.1** `server`: Seller guard (store required), `GET /seller/dashboard` (KPIs for 7 / 30 days, sales chart, low stock, latest shipments).
 - [ ] **9A.2** `client`: Seller sidebar (store, rating or "New store", Available + Withdraw strip), phone menu page; dashboard with chart hover and the "Get your store ready" checklist for new stores.
 
-**Done when:** `seller@example.com` sees real KPIs; a new store sees the checklist and honest zeros.
+**Done when:** `mehranamanollah3040@gmail.com` (TechHub) sees real KPIs; a new store sees the checklist and honest zeros.
 
 ---
 

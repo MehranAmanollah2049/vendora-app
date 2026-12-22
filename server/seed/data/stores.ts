@@ -33,12 +33,12 @@ export type StoreDoc = {
   updatedAt: Date;
 };
 
-/** Seller stores with their owner's account (the first is seller@example.com). */
+/** Seller stores with their owner's account (the first is mehranamanollah3040@gmail.com). */
 export const SELLER_STORES = [
   {
     slug: "techhub",
     name: "TechHub",
-    owner: ["Sam Carter", "seller@example.com"],
+    owner: ["Sam Carter", "mehranamanollah3040@gmail.com"],
     businessType: "company",
     city: ["AE", "Dubai", "Al Quoz Industrial Area 3"],
     phone: "+971 4 555 0101",

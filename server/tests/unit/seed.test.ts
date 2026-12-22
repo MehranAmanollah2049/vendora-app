@@ -26,7 +26,7 @@ describe("demo seed", () => {
     expect(data.users.map((u) => u.email)).toEqual(
       expect.arrayContaining([
         "admin@admin.com",
-        "seller@example.com",
+        "mehranamanollah3040@gmail.com",
         "user@example.com",
       ]),
     );
