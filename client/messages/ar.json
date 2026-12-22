@@ -130,6 +130,60 @@
       "sellText": "افتح متجرك، وصِل إلى المشترين بأربع لغات وادفع عمولة {rate} فقط عند البيع.",
       "startSelling": "ابدأ البيع",
       "order": "الطلب {number}"
+    },
+    "orders": {
+      "tabs": {
+        "active": "قيد التنفيذ",
+        "activeShort": "النشطة",
+        "unpaid": "غير مدفوعة",
+        "delivered": "تم التسليم",
+        "cancelled": "ملغاة"
+      },
+      "status": {
+        "active": "قيد التنفيذ",
+        "unpaid": "بانتظار الدفع",
+        "delivered": "تم التسليم",
+        "cancelled": "ملغى"
+      },
+      "search": "ابحث برقم الطلب",
+      "line": "الشحنة {n} من {store}: {status}",
+      "states": {
+        "awaiting_payment": "غير مدفوعة",
+        "paid": "مدفوعة",
+        "checking": "قيد المراجعة",
+        "sending": "قيد الشحن",
+        "delivered": "تم التسليم",
+        "cancelled": "ملغاة"
+      },
+      "payWithin": "ادفع خلال <b></b> لتحتفظ بهذه المنتجات",
+      "deliveredOn": "سُلّم في {date}",
+      "refunded": "أُعيد المبلغ إلى محفظتك",
+      "cancelledUnpaid": "أُلغي قبل الدفع",
+      "shipments": "{count, plural, one {شحنة واحدة} two {شحنتان} few {# شحنات} many {# شحنة} other {# شحنة}} · {method}",
+      "wallet": "محفظة Vendora",
+      "card": "بطاقة بنكية",
+      "pay": "ادفع {amount}",
+      "cancel": "إلغاء الطلب",
+      "review": "اكتب تقييمًا",
+      "cancelTitle": "إلغاء هذا الطلب؟",
+      "cancelText": "الطلب {number} لم يُدفع، فلن يُخصم شيء. وستعود المنتجات للبيع.",
+      "keep": "إبقاؤه",
+      "cancelled": "أُلغي الطلب",
+      "over": "لم يعد ممكنًا دفع هذا الطلب",
+      "paidAlready": "هذا الطلب مدفوع",
+      "empty": {
+        "active": "لا شيء في الطريق",
+        "unpaid": "لا طلبات غير مدفوعة",
+        "delivered": "لا طلبات مسلّمة بعد",
+        "cancelled": "لا طلبات ملغاة"
+      },
+      "emptyText": "تظهر طلباتك هنا فور تقديمها.",
+      "noMatch": "لا طلب يطابق «{q}»",
+      "noMatchText": "تحقق من الرقم في بريد التأكيد، وهو مثل {example}.",
+      "shop": "ابدأ التسوق",
+      "loadFailed": "تعذّر تحميل طلباتك",
+      "retry": "حاول مجددًا",
+      "items": "منتجات هذا الطلب"
     }
   },
   "delivery": {
@@ -1149,5 +1203,12 @@
       "city": "اكتب المدينة",
       "line1": "اكتب عنوان الشارع"
     }
+  },
+  "panel": {
+    "showing": "<b>{from}–{to}</b> من <b>{total}</b>",
+    "prev": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "pages": "الصفحات",
+    "loadingMore": "جارٍ تحميل المزيد…"
   }
 }

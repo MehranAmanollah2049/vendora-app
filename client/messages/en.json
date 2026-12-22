@@ -130,6 +130,60 @@
       "sellText": "Open your own store, reach buyers in four languages and pay a {rate} commission only when you sell.",
       "startSelling": "Start selling",
       "order": "Order {number}"
+    },
+    "orders": {
+      "tabs": {
+        "active": "In progress",
+        "activeShort": "Active",
+        "unpaid": "Unpaid",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      },
+      "status": {
+        "active": "In progress",
+        "unpaid": "Waiting for payment",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      },
+      "search": "Search by order number",
+      "line": "Shipment {n} from {store}: {status}",
+      "states": {
+        "awaiting_payment": "not paid",
+        "paid": "paid",
+        "checking": "checking",
+        "sending": "sending",
+        "delivered": "delivered",
+        "cancelled": "cancelled"
+      },
+      "payWithin": "Pay within <b></b> to keep these items",
+      "deliveredOn": "Delivered {date}",
+      "refunded": "Refunded to your wallet",
+      "cancelledUnpaid": "Cancelled before payment",
+      "shipments": "{count, plural, one {# shipment} other {# shipments}} · {method}",
+      "wallet": "Vendora wallet",
+      "card": "Bank card",
+      "pay": "Pay {amount}",
+      "cancel": "Cancel order",
+      "review": "Write a review",
+      "cancelTitle": "Cancel this order?",
+      "cancelText": "Order {number} hasn't been paid, so nothing is charged. The items go back on sale.",
+      "keep": "Keep it",
+      "cancelled": "Order cancelled",
+      "over": "This order can no longer be paid",
+      "paidAlready": "This order is paid",
+      "empty": {
+        "active": "Nothing on the way",
+        "unpaid": "No unpaid orders",
+        "delivered": "No delivered orders yet",
+        "cancelled": "No cancelled orders"
+      },
+      "emptyText": "Orders show up here as soon as you place them.",
+      "noMatch": "No order matches “{q}”",
+      "noMatchText": "Check the number on your confirmation email. It looks like {example}.",
+      "shop": "Start shopping",
+      "loadFailed": "Couldn't load your orders",
+      "retry": "Try again",
+      "items": "Items in this order"
     }
   },
   "delivery": {
@@ -1149,5 +1203,12 @@
       "city": "Enter a city",
       "line1": "Enter a street address"
     }
+  },
+  "panel": {
+    "showing": "Showing <b>{from}–{to}</b> of <b>{total}</b>",
+    "prev": "Previous page",
+    "next": "Next page",
+    "pages": "Pages",
+    "loadingMore": "Loading more…"
   }
 }

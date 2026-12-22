@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { api } from "~/lib/api-client";
@@ -15,7 +20,10 @@ import type {
   CheckoutResult,
   Discount,
   Order,
+  OrderCard,
   OrderDetail,
+  OrdersMeta,
+  OrderTab,
 } from "./types";
 
 /** The lines an order is made of. */
@@ -145,5 +153,48 @@ export function useCancelOrder() {
         // Its stock is back.
         client.invalidateQueries({ queryKey: cartKeys.all }),
       ]),
+  });
+}
+
+/** The Orders page's list: page `page` of the tab on desktop, or with `page`
+ * `null` (phones) the pages loaded so far, the next one on demand. While the
+ * search changes, the results shown stay until the new ones come. */
+export function useMyOrders(
+  tab: OrderTab,
+  q: string,
+  page: number | null,
+  on: boolean,
+) {
+  const key = orderKeys.list(useLocale(), tab, q, page ?? "all");
+  return useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam, signal }) =>
+      api.list<OrderCard, OrdersMeta>(
+        `/me/orders?${new URLSearchParams({ tab, q, page: String(pageParam) })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    placeholderData: (last, lastQuery) => {
+      const was = lastQuery?.queryKey;
+      return was?.[3] === key[3] && was[5] === key[5] ? last : undefined;
+    },
+    enabled: on && isMember,
+    meta: PERSONAL,
+  });
+}
+
+/** "Pay $X" on an unpaid order: the page to pay it on, or none when it was
+ * paid meanwhile or is over. */
+export function useRetryPayment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.post<CheckoutResult>(`/orders/${id}/payment/retry`),
+    onSuccess: ({ paymentUrl }) => {
+      if (paymentUrl) window.location.assign(paymentUrl);
+      else void client.invalidateQueries({ queryKey: orderKeys.all });
+    },
   });
 }

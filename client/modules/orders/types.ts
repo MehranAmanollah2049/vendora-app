@@ -82,3 +82,41 @@ export type ActiveOrder = {
     trackingNumber: string | null;
   }[];
 };
+
+export const ORDER_TABS = [
+  "active",
+  "unpaid",
+  "delivered",
+  "cancelled",
+] as const;
+export type OrderTab = (typeof ORDER_TABS)[number];
+
+/** One order of `GET /me/orders`, in one language. */
+export type OrderCard = Order & {
+  createdAt: string;
+  paymentMethod: PaymentMethod;
+  paidAt: string | null;
+  shipments: {
+    id: string;
+    store: { name: string };
+    status: ShipmentStatus | "awaiting_payment";
+    /** When it got there. */
+    since: string;
+  }[];
+  /** The first few, for the thumbnails. */
+  items: {
+    title: string;
+    image: string;
+    qty: number;
+    product: { id: string; slug: string };
+  }[];
+};
+
+/** `GET /me/orders`' `meta`: the page and every tab's count. */
+export type OrdersMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: Record<OrderTab, number>;
+};
