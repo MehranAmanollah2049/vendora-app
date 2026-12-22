@@ -13,3 +13,6 @@ export type ListParams = z.infer<typeof listParams>;
 
 export const itemParams = z.strictObject({ id, productId: id });
 export type ItemParams = z.infer<typeof itemParams>;
+
+export const moveBody = z.strictObject({ toListId: id });
+export type MoveBody = z.infer<typeof moveBody>;
