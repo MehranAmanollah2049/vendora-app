@@ -69,8 +69,9 @@ export function AddToCart({
     >
       <AnimatePresence initial={false} mode="popLayout" custom={from}>
         <motion.div
-          // Another seller or variant is another button, there at once.
-          key={`${offer?.id} ${inCart}`}
+          // Keyed by "in the cart" alone: another seller or variant slides
+          // only when that changes (button ↔ stepper), else it stays put.
+          key={String(inCart)}
           custom={from}
           variants={{
             from: (d: number) => ({ y: `${d * 120}%` }),

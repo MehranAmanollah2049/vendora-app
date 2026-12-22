@@ -252,7 +252,7 @@ describe("GET /home", () => {
   });
 
   it("tells when shipping is free, or that it never is", async () => {
-    expect((await home()).freeShippingOver).toBe(5000);
+    expect((await home()).freeShippingOver).toBe(100_000);
     await mongoose.connection
       .db!.collection("settings")
       .updateOne({}, { $set: { freeShippingOver: null } });
