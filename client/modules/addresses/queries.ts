@@ -6,8 +6,18 @@ import { readCookie } from "~/lib/api-client";
 import { localizeDigits } from "~/lib/numbers";
 import { PERSONAL } from "~/lib/query-client";
 
-import { listAddresses, listCities, listCountries, saveAddress } from "./api";
+import {
+  deleteAddress,
+  listAddresses,
+  listCities,
+  listCountries,
+  saveAddress,
+  setDefaultAddress,
+} from "./api";
 import type { Address } from "./types";
+
+/** What the server keeps (PRD §7). */
+export const MAX_ADDRESSES = 10;
 
 export const addressKeys = {
   all: ["addresses"] as const,
@@ -83,6 +93,30 @@ export function useSaveAddress() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: saveAddress,
+    onSuccess: () => client.invalidateQueries({ queryKey: addressKeys.list() }),
+  });
+}
+
+export function useSetDefaultAddress() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: setDefaultAddress,
+    // The Default pill moves at once.
+    onMutate: async (id: string) => {
+      await client.cancelQueries({ queryKey: addressKeys.list() });
+      client.setQueryData<Address[]>(addressKeys.list(), (all) =>
+        all?.map((a) => ({ ...a, isDefault: a.id === id })),
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: addressKeys.list() }),
+  });
+}
+
+/** Takes the whole address, so Undo can add it again. */
+export function useDeleteAddress() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (address: Address) => deleteAddress(address.id),
     onSuccess: () => client.invalidateQueries({ queryKey: addressKeys.list() }),
   });
 }

@@ -844,7 +844,10 @@ Built in 2B (notifications and realtime):
 Built in 2C (Deliver to):
 
 - `Address` = `{ id, label, recipientName, phone, country, city, line1, line2, postalCode, location: { lat, lng }, isDefault }`; `country` is ISO-2, `line2` and `postalCode` may be `null`.
-- `GET /addresses` → `{ data: Address[] }`, the caller's own: the default first, then the oldest. Not paged (at most 10). Create and edit are in 7B below; delete and set default join in 8H.
+- `GET /addresses` → `{ data: Address[] }`, the caller's own: the default first, then the oldest. Not paged (at most 10). Create and edit are in 7B below.
+- `DELETE /addresses/:id` (8H) → `204`. Deleting the default passes it to the oldest one left. Orders keep their own copy of the address. Undo in the client adds the same address again with `POST`.
+- `POST /addresses/:id/default` (8H) → `{ data: Address }`; it takes the default from the old one. Already the default → no change.
+- Both → `404` for someone else's.
 - `GET /geo/cities` (public) → `{ data: { id, name, country }[] }`, the cities a guest can pick, most likely first, with both names in the page's language (`Accept-Language`). `id` is the English slug (`erbil`).
 
 Built in 2D (categories):

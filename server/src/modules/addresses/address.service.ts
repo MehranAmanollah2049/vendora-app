@@ -90,3 +90,41 @@ export function updateAddress(
     return toPublicAddress(address.toObject());
   });
 }
+
+/** The default passes to the oldest one left, so there is always one while
+ * any are saved. */
+export function deleteAddress(userId: Types.ObjectId, id: string) {
+  return inTransaction(async (session) => {
+    const address = await Address.findOneAndDelete(
+      { _id: new Types.ObjectId(id), userId },
+      { session },
+    );
+    if (!address) throw new NotFoundError();
+    if (!address.isDefault) return;
+    await Address.findOneAndUpdate(
+      { userId },
+      { isDefault: true },
+      { sort: { _id: 1 }, session },
+    );
+  });
+}
+
+export function setDefaultAddress(
+  userId: Types.ObjectId,
+  id: string,
+): Promise<PublicAddress> {
+  return inTransaction(async (session) => {
+    const address = await Address.findOne(
+      { _id: new Types.ObjectId(id), userId },
+      null,
+      { session },
+    );
+    if (!address) throw new NotFoundError();
+    if (!address.isDefault) {
+      await dropDefault(userId, session);
+      address.isDefault = true;
+      await address.save({ session });
+    }
+    return toPublicAddress(address.toObject());
+  });
+}

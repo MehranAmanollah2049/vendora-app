@@ -195,6 +195,65 @@ describe("saving an address", () => {
   });
 });
 
+describe("deleting an address and setting the default", () => {
+  const call = (jar: Jar, method: "post" | "delete", path: string) =>
+    request(app)
+      [method](`/api/v1${path}`)
+      .set("Origin", APP_ORIGIN)
+      .set("Cookie", cookieHeader(jar))
+      .set("X-CSRF-Token", jar.csrf_token);
+  const defaults = async () =>
+    (await Address.find({ isDefault: true })).map((a) => a.label);
+
+  it("moves the default to the one set", async () => {
+    const me = await createUser();
+    const [home, work] = await Address.create([
+      { ...place, userId: me._id, isDefault: true },
+      { ...place, userId: me._id, label: "Work" },
+    ]);
+    const jar = await signIn(app);
+    const res = await call(
+      jar,
+      "post",
+      `/addresses/${work!.id}/default`,
+    ).expect(200);
+    expect(res.body).toMatchObject({
+      data: { label: "Work", isDefault: true },
+    });
+    expect(await defaults()).toEqual(["Work"]);
+    await call(jar, "post", `/addresses/${home!.id}/default`).expect(200);
+    await call(jar, "post", `/addresses/${home!.id}/default`).expect(200);
+    expect(await defaults()).toEqual(["Home"]);
+  });
+
+  it("passes the default to the oldest one left", async () => {
+    const me = await createUser();
+    const [home, other] = await Address.create([
+      { ...place, userId: me._id, label: "Work" },
+      { ...place, userId: me._id, isDefault: true },
+      { ...place, userId: me._id, label: "Other" },
+    ]).then((all) => [all[1], all[2]]);
+    const jar = await signIn(app);
+    await call(jar, "delete", `/addresses/${other!.id}`).expect(204);
+    expect(await defaults()).toEqual(["Home"]);
+    await call(jar, "delete", `/addresses/${home!.id}`).expect(204);
+    expect(await defaults()).toEqual(["Work"]);
+    expect(await Address.countDocuments()).toBe(1);
+  });
+
+  it("never touches someone else's", async () => {
+    await createUser();
+    const other = await createUser({ email: "other@example.com" });
+    const theirs = await Address.create({ ...place, userId: other._id });
+    const jar = await signIn(app);
+    await call(jar, "delete", `/addresses/${theirs.id}`).expect(404);
+    await call(jar, "post", `/addresses/${theirs.id}/default`).expect(404);
+    expect(await Address.findById(theirs._id)).toMatchObject({
+      isDefault: false,
+    });
+  });
+});
+
 it("seeded addresses validate through the model, one default each", async () => {
   const { addresses } = buildDemoData({
     now: new Date(),

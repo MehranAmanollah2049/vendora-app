@@ -5,7 +5,9 @@ import { noStore } from "../../middleware/no-store.js";
 import { validate } from "../../middleware/validate.js";
 import {
   createAddressController,
+  deleteAddressController,
   listAddressesController,
+  setDefaultAddressController,
   updateAddressController,
 } from "./address.controller.js";
 import { addressBody, addressParams } from "./address.schemas.js";
@@ -18,8 +20,15 @@ addressRoutes
   .route("/addresses")
   .get(listAddressesController)
   .post(validate({ body: addressBody }), createAddressController);
-addressRoutes.patch(
-  "/addresses/:id",
-  validate({ params: addressParams, body: addressBody }),
-  updateAddressController,
+addressRoutes
+  .route("/addresses/:id")
+  .patch(
+    validate({ params: addressParams, body: addressBody }),
+    updateAddressController,
+  )
+  .delete(validate({ params: addressParams }), deleteAddressController);
+addressRoutes.post(
+  "/addresses/:id/default",
+  validate({ params: addressParams }),
+  setDefaultAddressController,
 );
