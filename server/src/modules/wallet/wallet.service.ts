@@ -48,11 +48,11 @@ export async function getWallet(userId: Types.ObjectId): Promise<Wallet> {
 export async function listTransactions(
   userId: Types.ObjectId,
   { type, period, page }: TransactionsQuery,
-): Promise<{ data: Transaction[]; total: number }> {
+): Promise<{ data: Transaction[]; total: number; empty: boolean }> {
   const account = await Account.findOne({ owner: walletOf(userId) })
     .select("_id")
     .lean();
-  if (!account) return { data: [], total: 0 };
+  if (!account) return { data: [], total: 0, empty: true };
   const filter = {
     accountId: account._id,
     bucket: "available" as const,
@@ -91,5 +91,8 @@ export async function listTransactions(
       };
     }),
     total,
+    // Nothing matches, or nothing yet: the page words them differently.
+    empty:
+      total === 0 && !(await LedgerEntry.exists({ accountId: account._id })),
   };
 }

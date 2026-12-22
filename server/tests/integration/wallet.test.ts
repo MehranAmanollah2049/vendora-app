@@ -52,7 +52,10 @@ const unpaid = () =>
 
 /** The typed answers. */
 type Made = { deposit: PublicDeposit; paymentUrl?: string };
-type Page = { data: Transaction[]; meta: { total: number } };
+type Page = {
+  data: Transaction[];
+  meta: { total: number; empty: boolean };
+};
 const made = (res: { body: unknown }) => (res.body as { data: Made }).data;
 const page = (res: { body: unknown }) => res.body as Page;
 const amounts = (res: { body: unknown }) => page(res).data.map((t) => t.amount);
@@ -156,7 +159,7 @@ describe("GET /api/v1/wallet and /wallet/transactions", () => {
     const list = await send(jar, "get", "/wallet/transactions", {}).expect(200);
     expect(list.body).toEqual({
       data: [],
-      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0, empty: true },
     });
   });
 
@@ -196,6 +199,13 @@ describe("GET /api/v1/wallet and /wallet/transactions", () => {
     });
     const ever = await send(jar, "get", "/wallet/transactions?period=all", {});
     expect(page(ever).meta.total).toBe(4);
+    const none = await send(
+      jar,
+      "get",
+      "/wallet/transactions?type=refund&period=30d&page=2",
+      {},
+    );
+    expect(page(none).meta).toMatchObject({ total: 1, empty: false });
     const topUps = await send(
       jar,
       "get",

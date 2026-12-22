@@ -24,7 +24,10 @@ export const getWalletController: RequestHandler = async (req, res) => {
 
 export const transactionsController: RequestHandler = async (req, res) => {
   const query = req.query as unknown as TransactionsQuery;
-  const { data, total } = await listTransactions(authOf(req).user._id, query);
+  const { data, total, empty } = await listTransactions(
+    authOf(req).user._id,
+    query,
+  );
   const limit = TRANSACTIONS_PER_PAGE;
   res.json({
     data,
@@ -33,6 +36,7 @@ export const transactionsController: RequestHandler = async (req, res) => {
       limit,
       total,
       totalPages: Math.ceil(total / limit),
+      empty,
     },
   });
 };
