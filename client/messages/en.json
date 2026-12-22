@@ -414,6 +414,43 @@
         "questions": "Questions you ask on product pages show up here."
       },
       "loadFailed": "Couldn't load your posts"
+    },
+    "notifications": {
+      "tabs": {
+        "all": "All",
+        "unread": "Unread",
+        "settings": "Settings"
+      },
+      "category": "Category",
+      "all": "All",
+      "categories": {
+        "orders": "Orders",
+        "payments": "Payments",
+        "requests": "Requests",
+        "qa": "Questions & answers",
+        "reviews": "Reviews",
+        "seller": "Selling",
+        "admin": "Admin",
+        "promotions": "Promotions",
+        "security": "Security"
+      },
+      "descriptions": {
+        "orders": "Payment, shipping and delivery updates",
+        "payments": "Top ups, failed payments and refunds",
+        "requests": "Answers to your seller or admin requests",
+        "qa": "New answers to your questions",
+        "reviews": "When an admin hides or restores your review",
+        "seller": "Shipments, payouts and questions for your store",
+        "admin": "New requests, submissions and reports",
+        "promotions": "Discount codes from Vendora and stores you bought from",
+        "security": "New sign-ins and changes to your account"
+      },
+      "settingsNote": "Turn off a category and we stop creating those notifications. Sign-in and security emails always arrive.",
+      "empty": "No notifications here",
+      "caughtUp": "You're all caught up",
+      "emptyText": "New updates about your orders, wallet and questions show up here.",
+      "markedAll": "All notifications marked as read",
+      "settingsFailed": "Couldn't load your settings"
     }
   },
   "delivery": {

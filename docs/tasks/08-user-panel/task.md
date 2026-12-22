@@ -144,8 +144,8 @@ Branch `feat/8j-account-notifications` · PR `Notifications and settings`
 
 Boards: `AccountNotifications`, `AccountNotificationsEmpty`, `AccountNotificationSettings`, `MobileAccountNotifications`, `MobileAccountNotificationsEmpty`
 
-- [ ] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`, `security`…).
-- [ ] **8J.2** `client`: All / Unread / Settings tabs, category chips (select on phones), unread tint, Mark all as read, toggles, **Security** included (owner, 2026-12-19; not on the boards: same chip and toggle row as the others); the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
+- [x] **8J.1** `server`: Category filter, settings toggles (`orders`, `payments`, `qa`, `reviews`, `promotions`, `security`…).
+- [x] **8J.2** `client`: All / Unread / Settings tabs, category chips (on phones one sideways-scrolling row of the same chips that brings the chosen one into view, owner 2026-12-22, in place of the boards' select), unread tint, Mark all as read, toggles, **Security** included (owner, 2026-12-19; not on the boards: same chip and toggle row as the others); the open list gets new notifications live (Pusher `notification.created`), and the 2B toast opens this page.
 
 **Done when:** turning a category off stops new notifications of that kind; a new one appears in the open list without a refresh.
 
