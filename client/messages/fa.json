@@ -82,6 +82,28 @@
       "title": "وارد Vendora شوید",
       "lead": "سفارش‌ها، کیف پول و لیست‌هایتان را ببینید و سریع‌تر خرید کنید.",
       "action": "ورود یا ثبت‌نام"
+    },
+    "overview": "خلاصه",
+    "dashboard": "داشبورد",
+    "reviews": "نظرها و پرسش‌ها",
+    "partner": "همکاری با ما"
+  },
+  "account": {
+    "groups": {
+      "shopping": "خرید",
+      "account": "حساب"
+    },
+    "pages": "صفحه‌های حساب",
+    "editProfile": "ویرایش پروفایل",
+    "balance": "موجودی کیف پول",
+    "refunds": "بازپرداخت‌ها هم اینجا می‌آیند",
+    "transactions": "تراکنش‌ها",
+    "tilesLabel": "سفارش‌های من",
+    "tiles": {
+      "inProgress": "در جریان",
+      "unpaid": "پرداخت‌نشده",
+      "delivered": "تحویل‌شده",
+      "cancelled": "لغوشده"
     }
   },
   "delivery": {
