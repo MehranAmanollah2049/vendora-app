@@ -42,8 +42,8 @@ function finish() {
 }
 
 /** Shows the bar at the top of the page until the function it returns is
- * called. For any wait the screen itself doesn't show: no skeleton, no
- * spinner (PRD §14.1). Several waits share the one bar. */
+ * called. Page navigations only (owner, 2026-12-22): any other wait shows a
+ * spinner or a skeleton where it happens. Several waits share the one bar. */
 export function startProgress(): () => void {
   waits += 1;
   if (waits === 1) {
@@ -56,10 +56,6 @@ export function startProgress(): () => void {
     waits -= 1;
     if (waits === 0) finish();
   };
-}
-
-export function withProgress<T>(work: Promise<T>): Promise<T> {
-  return work.finally(startProgress());
 }
 
 /** Draws the same bar before any other script has loaded. */

@@ -50,6 +50,13 @@ const rawTranslations = [
     importNames: ["getTranslations"],
     message: "Use getT from ~/i18n/get-t (Persian digits in RTL).",
   },
+  // The top bar is for page navigations only (owner, 2026-12-22).
+  {
+    name: "~/lib/progress",
+    importNames: ["startProgress"],
+    message:
+      "The top bar is for page navigations only: show a spinner or a skeleton where the wait is.",
+  },
 ];
 
 const restrict = (patterns, paths = rawTranslations) => ({

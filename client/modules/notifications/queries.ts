@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { withProgress } from "~/lib/progress";
 import { readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -48,7 +47,7 @@ export function useMarkAllRead() {
   const queryClient = useQueryClient();
   const errorText = useErrorText();
   return useMutation({
-    mutationFn: () => withProgress(markAllRead()),
+    mutationFn: () => markAllRead(),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
     onError: (error) =>

@@ -9,7 +9,6 @@ import { toast } from "sonner";
 
 import type { Locale } from "~/i18n/routing";
 import { ApiError, readCookie } from "~/lib/api-client";
-import { withProgress } from "~/lib/progress";
 
 import {
   checkResetLink,
@@ -169,7 +168,7 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   const errorText = useErrorText();
   return useMutation({
-    mutationFn: () => withProgress(logout()),
+    mutationFn: () => logout(),
     onSuccess: () => switchUser(queryClient, null),
     onError: (error) => {
       // The session was over already: that is signed out too.

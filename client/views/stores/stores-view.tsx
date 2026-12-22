@@ -8,12 +8,11 @@ import {
   StarIcon,
 } from "@hugeicons/core-free-icons";
 import { useQueryStates } from "nuqs";
-import { useEffect } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { BusyMark } from "~/components/busy-mark";
 import { Swap } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
-import { startProgress } from "~/lib/progress";
 import { paramsOf } from "~/modules/products/params";
 import {
   NO_STORE_FILTERS,
@@ -67,7 +66,6 @@ export function StoresView() {
   const query = useStores(list);
   const { total, facets } = query.data?.pages[0]?.meta ?? {};
   const waiting = query.isPlaceholderData;
-  useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
 
   const change = (next: Partial<StoreFilters>) =>
     void setParams(paramsOf({ ...next, ...(next.q === "" && { q: null }) }));
@@ -102,11 +100,14 @@ export function StoresView() {
         total === undefined ? (
           !query.isError && <Skeleton className="h-3.5 w-20" />
         ) : (
-          <span role="status">
-            {t.rich("brands.stores", {
-              count: total,
-              n: () => <AnimatedNumber value={total} />,
-            })}
+          <span className="inline-flex items-center gap-2">
+            <span role="status">
+              {t.rich("brands.stores", {
+                count: total,
+                n: () => <AnimatedNumber value={total} />,
+              })}
+            </span>
+            <BusyMark on={waiting} />
           </span>
         )
       }

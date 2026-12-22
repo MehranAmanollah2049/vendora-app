@@ -24,6 +24,7 @@ import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Ripple } from "~/ui/ripple";
+import { Spinner } from "~/ui/spinner";
 
 const FOCUS =
   "hover:bg-muted focus-visible:ring-ring transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset";
@@ -136,7 +137,11 @@ export function AccountMenu({ user }: { user: User | undefined }) {
           className={cn(ROW, "text-link")}
         >
           <Ripple />
-          <Icon icon={Logout01Icon} size={18} flip />
+          {signOut.isPending ? (
+            <Spinner size={18} />
+          ) : (
+            <Icon icon={Logout01Icon} size={18} flip />
+          )}
           <span className="pill-center">{t("signOut")}</span>
         </button>
       </PopoverContent>

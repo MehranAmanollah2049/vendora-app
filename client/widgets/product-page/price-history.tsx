@@ -6,7 +6,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import {
-  useEffect,
   useId,
   useState,
   type KeyboardEvent,
@@ -16,13 +15,13 @@ import {
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
+import { BusyMark } from "~/components/busy-mark";
 import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatDayMonth } from "~/lib/dates";
 import { formatMoney } from "~/lib/money";
-import { startProgress } from "~/lib/progress";
 import { cn } from "~/lib/utils";
 import {
   HEIGHT,
@@ -68,15 +67,14 @@ export function PriceHistory({
   const [range, setRange] = useState<PriceRange>(90);
   const query = usePriceHistory(productId, variant, range);
   const { data: points, isPlaceholderData, isError, isFetching } = query;
-  useEffect(
-    () => (isPlaceholderData ? startProgress() : undefined),
-    [isPlaceholderData],
-  );
   const drawn = points !== undefined && points.length > 1;
   return (
     <section id={HISTORY_ID} className={cn(SECTION, "order-5 md:order-none")}>
       <div className="flex gap-3 max-md:flex-col md:items-center md:justify-between">
-        <h2 className={SECTION_TITLE}>{t("product.priceHistory")}</h2>
+        <h2 className={cn(SECTION_TITLE, "flex items-center gap-2")}>
+          {t("product.priceHistory")}
+          <BusyMark on={isPlaceholderData} size={16} />
+        </h2>
         <div
           role="group"
           aria-label={t("product.range")}

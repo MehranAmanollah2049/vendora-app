@@ -5,10 +5,10 @@ import { createSerializer, useQueryStates } from "nuqs";
 import { useEffect } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { BusyMark } from "~/components/busy-mark";
 import { Swap } from "~/components/swap";
 import { getPathname, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
-import { startProgress } from "~/lib/progress";
 import type { BrandDetail } from "~/modules/brands/types";
 import { knownAttrs } from "~/modules/products/attributes";
 import {
@@ -143,7 +143,6 @@ export function ProductsView({
   };
   const shown = brand ? { ...filters, brand: [] } : filters;
   const waiting = query.isPlaceholderData;
-  useEffect(() => (waiting ? startProgress() : undefined), [waiting]);
   const [, setTab] = useStoreTab();
   const search = (text: string) => {
     void setParams({ q: text || null });
@@ -254,11 +253,12 @@ export function ProductsView({
         total === undefined ? (
           !query.isError && <Skeleton className="h-3.5 w-20" />
         ) : (
-          <span>
+          <span className="inline-flex items-center gap-2">
             {t.rich(deals ? "deals.count" : "list.count", {
               count: total,
               n: () => <AnimatedNumber value={total} />,
             })}
+            <BusyMark on={waiting} />
           </span>
         )
       }

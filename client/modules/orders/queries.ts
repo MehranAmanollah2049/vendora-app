@@ -7,7 +7,6 @@ import {
 import { useLocale } from "next-intl";
 
 import { api } from "~/lib/api-client";
-import { withProgress } from "~/lib/progress";
 import { PERSONAL } from "~/lib/query-client";
 import { cartKeys, linesOf } from "~/modules/cart/queries";
 import { isMember } from "~/modules/lists/queries";
@@ -145,8 +144,7 @@ export function useVerify(id: string, on: boolean) {
 export function useCancelOrder() {
   const client = useQueryClient();
   return useMutation({
-    // "Cancel this order" is a text button, with no spinner of its own.
-    mutationFn: (id: string) => withProgress(api.post(`/orders/${id}/cancel`)),
+    mutationFn: (id: string) => api.post(`/orders/${id}/cancel`),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: orderKeys.all }),

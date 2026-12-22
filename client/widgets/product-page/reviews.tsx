@@ -12,8 +12,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import { useQueryStates } from "nuqs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { BusyMark } from "~/components/busy-mark";
 import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
@@ -26,7 +27,6 @@ import { useT } from "~/i18n/use-t";
 import { readCookie } from "~/lib/api-client";
 import { formatDate } from "~/lib/dates";
 import { formatNumber } from "~/lib/numbers";
-import { startProgress } from "~/lib/progress";
 import { cn } from "~/lib/utils";
 import type { ProductDetail } from "~/modules/products/types";
 import { RatingSummary } from "~/modules/reviews/components/rating-summary";
@@ -93,10 +93,6 @@ export function Reviews({
     limit: phone === null ? null : phone ? 2 : 3,
   });
   const { data, isError, isFetching, isPlaceholderData } = query;
-  useEffect(
-    () => (isPlaceholderData ? startProgress() : undefined),
-    [isPlaceholderData],
-  );
 
   const meta = data?.pages[0]?.meta;
   // A vote can move a review behind the cursor: it would come twice.
@@ -140,8 +136,12 @@ export function Reviews({
       className={cn(SECTION, "order-6 md:order-none")}
     >
       <div className="flex items-center gap-4">
-        <h2 id="reviews-title" className={SECTION_TITLE}>
+        <h2
+          id="reviews-title"
+          className={cn(SECTION_TITLE, "flex items-center gap-2")}
+        >
           {t("product.reviews")}
+          <BusyMark on={isPlaceholderData} size={16} />
         </h2>
         {!none && (
           <div className="-my-1 ms-auto md:hidden">

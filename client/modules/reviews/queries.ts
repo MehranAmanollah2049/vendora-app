@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import { usePathname, useRouter } from "~/i18n/navigation";
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
-import { withProgress } from "~/lib/progress";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
@@ -178,11 +177,9 @@ export function useVote(
   const { mutate, isPending } = useMutation({
     mutationFn: (value: ReviewVote["value"]) => {
       const path = `/votes/${target}/${post.id}`;
-      return withProgress(
-        value
-          ? api.put<ReviewVote>(path, { value })
-          : api.delete<ReviewVote>(path),
-      );
+      return value
+        ? api.put<ReviewVote>(path, { value })
+        : api.delete<ReviewVote>(path);
     },
     onSuccess: (vote) => {
       // Not known yet: then all of them are asked for.

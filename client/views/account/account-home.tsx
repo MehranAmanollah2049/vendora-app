@@ -20,6 +20,7 @@ import type { User } from "~/modules/auth/types";
 import { useUnreadCount } from "~/modules/notifications/queries";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+import { Spinner } from "~/ui/spinner";
 import { CountBadge } from "~/widgets/account-shell/count-badge";
 import { OrderTiles, WalletCard } from "~/widgets/account-shell/summary-cards";
 import { NotificationsMenu } from "~/widgets/site-header/notifications-menu";
@@ -176,10 +177,14 @@ export function AccountHome({ user }: { user: User | undefined }) {
           type="button"
           disabled={signOut.isPending}
           onClick={() => signOut.mutate()}
-          className={cn(ROW, "text-link justify-center font-semibold")}
+          className={cn(ROW, "text-link relative justify-center font-semibold")}
         >
           <Ripple />
           {t("shell.signOut")}
+          {/* Beside the centred word, so it never moves. */}
+          {signOut.isPending && (
+            <Spinner size={16} className="absolute end-4" />
+          )}
         </button>
       </div>
     </div>
