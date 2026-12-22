@@ -414,6 +414,69 @@
         "questions": "Questions you ask on product pages show up here."
       },
       "loadFailed": "Couldn't load your posts"
+    },
+    "profile": {
+      "profile": "Profile",
+      "profileLine": "Shown on your reviews and questions.",
+      "photo": "Profile photo",
+      "optional": "(optional)",
+      "name": "Full name",
+      "language": "Language",
+      "languageHint": "Used for the site and for emails we send you.",
+      "save": "Save changes",
+      "saved": "Profile saved",
+      "email": "Email",
+      "emailLine": "You sign in with it and get sign-in codes there.",
+      "verified": "Verified",
+      "change": "Change",
+      "newEmail": "New email",
+      "send": "Send confirmation link",
+      "cancel": "Cancel",
+      "sent": "We sent a link to <b></b>. Your email changes once you open it.",
+      "emailTaken": "An account with this email already exists",
+      "sameEmail": "This is already your email",
+      "password": "Password",
+      "passwordLine": "Signing in with a password also asks for a 6-digit code from your email.",
+      "passwordSet": "Password set",
+      "changePassword": "Change password",
+      "noPassword": "No password yet",
+      "setPassword": "Set a password",
+      "setPasswordSent": "We sent a link to set one to {email}.",
+      "current": "Current password",
+      "currentHint": "Your current password",
+      "currentMissing": "Enter your current password",
+      "wrongCurrent": "That isn't your current password",
+      "samePassword": "Choose a password you aren't using now",
+      "newHint": "At least 8 characters",
+      "repeat": "Repeat new password",
+      "repeatHint": "Type the new password again",
+      "update": "Update password",
+      "updated": "Password updated",
+      "connected": "Connected accounts",
+      "connectedLine": "Sign in with one tap.",
+      "notConnected": "Not connected",
+      "connectedAs": "Connected as {name}",
+      "isConnected": "Connected",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "connectedToast": "{provider} connected",
+      "disconnectedToast": "{provider} disconnected",
+      "googleFailed": "Couldn't connect Google. It may be connected to another account.",
+      "telegramTaken": "That Telegram is connected to another account.",
+      "sessions": "Where you're signed in",
+      "sessionsLine": "Sign out of devices you don't use or don't know.",
+      "thisDevice": "This device",
+      "activeNow": "Active now",
+      "lastActive": "Last active {when}",
+      "signOut": "Sign out",
+      "signedOutOf": "Signed out of {device}",
+      "outOthers": "Sign out everywhere else",
+      "outOthersTitle": "Sign out everywhere else?",
+      "outOthersBody": "Every other device needs your password and a sign-in code next time. This device stays signed in.",
+      "outOthersOk": "Sign out others",
+      "outOthersDone": "Signed out of other devices",
+      "loadFailed": "Couldn't load this",
+      "retry": "Try again"
     }
   },
   "delivery": {
@@ -933,6 +996,10 @@
         "reset": {
           "title": "Your password was changed",
           "body": "You were signed out on every device. Not you? Reset it again."
+        },
+        "changed": {
+          "title": "Your password was changed",
+          "body": "Your other devices were signed out. Not you? Reset it now."
         }
       },
       "question": {
@@ -963,6 +1030,22 @@
         "created": {
           "title": "New order to send",
           "body": "Order {number} has items from your store."
+        }
+      },
+      "email": {
+        "changed": {
+          "title": "Your email was changed",
+          "body": "You now sign in with {email}."
+        }
+      },
+      "account": {
+        "connected": {
+          "title": "{provider, select, google {Google} other {Telegram}} connected",
+          "body": "You can now sign in with it in one tap."
+        },
+        "disconnected": {
+          "title": "{provider, select, google {Google} other {Telegram}} disconnected",
+          "body": "You can't sign in with it any more."
         }
       }
     }
@@ -1098,6 +1181,16 @@
       "googleFailed": "Google sign-in didn't work. Try again.",
       "telegramNotLinked": "No account uses this Telegram yet. Sign in another way, then connect it in your profile.",
       "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again."
+    },
+    "emailChanged": {
+      "pageTitle": "Confirm your email · Vendora",
+      "title": "Email changed",
+      "lead": "You now sign in with <email></email>. We sent a note to your old address in case this wasn't you.",
+      "toAccount": "Go to your account",
+      "expiredLead": "Email links work once, for 30 minutes. Ask for a new one in your profile.",
+      "taken": "This email is taken",
+      "takenLead": "Another account started using it. Choose another one in your profile.",
+      "loadFailed": "Couldn't confirm your email"
     }
   },
   "search": {
@@ -1450,5 +1543,15 @@
     "next": "Next page",
     "pages": "Pages",
     "loadingMore": "Loading more…"
+  },
+  "upload": {
+    "drop": "Drop an image here or choose a file",
+    "rules": "JPEG, PNG or WebP, up to 5 MB",
+    "badType": "Use a JPEG, PNG or WebP image.",
+    "tooBig": "{name} is {size}. The limit is 5 MB.",
+    "pending": "{size} · uploads when you save",
+    "saved": "Uploaded",
+    "replace": "Replace",
+    "remove": "Remove"
   }
 }

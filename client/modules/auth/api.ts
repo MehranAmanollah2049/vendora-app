@@ -1,7 +1,14 @@
-import type { Locale } from "~/i18n/routing";
 import { api } from "~/lib/api-client";
 
-import type { Challenge, LoginInput, SignupInput, User } from "./types";
+import type {
+  Challenge,
+  LoginInput,
+  MySession,
+  ProfileInput,
+  Security,
+  SignupInput,
+  User,
+} from "./types";
 
 /** Step one: a correct password answers `202` with a challenge, and the code
  * is emailed. No Session yet. */
@@ -58,9 +65,59 @@ export function fetchMe(signal?: AbortSignal) {
   return api.get<{ user: User }>("/me", { signal });
 }
 
-/** Saves the interface language on the profile. */
-export function updateMe(input: { locale: Locale }) {
+/** Saves the profile: any of name, language and photo. */
+export function updateMe(input: ProfileInput) {
   return api.patch<{ user: User }>("/me", input);
+}
+
+/** Stores a photo; `PATCH /me { avatarUrl }` then puts it on the profile. */
+export function uploadAvatar(file: File) {
+  return api.upload<{ url: string }>("/uploads/images?kind=avatar", file);
+}
+
+export function fetchSecurity(signal?: AbortSignal) {
+  return api.get<Security>("/me/security", { signal });
+}
+
+/** Other devices are signed out; this one stays. */
+export function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  return api.patch<void>("/me/password", input);
+}
+
+/** Emails a confirm link to the new address. */
+export function changeEmail(newEmail: string) {
+  return api.post<{ emailChange: Security["emailChange"] }>("/me/email", {
+    newEmail,
+  });
+}
+
+/** The emailed link: the pending address becomes the account's email. */
+export function verifyEmail(token: string) {
+  return api.post<{ email: string }>("/auth/verify-email", { token });
+}
+
+export function fetchSessions(signal?: AbortSignal) {
+  return api.get<MySession[]>("/me/sessions", { signal });
+}
+
+export function endSession(id: string) {
+  return api.delete<void>(`/me/sessions/${id}`);
+}
+
+/** Every device but this one. */
+export function logoutOthers() {
+  return api.post<void>("/auth/logout-all");
+}
+
+export function connectTelegram(idToken: string) {
+  return api.post<void>("/me/telegram", { idToken });
+}
+
+export function disconnect(provider: "google" | "telegram") {
+  return api.delete<void>(`/me/${provider}`);
 }
 
 export function logout() {

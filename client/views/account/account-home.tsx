@@ -102,7 +102,11 @@ export function AccountHome({ user }: { user: User | undefined }) {
         className="bg-background hover:bg-muted focus-visible:ring-ring relative mx-4 mt-3 flex items-center gap-3.5 overflow-hidden rounded-2xl p-3.5 transition-colors duration-200 outline-none focus-visible:ring-2"
       >
         <Ripple />
-        <Initials name={user?.name} className="size-[52px] text-[17px]" />
+        <Initials
+          name={user?.name}
+          src={user?.avatarUrl}
+          className="size-[52px] text-[17px]"
+        />
         <span
           className={cn(
             "flex min-w-0 flex-1 flex-col gap-0.5 transition-opacity duration-300",

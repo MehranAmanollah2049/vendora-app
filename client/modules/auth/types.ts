@@ -28,3 +28,28 @@ export type Challenge = {
   /** Resends left on this challenge (at most 3). */
   resendsLeft: number;
 };
+
+/** `GET /me/security` (PRD §7.3, 8L). */
+export type Security = {
+  hasPassword: boolean;
+  /** A change waiting for its link, while the link works. */
+  emailChange: { email: string; expiresAt: string } | null;
+  google: boolean;
+  telegram: { username: string | null } | null;
+};
+
+/** `GET /me/sessions`: one signed-in device, most recently used first. */
+export type MySession = {
+  id: string;
+  /** "Chrome on Windows". */
+  device: string;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+};
+
+export type ProfileInput = {
+  name?: string;
+  locale?: Locale;
+  avatarUrl?: string | null;
+};
