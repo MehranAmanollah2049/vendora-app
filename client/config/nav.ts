@@ -1,13 +1,22 @@
 import {
+  BubbleChatIcon,
   CheckmarkBadge01Icon,
+  Clock01Icon,
+  DashboardSquare01Icon,
   DeliveryTruck01Icon,
   DiscountTag01Icon,
+  FavouriteIcon,
   FireIcon,
+  Location01Icon,
+  Notification01Icon,
+  PackageIcon,
   ReturnRequestIcon,
   SecurityCheckIcon,
   ShoppingBag02Icon,
   Store01Icon,
   Tag01Icon,
+  UserCircleIcon,
+  Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 
 // Storefront links (PRD §12.1). `key` is the label in the `shell` messages.
@@ -60,3 +69,48 @@ export const TRUST_ITEMS = [
   { key: "reviewed", icon: CheckmarkBadge01Icon },
   { key: "payment", icon: SecurityCheckIcon },
 ] as const;
+
+/** The user panel (PRD §12.6): the desktop sidebar in this order; the phone
+ * account home groups them. Labels are `account.nav.<key>`. */
+export const ACCOUNT_NAV = {
+  overview: { href: "/account", icon: DashboardSquare01Icon },
+  dashboard: { href: "/account/dashboard", icon: DashboardSquare01Icon },
+  orders: { href: "/account/orders", icon: PackageIcon },
+  wallet: { href: "/account/wallet", icon: Wallet01Icon },
+  lists: { href: "/account/lists", icon: FavouriteIcon },
+  visits: { href: "/account/visits", icon: Clock01Icon },
+  addresses: { href: "/account/addresses", icon: Location01Icon },
+  reviews: { href: "/account/reviews", icon: BubbleChatIcon },
+  notifications: { href: "/account/notifications", icon: Notification01Icon },
+  partner: { href: "/account/partner", icon: Store01Icon },
+  profile: { href: "/account/profile", icon: UserCircleIcon },
+} as const;
+export type AccountPage = keyof typeof ACCOUNT_NAV;
+
+export const ACCOUNT_SIDEBAR = [
+  "overview",
+  "orders",
+  "wallet",
+  "lists",
+  "visits",
+  "addresses",
+  "reviews",
+  "notifications",
+  "partner",
+  "profile",
+] as const satisfies readonly AccountPage[];
+
+export const ACCOUNT_GROUPS = {
+  shopping: ["dashboard", "orders", "lists", "visits", "addresses", "reviews"],
+  account: ["notifications", "partner", "profile"],
+} as const satisfies Record<string, readonly AccountPage[]>;
+
+/** The page a path belongs to: an order is under Orders, a list under Lists. */
+export function pageOf(pathname: string): AccountPage | undefined {
+  if (pathname === "/account" || pathname === "/account/dashboard") {
+    return "overview";
+  }
+  return ACCOUNT_SIDEBAR.find(
+    (key) => key !== "overview" && pathname.startsWith(ACCOUNT_NAV[key].href),
+  );
+}

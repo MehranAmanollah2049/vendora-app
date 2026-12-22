@@ -82,6 +82,28 @@
       "title": "سجّل الدخول إلى Vendora",
       "lead": "اطّلع على طلباتك ومحفظتك وقوائمك، واشترِ أسرع.",
       "action": "تسجيل الدخول أو إنشاء حساب"
+    },
+    "overview": "نظرة عامة",
+    "dashboard": "لوحة التحكم",
+    "reviews": "التقييمات والأسئلة",
+    "partner": "كن شريكًا"
+  },
+  "account": {
+    "groups": {
+      "shopping": "التسوق",
+      "account": "الحساب"
+    },
+    "pages": "صفحات الحساب",
+    "editProfile": "تعديل الملف",
+    "balance": "رصيد المحفظة",
+    "refunds": "المبالغ المستردة تصل هنا أيضًا",
+    "transactions": "المعاملات",
+    "tilesLabel": "طلباتي",
+    "tiles": {
+      "inProgress": "قيد التنفيذ",
+      "unpaid": "غير مدفوع",
+      "delivered": "تم التسليم",
+      "cancelled": "ملغى"
     }
   },
   "delivery": {

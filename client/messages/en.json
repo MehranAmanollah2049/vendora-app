@@ -82,6 +82,28 @@
       "title": "Sign in to Vendora",
       "lead": "See your orders, wallet and lists, and check out faster.",
       "action": "Sign in or sign up"
+    },
+    "overview": "Overview",
+    "dashboard": "Dashboard",
+    "reviews": "Reviews & questions",
+    "partner": "Become a partner"
+  },
+  "account": {
+    "groups": {
+      "shopping": "Shopping",
+      "account": "Account"
+    },
+    "pages": "Account pages",
+    "editProfile": "Edit profile",
+    "balance": "Wallet balance",
+    "refunds": "Refunds land here too",
+    "transactions": "Transactions",
+    "tilesLabel": "My orders",
+    "tiles": {
+      "inProgress": "In progress",
+      "unpaid": "Unpaid",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
     }
   },
   "delivery": {

@@ -12,8 +12,8 @@ Branch `feat/8a-account-shell` · PR `Panel shell and phone account home`
 
 Boards: `Account`, `MobileAccount`, `MobileAccountGuest`
 
-- [ ] **8A.1** `server`: `GET /me/summary` (wallet balance, order tile counts, badge counts).
-- [ ] **8A.2** `client`: `account` layout: 272px sidebar (profile, black wallet strip, nav with badges, Sign out); phone account home (iPhone-Settings style groups) and the signed-out Account tab; guard.
+- [x] **8A.1** `server`: `GET /me/summary` (wallet balance, order tile counts, badge counts).
+- [x] **8A.2** `client`: `account` layout: 272px sidebar (profile, black wallet strip, nav with badges, Sign out); phone account home (iPhone-Settings style groups) and the signed-out Account tab; guard.
 
 **Done when:** every nav item routes; the phone home matches `MobileAccount` and `MobileAccountGuest`.
 
