@@ -34,6 +34,7 @@ import { uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { listRoutes } from "./modules/lists/list.routes.js";
 import { visitRoutes } from "./modules/visits/visit.routes.js";
 import { walletRoutes } from "./modules/wallet/wallet.routes.js";
+import { summaryRoutes } from "./modules/users/summary.routes.js";
 
 export function createApp() {
   const env = getEnv();
@@ -100,6 +101,7 @@ export function createApp() {
   api.use(cartRoutes);
   api.use(orderRoutes);
   api.use(walletRoutes);
+  api.use(summaryRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);
