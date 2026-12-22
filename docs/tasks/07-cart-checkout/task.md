@@ -75,7 +75,8 @@ Boards: `CheckoutSuccess`, `CheckoutPending`, `CheckoutFailed`, `CheckoutExpired
 
 > From 7D: checkout and MockGateway send the buyer to `/checkout/result?order=<id>` (after a card also `payment_intent` and `redirect_status`, never trusted). `POST /orders/:id/payment/verify` gives the order's status, and `order.updated` arrives live (`client/modules/realtime/use-channel.ts`). Paying sends no notifications yet: order paid, a store's new shipment, and money that came after the order expired and went to the wallet (`server/src/modules/orders/payment.service.ts`).
 
-- [ ] **7E.1** `server`: Order status endpoint for the result page; paid / failed / expired notifications.
-- [ ] **7E.2** `client`: The four result pages, live update from pending to paid.
+- [x] **7E.1** `server`: Order status endpoint for the result page; paid / failed / expired notifications.
+- [x] **7E.2** `client`: The four result pages, live update from pending to paid.
+- [x] **7E.3** `server` + `client`: Found while testing: pressing Pay again after paying on MockGateway (no webhook, no return page) reopened the paid payment page. Checkout now asks the gateway first and goes to the result page.
 
 **Done when:** every result state can be reached and matches its board.
