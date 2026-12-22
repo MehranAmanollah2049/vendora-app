@@ -1008,6 +1008,8 @@ Built in 7B (checkout address):
 - Notifications: `GET /notifications?unread&category&cursor`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET|PUT /notifications/settings`
 - Requests: `GET /requests/me`, `POST /requests { type, payload }`, `POST /requests/:id/cancel`
 - Reviews/questions by me: `GET /me/reviews`, `GET /me/questions`
+  - `GET /me/reviews?page` (8I; signed in; 20 per page) → `{ data: { id, rating, recommend, title, pros, cons, body, original, status, reason, isBuyer, variantLabel, likes, dislikes, createdAt, product: { id, slug, title, image } }[], meta: { page, limit, total, totalPages, counts: { reviews, questions } } }`, the caller's own in every `status` (`pending` · `approved` · `rejected` · `hidden`), newest first; `reason` is the admin's (rejected or hidden, else `null`); the text in the asked language with `original` (§4.15.3). Editing a review drops its `reason`
+  - `GET /me/questions?page` (8I; same paging and `meta`) → `{ data: { id, body, original, status, reason, likes, dislikes, createdAt, answerCount, answer, product }[] }`: `answer` is the most helpful approved answer (as on the product page, with `author`, `badge`, `original`), or `null`
 
 **Seller** (`/seller/*`, requires a store)
 

@@ -17,8 +17,12 @@ import { User } from "../users/user.model.js";
 import { inLocale, translatePost } from "./post-translation.service.js";
 import { scheduleSummary } from "./review-summary.service.js";
 import { Review, type ReviewFields } from "./review.model.js";
+import { Question } from "../questions/question.model.js";
 import type { ListReviewsQuery, PostReviewBody } from "./review.schemas.js";
 import type {
+  MyPostCounts,
+  PostProduct,
+  PublicMyReview,
   PublicOwnReview,
   PublicReview,
   PublicReviewable,
@@ -273,6 +277,95 @@ export async function ownReview(
   };
 }
 
+/** Account → Reviews & questions: 20 posts a page (PRD §14.6). */
+export const MY_POSTS_PER_PAGE = 20;
+
+/** How many reviews and questions the person wrote, whatever their status. */
+export async function myPostCounts(
+  userId: Types.ObjectId,
+): Promise<MyPostCounts> {
+  const [reviews, questions] = await Promise.all([
+    Review.countDocuments({ userId }),
+    Question.countDocuments({ userId }),
+  ]);
+  return { reviews, questions };
+}
+
+/** `meta` of `GET /me/reviews` and `GET /me/questions`. */
+export const myPostsMeta = (
+  page: number,
+  total: number,
+  counts: MyPostCounts,
+) => ({
+  page,
+  limit: MY_POSTS_PER_PAGE,
+  total,
+  totalPages: Math.ceil(total / MY_POSTS_PER_PAGE),
+  counts,
+});
+
+/** The products posts are on, by id; one gone since is left out. */
+export async function postProducts(
+  ids: Types.ObjectId[],
+  locale: Locale,
+): Promise<Map<string, PostProduct>> {
+  const products = await Product.find({ _id: trusted({ $in: ids }) })
+    .select("title slug images")
+    .lean();
+  return new Map(
+    products.map((p) => [
+      String(p._id),
+      {
+        id: p._id.toHexString(),
+        slug: p.slug,
+        title: localize(p.title, locale),
+        image: p.images[0]?.url ?? null,
+      },
+    ]),
+  );
+}
+
+/** One page of the caller's own reviews, the newest first, in every status
+ * with the admin's reason (PRD §4.15.1). */
+export async function listMyReviews(
+  userId: Types.ObjectId,
+  page: number,
+  locale: Locale,
+) {
+  const [found, counts] = await Promise.all([
+    Review.find({ userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * MY_POSTS_PER_PAGE)
+      .limit(MY_POSTS_PER_PAGE)
+      .lean(),
+    myPostCounts(userId),
+  ]);
+  const productOf = await postProducts(
+    found.map((r) => r.productId),
+    locale,
+  );
+  return {
+    data: found.flatMap((r): PublicMyReview[] => {
+      const product = productOf.get(String(r.productId));
+      if (!product) return [];
+      return [
+        {
+          ...written(r, locale),
+          status: r.status,
+          reason: r.reason ?? null,
+          isBuyer: r.isBuyer,
+          variantLabel: r.variantLabel ?? "",
+          likes: r.likes,
+          dislikes: r.dislikes,
+          createdAt: r.createdAt.toISOString(),
+          product,
+        },
+      ];
+    }),
+    meta: myPostsMeta(page, counts.reviews, counts),
+  };
+}
+
 /** After a review was approved, or an approved one changed or left: the
  * product's rating and, for a buyer's, the store's (PRD §4.15), and later its
  * AI summary (§4.15.2). */
@@ -341,6 +434,7 @@ export async function saveReview(
         ...fields,
         recommend: fields.recommend,
         status: "pending",
+        reason: undefined,
         // Translated again once saved; until then it reads as written.
         lang: undefined,
         translations: undefined,

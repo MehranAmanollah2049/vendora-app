@@ -14,9 +14,11 @@ import {
   deleteAnswer,
   deleteQuestion,
   listAnswers,
+  listMyQuestions,
   listQuestions,
   ownQuestions,
 } from "./question.service.js";
+import type { MyPostsQuery } from "../reviews/review.schemas.js";
 
 export const listQuestionsController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;
@@ -34,6 +36,13 @@ export const listAnswersController: RequestHandler = async (req, res) => {
   const { cursor } = req.query as ListAnswersQuery;
   const { items, ...meta } = await listAnswers(id, cursor, requestLocale(req));
   res.json({ data: items, meta });
+};
+
+export const myQuestionsController: RequestHandler = async (req, res) => {
+  const { page } = req.query as unknown as MyPostsQuery;
+  res.json(
+    await listMyQuestions(authOf(req).user._id, page, requestLocale(req)),
+  );
 };
 
 export const ownQuestionsController: RequestHandler = async (req, res) => {

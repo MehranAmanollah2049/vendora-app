@@ -10,6 +10,7 @@ import {
   deleteQuestionController,
   listAnswersController,
   listQuestionsController,
+  myQuestionsController,
   ownQuestionsController,
 } from "./question.controller.js";
 import {
@@ -19,9 +20,17 @@ import {
   postAnswerBody,
   postQuestionBody,
 } from "./question.schemas.js";
+import { myPostsQuery } from "../reviews/review.schemas.js";
 
 export const questionRoutes = Router();
 
+questionRoutes.get(
+  "/me/questions",
+  noStore,
+  authenticate,
+  validate({ query: myPostsQuery }),
+  myQuestionsController,
+);
 // Not cached: who deletes their public post sees it gone at once.
 questionRoutes
   .route("/products/:id/questions")

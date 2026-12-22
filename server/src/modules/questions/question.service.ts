@@ -12,7 +12,13 @@ import {
   inLocale,
   translatePost,
 } from "../reviews/post-translation.service.js";
-import { shortName } from "../reviews/review.service.js";
+import {
+  MY_POSTS_PER_PAGE,
+  myPostCounts,
+  myPostsMeta,
+  postProducts,
+  shortName,
+} from "../reviews/review.service.js";
 import { Vote } from "../reviews/vote.model.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
@@ -20,6 +26,7 @@ import type { UserFields } from "../users/user.types.js";
 import { Answer, type AnswerFields } from "./answer.model.js";
 import { Question, type QuestionFields } from "./question.model.js";
 import type {
+  PublicMyQuestion,
   PublicAnswer,
   PublicOwnQuestions,
   PublicQuestion,
@@ -167,6 +174,56 @@ const publicAnswer = (
   author: authorOf(a),
   badge: a.badge,
 });
+
+/** One page of the caller's own questions, the newest first, in every status
+ * with the admin's reason (PRD §4.15.1), each with its most helpful answer. */
+export async function listMyQuestions(
+  userId: Types.ObjectId,
+  page: number,
+  locale: Locale,
+) {
+  const [found, counts] = await Promise.all([
+    Question.find({ userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * MY_POSTS_PER_PAGE)
+      .limit(MY_POSTS_PER_PAGE)
+      .lean(),
+    myPostCounts(userId),
+  ]);
+  const [productOf, answers] = await Promise.all([
+    postProducts(
+      found.map((q) => q.productId),
+      locale,
+    ),
+    Answer.find({
+      questionId: trusted({ $in: found.map((q) => q._id) }),
+      status: "approved",
+    }).lean(),
+  ]);
+  const best = found.map(
+    (q) =>
+      rankAnswers(answers.filter((a) => a.questionId.equals(q._id)))[0]?.item,
+  );
+  const authorOf = await authorsOf(best.flatMap((a) => a ?? []));
+  return {
+    data: found.flatMap((q, i): PublicMyQuestion[] => {
+      const product = productOf.get(String(q.productId));
+      if (!product) return [];
+      const answer = best[i];
+      return [
+        {
+          ...publicPost(q, locale),
+          answerCount: q.answerCount,
+          status: q.status,
+          reason: q.reason ?? null,
+          answer: answer ? publicAnswer(answer, authorOf, locale) : null,
+          product,
+        },
+      ];
+    }),
+    meta: myPostsMeta(page, counts.questions, counts),
+  };
+}
 
 /** The next answers of a question.
  * shortcut: all of them are ranked in memory for each page; rank in the

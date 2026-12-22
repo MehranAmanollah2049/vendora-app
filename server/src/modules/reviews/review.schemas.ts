@@ -9,6 +9,16 @@ export const listStoreReviewsQuery = z.strictObject({
 });
 export type ListStoreReviewsQuery = z.infer<typeof listStoreReviewsQuery>;
 
+/** `GET /me/reviews` and `GET /me/questions`: 20 per page. */
+export const myPostsQuery = z.strictObject({
+  page: z
+    .string()
+    .regex(/^[1-9]\d{0,4}$/, "Must be a page number")
+    .default("1")
+    .transform(Number),
+});
+export type MyPostsQuery = z.infer<typeof myPostsQuery>;
+
 const id = z.string().regex(/^[0-9a-f]{24}$/i, "Must be an id");
 
 export const REVIEW_SORTS = ["helpful", "newest", "buyers"] as const;

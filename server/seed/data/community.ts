@@ -1,5 +1,6 @@
 // Approved reviews and Q&A (PRD §3.16) on the best sellers; votes start at
-// zero. `orders.ts` makes most of the reviewers buyers.
+// zero. `orders.ts` makes most of the reviewers buyers. The first buyer's own
+// posts show every other status too (PRD §4.15.1).
 import type { Types } from "mongoose";
 
 import { LOCALES, type Locale } from "../../src/lib/locale.js";
@@ -12,7 +13,7 @@ import { TRANSLATED, type ProductDoc } from "./products.js";
 import type { StoreDoc } from "./stores.js";
 import type { UserDoc } from "./users.js";
 
-type Status = "approved";
+type Status = "pending" | "approved" | "rejected" | "hidden";
 
 export type ReviewDoc = {
   _id: Types.ObjectId;
@@ -34,6 +35,7 @@ export type ReviewDoc = {
   likes: number;
   dislikes: number;
   status: Status;
+  reason?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -49,6 +51,7 @@ export type QuestionDoc = {
   likes: number;
   dislikes: number;
   status: Status;
+  reason?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -717,5 +720,37 @@ export function buildCommunity(
         });
       });
   }
-  return { reviews, questions, answers };
+
+  // The first buyer (user@example.com) sees In review, Rejected and Hidden in
+  // Account → Reviews & questions.
+  const own = (posts: (ReviewDoc | QuestionDoc)[]) =>
+    posts
+      .filter((x) => x.userId.equals(buyers[0]!._id))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const [pending, rejected, hidden] = own(reviews);
+  Object.assign(pending ?? {}, { status: "pending" });
+  Object.assign(rejected ?? {}, {
+    status: "rejected",
+    reason: "Links and ads aren't allowed in reviews.",
+  });
+  Object.assign(hidden ?? {}, {
+    status: "hidden",
+    reason: "It included a phone number.",
+  });
+  const [waiting, refused] = own(questions);
+  Object.assign(waiting ?? {}, { status: "pending" });
+  Object.assign(refused ?? {}, {
+    status: "rejected",
+    reason: "Phone numbers and offers outside Vendora aren't allowed.",
+  });
+  // A question nobody sees yet has no answers.
+  const unseen = new Set(
+    [waiting, refused].flatMap((q) => (q ? [String(q._id)] : [])),
+  );
+  for (const q of questions) if (unseen.has(String(q._id))) q.answerCount = 0;
+  return {
+    reviews,
+    questions,
+    answers: answers.filter((a) => !unseen.has(String(a.questionId))),
+  };
 }
