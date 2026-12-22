@@ -21,3 +21,6 @@ export type Notification = {
   readAt: string | null;
   createdAt: string;
 };
+
+/** In-app toggles: off ⇒ that category isn't created (PRD §4.19). */
+export type NotificationSettings = Record<NotificationCategory, boolean>;

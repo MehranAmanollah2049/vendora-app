@@ -3,18 +3,8 @@
 import {
   AlertCircleIcon,
   ArrowRight01Icon,
-  BubbleChatQuestionIcon,
-  DiscountTag01Icon,
-  LockPasswordIcon,
   Notification01Icon,
-  PackageIcon,
-  SecurityCheckIcon,
   Settings01Icon,
-  StarIcon,
-  Store01Icon,
-  UserCheck01Icon,
-  UserShield01Icon,
-  Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
@@ -36,11 +26,8 @@ import {
   useMarkRead,
   useUnreadCount,
 } from "~/modules/notifications/queries";
-import { signInMark } from "~/modules/notifications/sign-in-mark";
-import type {
-  Notification,
-  NotificationCategory,
-} from "~/modules/notifications/types";
+import { NotificationTile } from "~/modules/notifications/components/notification-tile";
+import type { Notification } from "~/modules/notifications/types";
 import { useNotificationText } from "~/modules/notifications/use-notification-text";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
@@ -58,23 +45,6 @@ const PAGE = "/account/notifications";
 
 const TEXT_LINK =
   "text-link hover:text-link-hover focus-visible:ring-ring rounded-sm text-[13px] font-semibold transition-[color,opacity] duration-200 outline-none focus-visible:ring-2";
-
-const INK = "bg-muted text-foreground";
-const AMBER = "bg-place text-place-foreground";
-const LOOKS: Record<
-  NotificationCategory,
-  { icon: IconSvgElement; tile: string }
-> = {
-  orders: { icon: PackageIcon, tile: INK },
-  payments: { icon: Wallet01Icon, tile: "bg-like/10 text-like" },
-  requests: { icon: UserCheck01Icon, tile: INK },
-  qa: { icon: BubbleChatQuestionIcon, tile: AMBER },
-  reviews: { icon: StarIcon, tile: AMBER },
-  seller: { icon: Store01Icon, tile: INK },
-  admin: { icon: UserShield01Icon, tile: INK },
-  security: { icon: SecurityCheckIcon, tile: INK },
-  promotions: { icon: DiscountTag01Icon, tile: INK },
-};
 
 /** The bell with its red dot: a popover on desktop, a bottom sheet on phones
  * (PRD §12.1, boards `HeaderNotifications` and `…Empty`). */
@@ -286,12 +256,22 @@ function Latest({
     // something to wait for.
     content = unread && (
       <div className="flex flex-col px-2 pb-2">
-        {[0, 1, 2, 3, 4].map((i) => (
+        {(
+          [
+            ["w-40", "w-56"],
+            ["w-32", "w-48"],
+            ["w-44", "w-60"],
+            ["w-28", "w-44"],
+            ["w-36", "w-52"],
+          ] as const
+        ).map(([title, line], i) => (
           <div key={i} className="flex gap-3 p-2.5">
             <Skeleton className="size-10 shrink-0 rounded-xl" />
             <div className="flex flex-1 flex-col gap-2 pt-1">
-              <Skeleton className="h-3.5 w-2/3 rounded-full" />
-              <Skeleton className="h-3 w-full rounded-full" />
+              <Skeleton
+                className={cn("h-3.5 max-w-[75%] rounded-full", title)}
+              />
+              <Skeleton className={cn("h-3 max-w-full rounded-full", line)} />
             </div>
             <Skeleton className="mt-1 h-3 w-9 rounded-full" />
           </div>
@@ -306,25 +286,7 @@ function Latest({
   );
 }
 
-/** What it is about. A sign-in shows the brand it came through. */
-function Tile({ item }: { item: Notification }) {
-  const { icon, tile } = LOOKS[item.category] ?? LOOKS.orders;
-  return (
-    <span
-      className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-xl",
-        tile,
-      )}
-    >
-      {signInMark(item) ?? (
-        <Icon icon={item.type === "password.reset" ? LockPasswordIcon : icon} />
-      )}
-    </span>
-  );
-}
-
 function Row({ item, onLeave }: { item: Notification; onLeave: () => void }) {
-  const t = useT("notifications");
   const { title, body } = useNotificationText()(item);
   const timeAgo = useTimeAgo();
   const read = useMarkRead();
@@ -341,7 +303,7 @@ function Row({ item, onLeave }: { item: Notification; onLeave: () => void }) {
       )}
     >
       <Ripple />
-      <Tile item={item} />
+      <NotificationTile item={item} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm leading-5 font-semibold">{title}</span>
         {body && (
@@ -350,17 +312,8 @@ function Row({ item, onLeave }: { item: Notification; onLeave: () => void }) {
           </span>
         )}
       </span>
-      <span className="text-faint flex flex-col items-end gap-2 text-xs leading-5 whitespace-nowrap">
+      <span className="text-faint text-xs leading-5 whitespace-nowrap">
         {timeAgo(item.createdAt)}
-        <span
-          role="img"
-          aria-label={t("unread")}
-          aria-hidden={!unread}
-          className={cn(
-            "bg-brand size-2 rounded-full transition-[scale,opacity] duration-300",
-            !unread && "scale-0 opacity-0",
-          )}
-        />
       </span>
     </Link>
   );
