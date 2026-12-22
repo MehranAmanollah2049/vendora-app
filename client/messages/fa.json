@@ -104,6 +104,32 @@
       "unpaid": "پرداخت‌نشده",
       "delivered": "تحویل‌شده",
       "cancelled": "لغوشده"
+    },
+    "dashboard": {
+      "hi": "سلام {name}",
+      "since": "عضو از {date}",
+      "allOrders": "همه سفارش‌ها",
+      "active": "سفارش‌های در جریان",
+      "placed": "ثبت در {date} · {count, plural, other {# مرسوله}}",
+      "details": "جزئیات",
+      "more": "{item} و {count} کالای دیگر",
+      "line": "{store} · <b>{status}</b> {when}",
+      "sinceTime": "از {time}",
+      "on": "در {date}",
+      "tracking": "کد رهگیری <b>{number}</b>",
+      "steps": {
+        "paid": "پرداخت‌شده",
+        "checking": "در حال بررسی",
+        "sending": "در راه",
+        "delivered": "تحویل‌شده",
+        "cancelled": "لغوشده"
+      },
+      "none": "فعلاً سفارشی در راه نیست",
+      "noneText": "سفارش‌هایتان تا وقتی تحویل بگیرید اینجا می‌مانند.",
+      "sell": "در Vendora بفروشید",
+      "sellText": "فروشگاه خودتان را باز کنید، به خریداران چهار زبان برسید و فقط وقتی فروختید {rate} کمیسیون بدهید.",
+      "startSelling": "شروع فروش",
+      "order": "سفارش {number}"
     }
   },
   "delivery": {

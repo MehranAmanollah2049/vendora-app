@@ -62,3 +62,23 @@ export type OrderDetail = Order & {
   /** Where a card is paid while it is waited for. */
   paymentUrl?: string;
 };
+
+export type ShipmentStatus =
+  "paid" | "checking" | "sending" | "delivered" | "cancelled";
+
+/** `GET /me/active-orders`: a paid order and where each shipment is. */
+export type ActiveOrder = {
+  id: string;
+  number: string;
+  createdAt: string;
+  shipments: {
+    id: string;
+    store: { name: string };
+    status: ShipmentStatus;
+    /** When it got there. */
+    since: string;
+    item: { title: string; image: string };
+    itemCount: number;
+    trackingNumber: string | null;
+  }[];
+};

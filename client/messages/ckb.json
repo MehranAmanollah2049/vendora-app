@@ -104,6 +104,32 @@
       "unpaid": "نەدراو",
       "delivered": "گەیەندراو",
       "cancelled": "هەڵوەشاوە"
+    },
+    "dashboard": {
+      "hi": "سڵاو {name}",
+      "since": "ئەندام لە {date}",
+      "allOrders": "هەموو داواکارییەکان",
+      "active": "داواکارییە چالاکەکان",
+      "placed": "تۆمارکرا لە {date} · {count, plural, other {# ناردن}}",
+      "details": "وردەکاری",
+      "more": "{item} و {count}ی تر",
+      "line": "{store} · <b>{status}</b> {when}",
+      "sinceTime": "لە {time}ەوە",
+      "on": "لە {date}",
+      "tracking": "ژمارەی بەدواداچوون <b>{number}</b>",
+      "steps": {
+        "paid": "دراوە",
+        "checking": "پشکنین",
+        "sending": "لە ڕێدایە",
+        "delivered": "گەیەندراو",
+        "cancelled": "هەڵوەشاوە"
+      },
+      "none": "هیچ شتێک لە ڕێدا نییە",
+      "noneText": "داواکارییەکانت تا دەگەن لێرە دەمێننەوە.",
+      "sell": "لە Vendora بفرۆشە",
+      "sellText": "فرۆشگای خۆت بکەرەوە، بگە بە کڕیاران بە چوار زمان و تەنها کاتێک فرۆشتت {rate} کۆمیسیۆن بدە.",
+      "startSelling": "دەستپێکردنی فرۆشتن",
+      "order": "داواکاری {number}"
     }
   },
   "delivery": {

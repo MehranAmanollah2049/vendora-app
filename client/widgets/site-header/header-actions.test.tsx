@@ -31,6 +31,7 @@ const USER: User = {
   storeId: null,
   avatarUrl: null,
   locale: "en",
+  createdAt: "2026-01-01T00:00:00.000Z",
 };
 
 /** `undefined`: not known yet, so it is fetched. */
