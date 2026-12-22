@@ -991,11 +991,13 @@ Built in 7B (checkout address):
 
 **Account**
 
-- Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items?cursor`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`
+- Favorites: `GET /lists`, `POST /lists`, `PATCH /lists/:id`, `DELETE /lists/:id`, `GET /lists/:id/items`, `PUT /lists/:id/items/:productId`, `POST /lists/:id/items/:productId/move { toListId }`, `DELETE /lists/:id/items/:productId`
   - `GET /lists` (5E; signed in) → `{ id, name, isDefault, productIds, previews }[]`, Favorites first (made on this first read, so it always has an id), then the oldest first; `productIds` newest first; `previews`: the cover photos of up to 4 of the newest products still on sale. One call fills every heart on a page and the "Save to list" ticks, so there is no per-product `contains` endpoint
   - `POST /lists { name }` (5E; 1–40 chars, trimmed) → `201` the list; a 21st list → `409 CONFLICT`
   - `PATCH /lists/:id { name }` (5E) → `{ id, name }`; `DELETE /lists/:id` (5E) → `204`, its products with it. Favorites → `409 CONFLICT`; another person's list → `404`
   - `PUT /lists/:id/items/:productId` (5E) → `204`, idempotent; approved products only, else `404`; another person's list → `404`; a full list (200) → `409 CONFLICT`. `DELETE` → `204`, idempotent
+  - `GET /lists/:id/items` (8F) → product cards (as `GET /products`), newest first; all of them (200 at most, so not paged, §14.6); products no longer approved are left out. Another person's list → `404`
+  - `POST /lists/:id/items/:productId/move { toListId }` (8F) → `204`: out of this list, to the front of the target (the `PUT` rules apply to it; already there → stays where it is). Not in this list, or a target that isn't yours → `404`; the same list → `204`, nothing changes
 - Visits: `GET /visits`, `POST /visits { productId }` (the product page calls it when signed in: `GET /products/:idOrSlug` is cached for everyone, so it can't record), `DELETE /visits`, `DELETE /visits/:productId`
 - Addresses: `GET|POST /addresses`, `PATCH|DELETE /addresses/:id`, `POST /addresses/:id/default`; `GET /geo/search?q`, `GET /geo/reverse?lat&lng`, `GET /geo/cities`
 - Notifications: `GET /notifications?unread&category&cursor`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET|PUT /notifications/settings`

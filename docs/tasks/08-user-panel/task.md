@@ -86,8 +86,8 @@ Branch `feat/8f-account-lists` · PR `Saved lists`
 
 Boards: `AccountLists`, `AccountListsEmpty`, `AccountList`, `MobileAccountLists`, `MobileAccountListsEmpty`
 
-- [ ] **8F.1** `server`: Lists CRUD, move item between lists.
-- [ ] **8F.2** `client`: List cards (mosaic, Default pill, ⋯ rename / delete), New list, list page with Move and remove.
+- [x] **8F.1** `server`: Lists CRUD, move item between lists.
+- [x] **8F.2** `client`: List cards (mosaic, Default pill, ⋯ rename / delete), New list, list page with Move and remove.
 
 **Done when:** items saved in 5E show up and can be moved and removed.
 
