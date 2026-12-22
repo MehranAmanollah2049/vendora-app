@@ -112,8 +112,8 @@ Branch `feat/8h-account-addresses` · PR `Addresses`
 
 Boards: `AccountAddresses`, `AccountAddressesEmpty`, `MobileAccountAddresses`, `MobileAccountAddressesEmpty`
 
-- [ ] **8H.1** `server`: Set default, delete (Undo toast).
-- [ ] **8H.2** `client`: Address cards with ⋯ (Edit / Set as default / Delete), Add address with the 7B `AddressForm` + map.
+- [x] **8H.1** `server`: Set default, delete (Undo toast).
+- [x] **8H.2** `client`: Address cards with ⋯ (Edit / Set as default / Delete), Add address with the 7B `AddressForm` + map.
 
 **Done when:** the default address is the one "Deliver to" and checkout pick first.
 
