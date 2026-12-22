@@ -260,8 +260,8 @@ function Item({
     <Button
       variant="secondary"
       size="sm"
-      aria-disabled={!hasOthers || undefined}
-      onClick={() => hasOthers && onMove()}
+      disabled={!hasOthers}
+      onClick={onMove}
       className="h-[34px] min-w-0 flex-1 px-2"
     >
       <Icon icon={ArrowDataTransferHorizontalIcon} size={16} />
