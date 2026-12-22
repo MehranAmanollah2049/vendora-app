@@ -80,11 +80,12 @@ export async function listStoreReviews(
       .select("title slug")
       .lean(),
     User.find({ _id: trusted({ $in: shown.map((r) => r.userId) }) })
-      .select("name")
+      .select("name avatarUrl")
       .lean(),
   ]);
   const productOf = new Map(products.map((p) => [String(p._id), p]));
   const nameOf = new Map(users.map((u) => [String(u._id), u.name]));
+  const photoOf = new Map(users.map((u) => [String(u._id), u.avatarUrl]));
   const stars = Object.fromEntries(
     [5, 4, 3, 2, 1].map((n) => [
       n,
@@ -108,6 +109,7 @@ export async function listStoreReviews(
           title,
           body,
           author: shortName(nameOf.get(String(r.userId)) ?? ""),
+          authorPhoto: photoOf.get(String(r.userId)) ?? null,
           createdAt: r.createdAt.toISOString(),
           product: {
             slug: product.slug,
@@ -195,7 +197,7 @@ export async function listReviews(
   }).lean();
   const [users, stores] = await Promise.all([
     User.find({ _id: trusted({ $in: reviews.map((r) => r.userId) }) })
-      .select("name")
+      .select("name avatarUrl")
       .lean(),
     Store.find({
       _id: trusted({ $in: reviews.flatMap((r) => r.storeId ?? []) }),
@@ -204,6 +206,7 @@ export async function listReviews(
       .lean(),
   ]);
   const reviewOf = new Map(reviews.map((r) => [String(r._id), r]));
+  const photoOf = new Map(users.map((u) => [String(u._id), u.avatarUrl]));
   const nameOf = new Map(
     [...users, ...stores].map((x) => [String(x._id), x.name]),
   );
@@ -215,6 +218,7 @@ export async function listReviews(
         {
           ...written(r, locale),
           author: shortName(nameOf.get(String(r.userId)) ?? ""),
+          authorPhoto: photoOf.get(String(r.userId)) ?? null,
           isBuyer: r.isBuyer,
           variantLabel: r.variantLabel ?? "",
           store: nameOf.get(String(r.storeId)) ?? null,

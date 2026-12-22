@@ -91,6 +91,7 @@ describe("the list", () => {
     );
     const seller = seen.flatMap((q) => q.answers).find((a) => a.badge);
     expect(seller?.author).not.toMatch(/\.$/);
+    expect(seller).toHaveProperty("authorPhoto");
   });
 
   it("pages a question's answers after the first two", async () => {
@@ -191,7 +192,13 @@ describe("asking and answering", () => {
       body: "Yes, it does.",
     }).expect(201);
     expect((await mine(jar)).answers).toMatchObject([
-      { questionId: id, badge: null, status: "pending", author: "Test P." },
+      {
+        questionId: id,
+        badge: null,
+        status: "pending",
+        author: "Test P.",
+        authorPhoto: null,
+      },
     ]);
     const told = { userId: question.userId, type: "answer.created" };
     const toldBefore = await Notification.countDocuments(told);

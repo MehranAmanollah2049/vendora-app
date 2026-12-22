@@ -1,6 +1,6 @@
 // Seller and admin requests, the person's side (PRD §4.23). Admins decide in
 // the admin panel (10I), auto-process in 11.
-import { Types } from "mongoose";
+import { trusted, Types } from "mongoose";
 
 import { realtime } from "../../lib/drivers/realtime.js";
 import {
@@ -19,7 +19,7 @@ import {
   type SellerPayload,
 } from "./request.model.js";
 import type { RequestBody } from "./request.schemas.js";
-import type { PublicRequest } from "./request.types.js";
+import type { MyStore, PublicRequest } from "./request.types.js";
 
 function toPublicRequest(r: RequestFields): PublicRequest {
   return {
@@ -67,19 +67,47 @@ export async function uniqueStoreSlug(name: string): Promise<string> {
   }
 }
 
-/** The latest of each type; a cancelled one is as if never sent. */
+/** The latest of each type (a cancelled one is as if never sent), and the
+ * person's own store. */
 export async function myRequests(
-  userId: Types.ObjectId,
-): Promise<Record<RequestFields["type"], PublicRequest | null>> {
+  user: Pick<UserFields, "_id" | "storeId">,
+): Promise<{
+  seller: PublicRequest | null;
+  admin: PublicRequest | null;
+  closeStore: PublicRequest | null;
+  store: MyStore | null;
+}> {
   const latest = (type: RequestFields["type"]) =>
-    Request.findOne({ userId, type }).sort({ createdAt: -1, _id: -1 }).lean();
-  const [seller, admin] = await Promise.all([
+    Request.findOne({ userId: user._id, type })
+      .sort({ createdAt: -1, _id: -1 })
+      .lean();
+  const [seller, admin, closeStore, store] = await Promise.all([
     latest("seller"),
     latest("admin"),
+    // An approved one closed an earlier store: nothing to show.
+    user.storeId
+      ? Request.findOne({
+          userId: user._id,
+          type: "close_store",
+          status: trusted({ $in: ["pending", "rejected"] }),
+        })
+          .sort({ createdAt: -1, _id: -1 })
+          .lean()
+      : null,
+    user.storeId
+      ? Store.findById(user.storeId, { name: 1, slug: 1, status: 1 }).lean()
+      : null,
   ]);
   const shown = (r: RequestFields | null) =>
     r && r.status !== "cancelled" ? toPublicRequest(r) : null;
-  return { seller: shown(seller), admin: shown(admin) };
+  return {
+    seller: shown(seller),
+    admin: shown(admin),
+    closeStore: shown(closeStore),
+    store: store
+      ? { name: store.name, slug: store.slug, status: store.status }
+      : null,
+  };
 }
 
 export async function sendRequest(
@@ -91,6 +119,9 @@ export async function sendRequest(
   }
   if (body.type === "admin" && user.role === "admin") {
     throw new ConflictError("CONFLICT", "You are an admin already");
+  }
+  if (body.type === "close_store" && !user.storeId) {
+    throw new ConflictError("CONFLICT", "You have no store");
   }
   const payload =
     body.type === "seller"

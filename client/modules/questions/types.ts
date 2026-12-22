@@ -15,6 +15,8 @@ export type Answer = {
   body: string;
   original: Original<{ body: string }>;
   author: string;
+  /** Their profile photo, or the store's logo; `null`: initials. */
+  authorPhoto: string | null;
   badge: AnswerBadge;
   likes: number;
   dislikes: number;
@@ -26,6 +28,8 @@ export type Question = {
   body: string;
   original: Original<{ body: string }>;
   author: string;
+  /** Their profile photo, or the store's logo; `null`: initials. */
+  authorPhoto: string | null;
   likes: number;
   dislikes: number;
   createdAt: string;
@@ -45,7 +49,10 @@ type OwnStatus = { status: "pending" | "approved" };
  * waiting, and their votes. */
 export type OwnQuestions = {
   questions: (Pick<Question, "id" | "body" | "original"> & OwnStatus)[];
-  answers: (Pick<Answer, "id" | "body" | "original" | "author" | "badge"> & {
+  answers: (Pick<
+    Answer,
+    "id" | "body" | "original" | "author" | "authorPhoto" | "badge"
+  > & {
     questionId: string;
   } & OwnStatus)[];
   votes: ReviewVote[];

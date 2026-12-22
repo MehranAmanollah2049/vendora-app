@@ -41,11 +41,15 @@ type Post = Pick<AnswerFields, "userId"> & { badge?: AnswerFields["badge"] };
 
 /** Whose name is on each post: a seller answers as their store, an admin as
  * Vendora, anyone else is "Omar F.". */
-export async function authorsOf(posts: Post[]): Promise<(p: Post) => string> {
+/** Who wrote a post, as shown on it: name and photo (a store's logo for a
+ * seller or admin answer). */
+export type Author = { author: string; authorPhoto: string | null };
+
+export async function authorsOf(posts: Post[]): Promise<(p: Post) => Author> {
   const users = await User.find({
     _id: trusted({ $in: posts.map((p) => p.userId) }),
   })
-    .select("name storeId")
+    .select("name storeId avatarUrl")
     .lean();
   const stores = await Store.find({
     $or: [
@@ -53,7 +57,7 @@ export async function authorsOf(posts: Post[]): Promise<(p: Post) => string> {
       { isPlatform: true },
     ],
   })
-    .select("name isPlatform")
+    .select("name isPlatform logo")
     .lean();
   const userOf = new Map(users.map((u) => [String(u._id), u]));
   return ({ userId, badge }) => {
@@ -64,7 +68,12 @@ export async function authorsOf(posts: Post[]): Promise<(p: Post) => string> {
         : badge === "seller"
           ? stores.find((s) => user?.storeId?.equals(s._id))
           : undefined;
-    return store?.name ?? shortName(user?.name ?? "");
+    return store
+      ? { author: store.name, authorPhoto: store.logo ?? null }
+      : {
+          author: shortName(user?.name ?? ""),
+          authorPhoto: user?.avatarUrl ?? null,
+        };
   };
 }
 
@@ -157,7 +166,7 @@ export async function listQuestions(
   return {
     items: threads.map(({ question, page }): PublicQuestion => ({
       ...publicPost(question, locale),
-      author: authorOf(question),
+      ...authorOf(question),
       answerCount: question.answerCount,
       answers: page.items.map((a) => publicAnswer(a, authorOf, locale)),
       answersCursor: page.nextCursor,
@@ -172,11 +181,11 @@ export async function listQuestions(
 
 const publicAnswer = (
   a: AnswerFields,
-  authorOf: (p: Post) => string,
+  authorOf: (p: Post) => Author,
   locale: Locale,
 ): PublicAnswer => ({
   ...publicPost(a, locale),
-  author: authorOf(a),
+  ...authorOf(a),
   badge: a.badge,
 });
 
@@ -296,7 +305,7 @@ export async function ownQuestions(
       id: a._id.toHexString(),
       questionId: a.questionId.toHexString(),
       ...textIn(a, locale),
-      author: authorOf(a),
+      ...authorOf(a),
       badge: a.badge,
       status: statusOf(a),
     })),

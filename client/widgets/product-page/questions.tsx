@@ -42,6 +42,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { QUESTIONS_ID, SECTION, SECTION_TITLE } from "./parts";
 import { PostMenu } from "./post-menu";
 import { QuestionDialog } from "./question-dialog";
+import { PostAuthor } from "~/modules/reviews/components/post-author";
 import { useOriginal } from "~/modules/reviews/components/translated";
 import { Votes } from "./votes";
 
@@ -50,14 +51,16 @@ import { Votes } from "./votes";
  * `--eh` is the last row's height. A border like the elbows, so browsers round
  * both to the same width. */
 const THREAD =
-  "relative flex flex-col gap-3 [--rx:10.5px] [--tx:24px] [--eh:44px] max-md:gap-2 max-md:[--rx:8.5px] max-md:[--tx:18px] max-md:[--eh:32px] before:absolute before:start-(--rx) before:top-[26px] before:bottom-[calc(var(--eh)/2+10px)] before:border-s-[1.5px] before:border-rail max-md:before:top-[23px]";
+  "relative flex flex-col gap-3 [--rx:10.5px] [--tx:24px] [--eh:36px] max-md:gap-2 max-md:[--rx:8.5px] max-md:[--tx:18px] max-md:[--eh:32px] before:absolute before:start-(--rx) before:top-[33px] before:bottom-[calc(var(--eh)/2+10px)] before:border-s-[1.5px] before:border-rail max-md:before:top-[31px]";
+/** Text under an author line starts under the name: photo 36px + gap 10px. */
+const TEXT_INDENT = "ps-[46px]";
 /** Where the answers hang, on the line. */
 const TREE = "flex flex-col gap-3 ms-(--rx) ps-(--tx) max-md:gap-2.5";
 /** A row of the tree: its elbow meets the row `--ty` from its top. */
 const NODE =
   "relative before:pointer-events-none before:absolute before:start-[calc(var(--tx)*-1)] before:top-[calc(var(--ty)-10px)] before:h-2.5 before:w-[calc(var(--tx)-8px)] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] before:border-rail";
-/** The name row of an answer is as tall as its vote buttons. */
-const ANSWER_NODE = cn(NODE, "[--ty:18px] max-md:[--ty:22px]");
+/** The elbow meets the middle of the answer's 36px photo. */
+const ANSWER_NODE = cn(NODE, "[--ty:18px]");
 const ROW =
   "border-border flex flex-col gap-3 border-t py-[18px] max-md:gap-2 max-md:py-3";
 const BADGES: Record<NonNullable<AnswerBadge>, StatusTone> = {
@@ -294,7 +297,10 @@ function Thread({
   const t = useT();
   const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
-  const { text, lang, toggle } = useOriginal(question, "pt-0.5");
+  const { text, lang, toggle } = useOriginal(
+    question,
+    cn("pt-0.5", TEXT_INDENT),
+  );
   const more = useMoreAnswers(question, open);
   const mine = (id: string) =>
     own?.questions.some((q) => q.id === id) ||
@@ -342,24 +348,28 @@ function Thread({
           <Icon
             icon={HelpCircleIcon}
             size={phone ? 18 : 22}
-            className="text-muted-foreground mt-px shrink-0 max-md:mt-0.5"
+            className="text-muted-foreground mt-[7px] shrink-0 max-md:mt-[9px]"
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <PostAuthor
+                className="flex-1"
+                name={question.author}
+                photo={question.authorPhoto}
+                about={formatDate(question.createdAt, locale)}
+              />
+              <span className="flex shrink-0 items-center">
+                {votes}
+                {menu}
+              </span>
+            </div>
             <Glide on={lang ?? ""}>
-              <h3 className="font-sans text-[15px] leading-normal font-semibold wrap-break-word whitespace-pre-line max-md:text-sm">
+              <h3 className="ps-[46px] font-sans text-sm leading-[1.6] font-normal wrap-break-word whitespace-pre-line md:text-[15px]">
                 <bdi lang={lang}>{text.body}</bdi>
               </h3>
             </Glide>
-            <span className="text-muted-foreground text-[13px] max-md:hidden">
-              <bdi>{question.author}</bdi> ·{" "}
-              {formatDate(question.createdAt, locale)}
-            </span>
             {toggle}
           </div>
-          <span className="-mt-1.5 flex items-center">
-            {votes}
-            {menu}
-          </span>
         </div>
         <div className={TREE}>
           {waiting.map((a) => (
@@ -404,7 +414,7 @@ function Thread({
               onClick={onAnswer}
               className="h-full gap-1.5 px-3 text-[13px]"
             >
-              <Icon icon={PencilEdit02Icon} size={phone ? 14 : 15} />
+              <Icon icon={PencilEdit02Icon} size={14} />
               {t(phone ? "questions.answerShort" : "questions.answer")}
             </Button>
           </div>
@@ -414,33 +424,54 @@ function Thread({
   );
 }
 
+/** Who answered (photo, name and badges, the date under them) and, at the
+ * end, `actions`. */
 function AnswerHead({
   author,
+  photo,
   badge,
-  children,
+  status,
+  about,
+  actions,
 }: {
   author: string;
+  photo: string | null;
   badge: AnswerBadge;
-  children: ReactNode;
+  status?: ReactNode;
+  about?: ReactNode;
+  actions: ReactNode;
 }) {
   const t = useT("questions");
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-x-2 text-[13px] max-md:min-h-11">
-      <strong className="font-semibold" dir="auto">
-        {author}
-      </strong>
-      {badge && (
-        <StatusBadge tone={BADGES[badge]} size="sm">
-          {t(`badges.${badge}`)}
-        </StatusBadge>
-      )}
-      {children}
+    <div className="flex min-w-0 items-center gap-2">
+      <PostAuthor
+        className="flex-1"
+        name={author}
+        photo={photo}
+        about={about}
+        badges={
+          <>
+            {badge && (
+              <StatusBadge tone={BADGES[badge]} size="sm">
+                {t(`badges.${badge}`)}
+              </StatusBadge>
+            )}
+            {status}
+          </>
+        }
+      />
+      {actions}
     </div>
   );
 }
 
 const AnswerText = ({ body, lang }: { body: string; lang?: string }) => (
-  <p className="text-sm leading-[1.6] wrap-break-word whitespace-pre-line">
+  <p
+    className={cn(
+      "text-sm leading-[1.6] wrap-break-word whitespace-pre-line",
+      TEXT_INDENT,
+    )}
+  >
     <bdi lang={lang}>{body}</bdi>
   </p>
 );
@@ -454,27 +485,34 @@ function PendingAnswer({
   answer: OwnQuestions["answers"][number];
 }) {
   const t = useT("reviews");
-  const { text, lang, toggle } = useOriginal(answer, "pt-0.5");
+  const { text, lang, toggle } = useOriginal(answer, cn("pt-0.5", TEXT_INDENT));
   return (
     <div className={cn(ANSWER_NODE, "flex flex-col gap-1.5")}>
-      <AnswerHead author={answer.author} badge={answer.badge}>
-        <StatusBadge tone="wait" size="sm">
-          {t("inReview")}
-        </StatusBadge>
-        <span className="ms-auto -me-3">
-          <PostMenu
-            productId={productId}
-            kind="answer"
-            id={answer.id}
-            body={(answer.original ?? answer).body}
-          />
-        </span>
-      </AnswerHead>
+      <AnswerHead
+        author={answer.author}
+        photo={answer.authorPhoto}
+        badge={answer.badge}
+        status={
+          <StatusBadge tone="wait" size="sm">
+            {t("inReview")}
+          </StatusBadge>
+        }
+        actions={
+          <span className="-me-3 shrink-0">
+            <PostMenu
+              productId={productId}
+              kind="answer"
+              id={answer.id}
+              body={(answer.original ?? answer).body}
+            />
+          </span>
+        }
+      />
       <Glide on={lang ?? ""}>
         <AnswerText body={text.body} lang={lang} />
       </Glide>
       {toggle}
-      <Note className="mt-1 py-2" />
+      <Note className="ms-[46px] mt-1 py-2" />
     </div>
   );
 }
@@ -490,28 +528,31 @@ function AnswerNode({
 }) {
   const t = useT();
   const locale = useLocale() as Locale;
-  const { text, lang, toggle } = useOriginal(answer, "pt-0.5");
+  const { text, lang, toggle } = useOriginal(answer, cn("pt-0.5", TEXT_INDENT));
   return (
     <div className={cn(ANSWER_NODE, "flex flex-col gap-1")}>
-      <AnswerHead author={answer.author} badge={answer.badge}>
-        <span className="text-muted-foreground">
-          {formatDate(answer.createdAt, locale)}
-        </span>
-        <span className="ms-auto -me-2 flex items-center">
-          <Votes
-            state={useQuestionVote(productId, "answer", answer)}
-            label={(kind, count) => t(`questions.${kind}Answer`, { count })}
-          />
-          {mine && (
-            <PostMenu
-              productId={productId}
-              kind="answer"
-              id={answer.id}
-              body={(answer.original ?? answer).body}
+      <AnswerHead
+        author={answer.author}
+        photo={answer.authorPhoto}
+        badge={answer.badge}
+        about={formatDate(answer.createdAt, locale)}
+        actions={
+          <span className="-me-2 flex shrink-0 items-center">
+            <Votes
+              state={useQuestionVote(productId, "answer", answer)}
+              label={(kind, count) => t(`questions.${kind}Answer`, { count })}
             />
-          )}
-        </span>
-      </AnswerHead>
+            {mine && (
+              <PostMenu
+                productId={productId}
+                kind="answer"
+                id={answer.id}
+                body={(answer.original ?? answer).body}
+              />
+            )}
+          </span>
+        }
+      />
       <Glide on={lang ?? ""}>
         <AnswerText body={text.body} lang={lang} />
       </Glide>
@@ -523,17 +564,22 @@ function AnswerNode({
 function AnswerSkeleton() {
   const t = useT("questions");
   return (
-    <div className={cn(NODE, "flex flex-col gap-2 [--ty:6px]")}>
+    <div className={cn(ANSWER_NODE, "flex flex-col gap-2")}>
       <p role="status" className="sr-only">
         {t("loadingAnswers")}
       </p>
-      <span aria-hidden className="flex items-center gap-2">
-        <Skeleton className="h-3 w-[70px]" />
-        <Skeleton className="h-4 w-11 rounded-full" />
-        <Skeleton className="h-[11px] w-10" />
+      <span aria-hidden className="flex items-center gap-2.5">
+        <Skeleton className="size-9 rounded-full" />
+        <span className="flex flex-col gap-1.5">
+          <span className="flex items-center gap-2">
+            <Skeleton className="h-3 w-[70px]" />
+            <Skeleton className="h-4 w-11 rounded-full" />
+          </span>
+          <Skeleton className="h-[11px] w-16" />
+        </span>
       </span>
-      <Skeleton aria-hidden className="h-[11px] w-[92%]" />
-      <Skeleton aria-hidden className="h-[11px] w-[64%]" />
+      <Skeleton aria-hidden className="ms-[46px] h-[11px] w-[80%]" />
+      <Skeleton aria-hidden className="ms-[46px] h-[11px] w-[55%]" />
     </div>
   );
 }
@@ -549,10 +595,16 @@ function QuestionsSkeleton({ count }: { count: number }) {
         <div key={i} aria-hidden className={ROW}>
           <div className={THREAD}>
             <div className="flex items-start gap-3 max-md:gap-2">
-              <Skeleton className="size-[22px] shrink-0 rounded-full max-md:size-[18px]" />
+              <Skeleton className="mt-[7px] size-[22px] shrink-0 rounded-full max-md:mt-[9px] max-md:size-[18px]" />
               <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-3.5 w-4/5" />
-                <Skeleton className="h-[11px] w-[120px]" />
+                <div className="flex items-center gap-2.5">
+                  <Skeleton className="size-9 rounded-full" />
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-[11px] w-16" />
+                  </div>
+                </div>
+                <Skeleton className="ms-[46px] h-3.5 w-3/4" />
               </div>
             </div>
             <div className={TREE}>

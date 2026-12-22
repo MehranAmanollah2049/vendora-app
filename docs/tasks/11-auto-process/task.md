@@ -38,7 +38,7 @@ Branch `feat/11c-auto-approvals` · PR `Auto approvals`
 
 Boards: `AdminRequests`, `AdminProducts`, `AdminSuggestions`, `AdminFinance`, `AdminModeration`
 
-- [ ] **11C.1** `server`: Auto-approve seller and admin requests, product submissions, edit suggestions, withdrawals, and reviews / questions / answers.
+- [ ] **11C.1** `server`: Auto-approve seller, admin and close-store requests (a close-store one waits while its store has open shipments), product submissions, edit suggestions, withdrawals, and reviews / questions / answers.
 - [ ] **11C.2** `client`: Check every row of the §4.13 table the same way, on the page of the person waiting (Become a partner, My products, Earnings, Reviews & questions, the product page) and in the admin queue: the new state appears through Pusher without a refresh, also when that notification category is off.
 
 **Done when:** every queue empties itself after the interval and authors get the same notifications as a manual approval; no page needs a refresh to show it.

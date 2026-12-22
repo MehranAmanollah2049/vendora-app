@@ -26,6 +26,7 @@ import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
+import { appUrl } from "~/lib/app-url";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { useMe } from "~/modules/auth/queries";
@@ -37,7 +38,7 @@ import {
   useMyRequests,
   useSendRequest,
 } from "~/modules/requests/queries";
-import type { PartnerRequest } from "~/modules/requests/types";
+import type { MyStore, PartnerRequest } from "~/modules/requests/types";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
@@ -106,8 +107,12 @@ export function PartnerView() {
         )}
         {state === "ready" && (
           <div className="flex flex-col md:gap-4 md:pt-5">
-            {/* Sellers who came another way (the demo seed) have nothing to ask. */}
-            {!(me!.storeId && query.data!.seller?.status !== "approved") && (
+            {query.data!.store ? (
+              <StoreCard
+                store={query.data!.store}
+                request={query.data!.closeStore}
+              />
+            ) : (
               <SellerCard request={query.data!.seller} />
             )}
             <AdminCard
@@ -165,6 +170,77 @@ function SellerCard({ request }: { request: PartnerRequest | null }) {
       }
     >
       <SellerForm open={form} onOpenChange={setForm} />
+    </Card>
+  );
+}
+
+/** A seller's store: its status, and asking an admin to close it (PRD §4.23). */
+function StoreCard({
+  store,
+  request,
+}: {
+  store: MyStore;
+  request: PartnerRequest | null;
+}) {
+  const t = useT("account.partner");
+  const ts = useT("account.partner.store");
+  const [asking, setAsking] = useState(false);
+  const closing = stateOf(request);
+  const name = store.name;
+  // An open store shows as the green "approved" box; suspended as the red one.
+  const state =
+    closing !== "none"
+      ? closing
+      : store.status === "active"
+        ? "approved"
+        : "rejected";
+
+  return (
+    <Card
+      label={ts("title")}
+      icon={Store01Icon}
+      iconClass="bg-brand"
+      text={ts("text")}
+      state={state}
+      badge={
+        closing === "pending"
+          ? ts("statusClosing")
+          : store.status === "active"
+            ? ts("statusOpen")
+            : ts("statusSuspended")
+      }
+      action={
+        closing === "pending" ? (
+          <CancelButton id={request!.id} />
+        ) : (
+          <div className="flex gap-2.5 [&>*]:max-md:flex-1">
+            <Button variant="secondary" onClick={() => setAsking(true)}>
+              {ts("close")}
+            </Button>
+            <PanelLink href="/seller">{t("seller.open")}</PanelLink>
+          </div>
+        )
+      }
+      points={[]}
+      box={
+        closing === "pending"
+          ? [ts("pending", { store: name }), t("waiting")]
+          : closing === "rejected"
+            ? [ts("rejected"), t("reason", { reason: request!.reason ?? "" })]
+            : store.status === "active"
+              ? [
+                  ts("open", { store: name }),
+                  ts("openText", {
+                    link: appUrl(`/stores/${store.slug}`).replace(
+                      /^https?:\/\//,
+                      "",
+                    ),
+                  }),
+                ]
+              : [ts("suspended", { store: name }), ts("suspendedText")]
+      }
+    >
+      <AskCloseDialog open={asking} onClose={() => setAsking(false)} />
     </Card>
   );
 }
@@ -232,6 +308,7 @@ function Card({
   iconClass,
   text,
   state,
+  badge,
   action,
   points,
   box,
@@ -242,6 +319,8 @@ function Card({
   iconClass: string;
   text: string;
   state: Shown | "none";
+  /** The badge's text, when not the plain request status. */
+  badge?: string;
   action: ReactNode;
   /** What it brings, shown until something is sent. */
   points: string[];
@@ -266,7 +345,7 @@ function Card({
             <h2 className="text-[17px] font-bold md:text-[19px]">{label}</h2>
             {state !== "none" && (
               <StatusBadge tone={TONE[state]} live={state === "pending"}>
-                {t(`status.${state}`)}
+                {badge ?? t(`status.${state}`)}
               </StatusBadge>
             )}
           </div>
@@ -387,6 +466,57 @@ function AskAdminDialog({
           </Button>
           <Button variant="secondary" onClick={onClose}>
             {t("keep")}
+          </Button>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  );
+}
+
+function AskCloseDialog({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const t = useT("account.partner");
+  const ts = useT("account.partner.store");
+  const errorText = useErrorText();
+  const send = useSendRequest();
+  const confirm = () => {
+    if (send.isPending) return;
+    send.mutate(
+      { type: "close_store" },
+      {
+        onSuccess: () => {
+          onClose();
+          toast.success(t("sent"));
+        },
+        onError: (error) =>
+          toast.error(errorText(error), { duration: TOAST_MS.error }),
+      },
+    );
+  };
+  return (
+    <ResponsiveDialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader title={ts("askTitle")} />
+        <ResponsiveDialogBody>
+          <p className="text-muted-foreground text-sm leading-[1.55]">
+            {ts("askText")}
+          </p>
+        </ResponsiveDialogBody>
+        <ResponsiveDialogFooter confirm>
+          <Button
+            variant="destructive"
+            loading={send.isPending}
+            onClick={confirm}
+          >
+            {ts("confirm")}
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            {ts("keep")}
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

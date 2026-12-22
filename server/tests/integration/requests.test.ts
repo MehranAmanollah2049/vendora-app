@@ -23,7 +23,13 @@ const store = {
 } as const;
 const seller = { type: "seller", payload: store };
 
-type Mine = { seller: PublicRequest | null; admin: PublicRequest | null };
+type Mine = {
+  seller: PublicRequest | null;
+  admin: PublicRequest | null;
+  closeStore: PublicRequest | null;
+  store: { name: string; slug: string; status: string } | null;
+};
+const none = { seller: null, admin: null, closeStore: null, store: null };
 const dataOf = (res: request.Response) =>
   (res.body as { data: PublicRequest }).data;
 const errorOf = (res: request.Response) =>
@@ -50,7 +56,7 @@ describe("requests", () => {
   it("sends a seller request, shows it waiting, and tells the open pages", async () => {
     await createUser();
     const jar = await signIn(app);
-    expect(await mine(jar)).toEqual({ seller: null, admin: null });
+    expect(await mine(jar)).toEqual(none);
     const publish = vi.spyOn(realtime(), "publish");
     const res = await post(jar, "/requests", seller).expect(201);
     const sent = dataOf(res);
@@ -66,7 +72,7 @@ describe("requests", () => {
       { id: sent.id, status: "pending" },
     );
     publish.mockRestore();
-    expect(await mine(jar)).toEqual({ seller: sent, admin: null });
+    expect(await mine(jar)).toEqual({ ...none, seller: sent });
   });
 
   it("allows one waiting request of each type", async () => {
@@ -142,6 +148,34 @@ describe("requests", () => {
     const jar = await signIn(app);
     await post(jar, "/requests", seller).expect(409);
     await post(jar, "/requests", { type: "admin" }).expect(409);
+  });
+
+  it("shows a seller their store and lets them ask to close it", async () => {
+    await Request.syncIndexes();
+    const me = await createUser();
+    const jar = await signIn(app);
+    await post(jar, "/requests", { type: "close_store" }).expect(409);
+    const owned = await Store.create({
+      name: "Morgan Audio",
+      slug: "morgan-audio",
+      ownerId: me._id,
+      contact: store.contact,
+      address: store.address,
+      businessType: "individual",
+    });
+    await User.updateOne({ _id: me._id }, { storeId: owned._id });
+    expect(await mine(jar)).toMatchObject({
+      store: { name: "Morgan Audio", slug: "morgan-audio", status: "active" },
+      closeStore: null,
+    });
+    const asked = dataOf(
+      await post(jar, "/requests", { type: "close_store" }).expect(201),
+    );
+    expect(asked).toMatchObject({ type: "close_store", status: "pending" });
+    await post(jar, "/requests", { type: "close_store" }).expect(409);
+    expect((await mine(jar)).closeStore).toEqual(asked);
+    await post(jar, `/requests/${asked.id}/cancel`).expect(200);
+    expect((await mine(jar)).closeStore).toBeNull();
   });
 
   it("checks the form", async () => {

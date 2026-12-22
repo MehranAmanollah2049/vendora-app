@@ -5,4 +5,6 @@ export type SeedContext = {
   adminEmail: string;
   adminPasswordHash: string;
   demoPasswordHash: string;
+  /** The main seller's (TechHub owner's) own password; falls back to the demo one. */
+  sellerPasswordHash?: string;
 };

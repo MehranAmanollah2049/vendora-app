@@ -65,6 +65,7 @@ const question = (
           body: "Yes, it does.",
           original: null,
           author: "Vendora",
+          authorPhoto: null,
           badge: "seller",
           likes: 0,
           dislikes: 0,

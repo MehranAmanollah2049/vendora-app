@@ -122,8 +122,10 @@ Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdm
 
 - [ ] **10I.1** `server`: Approve (creates the store or the admin role) / reject with reason, notifications.
 - [ ] **10I.2** `client`: Waiting request cards, decided list with chevrons.
+- [ ] **10I.3** `server`: **Close-store requests** (`type: close_store`, PRD §4.23): approve deletes the store and everything only it owns (offers + price history, discount codes, store likes, products no other store sells with their variants, reviews, Q&A and list/visit entries), keeps orders/shipments/ledger as history, unsets `User.storeId`, notifies; refused with `409 STORE_BUSY` while a shipment is not `delivered`/`cancelled`. Reject needs a reason and notifies. One service function, so 11C reuses it.
+- [ ] **10I.4** `client`: Close-store requests in the same queue (type filter, a "Close store" card showing the store name and its open shipments), approve behind a red confirm that says what gets deleted, reject with reason.
 
-**Done when:** a request from 8K turns its user into a seller with a store.
+**Done when:** a request from 8K turns its user into a seller with a store, and a close-store request, once approved, removes the store from the site while its past orders stay readable.
 
 ---
 

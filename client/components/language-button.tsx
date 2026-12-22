@@ -28,13 +28,15 @@ import {
 
 /** Each language by its own name (PRD §4.20), never translated. The flags
  * are the real images in `public/flags`, never redrawn. */
-const LANGUAGES: Record<Locale, { name: string; code: string; flag: string }> =
-  {
-    en: { name: "English", code: "EN", flag: "us" },
-    fa: { name: "فارسی", code: "FA", flag: "ir" },
-    ar: { name: "العربية", code: "AR", flag: "iq" },
-    ckb: { name: "کوردی", code: "KU", flag: "kurdistan" },
-  };
+export const LANGUAGES: Record<
+  Locale,
+  { name: string; code: string; flag: string }
+> = {
+  en: { name: "English", code: "EN", flag: "us" },
+  fa: { name: "فارسی", code: "FA", flag: "ir" },
+  ar: { name: "العربية", code: "AR", flag: "iq" },
+  ckb: { name: "کوردی", code: "KU", flag: "kurdistan" },
+};
 
 function Flag({ of, className }: { of: Locale; className?: string }) {
   return (

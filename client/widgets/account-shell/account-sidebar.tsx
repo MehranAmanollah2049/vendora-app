@@ -60,7 +60,11 @@ export function AccountSidebar({
       )}
     >
       <div className="flex items-center gap-3 ps-5 pe-4 pt-5 pb-4">
-        <Initials name={user?.name} className="size-12 text-base" />
+        <Initials
+          name={user?.name}
+          src={user?.avatarUrl}
+          className="size-12 text-base"
+        />
         <span
           className={cn(
             "flex min-w-0 flex-1 flex-col gap-0.5 transition-opacity duration-300",

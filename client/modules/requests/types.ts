@@ -13,7 +13,7 @@ export type SellerStore = {
 
 export type PartnerRequest = {
   id: string;
-  type: "seller" | "admin";
+  type: "seller" | "admin" | "close_store";
   status: RequestStatus;
   /** `null` for an admin request. */
   store: SellerStore | null;
@@ -23,12 +23,23 @@ export type PartnerRequest = {
   updatedAt: string;
 };
 
+/** The seller's own store. */
+export type MyStore = {
+  name: string;
+  slug: string;
+  status: "active" | "suspended";
+};
+
 /** The latest of each; `null`: none, or the latest was cancelled. */
 export type MyRequests = {
   seller: PartnerRequest | null;
   admin: PartnerRequest | null;
+  /** Asking to close the current store; pending or rejected only. */
+  closeStore: PartnerRequest | null;
+  store: MyStore | null;
 };
 
 export type SendRequestInput =
   | { type: "seller"; payload: Omit<SellerStore, "storeSlug"> }
-  | { type: "admin" };
+  | { type: "admin" }
+  | { type: "close_store" };

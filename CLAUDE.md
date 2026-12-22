@@ -83,7 +83,7 @@ To update a branch, merge `main` into it (`git fetch && git merge origin/main`).
 - `pnpm dev` at the root starts MongoDB (replica set), the server and the client. All commands are in the root `package.json`.
 - `pnpm db:seed:demo` resets the local database to deterministic demo data (logins listed in README).
 - Password sign-in needs a 6-digit Sign-in code; with `MAIL_DRIVER=console` it's printed in the server terminal.
-- Secrets live in `server/.env` and `client/.env.local`, which are git-ignored. You can't read or write them: settings deny the file tools and a hook blocks shell commands that name them. Each `.env.example` documents every variable. To add a variable, add it there and to PRD §15, and ask the owner to set its value.
+- Secrets live in `server/.env` and `client/.env.local`, which are git-ignored and never committed. You may read and edit them (owner decision 2026-12-22); never print secret values in output, commits or PRs. Each `.env.example` documents every variable. To add a variable, add it there and to PRD §15; credentials the owner must create (PRD §15.3) still need the owner.
 
 ## Skills
 

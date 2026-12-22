@@ -11,7 +11,13 @@ import { GOOGLE } from "../../src/modules/auth/google.client.js";
 import { safeReturnTo } from "../../src/modules/auth/google.service.js";
 import { Session } from "../../src/modules/auth/session.model.js";
 import { User } from "../../src/modules/users/user.model.js";
-import { cookieHeader, createUser, setCookies } from "../helpers/auth.js";
+import {
+  cookieHeader,
+  createUser,
+  setCookies,
+  signIn,
+  type Jar,
+} from "../helpers/auth.js";
 import { useTestDb } from "../helpers/db.js";
 
 useTestDb();
@@ -447,5 +453,55 @@ describe("locale", () => {
 
   it("ignores a locale we don't have", async () => {
     expectSignedIn(await (await googleIn("//evil"))({ code: "c" }), "/");
+  });
+});
+
+describe("GET /auth/google/link (connect from Profile)", () => {
+  async function link(jar: Jar, claims: Claims = {}) {
+    const startRes = await request(app)
+      .get("/api/v1/auth/google/link")
+      .query({ locale: "fa" })
+      .set("Cookie", cookieHeader(jar))
+      .expect(302);
+    const location = new URL(startRes.headers.location as string);
+    const nonce = location.searchParams.get("nonce")!;
+    tokenResponse = async () =>
+      Response.json({
+        id_token: await idToken({ ...DEFAULT_IDENTITY, nonce, ...claims }),
+      });
+    return request(app)
+      .get("/api/v1/auth/google/callback")
+      .query({ code: "auth-code", state: location.searchParams.get("state")! })
+      .set(
+        "Cookie",
+        cookieHeader({
+          oauth_google: setCookies(startRes).oauth_google!.value,
+        }),
+      )
+      .expect(302);
+  }
+
+  it("links the Google account to the signed-in one, without a new session", async () => {
+    const user = await createUser();
+    const jar = await signIn(app);
+    const res = await link(jar);
+    expect(res.headers.location).toBe("/fa/account/profile?google=connected");
+    expect(setCookies(res).access_token).toBeUndefined();
+    expect((await User.findById(user._id))?.googleId).toBe("google-123");
+  });
+
+  it("refuses a Google account linked to someone else", async () => {
+    await createUser({ email: "other@example.com" }).then((u) =>
+      User.updateOne({ _id: u._id }, { googleId: "google-123" }),
+    );
+    const user = await createUser();
+    const res = await link(await signIn(app));
+    expect(res.headers.location).toBe("/fa/account/profile?google=failed");
+    expect((await User.findById(user._id))?.googleId).toBeNull();
+  });
+
+  it("needs a session", async () => {
+    const res = await request(app).get("/api/v1/auth/google/link").expect(302);
+    expect(res.headers.location).toBe(FAILED);
   });
 });

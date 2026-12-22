@@ -9,10 +9,20 @@ import { toast } from "sonner";
 
 import type { Locale } from "~/i18n/routing";
 import { ApiError, readCookie } from "~/lib/api-client";
+import { PERSONAL } from "~/lib/query-client";
 
 import {
+  changeEmail,
+  changePassword,
   checkResetLink,
+  connectTelegram,
+  disconnect,
+  endSession,
   fetchMe,
+  fetchSecurity,
+  fetchSessions,
+  logoutOthers,
+  uploadAvatar,
   forgotPassword,
   getChallenge,
   login,
@@ -32,6 +42,8 @@ export const authKeys = {
   me: () => [...authKeys.all, "me"] as const,
   challenge: () => [...authKeys.all, "challenge"] as const,
   resetLink: (token: string) => [...authKeys.all, "reset-link", token] as const,
+  security: () => [...authKeys.all, "security"] as const,
+  sessions: () => [...authKeys.all, "sessions"] as const,
 };
 
 /** The signed-in user, or `null` for a guest (PRD §13.2): fresh until a
@@ -178,3 +190,64 @@ export function useSignOut() {
     },
   });
 }
+
+/** Password, pending email and connected accounts (Profile & security). */
+export function useSecurity() {
+  return useQuery({
+    queryKey: authKeys.security(),
+    queryFn: ({ signal }) => fetchSecurity(signal),
+    meta: PERSONAL,
+  });
+}
+
+export function useSessions() {
+  return useQuery({
+    queryKey: authKeys.sessions(),
+    queryFn: ({ signal }) => fetchSessions(signal),
+    meta: PERSONAL,
+  });
+}
+
+/** Saves name, language and photo; a new photo is uploaded first. */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      photo,
+      ...input
+    }: {
+      name: string;
+      /** A new file, `null` to remove, `undefined` to keep. */
+      photo: File | null | undefined;
+    }) =>
+      updateMe({
+        ...input,
+        ...(photo !== undefined && {
+          avatarUrl: photo && (await uploadAvatar(photo)).url,
+        }),
+      }),
+    onSuccess: ({ user }) => queryClient.setQueryData(authKeys.me(), user),
+  });
+}
+
+/** A mutation that changes what the security panels show. */
+function useSecurityChange<T>(
+  mutationFn: (input: T) => Promise<unknown>,
+  key: () => readonly string[] = authKeys.security,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key() }),
+  });
+}
+
+export const useChangePassword = () =>
+  useSecurityChange(changePassword, authKeys.sessions);
+export const useChangeEmail = () => useSecurityChange(changeEmail);
+export const useConnectTelegram = () => useSecurityChange(connectTelegram);
+export const useDisconnect = () => useSecurityChange(disconnect);
+export const useEndSession = () =>
+  useSecurityChange(endSession, authKeys.sessions);
+export const useLogoutOthers = () =>
+  useSecurityChange(logoutOthers, authKeys.sessions);

@@ -1,10 +1,13 @@
 // Sign in with Google (PRD §5): Authorization Code + PKCE, with `state` and
 // `nonce`. No Sign-in code: Google has already verified the person and the
 // email.
+import { Types } from "mongoose";
+
 import { isDuplicateKeyError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { randomToken, safeEqual } from "../../lib/tokens.js";
 import { User, type UserDocument } from "../users/user.model.js";
+import { connectGoogle } from "./account.service.js";
 import type { IssuedTokens } from "./auth.cookies.js";
 import type { GoogleCallbackQuery } from "./auth.schemas.js";
 import {
@@ -30,10 +33,13 @@ export function safeReturnTo(value: unknown): string {
     : "/";
 }
 
-/** Step 1: fresh `state`, `nonce` and PKCE verifier, and Google's URL. */
+/** Step 1: fresh `state`, `nonce` and PKCE verifier, and Google's URL.
+ * With `linkUserId` the callback connects Google to that account instead of
+ * signing in. */
 export function startGoogleSignIn(
   returnTo: unknown,
   locale: Locale,
+  linkUserId?: string,
   now = Date.now(),
 ): { url: string; state: OAuthState } {
   const state: OAuthState = {
@@ -43,6 +49,7 @@ export function startGoogleSignIn(
     returnTo: safeReturnTo(returnTo),
     locale,
     expiresAt: now + OAUTH_COOKIE_TTL_SECONDS * 1000,
+    ...(linkUserId && { linkUserId }),
   };
   return { url: googleAuthorizeUrl(state), state };
 }
@@ -59,6 +66,27 @@ export async function completeGoogleSignIn(
   client: ClientInfo,
   now = new Date(),
 ): Promise<IssuedTokens> {
+  const identity = await googleIdentity(query, stored);
+  const user = await resolveAccount(identity, stored!.locale, now);
+  return createSession(user, "google", client, now);
+}
+
+/** The callback in connect mode: links Google to the signed-in account. */
+export async function completeGoogleLink(
+  query: GoogleCallbackQuery,
+  stored: OAuthState & { linkUserId: string },
+): Promise<void> {
+  const { googleId } = await googleIdentity(query, stored);
+  if (!(await connectGoogle(new Types.ObjectId(stored.linkUserId), googleId))) {
+    throw new GoogleAuthError("google account linked to another account");
+  }
+}
+
+/** Checks `state` and trades the code for the identity Google vouches for. */
+async function googleIdentity(
+  query: GoogleCallbackQuery,
+  stored: OAuthState | undefined,
+): Promise<GoogleIdentity> {
   if (!stored) throw new GoogleAuthError("missing or expired oauth cookie");
   if (query.error) throw new GoogleAuthError(`google error: ${query.error}`);
   if (!query.state || !safeEqual(query.state, stored.state)) {
@@ -66,13 +94,11 @@ export async function completeGoogleSignIn(
   }
   if (!query.code) throw new GoogleAuthError("no code");
 
-  const identity = await exchangeGoogleCode({
+  return exchangeGoogleCode({
     code: query.code,
     codeVerifier: stored.codeVerifier,
     nonce: stored.nonce,
   });
-  const user = await resolveAccount(identity, stored.locale, now);
-  return createSession(user, "google", client, now);
 }
 
 /**

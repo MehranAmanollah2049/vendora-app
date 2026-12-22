@@ -16,6 +16,7 @@ import { buildDemoData, insertDemoData } from "./demo.js";
 import { copyImages, IMAGE_DIR, missingImages } from "./images.js";
 
 const DEMO_PASSWORD = "Password123!";
+const SELLER_PASSWORD = "seller";
 
 function fail(message: string): never {
   console.error(`✖ ${message}`);
@@ -76,6 +77,7 @@ async function main() {
     adminEmail: email,
     adminPasswordHash: await hashPassword(password),
     demoPasswordHash: await hashPassword(DEMO_PASSWORD),
+    sellerPasswordHash: await hashPassword(SELLER_PASSWORD),
   };
   const problems = checkDemoData(ctx);
   if (problems.length > 0) {
@@ -112,7 +114,7 @@ async function main() {
       [
         "Logins:",
         `  admin   ${email} / (SEED_ADMIN_PASSWORD)`,
-        `  seller  seller@example.com (TechHub), seller2…seller6@example.com / ${DEMO_PASSWORD}`,
+        `  seller  mehranamanollah3040@gmail.com (TechHub) / ${SELLER_PASSWORD}; seller2…seller6@example.com / ${DEMO_PASSWORD}`,
         `  buyer   user@example.com, user2…user10@example.com / ${DEMO_PASSWORD}`,
       ].join("\n"),
     );

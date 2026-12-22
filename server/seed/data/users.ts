@@ -87,8 +87,13 @@ export function buildUsers(ctx: SeedContext): UserDoc[] {
       passwordHash: ctx.adminPasswordHash,
       locale: "en",
     }),
-    ...SELLER_STORES.map(({ owner: [name, email], slug }) =>
-      user(name, email, { storeId: oid(`store:${slug}`) }),
+    ...SELLER_STORES.map(({ owner: [name, email], slug }, i) =>
+      user(name, email, {
+        storeId: oid(`store:${slug}`),
+        ...(i === 0 && ctx.sellerPasswordHash
+          ? { passwordHash: ctx.sellerPasswordHash }
+          : {}),
+      }),
     ),
     ...BUYERS.map(([name, email]) => user(name, email)),
   ];

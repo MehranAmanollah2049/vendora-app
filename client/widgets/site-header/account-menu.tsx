@@ -94,7 +94,11 @@ export function AccountMenu({ user }: { user: User | undefined }) {
         className="w-60 gap-0 p-2"
       >
         <div className="flex items-center gap-2.5 px-2 py-1">
-          <Initials name={user?.name} className="size-8 text-xs" />
+          <Initials
+            name={user?.name}
+            src={user?.avatarUrl}
+            className="size-8 text-xs"
+          />
           <span
             className={cn(
               "flex min-w-0 flex-1 flex-col transition-opacity duration-300",

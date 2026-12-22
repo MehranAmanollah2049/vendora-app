@@ -12,3 +12,10 @@ export type PublicRequest = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** The seller's own store, as the Become a partner page shows it. */
+export type MyStore = {
+  name: string;
+  slug: string;
+  status: "active" | "suspended";
+};

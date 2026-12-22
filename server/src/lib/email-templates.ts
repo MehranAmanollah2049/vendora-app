@@ -224,6 +224,75 @@ const PASSWORD_RESET: Copy = {
   },
 };
 
+const CONFIRM_EMAIL: Copy = {
+  en: {
+    subject: "Confirm your new email for Vendora",
+    title: "Confirm your new email",
+    lead: "You asked to change your Vendora sign-in email to this address. Confirm it to finish the change.",
+    fine: "The link works once, for 30 minutes. Until you confirm, you still sign in with your old email.",
+    why: "You get this email because an email change was asked for your Vendora account.",
+  },
+  fa: {
+    subject: "ایمیل تازه‌تان را در Vendora تأیید کنید",
+    title: "ایمیل تازه‌تان را تأیید کنید",
+    lead: "خواستید ایمیل ورودتان به Vendora این نشانی شود. برای تمام شدن کار، تأییدش کنید.",
+    fine: "این لینک تا ۳۰ دقیقه اعتبار دارد و فقط یک‌بار کار می‌کند. تا تأیید نکنید، با همان ایمیل قبلی وارد می‌شوید.",
+    why: "این ایمیل را گرفتید چون برای حسابتان در Vendora تغییر ایمیل درخواست شد.",
+  },
+  ar: {
+    subject: "أكّد بريدك الجديد في Vendora",
+    title: "أكّد بريدك الجديد",
+    lead: "طلبت تغيير بريد الدخول إلى Vendora إلى هذا العنوان. أكّده لإتمام التغيير.",
+    fine: "يعمل الرابط مرة واحدة خلال ۳۰ دقيقة. حتى تؤكّده، تدخل ببريدك القديم.",
+    why: "وصلتك هذه الرسالة لأن أحدًا طلب تغيير بريد حسابك في Vendora.",
+  },
+  ckb: {
+    subject: "ئیمەیڵە نوێیەکەت لە Vendora پشتڕاست بکەرەوە",
+    title: "ئیمەیڵە نوێیەکەت پشتڕاست بکەرەوە",
+    lead: "داوات کرد ئیمەیڵی چوونەژوورەوەت لە Vendora ببێتە ئەم ناونیشانە. پشتڕاستی بکەرەوە بۆ تەواوکردنی گۆڕانەکە.",
+    fine: "بەستەرەکە یەک جار و بۆ ۳۰ خولەک کار دەکات. تا پشتڕاستی نەکەیتەوە، بە ئیمەیڵە کۆنەکەت دەچیتە ژوورەوە.",
+    why: "ئەم ئیمەیڵەت بۆ هات چونکە داوای گۆڕینی ئیمەیڵی هەژمارەکەت لە Vendora کرا.",
+  },
+};
+
+const EMAIL_CHANGED: Copy = {
+  en: {
+    subject: "Your Vendora email was changed",
+    title: "Your email was changed",
+    lead: "Your Vendora account now signs in with {email}.",
+    fine: "Didn't make this change? Someone else may be using your account.",
+    why: "You get this email because this address was the sign-in email of a Vendora account.",
+  },
+  fa: {
+    subject: "ایمیل حسابتان در Vendora عوض شد",
+    title: "ایمیلتان عوض شد",
+    lead: "از این به بعد با {email} وارد حسابتان در Vendora می‌شوید.",
+    fine: "این کار را شما نکردید؟ شاید کس دیگری از حسابتان استفاده می‌کند.",
+    why: "این ایمیل را گرفتید چون این نشانی، ایمیل ورود یک حساب Vendora بود.",
+  },
+  ar: {
+    subject: "تغيّر بريد حسابك في Vendora",
+    title: "تغيّر بريدك",
+    lead: "صار الدخول إلى حسابك في Vendora بالبريد {email}.",
+    fine: "لم تقم بهذا التغيير؟ ربما يستخدم أحد غيرك حسابك.",
+    why: "وصلتك هذه الرسالة لأن هذا العنوان كان بريد الدخول لحساب في Vendora.",
+  },
+  ckb: {
+    subject: "ئیمەیڵی هەژمارەکەت لە Vendora گۆڕدرا",
+    title: "ئیمەیڵەکەت گۆڕدرا",
+    lead: "لە ئێستاوە بە {email} دەچیتە ژوورەوەی هەژمارەکەت لە Vendora.",
+    fine: "تۆ ئەم گۆڕانەت نەکرد؟ لەوانەیە کەسێکی تر هەژمارەکەت بەکاربهێنێت.",
+    why: "ئەم ئیمەیڵەت بۆ هات چونکە ئەم ناونیشانە ئیمەیڵی چوونەژوورەوەی هەژمارێکی Vendora بوو.",
+  },
+};
+
+const CONFIRM: Record<Locale, string> = {
+  en: "Confirm email",
+  fa: "تأیید ایمیل",
+  ar: "تأكيد البريد",
+  ckb: "پشتڕاستکردنەوەی ئیمەیڵ",
+};
+
 const SET_PASSWORD: Record<Locale, string> = {
   en: "Set a new password",
   fa: "گذاشتن رمز تازه",
@@ -258,16 +327,43 @@ const button = (label: string, url: string) =>
   `<p style="margin:0 0 16px"><a class="em-btn" href="${escapeHtml(url)}" style="display:inline-block;padding:0 24px;background:#0F1012;color:#FFFFFF;font-size:15px;line-height:48px;font-weight:600;border-radius:10px;text-decoration:none">${escapeHtml(label)}</a></p>`;
 
 /** The link that sets a new password (PRD §5, board `EmailPasswordReset`). */
-export function passwordResetEmail(url: string, locale: Locale): Email {
-  const { fine, ...copy } = PASSWORD_RESET[locale];
-  const link = escapeHtml(url);
+export const passwordResetEmail = (url: string, locale: Locale) =>
+  linkEmail(PASSWORD_RESET[locale], SET_PASSWORD[locale], url, locale);
+
+/** The link that confirms a new sign-in email, sent to that address (PRD
+ * §4.19, board `EmailConfirmChange`). */
+export const confirmEmailChangeEmail = (url: string, locale: Locale) =>
+  linkEmail(CONFIRM_EMAIL[locale], CONFIRM[locale], url, locale);
+
+/** The note to the old address once a change is confirmed (board
+ * `AuthEmailChanged`: "We sent a note to your old address"). */
+export function emailChangedEmail(newEmail: string, locale: Locale): Email {
+  const { fine, lead, ...copy } = EMAIL_CHANGED[locale];
   return render({
     ...copy,
     locale,
-    html: `${button(SET_PASSWORD[locale], url)}
+    lead: lead.replace("{email}", newEmail),
+    html: `<p style="${SMALL}">${escapeHtml(fine)}</p>`,
+    text: fine,
+  });
+}
+
+/** A black button, the fine print and the plain link under it. */
+function linkEmail(
+  copy: Copy[Locale],
+  label: string,
+  url: string,
+  locale: Locale,
+): Email {
+  const { fine, ...rest } = copy;
+  const link = escapeHtml(url);
+  return render({
+    ...rest,
+    locale,
+    html: `${button(label, url)}
 <p style="${SMALL};margin-bottom:16px">${escapeHtml(fine)}</p>
 <p style="${SMALL}">${escapeHtml(PASTE_LINK[locale])}<br><a href="${link}" dir="ltr" style="color:#C21B34;text-decoration:none;word-break:break-all">${link}</a></p>`,
-    text: `${SET_PASSWORD[locale]}: ${url}\n\n${fine}`,
+    text: `${label}: ${url}\n\n${fine}`,
   });
 }
 

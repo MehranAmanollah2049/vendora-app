@@ -162,6 +162,8 @@ Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `Mobile
 - [x] **8K.1** `server`: Request model (§3.14): seller request with the store form (slug from the name, logo), admin request (confirm), cancel, request again after a rejection; live state over Pusher.
 - [x] **8K.2** `client`: The two request cards with their live state box (pending / approved with "Open seller panel" / rejected with reason and "Request again"), the seller form dialog (full screen on phones); after approval the new panel appears in the menu without a reload.
 
+- [x] Sellers see a **Your store** card (status, link, seller panel) and can ask to close their store (`close_store` request, cancel while pending, rejection reason shown); admins decide in 10I.3, auto-process in 11C (owner, 2026-12-22).
+
 **Done when:** a buyer sends a seller request and sees it waiting (admins decide in 10I).
 
 ---
@@ -172,8 +174,8 @@ Branch `feat/8l-account-profile` · PR `Profile, email, password and connected a
 
 Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAuthEmailChanged`, `EmailConfirmChange`
 
-- [ ] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
-- [ ] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
+- [x] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
+- [x] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
 - [ ] Add the optional **logo** to the seller request (found in 8K): `logo` in the `POST /requests` seller payload (an uploaded image URL only) and the `ImageUpload` zone at the end of the 8K seller form (boards `AccountSellerForm`, `MobileAccountSellerForm`).
 
 **Done when:** an email change completes through the console email and the confirm page.

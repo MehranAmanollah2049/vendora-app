@@ -12,6 +12,8 @@ export type StoreReview = {
   body: string;
   /** "Omar F." */
   author: string;
+  /** Their profile photo; `null`: initials. */
+  authorPhoto: string | null;
   createdAt: string;
   product: { slug: string; title: string };
   /** "Black · 256 GB", or empty. */
@@ -30,6 +32,8 @@ export type ProductReview = {
   body: string;
   /** "Omar F." */
   author: string;
+  /** Their profile photo; `null`: initials. */
+  authorPhoto: string | null;
   isBuyer: boolean;
   /** "Black · 256 GB", or empty. */
   variantLabel: string;
