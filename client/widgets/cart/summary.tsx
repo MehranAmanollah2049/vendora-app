@@ -13,18 +13,22 @@ import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import type { Cart } from "~/modules/cart/types";
+import type { Discount } from "~/modules/orders/types";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
-/** What it all costs, before a discount code (PRD §12.5). */
+/** What it all costs (PRD §12.5). */
 export function Summary({
   cart,
+  code,
   action,
   note,
   className,
 }: {
   cart: Cart;
+  /** The discount code in use, at checkout. */
+  code?: Discount;
   /** In place of the cart's Checkout button. */
   action?: ReactNode;
   /** In place of the cart's note on codes. */
@@ -33,6 +37,7 @@ export function Summary({
 }) {
   const t = useT("cart");
   const { itemCount, items, discount, shipping, total } = cart.totals;
+  const off = code?.amount ?? 0;
   const shipments = cart.shipments.filter((s) =>
     s.lines.some((l) => l.stock > 0),
   ).length;
@@ -45,7 +50,9 @@ export function Summary({
       )}
     >
       <div className="border-border flex flex-col gap-3.5 md:rounded-2xl md:border md:p-5">
-        <h2 className="text-[17px] font-bold">{t("summary")}</h2>
+        <h2 className="text-[17px] font-bold ltr:tracking-[-0.02em]">
+          {t("summary")}
+        </h2>
         <dl className="flex flex-col gap-3.5">
           <Row
             label={t.rich("itemsRow", {
@@ -57,6 +64,14 @@ export function Summary({
           <Collapse show={discount > 0}>
             <Row label={t("discounts")} className="text-link">
               <AnimatedNumber value={-discount} money />
+            </Row>
+          </Collapse>
+          <Collapse show={!!code}>
+            <Row
+              label={t("codeRow", { code: code?.code ?? "" })}
+              className="text-link"
+            >
+              <AnimatedNumber value={-off} money />
             </Row>
           </Collapse>
           <Row
@@ -74,12 +89,15 @@ export function Summary({
           <div className="border-border flex items-end justify-between gap-3 border-t pt-3.5">
             <dt className="text-[15px] font-semibold">{t("total")}</dt>
             <dd className="font-price text-2xl leading-none font-extrabold ltr:tracking-[-0.02em]">
-              <AnimatedNumber value={total} money />
+              <AnimatedNumber value={total - off} money />
             </dd>
           </div>
         </dl>
-        <Collapse show={discount > 0}>
-          <Saving discount={discount} className="justify-end text-[13px]" />
+        <Collapse show={discount + off > 0}>
+          <Saving
+            discount={discount + off}
+            className="justify-end text-[13px]"
+          />
         </Collapse>
         {action ?? (
           <Checkout count={itemCount} className="max-md:hidden">
@@ -192,9 +210,11 @@ export function CartBar({ cart }: { cart: Cart }) {
 }
 
 /** The total at the start of a phone's bottom bar. */
-export function BarTotal({ cart }: { cart: Cart }) {
+export function BarTotal({ cart, code }: { cart: Cart; code?: Discount }) {
   const t = useT("cart");
-  const { discount, total } = cart.totals;
+  const off = code?.amount ?? 0;
+  const discount = cart.totals.discount + off;
+  const total = cart.totals.total - off;
   return (
     <div className="flex shrink-0 flex-col gap-0.5">
       <span className="text-muted-foreground text-xs leading-none">

@@ -1,10 +1,13 @@
 import { Router } from "express";
 
-import { authenticate } from "../../middleware/authenticate.js";
+import { authenticate, authOf } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
+import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
+import { discountBody } from "../discounts/discount.schemas.js";
 import {
   addItemController,
+  discountController,
   getCartController,
   mergeCartController,
   moveToCartController,
@@ -55,4 +58,16 @@ cartRoutes.post(
   "/cart/saved/:offerId/move",
   validate({ params: offerParams, body: qtyBody }),
   moveToCartController,
+);
+
+// Nobody finds the codes by trying.
+const codes = rateLimit(
+  { name: "discount:user", limit: 60, windowSeconds: 15 * 60 },
+  (req) => authOf(req).user._id.toHexString(),
+);
+cartRoutes.post(
+  "/cart/discount",
+  validate({ body: discountBody }),
+  codes,
+  discountController,
 );

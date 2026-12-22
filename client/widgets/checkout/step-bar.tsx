@@ -39,7 +39,7 @@ export function StepBar({
     <ol
       aria-label={t("label")}
       className={cn(
-        "border-border mx-auto flex w-full items-center gap-1.5 px-4 pt-3.5 pb-3 max-md:border-b md:mb-7 md:max-w-[760px] md:gap-2.5 md:p-0",
+        "max-md:border-muted mx-auto flex w-full items-center gap-1.5 px-4 pt-3.5 pb-3 max-md:border-b-8 md:mb-7 md:max-w-[760px] md:gap-2.5 md:p-0",
         className,
       )}
     >
@@ -68,7 +68,7 @@ export function StepBar({
               <li
                 aria-hidden
                 className={cn(
-                  "h-0.5 min-w-4 flex-1 rounded-full transition-colors duration-300 max-md:mb-4",
+                  "h-0.5 min-w-1 flex-1 rounded-full transition-colors duration-300 max-md:mb-4 md:min-w-4",
                   i <= at ? "bg-brand" : "bg-badge-border",
                 )}
               />

@@ -4,11 +4,12 @@ import { inTransaction } from "../../lib/after-commit.js";
 import { jobs, onJob } from "../../lib/drivers/jobs.js";
 import { releaseStock } from "../catalog/offer-stock.service.js";
 import { refreshOfferStats } from "../catalog/product-stats.service.js";
+import { releaseCode } from "../discounts/discount.service.js";
 import { Order, type OrderFields } from "./order.model.js";
 import { Shipment } from "./shipment.model.js";
 
 /** An unpaid order ends, by its deadline or its buyer, and gives back the
- * stock it held (PRD §4.9). Nothing happens to one that isn't unpaid any
+ * stock and the discount code it held (PRD §4.9). Nothing happens to one that isn't unpaid any
  * more, so it can run twice or race a payment. */
 export function closeUnpaidOrder(
   orderId: Types.ObjectId | string,
@@ -21,6 +22,7 @@ export function closeUnpaidOrder(
       { session },
     ).lean();
     if (!order) return false;
+    await releaseCode(order._id, session);
     const shipments = await Shipment.find({ orderId: order._id })
       .session(session)
       .lean();

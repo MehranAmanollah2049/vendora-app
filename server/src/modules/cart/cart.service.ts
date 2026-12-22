@@ -8,11 +8,12 @@ import {
   saveOffer,
   savedOffers,
 } from "../lists/list.service.js";
+import { discountOf } from "../discounts/discount.service.js";
 import { offersOf, viewCart } from "./cart-view.service.js";
 import { MAX_LINES, MAX_QTY } from "./cart.limits.js";
 import { Cart } from "./cart.model.js";
 import type { GuestCartBody } from "./cart.schemas.js";
-import type { CartItem, PublicCart } from "./cart.types.js";
+import type { CartItem, PublicCart, PublicDiscount } from "./cart.types.js";
 
 const TRIES = 5;
 
@@ -152,4 +153,32 @@ export async function moveToCart(
 ): Promise<void> {
   await addItem(userId, id, qty);
   await dropSavedOffer(userId, new Types.ObjectId(id));
+}
+
+/** What a code would take off the cart. Nothing is stored: checkout checks the
+ * code again. */
+export async function discountCart(
+  userId: Types.ObjectId,
+  text: string,
+): Promise<PublicDiscount> {
+  const items = (await Cart.findOne({ userId }).lean())?.items ?? [];
+  const [cart, offers] = await Promise.all([
+    viewCart(items, [], "en"),
+    offersOf(items.map((i) => i.offerId)),
+  ]);
+  const { code, amount, itemCount, storeName } = await discountOf(
+    text,
+    userId,
+    cart,
+    offers,
+  );
+  return {
+    code: code.code,
+    amount,
+    type: code.type,
+    value: code.value,
+    maxDiscount: code.type === "percent" ? (code.maxDiscount ?? null) : null,
+    itemCount,
+    storeName,
+  };
 }

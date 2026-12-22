@@ -80,3 +80,19 @@ export type PublicCart = {
   /** Saved for later, the newest first; empty for guests. */
   saved: CartProduct[];
 };
+
+/** `POST /cart/discount`: what a code takes off the cart as it is now. */
+export type PublicDiscount = {
+  code: string;
+  /** Cents, already limited by `maxDiscount`. */
+  amount: number;
+  type: "percent" | "fixed";
+  /** Percent, or cents. */
+  value: number;
+  /** The most a percent code takes off; `null`: no limit. */
+  maxDiscount: number | null;
+  /** Units it applies to. */
+  itemCount: number;
+  /** The one store it is for; `null`: any. */
+  storeName: string | null;
+};

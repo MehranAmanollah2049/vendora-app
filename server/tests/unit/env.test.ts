@@ -62,9 +62,23 @@ describe("parseEnv", () => {
     ]);
   });
 
+  it("wants the MockGateway keys for the mockgateway driver", () => {
+    expect(
+      problemsFor({
+        ...TEST_ENV,
+        PAYMENT_DRIVER: "mockgateway",
+        MOCKGATEWAY_WEBHOOK_SECRET: "",
+      }),
+    ).toEqual([
+      expect.stringMatching(/^MOCKGATEWAY_SLUG:/),
+      expect.stringMatching(/^MOCKGATEWAY_API_KEY:/),
+      expect.stringMatching(/^MOCKGATEWAY_WEBHOOK_SECRET:/),
+    ]);
+  });
+
   it("refuses a driver that isn't built yet", () => {
-    expect(problemsFor({ ...TEST_ENV, PAYMENT_DRIVER: "mockgateway" })).toEqual(
-      [expect.stringMatching(/^PAYMENT_DRIVER:/)],
-    );
+    expect(problemsFor({ ...TEST_ENV, JOB_DRIVER: "qstash" })).toEqual([
+      expect.stringMatching(/^JOB_DRIVER:/),
+    ]);
   });
 });

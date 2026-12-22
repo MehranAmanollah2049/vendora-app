@@ -4,8 +4,11 @@ import { authenticate, authOf } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
-import { checkoutController } from "./order.controller.js";
-import { checkoutBody } from "./order.schemas.js";
+import {
+  checkoutController,
+  verifyPaymentController,
+} from "./order.controller.js";
+import { checkoutBody, orderParams } from "./order.schemas.js";
 
 export const orderRoutes = Router();
 
@@ -21,4 +24,18 @@ orderRoutes.post(
   validate({ body: checkoutBody }),
   checkouts,
   checkoutController,
+);
+
+// Each one asks the payment provider, which has its own limit.
+const verifications = rateLimit(
+  { name: "verify-payment:user", limit: 60, windowSeconds: 15 * 60 },
+  (req) => authOf(req).user._id.toHexString(),
+);
+orderRoutes.post(
+  "/orders/:id/payment/verify",
+  noStore,
+  authenticate,
+  validate({ params: orderParams }),
+  verifications,
+  verifyPaymentController,
 );

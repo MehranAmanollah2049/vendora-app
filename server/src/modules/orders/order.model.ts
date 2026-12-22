@@ -37,6 +37,8 @@ export type OrderFields = {
   payment: {
     method: "wallet" | "gateway";
     intentId?: string;
+    /** Where the card is paid. */
+    url?: string;
     status: "pending" | "paid" | "failed" | "expired";
     paidAt?: Date;
   };
@@ -85,6 +87,7 @@ const orderSchema = new Schema<OrderFields>(
         required: true,
       },
       intentId: String,
+      url: String,
       paidAt: Date,
     },
     status: { type: String, enum: ORDER_STATUSES, required: true },
@@ -95,6 +98,7 @@ const orderSchema = new Schema<OrderFields>(
 );
 
 orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index({ "payment.intentId": 1 }, { sparse: true });
 // A repeated checkout finds its order instead of making another.
 orderSchema.index(
   { userId: 1, checkoutKey: 1 },

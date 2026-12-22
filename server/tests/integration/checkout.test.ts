@@ -4,11 +4,9 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildDemoData, insertDemoData } from "../../seed/demo.js";
-import { createApp } from "../../src/app.js";
+import { insertDemoData } from "../../seed/demo.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { jobs } from "../../src/lib/drivers/jobs.js";
-import { Address } from "../../src/modules/addresses/address.model.js";
 import type { PublicCart } from "../../src/modules/cart/cart.types.js";
 import { dealOffers } from "../../src/modules/catalog/deal.service.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
@@ -20,98 +18,25 @@ import {
   closeUnpaidOrder,
   resumeExpiries,
 } from "../../src/modules/orders/order.service.js";
-import type { PublicOrder } from "../../src/modules/orders/order.types.js";
 import { Shipment } from "../../src/modules/orders/shipment.model.js";
-import { cookieHeader, createUser, signIn, type Jar } from "../helpers/auth.js";
+import { cookieHeader } from "../helpers/auth.js";
+import {
+  a,
+  add,
+  app,
+  b,
+  buyer,
+  data,
+  held,
+  orderIn,
+  pay,
+  vendora,
+  type Buyer,
+} from "../helpers/checkout.js";
 import { useTestDb } from "../helpers/db.js";
 import { APP_ORIGIN } from "../setup.js";
 
 useTestDb();
-const app = createApp();
-const data = buildDemoData({
-  now: new Date(),
-  adminEmail: "admin@admin.com",
-  adminPasswordHash: "unused",
-  demoPasswordHash: "unused",
-});
-const vendora = data.stores.find((s) => s.isPlatform)!;
-const plain = data.offers.filter(
-  (o) => o.status === "active" && o.stock > 10 && !o.salePrice,
-);
-/** One of Vendora's, and one of a seller's. */
-const a = plain.find((o) => o.storeId.equals(vendora._id))!;
-const b = plain.find(
-  (o) => !o.storeId.equals(vendora._id) && !o.productId.equals(a.productId),
-)!;
-
-const send = (
-  jar: Jar,
-  method: "post" | "patch" | "delete",
-  path: string,
-  body: object,
-  headers: Record<string, string> = {},
-) =>
-  request(app)
-    [method](`/api/v1${path}`)
-    .set("Origin", APP_ORIGIN)
-    .set("Cookie", cookieHeader(jar))
-    .set("X-CSRF-Token", jar.csrf_token)
-    .set(headers)
-    .send(body);
-
-/** Puts it in the cart and answers with the cart. */
-async function add(jar: Jar, offer: { _id: mongoose.Types.ObjectId }, qty = 1) {
-  const body = { offerId: offer._id.toHexString(), qty };
-  const res = await send(jar, "post", "/cart/items", body).expect(200);
-  return (res.body as { data: PublicCart }).data;
-}
-
-const seen = (cart: PublicCart) => ({
-  items: cart.shipments
-    .flatMap((s) => s.lines)
-    .filter((l) => l.stock > 0)
-    .map(({ offerId, qty, price }) => ({ offerId, qty, price })),
-  total: cart.totals.total,
-});
-
-const place = {
-  label: "Home",
-  recipientName: "Test Person",
-  phone: "+9647500000101",
-  country: "IQ",
-  city: "Erbil",
-  line1: "60 Meter St",
-  postalCode: "44001",
-  location: { lat: 36.19, lng: 44.01 },
-};
-async function buyer(email = "person@example.com") {
-  const user = await createUser({ email });
-  const address = await Address.create({ ...place, userId: user._id });
-  return {
-    user,
-    jar: await signIn(app, email),
-    addressId: address.id,
-  };
-}
-type Buyer = Awaited<ReturnType<typeof buyer>>;
-
-const pay = (
-  { jar, addressId }: Pick<Buyer, "jar" | "addressId">,
-  cart: PublicCart,
-  { key = randomUUID() as string, ...more }: Record<string, unknown> = {},
-) =>
-  send(
-    jar,
-    "post",
-    "/checkout",
-    { addressId, paymentMethod: "gateway", ...seen(cart), ...more },
-    { "Idempotency-Key": key as string },
-  );
-const orderIn = (res: { body: unknown }) =>
-  (res.body as { data: { order: PublicOrder } }).data.order;
-const held = async (offer: { _id: mongoose.Types.ObjectId }) =>
-  (await Offer.findById(offer._id).lean())!.reserved;
-
 let me: Buyer;
 beforeEach(async () => {
   await insertDemoData(mongoose.connection.db!, data);

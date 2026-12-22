@@ -265,17 +265,17 @@ Indexes: `{ categoryId, status, 'stats.minPrice' }`, `{ brandId }`, `{ 'specs.<f
 
 **Order** (one checkout):
 
-| Field       | Type                                                                                              | Notes                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| number      | string                                                                                            | human, e.g. `VD-24-000123`, unique                        |
-| userId      | ObjectId                                                                                          |                                                           |
-| address     | Address snapshot                                                                                  |                                                           |
-| discount    | `{ codeId, code, amount }?`                                                                       | one code per order                                        |
-| totals      | `{ itemsSubtotal, discount, shipping, total }`                                                    | cents                                                     |
-| payment     | `{ method: wallet \| gateway, intentId?, status: pending \| paid \| failed \| expired, paidAt? }` |                                                           |
-| status      | `pending_payment` \| `paid` \| `completed` \| `cancelled` \| `expired`                            | `completed` when every shipment is delivered or cancelled |
-| expiresAt   | Date                                                                                              | unpaid orders expire after 15 min (§4.9)                  |
-| checkoutKey | string?                                                                                           | the `Idempotency-Key` it was made with, unique per user   |
+| Field       | Type                                                                                                    | Notes                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| number      | string                                                                                                  | human, e.g. `VD-24-000123`, unique                        |
+| userId      | ObjectId                                                                                                |                                                           |
+| address     | Address snapshot                                                                                        |                                                           |
+| discount    | `{ codeId, code, amount }?`                                                                             | one code per order                                        |
+| totals      | `{ itemsSubtotal, discount, shipping, total }`                                                          | cents                                                     |
+| payment     | `{ method: wallet \| gateway, intentId?, url?, status: pending \| paid \| failed \| expired, paidAt? }` |                                                           |
+| status      | `pending_payment` \| `paid` \| `completed` \| `cancelled` \| `expired`                                  | `completed` when every shipment is delivered or cancelled |
+| expiresAt   | Date                                                                                                    | unpaid orders expire after 15 min (§4.9)                  |
+| checkoutKey | string?                                                                                                 | the `Idempotency-Key` it was made with, unique per user   |
 
 **Shipment** (one per store in the order; separate collection for seller queries):
 
@@ -302,10 +302,11 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 - **Account**: `{ owner: "user:<id>" | "store:<id>" | "platform", available: int, pending: int }`.
   - `user:<id>`: the buyer **wallet** (only `available`).
   - `store:<id>`: seller **earnings** (`pending` until delivered, then `available`).
-  - `platform`: commissions, Vendora sales, shipping fees, minus platform-funded discounts.
+  - `platform`: commissions, Vendora sales, shipping fees, minus platform-funded discounts. Vendora's own sales wait in its `pending`, as `sale_pending`; the rest is in `available`.
 - **LedgerEntry**: `{ accountId, bucket: available | pending, amount: ±int, balanceAfter, kind, ref: { orderId?, shipmentId?, withdrawalId?, paymentIntentId? }, at }`.
   - kinds: `deposit`, `order_payment`, `order_refund`, `sale_pending`, `sale_released`, `sale_reversed`, `commission`, `shipping_fee`, `platform_discount`, `withdrawal`, `withdrawal_reversed`, `admin_adjustment`.
-- Balances can never go negative (conditional update; `409 INSUFFICIENT_FUNDS`).
+- Wallets and stores can never go below zero (conditional update; `409 INSUFFICIENT_FUNDS`). Only the platform can: it pays for platform codes.
+- The entries of one payment add up to exactly what the buyer paid.
 
 ### 3.13 Withdrawal
 
@@ -339,12 +340,12 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 | totalLimit        | int?                                                                          | null = unlimited                                                  |
 | perUserLimit      | int                                                                           | default 1                                                         |
 | scope             | `{ categoryIds?: ObjectId[], brandIds?: ObjectId[], platformOnly?: boolean }` | empty = all eligible items; `platformOnly` only on platform codes |
-| usedCount         | int                                                                           | incremented atomically at payment                                 |
+| usedCount         | int                                                                           | incremented atomically at checkout                                |
 | isActive          | boolean                                                                       |                                                                   |
 | announcedAt       | Date?                                                                         | set once by Announce (§4.14.1); a code is announced at most once  |
 | announcedTo       | int?                                                                          | recipients counted when sent                                      |
 
-**Redemption**: `{ codeId, userId, orderId, amount }`, created when the order is paid, removed (and `usedCount` decremented) if the order expires or is fully cancelled.
+**Redemption**: `{ codeId, userId, orderId, amount }`, created at checkout with the order (like reserved stock, so a limit can never be passed), removed (and `usedCount` decremented) if the order expires or is fully cancelled.
 
 ### 3.16 Review, Question, Answer, Vote
 
@@ -477,10 +478,11 @@ Recomputed in the same transaction as the change that affects them (offer change
    - revalidate cart and code; when the lines, a price or the total differ from what the buyer saw → `409 CART_CHANGED` with the cart as it is now (client shows what changed),
    - **reserve stock**: per offer `stock − reserved ≥ qty` conditional increment of `reserved`; units bought in a sale also count in `saleSold` (given back on expiry or cancel, unless another sale has started),
    - create the Order (`pending_payment`, `expiresAt = now + paymentTimeoutMin`) and Shipments (`awaiting_payment`),
-   - **Wallet**: debit wallet now → order `paid` (step 6) and return `{ order }`.
-   - **Gateway**: create a MockGateway PaymentIntent (amount = total, `metadata.orderId`) and return `{ order, paymentUrl }`; the client redirects.
-5. **Expiry**: a QStash job at `expiresAt` (always scheduled, independent of auto-process): if still unpaid → order `expired`, release reserved stock. A late successful payment for an expired order is credited to the buyer's **wallet** (notification explains).
-6. **Paid** (wallet debit, or webhook `payment_intent.succeeded`): order `paid`; per shipment `status: paid`; move `reserved` → sold (`stock −= qty`, `reserved −= qty`); ledger: seller `pending += sellerNet` (Vendora shipments credit `platform`), `platform += commission + shippingFee − platformDiscount`; record redemption; product `salesCount`; notifications (buyer: order paid; sellers: new shipment); schedule auto-process (§4.13); clear the purchased lines from the cart.
+   - **Discount code**: its use is claimed now, with the stock (§4.14); expiry and cancel give it back,
+   - **Wallet**: debit wallet now → order `paid` (step 6) and return `{ order }`. A total of 0 is paid at once, whatever the method.
+   - **Gateway**: create a MockGateway PaymentIntent (amount = total, `metadata.orderId`) and return `{ order, paymentUrl }`; the client redirects. The gateway is down → `502 PAYMENT_PROVIDER_ERROR`; the order stays and the same `Idempotency-Key` tries again. Coming back from the payment page and pressing Pay again leads to the same payment.
+5. **Expiry**: a QStash job at `expiresAt` (always scheduled, independent of auto-process): if still unpaid → order `expired`, release reserved stock. A late successful payment for an expired order is credited to the buyer's **wallet** as `order_refund` (notification explains).
+6. **Paid** (wallet debit, or webhook `payment_intent.succeeded`): order `paid`; per shipment `status: paid`; move `reserved` → sold (`stock −= qty`, `reserved −= qty`); ledger: seller `pending += sellerNet` (Vendora shipments credit `platform`), `platform += commission + shippingFee − platformDiscount`; product `salesCount`; notifications (buyer: order paid; sellers: new shipment); schedule auto-process (§4.13); clear the purchased lines from the cart.
 7. **Return page** `/checkout/result?order=…`: shows the result. Because webhooks can be late, the page also calls `POST /orders/:id/payment/verify`, which asks MockGateway (`GET …/verify/{id}`) and applies step 6 idempotently. The order page updates live through Pusher either way.
 8. **Failed / cancelled** payment: order stays `pending_payment` until expiry; the user can **retry payment** (new intent) or **cancel** (releases stock now).
 
@@ -542,10 +544,10 @@ Rules:
 
 - **Platform codes** (admin) and **seller codes** (seller panel, scoped automatically to their own store's offers). One code per order.
 - **Eligible items**: platform code → items matching its scope (categories incl. subcategories, brands, `platformOnly`); seller code → that store's items, further narrowed by its category/brand scope.
-- Amount: percent of the eligible subtotal (capped by `maxDiscount`) or fixed (capped at the eligible subtotal). Distributed across shipments proportionally to their eligible subtotals (rounding remainder to the largest).
+- Amount: percent of the eligible subtotal (capped by `maxDiscount`) or fixed (capped at the eligible subtotal). Distributed across shipments proportionally to their eligible subtotals (the cents left by rounding go one each to the largest).
 - **Who pays**: platform codes are funded by the **platform** (seller net is computed before the discount; `platformDiscount` entry); seller codes are funded by the **seller** (reduce `sellerDiscount` and so the commission base).
 - Validation errors (shown under the field): `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL` (with the missing amount), `CODE_NO_ELIGIBLE_ITEMS`.
-- `usedCount`/per-user checks are enforced again at payment time (atomic conditional update); if exhausted at that moment → the payment still succeeds without the code and the difference goes to the buyer's wallet (rare edge; logged).
+- The limits are enforced again at checkout, by an atomic conditional update: the last use goes to one buyer, the other gets the error and pays nothing. An unpaid order holds its use until it expires (15 minutes).
 
 #### 4.14.1 Announce a code
 
@@ -969,12 +971,12 @@ Built in 7B (checkout address):
 - `GET /cart`, `POST /cart/items { offerId, qty }`, `PATCH /cart/items/:offerId { qty }`, `DELETE /cart/items/:offerId`, `POST /cart/merge { items }`, `POST /cart/items/:offerId/save`, `POST /cart/saved/:offerId/move { qty }` (7A; signed in) and `POST /cart/preview { items }` (7A; public, stores nothing); `items`: `{ offerId, qty, price }[]`, at most 50. All of them answer `200` with the whole cart, checked now, in the page's language: `{ shipments, totals: { itemCount, items, discount, shipping, total }, freeShippingOver, saved }`
   - `shipments[]`, one per store: `{ store: { slug, name, isPlatform, logo }, subtotal, shippingFee, shipsInDays, lines }`; `lines[]`: `{ offerId, product: { id, slug, title, image }, variant: { id, label, hex }, price, oldPrice, discountPct, stock, qty, max, lowered, priceWas, warrantyMonths }`. `stock: 0`: it can't be bought any more and counts in no total; `lowered`: fewer are left than were asked for; `priceWas`: the price when it was added, `null` when it is still the same. `saved[]`: `{ offerId, product, variant, price, oldPrice, discountPct, stock }`, the newest 20, always empty for guests
   - an unknown offer or line → `404`; nothing left of it → `409 OUT_OF_STOCK`; a 51st line → `409 CONFLICT`
-- `POST /cart/discount { code }` (preview), `DELETE /cart/discount`
-- `POST /checkout { addressId, paymentMethod, items: { offerId, qty, price }[], total }` (7C; the `Idempotency-Key` header is required, a UUID) → `201 { order: { id, number, status, total, expiresAt }, paymentUrl? }`. `items` and `total` are the lines that can be bought and the total the buyer saw. Until 7D `paymentMethod` is only `gateway`, and there is no `paymentUrl`
+- `POST /cart/discount { code }` (7D; signed in) → `{ code, amount, type, value, maxDiscount, itemCount, storeName }`: what the code takes off the cart as it is now. Stores nothing: the code is sent again at checkout. Its errors (§4.14) are `409`, `CODE_MIN_SUBTOTAL` with `details: { missing }`; 60 per 15 minutes
+- `POST /checkout { addressId, paymentMethod, items: { offerId, qty, price }[], total, discountCode? }` (7C, 7D; the `Idempotency-Key` header is required, a UUID) → `201 { order: { id, number, status, total, expiresAt }, paymentUrl? }`. `items` and `total` are the lines that can be bought and the total the buyer saw. `total` is after the code. `paymentMethod`: `wallet` or `gateway`; `paymentUrl` is there while a card payment is waited for
   - the same key again → the same order; anything differs from what the buyer saw → `409 CART_CHANGED`, `details: { cart }` (as `GET /cart`); another person's address → `404`; 20 per 15 minutes per user
-- `GET /orders?status&cursor`, `GET /orders/:id`, `POST /orders/:id/payment/retry`, `POST /orders/:id/payment/verify`, `POST /orders/:id/cancel` (unpaid), `POST /shipments/:id/cancel { reason }`
+- `GET /orders?status&cursor`, `GET /orders/:id`, `POST /orders/:id/payment/retry`, `POST /orders/:id/payment/verify` (7D; asks the gateway and pays the order if the money came → `{ order }` as from checkout; 60 per 15 minutes), `POST /orders/:id/cancel` (unpaid), `POST /shipments/:id/cancel { reason }`
 
-**Wallet**: `GET /wallet` (balance), `GET /wallet/transactions?kind&from&to&cursor`, `POST /wallet/deposits { amount }` (Idempotency-Key) → `{ paymentUrl }`, `POST /wallet/deposits/:intentId/verify`
+**Wallet**: `GET /wallet` (7D) → `{ balance }`, `GET /wallet/transactions?kind&from&to&cursor`, `POST /wallet/deposits { amount }` (Idempotency-Key) → `{ paymentUrl }`, `POST /wallet/deposits/:intentId/verify`
 
 **Account**
 
@@ -1281,11 +1283,11 @@ Status (2026-12-13): the cart, checkout and order-result designs, desktop and ph
   - Summary (sticky 340px aside): Items (N), Item discounts (red), Shipping (N shipments), Total 24px 800, "You save $X", **Checkout →** (a link to `/checkout`), fine print "Have a discount code? You'll add it at payment. Items aren't reserved until you pay.", and "Payments are simulated…". **No code field in the cart.**
   - Phone: top bar "Cart" + count pill; sections separated by 8px bands; a white bottom panel (total + "You save" + Checkout) above the floating tab bar, shown **only when the cart has items**.
   - Empty cart: icon circle, "Your cart is empty", one line, "Browse flash deals" button, then "Recently viewed" product cards (5 desktop / 2-column phone). No bottom checkout panel on phones.
-- **Checkout `/checkout`** (one page, steps switch in place; minimal header: logo · step bar · "Secure checkout" with a lock icon; phone: top bar with back arrow + step title 20px, step bar, scrolling content, bottom bar with total + "You save" + one button; no tab bar):
+- **Checkout `/checkout`** (one page, steps switch in place; minimal header: logo · step bar · "Secure checkout" with a lock icon; phone: top bar with back arrow + step title 20px + search, language and bell (the cart's bar has them too; owner, 2026-12-22), an 8px band under the step bar, scrolling content, bottom bar with total + "You save" + one button; no tab bar):
   - **Address**: "Where should we deliver?" + "N of 10 saved" pill; saved addresses as **radio cards** (radiogroup, arrow/Enter/Space; selected = red 1px border + ring): label + Default tag, address line, name · phone, "Edit" button. Dashed "Add a new address" button (hidden at 10). No addresses → empty block (Location icon, "No saved addresses yet", "Add an address") and the add form opens at once; "Continue" stays disabled with the tooltip "Add an address first". The chosen address is the same one as the header's "Deliver to" (§12.1): changing one changes the other, and the default stands in until something is chosen.
   - **Address form** (desktop dialog 640px; phone full-screen screen with back arrow): map (§4.22) with "Search a street or place" on top, a center pin, "Drag the map to place the pin", and "Use my location" (fills country/city/street/postal and shows "Pin set. We filled in the address below…"); Label chips Home/Work/Other; Recipient name, Phone, Country (select), City, Postal code (optional), Street address, Apartment/floor/unit (optional); "Use as my default address" checkbox (on for the first address). Required-field errors under each field. Save adds or updates the address and selects it; Escape/Cancel closes. The pin is required. "Other" opens a field for an own label ("Parents"). A new address starts with the profile's name.
-  - **Shipping**: "Deliver to {label}" card with the address and a "Change ›" link; one card per shipment ("Shipment N of M", "Sold by X · N items", fee pill, green Calendar03 arrival line, 76px item thumbnails with a ×N badge and a name tooltip); a grey note for unavailable lines ("… is unavailable, so it isn't in this order. It stays in your cart.").
-  - **Payment**: "How would you like to pay?" with two radio cards: **Vendora wallet** (Wallet01; balance; when the balance is below the total the card is greyed and disabled, with "Your wallet is $X short. Top up wallet" under it) and **Bank card** (CreditCard; "You'll pay on the secure test payment page. No real money."). Desktop: radio · icon · text · balance; phone: icon · text · radio at the end, balance inside the subtitle, one-line copy. Then the **Discount code** card (input + Apply; errors "Enter a code", "This code doesn't exist or has expired", "None of your items qualify for this code"; applied state "WINTER10 applied · −$X" with its scope and a remove ×). Then a review card: "Deliver to … Change ›" and "N shipments · N items / Arriving … View ›".
+  - **Shipping**: "Deliver to {label}" card (location pin, the label in grey) with the address, and a "Change ›" link at the top in a column of its own; one card per shipment ("Shipment N of M", "Sold by X · N items", fee pill, green Calendar03 arrival line, 76px item thumbnails with a ×N badge and a name tooltip); a grey note for unavailable lines ("… is unavailable, so it isn't in this order. It stays in your cart.").
+  - **Payment**: "How would you like to pay?" with two radio cards: **Vendora wallet** (Wallet01; balance; when the balance is below the total the card is greyed and disabled, with "Your wallet is $X short. Top up wallet" under it) and **Bank card** (CreditCard; "You'll pay on the secure test payment page. No real money."). Desktop: radio · icon · text · balance; phone: icon · text · radio at the end, balance inside the subtitle, one-line copy. Then the **Discount code** card (input + Apply; errors "Enter a code", "This code doesn't exist or has expired", "None of your items qualify for this code"; applied state "WINTER10 applied · −$X" with its scope and a remove ×). Then a review card, its links vertically centered: "Deliver to … Change ›" and "N shipments · N items / Arriving … View ›".
   - Sticky summary as in the cart plus the code row; button per step: "Continue to shipping", "Continue to payment", "Pay $X" / "Pay $X from wallet" (phone: "Continue" / "Pay $X"). Payment fine print: "After you pay, your items are held for 15 minutes. If payment doesn't finish in time, the order is cancelled and nothing is charged."
   - **409 CART_CHANGED** (§4.9): an alert dialog "Some items changed" listing each change with a thumbnail ("Price went up from $99 to $109", "Only 1 left. Quantity changed from 2 to 1"), the **new total**, and "Back to cart" / "Continue" (Continue applies the changes and returns to payment). "Continue to payment" on the shipping step checks the cart once more and shows the same dialog (7C). On phones it is a bottom sheet (§14.7).
   - Guest at checkout: sign in first (§12.9), then back to `/checkout`; the cart is merged (§4.8).
@@ -1800,7 +1802,7 @@ Vitest + Testing Library for components with logic (filters ↔ URL, variant pic
 
 ### 19.3 Open questions (non-blocking, answered in the step that needs them)
 
-1. MockGateway return-URL query params (read its docs when building payments). Webhooks are checked by password, not by signature (§6).
+1. ~~MockGateway return-URL query params~~ **Answered in 7D:** it adds `payment_intent`, `payment_intent_client_secret` and `redirect_status` (`succeeded` or `failed`) to our own `/checkout/result?order=<id>`. Never trusted: the result comes from verify or the webhook. A declined card can be tried again on the same payment.
 2. Exact free-tier numbers for Gemini and Vercel Blob at setup time (Pusher and QStash: §8).
 3. ~~Demo product images~~ **Answered 2026-12-15 (owner):** the brands' own product shots (plain product, no text, badges or watermarks), made transparent and committed as WebP under `server/seed/images/<product-slug>.webp`, with each source listed in `server/seed/images/LICENSES.md` (rights stay with each brand; non-commercial demo). Brands whose sites refuse automated requests get products only when the owner provides their images.
 4. Final logo files (SVG + app icons) for "Vendora": direction approved in the UI demo canvas; exported in Phase 0.

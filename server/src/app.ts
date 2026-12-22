@@ -29,9 +29,11 @@ import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
 import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
 import { storeRoutes } from "./modules/stores/store.routes.js";
+import { webhookRoutes } from "./modules/payments/webhook.routes.js";
 import { uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { listRoutes } from "./modules/lists/list.routes.js";
 import { visitRoutes } from "./modules/visits/visit.routes.js";
+import { walletRoutes } from "./modules/wallet/wallet.routes.js";
 
 export function createApp() {
   const env = getEnv();
@@ -71,6 +73,8 @@ export function createApp() {
   app.use(cookieParser());
 
   const api = express.Router();
+  // Called by machines, which prove who they are themselves.
+  api.use(webhookRoutes);
   // Every state-changing request must come from the client (PRD §6).
   api.use(checkOrigin);
   // Health reports a down database itself instead of failing here.
@@ -95,6 +99,7 @@ export function createApp() {
   api.use(listRoutes);
   api.use(cartRoutes);
   api.use(orderRoutes);
+  api.use(walletRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

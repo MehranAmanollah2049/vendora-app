@@ -36,7 +36,7 @@ Every task lists:
 | 04  | [Product lists and search](04-product-lists/task.md) | 4A–4E   | Done                  |
 | 05  | [Single product](05-single-product/task.md)          | 5A–5H   | Done                  |
 | 06  | [Stores](06-stores/task.md)                          | 6A–6B   | Done                  |
-| 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | In progress (task 7C) |
+| 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | In progress (task 7D) |
 | 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | Not started           |
 | 09  | [Seller panel](09-seller-panel/task.md)              | 9A–9J   | Not started           |
 | 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Not started           |

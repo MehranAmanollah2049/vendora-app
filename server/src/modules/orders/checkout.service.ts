@@ -12,13 +12,15 @@ import { reserveStock } from "../catalog/offer-stock.service.js";
 import { priceAt } from "../catalog/product-card.service.js";
 import { refreshOfferStats } from "../catalog/product-stats.service.js";
 import { readSettings } from "../settings/settings.service.js";
+import { claimCode, discountOf } from "../discounts/discount.service.js";
 import { Order, type OrderFields } from "./order.model.js";
 import type { CheckoutBody } from "./order.schemas.js";
 import { scheduleExpiry } from "./order.service.js";
-import type { PublicOrder } from "./order.types.js";
+import type { CheckoutResult, PublicOrder } from "./order.types.js";
+import { payOrder, paymentUrlOf } from "./payment.service.js";
 import { Shipment, type ShipmentFields } from "./shipment.model.js";
 
-const toPublicOrder = (order: OrderFields): PublicOrder => ({
+export const toPublicOrder = (order: OrderFields): PublicOrder => ({
   id: order._id.toHexString(),
   number: order.number,
   status: order.status,
@@ -26,25 +28,29 @@ const toPublicOrder = (order: OrderFields): PublicOrder => ({
   expiresAt: order.expiresAt.toISOString(),
 });
 
-/** Turns the cart into an unpaid order that holds its stock (PRD §4.9). The
- * same `key` again answers with the order it made the first time. */
+/** Turns the cart into an order that holds its stock (PRD §4.9): paid at once
+ * from the wallet, or waiting for a card, with the page to pay it on. The same * `key` again answers with the order it made the first time. */
 export async function checkout(
   userId: Types.ObjectId,
   key: string,
   body: CheckoutBody,
   locale: Locale,
-): Promise<PublicOrder> {
+): Promise<CheckoutResult> {
   const made = () => Order.findOne({ userId, checkoutKey: key }).lean();
-  const before = await made();
-  if (before) return toPublicOrder(before);
-  try {
-    return toPublicOrder(await placeOrder(userId, key, body, locale));
-  } catch (error) {
-    // Its twin, sent at the same moment, was faster and took the stock.
-    const twin = await made();
-    if (twin) return toPublicOrder(twin);
-    throw error;
+  let order: OrderFields | null = await made();
+  if (!order) {
+    try {
+      order = await placeOrder(userId, key, body, locale);
+    } catch (error) {
+      // Its twin, sent at the same moment, was faster and took the stock.
+      order = await made();
+      if (!order) throw error;
+    }
   }
+  return {
+    order: toPublicOrder(order),
+    paymentUrl: await paymentUrlOf(order, locale),
+  };
 }
 
 async function placeOrder(
@@ -69,7 +75,14 @@ async function placeOrder(
     new ConflictError("CART_CHANGED", "Some items changed", {
       cart: await getCart(userId, locale),
     });
-  if (!isWhatWasSeen(view, body)) throw await changed();
+  if (!areLinesSeen(view, body)) throw await changed();
+  const discount = body.discountCode
+    ? await discountOf(body.discountCode, userId, view, offers)
+    : undefined;
+  const { shipping } = view.totals;
+  const itemsSubtotal = view.totals.total - shipping;
+  const total = itemsSubtotal + shipping - (discount?.amount ?? 0);
+  if (total !== body.total) throw await changed();
 
   const now = new Date();
   const orderId = new Types.ObjectId();
@@ -104,18 +117,22 @@ async function placeOrder(
       const { store } = offers.get(lines[0]!.offerId)!;
       // Vendora's own sales pay none (PRD §3.11).
       const commissionRate = store.isPlatform ? 0 : settings.commissionRate;
-      const commission = Math.round(subtotal * commissionRate);
+      const off = discount?.shares.get(String(store._id)) ?? 0;
+      // A seller's code is paid by the seller, ours by us (PRD §4.14).
+      const sellerDiscount = discount?.code.storeId ? off : 0;
+      const sold = subtotal - sellerDiscount;
+      const commission = Math.round(sold * commissionRate);
       shipments.push({
         orderId,
         storeId: store._id,
         items: snapshots,
         subtotal,
-        sellerDiscount: 0,
-        platformDiscount: 0,
+        sellerDiscount,
+        platformDiscount: off - sellerDiscount,
         shippingFee,
         commissionRate,
         commission,
-        sellerNet: subtotal - commission,
+        sellerNet: sold - commission,
         status: "awaiting_payment",
         history: [{ status: "awaiting_payment", at: now, by: "buyer", userId }],
       });
@@ -125,7 +142,6 @@ async function placeOrder(
       await refreshOfferStats(new Types.ObjectId(id), session);
     }
 
-    const { shipping, total } = view.totals;
     const [created] = await Order.create(
       [
         {
@@ -141,9 +157,16 @@ async function placeOrder(
             line2: address.line2,
             postalCode: address.postalCode,
           },
+          ...(discount && {
+            discount: {
+              codeId: discount.code._id,
+              code: discount.code.code,
+              amount: discount.amount,
+            },
+          }),
           totals: {
-            itemsSubtotal: total - shipping,
-            discount: 0,
+            itemsSubtotal,
+            discount: discount?.amount ?? 0,
             shipping,
             total,
           },
@@ -158,20 +181,23 @@ async function placeOrder(
       { session },
     );
     await Shipment.insertMany(shipments, { session });
+    if (discount) await claimCode(discount, userId, orderId, session);
+    // A code can leave nothing to pay, whatever the method.
+    if (body.paymentMethod === "wallet" || total === 0) {
+      return (await payOrder(orderId, session))!;
+    }
     afterCommit(session, "order expiry", () => scheduleExpiry(created!));
     return created!.toObject();
   });
 }
 
-/** The lines that count, their prices and the total are those the buyer
- * agreed to. */
-function isWhatWasSeen(view: PublicCart, { items, total }: CheckoutBody) {
+/** The lines that count and their prices are those the buyer agreed to. */
+function areLinesSeen(view: PublicCart, { items }: CheckoutBody) {
   const lines = view.shipments
     .flatMap((s) => s.lines)
     .filter((l) => l.stock > 0);
   const seen = new Map(items.map((i) => [i.offerId.toLowerCase(), i]));
   return (
-    view.totals.total === total &&
     lines.length === items.length &&
     lines.every((l) => {
       const item = seen.get(l.offerId);

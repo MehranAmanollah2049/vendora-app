@@ -10,3 +10,9 @@ export type PublicOrder = {
   /** Until then its items are held. */
   expiresAt: string;
 };
+
+export type CheckoutResult = {
+  order: PublicOrder;
+  /** Where a card is paid; none once the order is paid or over. */
+  paymentUrl?: string;
+};
