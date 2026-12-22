@@ -29,7 +29,12 @@ import { localizeDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { cartKeys } from "~/modules/cart/queries";
-import { useCancelOrder, useOrder, useVerify } from "~/modules/orders/queries";
+import {
+  forgetCheckout,
+  useCancelOrder,
+  useOrder,
+  useVerify,
+} from "~/modules/orders/queries";
 import type { OrderDetail } from "~/modules/orders/types";
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
@@ -79,10 +84,13 @@ export function ResultView() {
   const result = order.data && resultOf(order.data, declined || gaveUp);
   const client = useQueryClient();
   const paid = result === "success";
+  const ended = paid || result === "expired" || result === "cancelled";
   useEffect(() => {
+    if (!ended) return;
+    forgetCheckout();
     // What was paid for has left the cart, also when the live event is missed.
     if (paid) void client.invalidateQueries({ queryKey: cartKeys.all });
-  }, [paid, client]);
+  }, [ended, paid, client]);
 
   const notFound =
     !id || (order.error instanceof ApiError && order.error.status === 404);

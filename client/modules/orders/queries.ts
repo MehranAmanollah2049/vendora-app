@@ -55,7 +55,8 @@ function keyOf(body: string): string {
   return key;
 }
 
-function forget() {
+/** The attempt is over: the same items again make a new order. */
+export function forgetCheckout() {
   try {
     sessionStorage.removeItem(ATTEMPT);
   } catch {
@@ -71,7 +72,7 @@ async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   const result = await send();
   if (result.paymentUrl) return result;
   // Whatever comes next is another order.
-  forget();
+  forgetCheckout();
   // The order that waited for a card is over: this is a new one. Unless it
   // was paid on the page meanwhile: then it is done.
   const over =

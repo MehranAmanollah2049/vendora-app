@@ -157,7 +157,8 @@ it("says when the time ran out", async () => {
   expect(screen.getByText(/wasn't paid within 15 minutes/)).toBeVisible();
 });
 
-it("refreshes the cart once the order is paid", async () => {
+it("refreshes the cart once paid, and lets the same items make a new order", async () => {
+  sessionStorage.setItem("checkout", JSON.stringify({ body: "{}", key: "k" }));
   order = { ...order, status: "paid" };
   const client = makeQueryClient();
   const invalidate = vi.spyOn(client, "invalidateQueries");
@@ -172,4 +173,5 @@ it("refreshes the cart once the order is paid", async () => {
   );
   await screen.findByRole("heading", { name: "Thanks, your order is placed" });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cart"] });
+  expect(sessionStorage.getItem("checkout")).toBeNull();
 });
