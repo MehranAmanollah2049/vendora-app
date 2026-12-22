@@ -11,7 +11,7 @@ Branch `chore/13a-deploy-server` · PR `Server on Vercel`
 
 - [ ] **13A.1** `owner`: Vercel CLI login or a scoped token.
 - [ ] **13A.2** `repo`: Vercel project `vendora-server` from `server/`; MongoDB Atlas M0 and Vercel Blob; env vars set (`APP_URL` = the client's production URL).
-- [ ] **13A.3** `server`: Drivers for production: `STORAGE_DRIVER=vercel-blob`, `MAIL_DRIVER=smtp`, `REALTIME_DRIVER=pusher`, `JOB_DRIVER=qstash`, `PAYMENT_DRIVER=mockgateway`, `TRANSLATE_DRIVER=gemini`; `/api/v1/health` green.
+- [ ] **13A.3** `server`: Drivers for production: `STORAGE_DRIVER=vercel-blob`, `MAIL_DRIVER=smtp`, `REALTIME_DRIVER=pusher`, `JOB_DRIVER=qstash`, `PAYMENT_DRIVER=mockgateway`; `/api/v1/health` green.
 - [ ] **13A.4** `owner`: The keys from 0H as Vercel env vars of `vendora-server`, marked Sensitive, for Production only (exact steps from Claude). Same values as local, except: four **new** random own secrets (guide A), `COOKIE_SECURE=true`, `SEED_ADMIN_*` not the defaults, `SERVER_URL=https://<server>`, and `NOMINATIM_USER_AGENT` with the production URL. What changes in each service's own dashboard is 13C.
 - [ ] **13A.5** `owner`: Before launch, replace every key that was pasted into a chat during 0H (Gmail, Google, Telegram, Pusher, QStash, MockGateway key and password, Gemini) and update the local env files too.
 
