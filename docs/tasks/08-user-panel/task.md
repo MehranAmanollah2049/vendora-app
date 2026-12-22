@@ -162,6 +162,8 @@ Boards: `AccountRequests`, `AccountSellerForm`, `MobileAccountRequests`, `Mobile
 - [x] **8K.1** `server`: Request model (§3.14): seller request with the store form (slug from the name, logo), admin request (confirm), cancel, request again after a rejection; live state over Pusher.
 - [x] **8K.2** `client`: The two request cards with their live state box (pending / approved with "Open seller panel" / rejected with reason and "Request again"), the seller form dialog (full screen on phones); after approval the new panel appears in the menu without a reload.
 
+- [x] Sellers see a **Your store** card (status, link, seller panel) and can ask to close their store (`close_store` request, cancel while pending, rejection reason shown); admins decide in 10I.3, auto-process in 11C (owner, 2026-12-22).
+
 **Done when:** a buyer sends a seller request and sees it waiting (admins decide in 10I).
 
 ---
