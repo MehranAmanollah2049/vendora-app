@@ -23,6 +23,10 @@ export type ProductFields = {
   images: { url: string; alt?: string }[];
   specs: Record<string, string | number | boolean | string[]>;
   variantAxes: string[];
+  /** Colors sellers added (PRD §4.2): options of the `color` axis besides
+   * the category's. Buyers see a `pending` one, and offers on it, once an
+   * admin approves it. */
+  colors: ProductColor[];
   status: (typeof PRODUCT_STATUSES)[number];
   createdBy: { userId: Types.ObjectId; storeId?: Types.ObjectId | null };
   rejectReason?: string;
@@ -52,6 +56,17 @@ export type ProductFields = {
   searchText: string;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type ProductColor = {
+  /** `slug(name)`, the value a variant's `attrs.color` holds. */
+  value: string;
+  label: L10n;
+  /** `#RRGGBB`. */
+  hex: string;
+  status: "pending" | "approved";
+  /** The store that added it. */
+  storeId: Types.ObjectId;
 };
 
 /** PRD §3.7. */

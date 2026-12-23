@@ -1,3 +1,4 @@
+import type { OfferFields } from "../catalog/offer.model.js";
 import type { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 
 /** `GET /seller/summary` (PRD §7.3): what every seller page's frame shows. */
@@ -51,4 +52,55 @@ export type SellerDashboard = {
   }[];
   /** "Get your store ready", while the store has no offers and no sales. */
   checklist: { storePage: boolean; code: boolean } | null;
+};
+
+/** What a "sell this" hit and the picked product's head show (PRD §7.3). */
+type ProductHead = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  brand: string | null;
+  /** The leaf's name. */
+  category: string;
+  sellerCount: number;
+  /** Cents, the lowest price now; `null` when nobody has it in stock. */
+  fromPrice: number | null;
+};
+
+/** `GET /seller/catalog?q&category`. */
+export type CatalogHit = ProductHead & {
+  variantCount: number;
+  /** Variants this store has an offer on. */
+  mineCount: number;
+};
+
+/** `GET /seller/catalog/:id`. */
+export type SellProduct = ProductHead & {
+  axes: {
+    key: string;
+    name: string;
+    type: "color" | "select";
+    /** `pending`: a seller color an admin hasn't approved yet. */
+    options: {
+      value: string;
+      label: string;
+      hex: string | null;
+      pending: boolean;
+    }[];
+  }[];
+  variants: {
+    id: string;
+    attrs: Record<string, string>;
+    label: string;
+    hex: string | null;
+    pending: boolean;
+    /** This store's; `stock` is what nobody holds. */
+    offer: {
+      id: string;
+      price: number;
+      stock: number;
+      status: OfferFields["status"];
+    } | null;
+  }[];
 };

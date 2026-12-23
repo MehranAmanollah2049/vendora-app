@@ -29,8 +29,10 @@ Boards: `SellerSell`, `SellerSellEmpty`, `SellerProduct`, `MobileSellerSell`, `M
 
 > From 5B: adding an offer or changing its price calls `recordPrices` (`server/src/modules/catalog/price-history.service.ts`), after the commit.
 
-- [ ] **9B.1** `server`: `GET /seller/catalog?q&category`, `POST /seller/offers` per variant, add a variant, add a color (admin-checked).
-- [ ] **9B.2** `client`: Search with "Try" chips → hits → pick variants → offer form per variant; Publish at the top (desktop) / bottom bar (phone); Add a color dialog.
+- [x] **9B.1** `server`: `GET /seller/catalog?q&category`, `POST /seller/offers` per variant, add a variant, add a color (admin-checked).
+- [x] **9B.2** `client`: Search with "Try" chips → hits → pick variants → offer form per variant; Publish at the top (desktop) / bottom bar (phone); Add a color dialog.
+
+- [x] **9B.3** `server`: A seller's new color waits for an admin (owner, "admin-checked"): it goes on `Product.colors` as `pending`, offers on it are created `pending` (a new offer status every public query already leaves out) and its variants stay off the product page; `GET /seller/catalog/:id` and `POST /seller/products/:id/variants` added on the way (PRD §3.6, §3.8, §7.3).
 
 **Done when:** a seller starts selling an existing product and the offer appears on its product page.
 
@@ -45,6 +47,7 @@ Boards: `SellerNewProduct`, `MobileSellerNewProduct`
 - [ ] **9C.1** `owner`: Gemini key for Translate all: done in 0H (`GEMINI_API_KEY`; there is no `TRANSLATE_DRIVER` since 8I).
 - [ ] **9C.2** `server`: `POST /seller/products` with variants and offers, attribute validation, duplicate check (`dryRun`), transparent photo check, `POST /translate`.
 - [ ] **9C.3** `client`: The 7-step wizard (category tree picker, details, colors / variants, photos, description with Translate all, offers, review + duplicates); `l10n-field` component.
+- [ ] **9C.4** `client` (from 9B): the way in from the sell page: the "Can't find your product? Create a new product" card under the search and the "Create a product" button in its no-hits state (boards `SellerSell`, `MobileSellerSell`), left out of 9B while the wizard didn't exist.
 
 **Done when:** a new product is submitted as "In review" (admins decide in 10C).
 
@@ -61,6 +64,7 @@ Boards: `SellerOffers`, `SellerOffersEmpty`, `MobileSellerOffers`, `MobileSeller
 > From 5B: adding an offer or changing its price calls `recordPrices` (`server/src/modules/catalog/price-history.service.ts`), after the commit.
 
 - [ ] **9D.1** `server`: Offers list with tabs and counts, edit, pause, delete, bulk actions, stock stepper; every price change writes a `PricePoint` (price history, 5B) and updates the cached stats (5A.2).
+- [ ] **9D.3** (from 9B): offers can be `pending` (on a seller color in review, PRD §3.8): show them with the In review pill, keep them out of pause/resume until the color is approved; after Publish, 9B stays on the product page (the board goes to My offers).
 - [ ] **9D.2** `client`: Tabs, search, table (desktop) / rows (phone), edit dialog from ⋯, − / + stock stepper, bulk bar.
 
 **Done when:** editing price, stock and status works from both layouts.
@@ -74,6 +78,7 @@ Branch `feat/9e-seller-products` · PR `Submissions and edit suggestions`
 Boards: `SellerProducts`, `SellerProductsEmpty`, `MobileSellerProducts`, `MobileSellerProductsEmpty`
 
 - [ ] **9E.1** `server`: Submissions with status and reason, edit and resubmit, edit suggestions for live products.
+- [ ] **9E.3** `client` (from 9B): the "Suggest an edit" button on the sell page's product head (board `SellerProduct`) opens the suggestion form.
 - [ ] **9E.2** `client`: Submissions and Edit suggestions tabs with their empty states, the In review pill (no timer).
 
 **Done when:** a rejected submission shows its reason and can be resubmitted.

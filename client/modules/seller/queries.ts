@@ -1,17 +1,84 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import { api } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
 
-import type { DashboardDays, SellerDashboard, SellerSummary } from "./types";
+import type {
+  CatalogHit,
+  DashboardDays,
+  NewOffer,
+  NewVariant,
+  SellerDashboard,
+  SellerSummary,
+  SellProduct,
+} from "./types";
 
 export const sellerKeys = {
   all: ["seller"] as const,
   summary: ["seller", "summary"] as const,
   dashboard: (days: DashboardDays) => ["seller", "dashboard", days] as const,
+  catalog: (q: string, locale: string) =>
+    ["seller", "catalog", locale, q] as const,
+  product: (id: string, locale: string) =>
+    ["seller", "product", locale, id] as const,
 };
+
+/** "Sell this" search hits; the last ones stay while the next load. */
+export function useCatalogSearch(q: string) {
+  const query = useQuery({
+    queryKey: sellerKeys.catalog(q, useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<CatalogHit[]>(`/seller/catalog?${new URLSearchParams({ q })}`, {
+        signal,
+      }),
+    enabled: useHasStore() && q.length >= 2,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+  return useHydrationSafe(query);
+}
+
+/** The product a seller picked: its axes, variants and the store's offers. */
+export function useSellProduct(id: string) {
+  const query = useQuery({
+    queryKey: sellerKeys.product(id, useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<SellProduct>(`/seller/catalog/${id}`, { signal }),
+    enabled: useHasStore(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** Adds a variant (or a new color) to sell; answers its id. */
+export function useAddVariant(productId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NewVariant) =>
+      api.post<{ id: string }>(`/seller/products/${productId}/variants`, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["seller", "product"] }),
+  });
+}
+
+/** Publishes offers, all or none. */
+export function useCreateOffers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (offers: NewOffer[]) =>
+      api.post<{ ids: string[] }>("/seller/offers", { offers }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
 
 /** Only people with a store may ask (PRD §2). */
 const useHasStore = () => !!useMe().data?.storeId;

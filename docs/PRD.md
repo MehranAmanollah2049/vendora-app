@@ -218,6 +218,7 @@ Products can only be placed in a **leaf** category.
 | images        | `{ url, alt? }[]`                                                                                             | 1–10, first is the cover                                                                                                                            |
 | specs         | `{ [attrKey]: string \| number \| boolean \| string[] }`                                                      | non-variant attributes, validated against the category's AttributeDefs                                                                              |
 | variantAxes   | string[]                                                                                                      | attribute keys used as variant axes (subset of the category's `isVariant`)                                                                          |
+| colors        | `{ value, label: L10n, hex, status: pending \| approved, storeId }[]`                                         | seller colors of the `color` axis (§4.2); buyers see a `pending` one, its variants and offers only once an admin approves it                        |
 | status        | `pending` \| `approved` \| `rejected` \| `hidden` \| `merged`                                                 |                                                                                                                                                     |
 | createdBy     | `{ userId, storeId? }`                                                                                        | storeId null ⇒ created by an admin                                                                                                                  |
 | rejectReason  | string?                                                                                                       |                                                                                                                                                     |
@@ -234,22 +235,22 @@ Indexes: `{ categoryId, status, 'stats.minPrice' }`, `{ brandId }`, `{ 'specs.<f
 
 ### 3.8 Offer (a store selling one variant)
 
-| Field                     | Type                           | Rules                                                                       |
-| ------------------------- | ------------------------------ | --------------------------------------------------------------------------- |
-| storeId                   | ObjectId                       |                                                                             |
-| productId                 | ObjectId                       |                                                                             |
-| variantId                 | ObjectId                       | unique `{ storeId, variantId }`: one offer per store per variant            |
-| price                     | int (cents)                    | ≥ 1                                                                         |
-| salePrice                 | int?                           | < price                                                                     |
-| saleStartsAt / saleEndsAt | Date?                          | sale active only in the window; `saleEndsAt` drives the countdown (§4.21)   |
-| saleSold                  | int?                           | units sold in the current sale, the "N% sold" bar (§14.5); 0 for a new sale |
-| saleRepeats               | boolean?                       | demo seed only: the sale starts again when it ends (§18.3)                  |
-| stock                     | int                            | ≥ 0                                                                         |
-| reserved                  | int                            | held by unpaid orders (§4.9); every public `stock` is `stock − reserved`    |
-| warranty                  | `{ months: int, text?: L10n }` | 0 = no warranty                                                             |
-| shipsInDays               | int                            | 0–30, shown as "Ships in N days"                                            |
-| note                      | L10n?                          | condition / seller note, ≤ 200 chars ("Sealed box, original")               |
-| status                    | `active` \| `paused`           |                                                                             |
+| Field                     | Type                              | Rules                                                                       |
+| ------------------------- | --------------------------------- | --------------------------------------------------------------------------- |
+| storeId                   | ObjectId                          |                                                                             |
+| productId                 | ObjectId                          |                                                                             |
+| variantId                 | ObjectId                          | unique `{ storeId, variantId }`: one offer per store per variant            |
+| price                     | int (cents)                       | ≥ 1                                                                         |
+| salePrice                 | int?                              | < price                                                                     |
+| saleStartsAt / saleEndsAt | Date?                             | sale active only in the window; `saleEndsAt` drives the countdown (§4.21)   |
+| saleSold                  | int?                              | units sold in the current sale, the "N% sold" bar (§14.5); 0 for a new sale |
+| saleRepeats               | boolean?                          | demo seed only: the sale starts again when it ends (§18.3)                  |
+| stock                     | int                               | ≥ 0                                                                         |
+| reserved                  | int                               | held by unpaid orders (§4.9); every public `stock` is `stock − reserved`    |
+| warranty                  | `{ months: int, text?: L10n }`    | 0 = no warranty                                                             |
+| shipsInDays               | int                               | 0–30, shown as "Ships in N days"                                            |
+| note                      | L10n?                             | condition / seller note, ≤ 200 chars ("Sealed box, original")               |
+| status                    | `active` \| `paused` \| `pending` | `pending`: on a seller color in review (§4.2); buyers see `active` only     |
 
 **Effective price** = `salePrice` while the sale window is active, else `price`.
 
@@ -1033,10 +1034,10 @@ Built in 7B (checkout address):
 - Every `/seller/*` route needs a store: signed in without one → `403 FORBIDDEN`.
 - `GET /seller/summary` (the panel frame on every seller page): `{ store: { id, name, slug, logo, status, rating: { avg, count }, createdAt }, balance: { available, pending }, badges: { shipments, offers } }` (`shipments`: paid/checking/sending; `offers`: active offers with ≤ 3 units left)
 - `GET /seller/dashboard?days=7|30` (default 30): `{ days, kpis: { sales, previousSales, net, pending, activeShipments, orders, rating }, chart: [{ date: "YYYY-MM-DD", sales, orders }] (one per UTC day, oldest first), lowStock: [{ offerId, title, image, variant: { label, hex }, stock }] (≤ 5, fewest first), latest: [{ id, orderNumber, title, image, itemCount, status, sellerNet, createdAt }] (5 newest paid shipments), checklist: { storePage, code } | null }`. `sales` = `subtotal − sellerDiscount` of paid, not cancelled shipments; `previousSales` covers the `days` before; `checklist` is set only while the store has no offers and no shipments
-- Catalog search for "sell this": `GET /seller/catalog?q&category`
+- Catalog search for "sell this" (9B): `GET /seller/catalog?q&category` (`q` 2+ letters, `category` a slug, its subtree) → `{ data: { id, slug, title, image, brand, category, sellerCount, fromPrice, variantCount, mineCount }[] }`, approved products only, best sellers first, the first 20; `mineCount`: variants the store has an offer on. `GET /seller/catalog/:id` → `{ data }`: the same head plus `axes: { key, name, type, options: { value, label, hex, pending }[] }[]` (the category's options, and on `color` the seller colors approved or the store's own in review, `pending: true`) and `variants: { id, attrs, label, hex, pending, offer: { id, price, stock, status } | null }[]` (another store's colors in review left out). `404` unless approved
 - Products: `GET /seller/products` (submitted by my store, with status), `POST /seller/products` (new product + variants + offers; returns `meta.possibleDuplicates` when `dryRun=1`), `PATCH /seller/products/:id` (only while `pending`/`rejected`), `POST /seller/products/:id/suggestions`, `GET /seller/suggestions`
-- Variants: `POST /seller/products/:id/variants { attrs }`
-- Offers: `GET /seller/offers?…`, `POST /seller/offers`, `PATCH /seller/offers/:id`, `DELETE /seller/offers/:id`, `POST /seller/offers/bulk` (price/stock/pause for many)
+- Variants: `POST /seller/products/:id/variants { attrs, color? }` (9B) → `201 { data: { id } }`: `attrs` takes one option per axis; with `color: { name, hex }` (2–24 characters, `#RRGGBB`) `attrs` leaves out `color` and a new seller color goes on the product in review (§4.2). A name the category or the product has → `422`; a variant already there → `409 CONFLICT`
+- Offers: `GET /seller/offers?…`, `POST /seller/offers { offers: { variantId, price, salePrice?, saleEndsAt?, stock, warrantyMonths, shipsInDays, note? }[] }` (9B; 1–50, one per variant, all or none) → `201 { data: { ids } }`: a sale starts now and ends at `saleEndsAt` (7 days without one); an offer on a color in review is `pending`, the rest `active`; one the store already has → `409 CONFLICT`, `PATCH /seller/offers/:id`, `DELETE /seller/offers/:id`, `POST /seller/offers/bulk` (price/stock/pause for many)
 - Shipments: `GET /seller/shipments?status&cursor`, `GET /seller/shipments/:id`, `POST /seller/shipments/:id/status { status, trackingNumber? }` (next status only; `sending` needs `trackingNumber` or one saved earlier, else `422 TRACKING_REQUIRED`), `PATCH /seller/shipments/:id/tracking { trackingNumber }` (while `paid`/`checking`/`sending`), `POST /seller/shipments/:id/cancel { reason }` (`paid`/`checking`), `GET /seller/tracking-number` (a generated number to prefill)
 - Earnings: `GET /seller/earnings`, `GET /seller/earnings/ledger?cursor`, `GET|POST /seller/withdrawals`
 - Codes: `GET|POST /seller/discount-codes` (`POST`/`PATCH` accept `announce: true`), `PATCH|DELETE /seller/discount-codes/:id`, `POST /seller/discount-codes/:id/announce` (once per code, `409 ALREADY_ANNOUNCED`), `GET /seller/discount-codes/audience` (`{ count }`), `GET /seller/discount-codes/scope?kind=category|brand&q` (categories or brands of the store's own offers: `{ items: [{ id, name, productCount }] }`)
