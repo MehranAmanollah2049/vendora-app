@@ -59,6 +59,8 @@ const offerSchema = new Schema<OfferFields>(
 
 offerSchema.index({ storeId: 1, variantId: 1 }, { unique: true });
 offerSchema.index({ productId: 1, status: 1 });
+// My offers: a store's offers, newest first (PRD §12.7).
+offerSchema.index({ storeId: 1, createdAt: -1, _id: -1 });
 
 export const Offer = model<OfferFields>("Offer", offerSchema);
 
