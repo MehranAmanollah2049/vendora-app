@@ -1,6 +1,8 @@
+import type { L10n } from "../../lib/locale.js";
 import type { OfferFields } from "../catalog/offer.model.js";
 import type { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 import type { LedgerEntryFields } from "../wallet/ledger-entry.model.js";
+import type { StoreFields } from "../stores/store.model.js";
 import type { WithdrawalFields } from "../wallet/withdrawal.model.js";
 
 /** `GET /seller/summary` (PRD §7.3): what every seller page's frame shows. */
@@ -323,4 +325,18 @@ export type CodeScopeOption = {
   id: string;
   name: string;
   productCount: number;
+};
+
+/** `GET|PATCH /seller/store` (PRD §7.3): the store page's editable fields,
+ * `description` in every language. */
+export type StoreSettings = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  description: L10n | null;
+  businessType: StoreFields["businessType"];
+  returnDays: StoreFields["returnDays"];
+  contact: StoreFields["contact"];
+  address: StoreFields["address"];
 };

@@ -146,9 +146,9 @@ export const changeEmailBody = z.strictObject({
 
 export type ChangeEmailBody = z.infer<typeof changeEmailBody>;
 
-/** `POST /uploads/images?kind=`. shortcut: `avatar` and `product` only;
- * `banner` and `logo` join with the store settings and admin tasks. */
+/** `POST /uploads/images?kind=`. shortcut: no `banner` yet; it joins with
+ * the admin tasks. */
 export const uploadImageQuery = z.strictObject({
-  kind: z.enum(["avatar", "product"]),
+  kind: z.enum(["avatar", "product", "logo"]),
 });
 export type UploadImageQuery = z.infer<typeof uploadImageQuery>;
