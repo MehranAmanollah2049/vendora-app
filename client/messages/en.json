@@ -2063,7 +2063,12 @@
       "showAll": "Show all offers",
       "loadFailed": "Couldn’t load your offers",
       "retry": "Try again",
-      "undo": "Undo"
+      "undo": "Undo",
+      "noneActive": "Nothing ticked is active",
+      "nonePaused": "Nothing ticked is paused",
+      "selectMode": "Select",
+      "done": "Done",
+      "pickFirst": "Tick offers first"
     }
   },
   "l10n": {

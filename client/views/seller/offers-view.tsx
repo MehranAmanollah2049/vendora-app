@@ -17,11 +17,13 @@ import {
   useQueryStates,
 } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import Image from "next/image";
 import {
   memo,
   useDeferredValue,
+  type ComponentProps,
   useRef,
   useState,
   type ReactNode,
@@ -101,6 +103,10 @@ const MENU_ROW =
 
 const nameOf = (o: SellerOffer) =>
   o.variant.label ? `${o.product.title}, ${o.variant.label}` : o.product.title;
+const PERCENT = { style: "percent" } as const;
+/** Rounds halves up, as the server and the product cards do. */
+const percentOff = (price: number, sale: number) =>
+  Math.floor(((price - sale) / price) * 100 + 0.5);
 const leftOf = (o: SellerOffer) => Math.max(0, o.stock - o.reserved);
 const stockTone = (o: SellerOffer): StatusTone =>
   leftOf(o) === 0 ? "danger" : leftOf(o) <= LOW_STOCK ? "wait" : "ok";
@@ -124,6 +130,12 @@ export function SellerOffersView() {
   const [editing, setEditing] = useState<SellerOffer | null>(null);
   const [deleting, setDeleting] = useState<SellerOffer | "bulk" | null>(null);
   const [menuFor, setMenuFor] = useState<SellerOffer | null>(null);
+  /** Phones: ticking rows is a mode, as in a native app. */
+  const [selecting, setSelecting] = useState(false);
+  const endBulk = () => {
+    setSelected([]);
+    setSelecting(false);
+  };
   const toggle = useToggleOffer();
   const toggleOne = (id: string) =>
     setSelected((all) =>
@@ -229,15 +241,34 @@ export function SellerOffersView() {
             {search("ms-auto self-center max-md:hidden")}
           </div>
         </Tabs>
-        {search("mx-4 my-3 md:hidden")}
+        <div className="mx-4 my-3 flex items-center gap-2 md:hidden">
+          {search("min-w-0 flex-1")}
+          {state === "ready" && (
+            <Button
+              variant="ghost"
+              className="shrink-0 px-3 font-semibold"
+              onClick={() => (selecting ? endBulk() : setSelecting(true))}
+            >
+              {t(selecting ? "done" : "selectMode")}
+            </Button>
+          )}
+        </div>
 
         <Collapse show={!phone && selected.length > 0}>
           <BulkBar
-            ids={selected}
+            offers={offers.filter((o) => selected.includes(o.id))}
             onDelete={() => setDeleting("bulk")}
-            onDone={() => setSelected([])}
+            onDone={endBulk}
           />
         </Collapse>
+        <PhoneBulkBar show={!!phone && selecting && state === "ready"}>
+          <BulkBar
+            phone
+            offers={offers.filter((o) => selected.includes(o.id))}
+            onDelete={() => setDeleting("bulk")}
+            onDone={endBulk}
+          />
+        </PhoneBulkBar>
 
         <Swap id={`${shownKey}-${state}`}>
           {state === "loading" && <OffersSkeleton />}
@@ -285,7 +316,14 @@ export function SellerOffersView() {
               <ul className="flex flex-col">
                 {offers.map((o, i) =>
                   drawn(i) ? (
-                    <PhoneRow key={o.id} offer={o} onMenu={setMenuFor} />
+                    <PhoneRow
+                      key={o.id}
+                      offer={o}
+                      onMenu={setMenuFor}
+                      selecting={selecting}
+                      checked={selected.includes(o.id)}
+                      onCheck={toggleOne}
+                    />
                   ) : (
                     <li key={o.id} aria-hidden className="h-24" />
                   ),
@@ -338,7 +376,7 @@ export function SellerOffersView() {
         ids={selected}
         offers={offers}
         onClose={(done) => {
-          if (done && deleting === "bulk") setSelected([]);
+          if (done && deleting === "bulk") endBulk();
           setDeleting(null);
         }}
       />
@@ -378,12 +416,15 @@ function TabButton({
 function Thumb({
   offer,
   className,
+  onClick,
 }: {
   offer: SellerOffer;
   className?: string;
+  /** Select mode: a tap ticks the row (the box is its control). */
+  onClick?: () => void;
 }) {
   return (
-    <span className={cn(THUMB, className)}>
+    <span onClick={onClick} className={cn(THUMB, className)}>
       {offer.product.image && (
         <Image
           src={offer.product.image}
@@ -432,17 +473,25 @@ function Price({
   const t = useT("seller.offers");
   const locale = useLocale() as Locale;
   return (
-    <span className="flex flex-col gap-0.5">
-      <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-        <b className="font-price text-sm font-extrabold">
-          {formatMoney(offer.salePrice ?? offer.price, locale)}
-        </b>
-        {offer.salePrice !== null && (
-          <s className="font-price text-faint text-xs">
+    <span className="flex flex-col gap-0.5 whitespace-nowrap">
+      {/* As the product card (PRD §14.5): the discount pill beside the old
+          price, the price under them. */}
+      {offer.salePrice !== null && (
+        <span className="flex h-[18px] items-center gap-[5px]">
+          <span className="font-price bg-brand text-brand-foreground pill-center h-[18px] rounded-full px-1.5 text-[11px] font-bold">
+            <AnimatedNumber
+              value={percentOff(offer.price, offer.salePrice) / 100}
+              options={PERCENT}
+            />
+          </span>
+          <s className="font-price text-faint text-xs font-medium">
             {formatMoney(offer.price, locale)}
           </s>
-        )}
-      </span>
+        </span>
+      )}
+      <b className="font-price text-sm leading-5 font-extrabold">
+        {formatMoney(offer.salePrice ?? offer.price, locale)}
+      </b>
       {note && (
         <small className="text-faint text-xs whitespace-nowrap">
           {offer.saleEndsAt
@@ -599,7 +648,7 @@ function OffersTable({
           <th scope="col" className={TH}>
             {t("cols.product")}
           </th>
-          <th scope="col" className={cn(TH, "w-[176px]")}>
+          <th scope="col" className={cn(TH, "w-[160px]")}>
             {t("cols.price")}
           </th>
           <th scope="col" className={cn(TH, "w-[116px]")}>
@@ -695,43 +744,109 @@ const OfferRow = memo(function OfferRow({
 const PhoneRow = memo(function PhoneRow({
   offer,
   onMenu,
+  selecting,
+  checked,
+  onCheck,
 }: {
   offer: SellerOffer;
   onMenu: (offer: SellerOffer) => void;
+  selecting: boolean;
+  checked: boolean;
+  onCheck: (id: string) => void;
 }) {
   const t = useT("seller.offers");
   const hydrated = useHydrated();
   const flagged = stockTone(offer) !== "ok";
   return (
-    <li className="border-muted relative flex items-start gap-3 px-4 py-3.5 not-first:border-t">
-      <Thumb offer={offer} className="size-12" />
+    <li
+      className={cn(
+        "border-muted relative flex items-start gap-3 px-4 py-3.5 transition-colors duration-200 not-first:border-t",
+        selecting && checked && "bg-muted/50",
+      )}
+    >
+      {/* Select mode slides the tick box in; the gap goes with it. */}
+      <span
+        inert={!selecting}
+        className={cn(
+          "flex h-12 shrink-0 items-center overflow-hidden transition-[width,margin] duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
+          selecting ? "w-[18px]" : "-me-3 w-0",
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={() => onCheck(offer.id)}
+          aria-label={t("select", { name: nameOf(offer) })}
+          className="accent-foreground size-[18px] shrink-0"
+        />
+      </span>
+      <Thumb
+        offer={offer}
+        className="size-12"
+        onClick={selecting ? () => onCheck(offer.id) : undefined}
+      />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <b className="truncate pe-9 text-sm font-medium">
+        <b
+          onClick={selecting ? () => onCheck(offer.id) : undefined}
+          className="truncate pe-9 text-sm font-medium"
+        >
           {offer.product.title}
         </b>
         <VariantLine offer={offer}>
           {flagged && <StockStatus offer={offer} size="sm" />}
           {offer.status !== "active" && <OfferStatus offer={offer} size="sm" />}
         </VariantLine>
-        <span className="mt-0.5 flex items-center gap-2">
+        <span className="mt-0.5 flex items-end gap-2">
           <Price offer={offer} />
           <span className="ms-auto">
             <Stepper offer={offer} />
           </span>
         </span>
       </span>
-      <Button
-        variant="icon"
-        aria-label={t("menu", { name: nameOf(offer) })}
-        disabled={!hydrated}
-        onClick={() => onMenu(offer)}
-        className="absolute end-2 top-2"
-      >
-        <Icon icon={MoreHorizontalIcon} size={18} />
-      </Button>
+      {!selecting && (
+        <Button
+          variant="icon"
+          aria-label={t("menu", { name: nameOf(offer) })}
+          disabled={!hydrated}
+          onClick={() => onMenu(offer)}
+          className="absolute end-2 top-2"
+        >
+          <Icon icon={MoreHorizontalIcon} size={18} />
+        </Button>
+      )}
     </li>
   );
 });
+
+/** The phone's bulk actions: a bar that slides up over the tab bar, as a
+ * native app's toolbar does in select mode. */
+function PhoneBulkBar({
+  show,
+  children,
+}: {
+  show: boolean;
+  children: ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ y: "100%" }}
+          animate={{ y: 0 }}
+          exit={{ y: "100%" }}
+          transition={{
+            duration: reduce ? 0 : 0.25,
+            ease: [0.2, 0.8, 0.2, 1],
+          }}
+          className="bg-background border-border fixed inset-x-0 bottom-0 z-50 border-t px-4 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))] md:hidden"
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 /** An Undo toast's options. `revert` calls the API itself: the bar or
  * dialog that showed the toast may be gone by the time Undo is pressed. */
@@ -864,15 +979,62 @@ function PhoneMenu({
   );
 }
 
+/** A bulk action that has nothing to act on: greyed, with the reason on
+ * hover and focus (PRD §14.5). */
+function BulkButton({
+  off,
+  reason,
+  onClick,
+  ...props
+}: {
+  off: boolean;
+  reason: string;
+} & ComponentProps<typeof Button>) {
+  if (!off) return <Button onClick={onClick} {...props} />;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            {...props}
+            aria-disabled
+            className={cn(
+              props.className,
+              "text-faint hover:bg-background cursor-not-allowed",
+            )}
+          />
+        }
+      />
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function BulkBar({
-  ids,
+  offers,
+  phone = false,
   onDelete,
   onDone,
 }: {
-  ids: string[];
+  /** The ticked ones. */
+  offers: SellerOffer[];
+  /** In the phone's bottom bar, where it shows with nothing ticked too. */
+  phone?: boolean;
   onDelete: () => void;
   onDone: () => void;
 }) {
+  // The words stay while the bar closes.
+  const [kept, setKept] = useState(offers);
+  const key = offers.map((o) => `${o.id}:${o.status}`).join();
+  if (offers.length && key !== kept.map((o) => `${o.id}:${o.status}`).join()) {
+    setKept(offers);
+  }
+  if (!offers.length && !phone) offers = kept;
+  const ids = offers.map((o) => o.id);
+  // In review: neither paused nor resumed (PRD §3.8).
+  const canPause = offers.some((o) => o.status === "active");
+  const canResume = offers.some((o) => o.status === "paused");
+  const size = phone ? "md" : "sm";
   const t = useT("seller.offers");
   const errorText = useErrorText();
   const bulk = useBulkOffers();
@@ -908,41 +1070,63 @@ function BulkBar({
     <div
       role="region"
       aria-label={t("selected", { count: ids.length })}
-      className="border-border bg-muted/60 flex items-center gap-2 border-b px-5 py-2.5"
+      className={cn(
+        "flex gap-2",
+        phone
+          ? "flex-col"
+          : "border-border bg-muted/60 items-center border-b px-5 py-2.5",
+      )}
     >
-      <b className="me-2 text-sm font-semibold">
+      <b
+        className={cn(
+          "text-sm font-semibold whitespace-nowrap",
+          phone ? "text-muted-foreground text-[13px] font-medium" : "me-2",
+        )}
+      >
         {t("selected", { count: ids.length })}
       </b>
-      <Button
-        variant="secondary"
-        size="sm"
-        loading={running === "pause"}
-        icon={<Icon icon={PauseIcon} size={16} />}
-        onClick={() => run("pause")}
+      <div
+        className={phone ? "grid grid-cols-3 gap-2" : "flex items-center gap-2"}
       >
-        {t("pause")}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        loading={running === "resume"}
-        icon={<Icon icon={PlayIcon} size={16} />}
-        onClick={() => run("resume")}
-      >
-        {t("resume")}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        className="text-link"
-        icon={<Icon icon={Delete02Icon} size={16} />}
-        onClick={onDelete}
-      >
-        {t("delete")}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={onDone}>
-        {t("clear")}
-      </Button>
+        <BulkButton
+          off={!canPause}
+          reason={t(ids.length ? "noneActive" : "pickFirst")}
+          variant="secondary"
+          size={size}
+          loading={running === "pause"}
+          icon={<Icon icon={PauseIcon} size={16} />}
+          onClick={() => run("pause")}
+        >
+          {t("pause")}
+        </BulkButton>
+        <BulkButton
+          off={!canResume}
+          reason={t(ids.length ? "nonePaused" : "pickFirst")}
+          variant="secondary"
+          size={size}
+          loading={running === "resume"}
+          icon={<Icon icon={PlayIcon} size={16} />}
+          onClick={() => run("resume")}
+        >
+          {t("resume")}
+        </BulkButton>
+        <BulkButton
+          off={!ids.length}
+          reason={t("pickFirst")}
+          variant="secondary"
+          size={size}
+          className="text-link"
+          icon={<Icon icon={Delete02Icon} size={16} />}
+          onClick={onDelete}
+        >
+          {t("delete")}
+        </BulkButton>
+        {!phone && (
+          <Button variant="ghost" size="sm" onClick={onDone}>
+            {t("clear")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
