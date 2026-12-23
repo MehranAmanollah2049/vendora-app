@@ -15,7 +15,12 @@ import {
   dashboardController,
   deleteOfferController,
   offersController,
+  resubmitController,
   sellProductController,
+  submissionController,
+  submissionsController,
+  suggestController,
+  suggestionsController,
   summaryController,
   restoreOffersController,
   translateController,
@@ -34,8 +39,10 @@ import {
   offerParams,
   offerPatchBody,
   offersQuery,
+  pageQuery,
   productParams,
   restoreOffersBody,
+  suggestionBody,
   translateBody,
 } from "./seller.schemas.js";
 
@@ -127,6 +134,41 @@ sellerRoutes.post(
   ...seller,
   validate({ query: newProductQuery, body: newProductBody }),
   createProductController,
+);
+
+sellerRoutes.get(
+  "/seller/products",
+  ...seller,
+  validate({ query: pageQuery }),
+  submissionsController,
+);
+
+sellerRoutes.get(
+  "/seller/products/:id",
+  ...seller,
+  validate({ params: productParams }),
+  submissionController,
+);
+
+sellerRoutes.patch(
+  "/seller/products/:id",
+  ...seller,
+  validate({ params: productParams, body: newProductBody }),
+  resubmitController,
+);
+
+sellerRoutes.post(
+  "/seller/products/:id/suggestions",
+  ...seller,
+  validate({ params: productParams, body: suggestionBody }),
+  suggestController,
+);
+
+sellerRoutes.get(
+  "/seller/suggestions",
+  ...seller,
+  validate({ query: pageQuery }),
+  suggestionsController,
 );
 
 // "Translate all" on seller and admin forms (PRD §4.20): 20 an hour each.

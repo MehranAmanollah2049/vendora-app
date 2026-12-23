@@ -109,7 +109,7 @@ describe("GET /api/v1/seller/summary", () => {
     expect(await summary()).toMatchObject({
       store: { name: "TechHub", slug: "techhub", logo: null },
       balance: { available: 12_000, pending: 3_400 },
-      badges: { shipments: 1, offers: 0 },
+      badges: { shipments: 1, offers: 0, products: 0 },
     });
   });
 });

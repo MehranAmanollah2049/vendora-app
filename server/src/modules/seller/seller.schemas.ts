@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { STORED_IMAGE_URL } from "../auth/auth.schemas.js";
+import { SUGGESTION_FIELDS } from "../catalog/suggestion.model.js";
 
 export const DASHBOARD_DAYS = [7, 30] as const;
 
@@ -89,14 +90,16 @@ export type NewOffersInput = z.infer<typeof newOffersBody>;
 export const OFFER_TABS = ["all", "active", "paused", "low", "out"] as const;
 export type OfferTab = (typeof OFFER_TABS)[number];
 
+const page = z
+  .string()
+  .regex(/^[1-9]\d{0,4}$/, "Must be a page number")
+  .default("1")
+  .transform(Number);
+
 export const offersQuery = z.strictObject({
   tab: z.enum(OFFER_TABS).default("all"),
   q: z.string().trim().max(100).optional(),
-  page: z
-    .string()
-    .regex(/^[1-9]\d{0,4}$/, "Must be a page number")
-    .default("1")
-    .transform(Number),
+  page,
 });
 export type OffersQuery = z.infer<typeof offersQuery>;
 
@@ -209,3 +212,33 @@ export const translateBody = z.strictObject({
     }, "Send 1 to 20 fields"),
 });
 export type TranslateInput = z.infer<typeof translateBody>;
+
+/** `GET /seller/products`, `GET /seller/suggestions`. */
+export const pageQuery = z.strictObject({ page });
+export type PageQuery = z.infer<typeof pageQuery>;
+
+/** Characters a suggestion's text takes, by field (PRD §4.1.2): a new title
+ * or description as the wizard allows it, else a note. */
+const SUGGESTION_LENGTH = {
+  title: [3, 120],
+  description: [20, 2000],
+  images: [10, 1000],
+  specs: [10, 1000],
+} as const;
+
+export const suggestionBody = z
+  .strictObject({
+    field: z.enum(SUGGESTION_FIELDS),
+    text: z.string().trim().max(2000),
+  })
+  .superRefine(({ field, text }, ctx) => {
+    const [min, max] = SUGGESTION_LENGTH[field];
+    if (text.length < min || text.length > max) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["text"],
+        message: `Use ${min}–${max} characters`,
+      });
+    }
+  });
+export type SuggestionInput = z.infer<typeof suggestionBody>;

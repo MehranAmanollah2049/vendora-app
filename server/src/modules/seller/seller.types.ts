@@ -14,8 +14,9 @@ export type SellerSummary = {
   };
   /** Cents. */
   balance: { available: number; pending: number };
-  /** Sidebar count badges. */
-  badges: { shipments: number; offers: number };
+  /** Sidebar count badges; `products`: submissions and suggestions in
+   * review. */
+  badges: { shipments: number; offers: number; products: number };
 };
 
 /** `GET /seller/dashboard?days=7|30` (PRD §7.3). Money is cents. */
@@ -77,6 +78,8 @@ export type CatalogHit = ProductHead & {
 
 /** `GET /seller/catalog/:id`. */
 export type SellProduct = ProductHead & {
+  /** The English text "Suggest an edit" starts from (PRD §4.1.2). */
+  english: { title: string; description: string };
   axes: {
     key: string;
     name: string;
@@ -156,3 +159,55 @@ export type OfferCounts = Record<
   "all" | "active" | "paused" | "low" | "out",
   number
 >;
+
+/** A row of My products → Submissions (PRD §7.3). */
+export type Submission = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  brand: string | null;
+  category: string;
+  status: "pending" | "approved" | "rejected" | "hidden" | "merged";
+  /** Set on `rejected`. */
+  reason: string | null;
+  /** The store's active offers on it. */
+  offerCount: number;
+  createdAt: string;
+};
+
+/** `GET /seller/products/:id`: a submission as the wizard edits it, in the
+ * `POST /seller/products` body's shape. */
+export type EditableSubmission = {
+  id: string;
+  status: Submission["status"];
+  reason: string | null;
+  category: string;
+  brand: string | null;
+  title: Record<string, string>;
+  description: Record<string, string>;
+  images: string[];
+  specs: Record<string, string | number | boolean | string[]>;
+  /** The submission's own new colors; a variant names one by `name`. */
+  colors: { name: string; hex: string }[];
+  variants: {
+    attrs: Record<string, string>;
+    price: number;
+    stock: number;
+    warrantyMonths: number;
+    shipsInDays: number;
+  }[];
+};
+
+/** A row of My products → Edit suggestions. */
+export type SellerSuggestion = {
+  id: string;
+  product: { id: string; slug: string; title: string; image: string | null };
+  field: "title" | "description" | "images" | "specs";
+  text: string;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  createdAt: string;
+};
+
+export type ProductTabCounts = { submissions: number; suggestions: number };
