@@ -1,4 +1,4 @@
-import type { ClientSession, Types } from "mongoose";
+import { trusted, type ClientSession, type Types } from "mongoose";
 
 import { Offer, withAvailable, type OfferFields } from "./offer.model.js";
 import { priceAt } from "./product-card.service.js";
@@ -83,4 +83,24 @@ export async function restock(
     { $inc: { saleSold: -qty } },
     { session },
   );
+}
+
+/** A seller sets the stock (`stock`) or steps it (`by`, the row stepper):
+ * the filter and update to add to the offer's update. Never below what
+ * unpaid orders hold; a step keeps a sale made meanwhile. */
+export function sellerStock(change: { stock: number } | { by: 1 | -1 }) {
+  if ("stock" in change) {
+    return {
+      filter: { reserved: trusted({ $lte: change.stock }) },
+      update: { $set: { stock: change.stock } },
+    };
+  }
+  return {
+    filter: {
+      $expr: trusted({
+        $gte: [{ $add: ["$stock", change.by] }, "$reserved"],
+      }),
+    },
+    update: { $inc: { stock: change.by } },
+  };
 }

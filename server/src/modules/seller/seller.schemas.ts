@@ -86,6 +86,61 @@ export const newOffersBody = z.strictObject({
 });
 export type NewOffersInput = z.infer<typeof newOffersBody>;
 
+export const OFFER_TABS = ["all", "active", "paused", "low", "out"] as const;
+export type OfferTab = (typeof OFFER_TABS)[number];
+
+export const offersQuery = z.strictObject({
+  tab: z.enum(OFFER_TABS).default("all"),
+  q: z.string().trim().max(100).optional(),
+  page: z
+    .string()
+    .regex(/^[1-9]\d{0,4}$/, "Must be a page number")
+    .default("1")
+    .transform(Number),
+});
+export type OffersQuery = z.infer<typeof offersQuery>;
+
+export const offerParams = z.strictObject({ id: objectId });
+
+/** `PATCH /seller/offers/:id`: only the fields sent change. */
+export const offerPatchBody = z
+  .strictObject({
+    price: offerFields.price.optional(),
+    /** `null` ends the sale. */
+    salePrice: offerFields.salePrice.nullable(),
+    saleEndsAt: offerFields.saleEndsAt,
+    stock: offerFields.stock.optional(),
+    /** The row's − / + stepper. */
+    stockBy: z.union([z.literal(1), z.literal(-1)]).optional(),
+    warrantyMonths: offerFields.warrantyMonths.optional(),
+    shipsInDays: offerFields.shipsInDays.optional(),
+    note: z.string().trim().max(200).nullable().optional(),
+    status: z.enum(["active", "paused"]).optional(),
+  })
+  .refine((o) => !(o.stock !== undefined && o.stockBy !== undefined), {
+    path: ["stockBy"],
+    message: "Send stock or stockBy",
+  })
+  .refine(
+    (o) => o.saleEndsAt === undefined || typeof o.salePrice === "number",
+    {
+      path: ["saleEndsAt"],
+      message: "Only with a sale price",
+    },
+  );
+export type OfferPatch = z.infer<typeof offerPatchBody>;
+
+export const bulkOffersBody = z.strictObject({
+  ids: z.array(objectId).min(1).max(100),
+  action: z.enum(["pause", "resume", "delete"]),
+});
+export type BulkOffersInput = z.infer<typeof bulkOffersBody>;
+
+export const restoreOffersBody = z.strictObject({
+  ids: z.array(objectId).min(1).max(100),
+});
+export type RestoreOffersInput = z.infer<typeof restoreOffersBody>;
+
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Must be a slug");
 
 export const categoryParams = z.strictObject({ slug });

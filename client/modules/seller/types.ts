@@ -177,3 +177,53 @@ export type NewProduct = {
 };
 
 export type SubmittedProduct = { id: string; slug: string; status: "pending" };
+
+export const OFFER_TABS = ["all", "active", "paused", "low", "out"] as const;
+export type OfferTab = (typeof OFFER_TABS)[number];
+
+/** A row of My offers. `salePrice`/`saleEndsAt` only while a sale runs;
+ * `reserved` of `stock` are held by unpaid orders. */
+export type SellerOffer = {
+  id: string;
+  product: { id: string; slug: string; title: string; image: string | null };
+  variant: { label: string; hex: string | null };
+  price: number;
+  salePrice: number | null;
+  saleEndsAt: string | null;
+  stock: number;
+  reserved: number;
+  warrantyMonths: number;
+  shipsInDays: number;
+  note: string | null;
+  status: "active" | "paused" | "pending";
+};
+
+export type OffersMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: Record<OfferTab, number>;
+};
+
+export type OfferPatch = Partial<{
+  price: number;
+  salePrice: number | null;
+  saleEndsAt: string;
+  stock: number;
+  stockBy: 1 | -1;
+  warrantyMonths: number;
+  shipsInDays: number;
+  note: string | null;
+  status: "active" | "paused";
+}>;
+
+export type BulkAction = "pause" | "resume" | "delete";
+
+export type BulkResult = {
+  changed: number;
+  paused: number;
+  /** What changed, for Undo; `pausedIds`: held ones paused, not deleted. */
+  changedIds: string[];
+  pausedIds: string[];
+};

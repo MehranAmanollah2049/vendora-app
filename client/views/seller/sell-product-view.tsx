@@ -19,7 +19,7 @@ import { LoadingText } from "~/components/loading-text";
 import { ResponsiveSelect } from "~/components/responsive-select";
 import { Swap } from "~/components/swap";
 import { SELLER_NAV } from "~/config/nav";
-import { Link } from "~/i18n/navigation";
+import { Link, useRouter } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
@@ -43,24 +43,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import { AddVariantDialog } from "./add-variant-dialog";
+import { DAY, SALE_DAYS, type Form } from "./offer-form";
 import { PANEL, TILE } from "./sell-search-view";
 
 const HEAD =
   "md:border-border flex flex-col gap-[3px] px-4 pt-4 pb-3 md:border-b md:px-5 md:py-4";
 export const WARRANTY = [0, 6, 12, 24];
 export const SHIPS_IN = [1, 2, 3, 5];
-const SALE_DAYS = [7, 14, 30];
-const DAY = 86_400_000;
-
-type Form = {
-  price: string;
-  sale: string;
-  saleDays: string;
-  stock: string;
-  warranty: string;
-  ships: string;
-  note: string;
-};
 const BLANK: Form = {
   price: "",
   sale: "",
@@ -72,7 +61,7 @@ const BLANK: Form = {
 };
 
 /** What's wrong with a form, as message keys. */
-function problems(f: Form) {
+export function problems(f: Form) {
   const price = parseMoney(f.price);
   const sale = parseMoney(f.sale);
   return {
@@ -115,6 +104,7 @@ export function SellProductView({ id }: { id: string }) {
   const errorText = useErrorText();
   const { data: product, error } = useSellProduct(id);
   const create = useCreateOffers();
+  const router = useRouter();
   const [picked, setPicked] = useState<string[]>([]);
   const [forms, setForms] = useState<Record<string, Form>>({});
   const [tried, setTried] = useState(false);
@@ -150,9 +140,7 @@ export function SellProductView({ id }: { id: string }) {
               ? t("publishedReview")
               : t("published", { count: fresh.length }),
           );
-          setPicked([]);
-          setForms({});
-          setTried(false);
+          router.push(SELLER_NAV.offers.href);
         },
         onError: (e) => toast.error(errorText(e), { duration: TOAST_MS.error }),
       },
