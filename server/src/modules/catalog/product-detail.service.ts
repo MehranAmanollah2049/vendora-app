@@ -46,7 +46,7 @@ export async function productDetail(
   translateMissing(productId, product.description, locale);
   const summary = product.reviewSummary;
   requestSummary(product);
-  const [category, brand, variants, offers, stores, questionCount] =
+  const [category, brand, allVariants, offers, stores, questionCount] =
     await Promise.all([
       Category.findById(product.categoryId)
         .select("name slug ancestors attributes")
@@ -69,6 +69,15 @@ export async function productDetail(
       Question.countDocuments({ productId, status: "approved" }),
     ]);
   const { path, defs } = await withInherited(category);
+  // A seller color in review (PRD §4.2) isn't there for buyers yet.
+  const inReview = new Set(
+    (product.colors ?? []).flatMap((c) =>
+      c.status === "pending" ? c.value : [],
+    ),
+  );
+  const variants = allVariants.filter(
+    (v) => !inReview.has(v.attrs.color ?? ""),
+  );
 
   const now = new Date();
   const storeOf = new Map(stores.map((s) => [String(s._id), s]));

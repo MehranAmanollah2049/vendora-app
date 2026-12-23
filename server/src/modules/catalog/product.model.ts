@@ -18,6 +18,25 @@ const productSchema = new Schema<ProductFields>(
     ],
     specs: { type: Schema.Types.Mixed, default: {} },
     variantAxes: { type: [String], default: [] },
+    colors: {
+      type: [
+        new Schema(
+          {
+            value: { type: String, required: true },
+            label: { type: l10nSchema, required: true },
+            hex: { type: String, required: true, match: /^#[0-9A-F]{6}$/ },
+            status: {
+              type: String,
+              enum: ["pending", "approved"],
+              default: "pending",
+            },
+            storeId: { type: Schema.Types.ObjectId, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     status: { type: String, enum: PRODUCT_STATUSES, default: "pending" },
     createdBy: {
       userId: { type: Schema.Types.ObjectId, required: true },

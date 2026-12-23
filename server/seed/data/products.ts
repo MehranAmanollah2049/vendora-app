@@ -41,6 +41,7 @@ export type ProductDoc = {
   images: { url: string; alt: string }[];
   specs: Record<string, Spec>;
   variantAxes: string[];
+  colors: [];
   status: "approved";
   createdBy: { userId: Types.ObjectId; storeId: null };
   stats: ProductStats;
@@ -270,6 +271,7 @@ export function buildProducts(
       images: imageNames(e).map((n) => ({ url: imageUrl(n), alt: e.title })),
       specs: e.specs,
       variantAxes: Object.keys(e.axes),
+      colors: [],
       status: "approved",
       createdBy: { userId: oid("user:admin"), storeId: null },
       stats: {
