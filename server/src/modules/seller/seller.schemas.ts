@@ -242,3 +242,47 @@ export const suggestionBody = z
     }
   });
 export type SuggestionInput = z.infer<typeof suggestionBody>;
+
+export const SHIPMENT_TABS = ["active", "delivered", "cancelled"] as const;
+export type ShipmentTab = (typeof SHIPMENT_TABS)[number];
+
+export const shipmentsQuery = z.strictObject({
+  tab: z.enum(SHIPMENT_TABS).default("active"),
+  /** Part of an order number; anything else typed is dropped. */
+  q: z
+    .string()
+    .max(40)
+    .transform((q) => q.replace(/[^0-9a-z-]/gi, ""))
+    .optional(),
+  page,
+});
+export type ShipmentsQuery = z.infer<typeof shipmentsQuery>;
+
+export const shipmentParams = z.strictObject({ id: objectId });
+
+/** PRD §4.13.1: 6–30 letters, digits, spaces or dashes, kept upper case. */
+export const trackingNumber = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9 -]{6,30}$/, "Use 6–30 letters, digits, spaces or dashes")
+  .transform((n) => n.toUpperCase());
+
+export const shipmentStatusBody = z.strictObject({
+  status: z.enum(["checking", "sending", "delivered"]),
+  trackingNumber: trackingNumber.optional(),
+});
+export type ShipmentStatusBody = z.infer<typeof shipmentStatusBody>;
+
+export const trackingBody = z.strictObject({ trackingNumber });
+export type TrackingBody = z.infer<typeof trackingBody>;
+
+/** Why the store cancels a shipment: the choices of its dialog. */
+export const SELLER_CANCEL_REASONS = [
+  "out_of_stock",
+  "damaged",
+  "buyer_asked",
+] as const;
+export const sellerCancelBody = z.strictObject({
+  reason: z.enum(SELLER_CANCEL_REASONS),
+});
+export type SellerCancelBody = z.infer<typeof sellerCancelBody>;

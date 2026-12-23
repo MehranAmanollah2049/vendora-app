@@ -4,7 +4,14 @@
 // only adapts phones. Every value placed in the HTML is escaped.
 import { getEnv } from "../config/env.js";
 import type { MailMessage } from "./drivers/mail.js";
-import { isRtl, localizeDigits, type Locale } from "./locale.js";
+import {
+  isRtl,
+  localize,
+  localePath,
+  localizeDigits,
+  type L10n,
+  type Locale,
+} from "./locale.js";
 
 type Email = Omit<MailMessage, "to">;
 
@@ -40,13 +47,22 @@ type Layout = {
   text: string;
   /** Why this email was sent. */
   why: string;
+  /** Order emails: a "Notification settings" link in the footer, and no
+   * security tip. */
+  settings?: { label: string; url: string };
 };
 
 const SMALL = "margin:0;font-size:13px;line-height:1.6;color:#5E626A";
 
 /** The one layout: logo row, title, lead, content, security tip, footer. */
 function render(email: Layout): Email {
-  const { locale, subject, title, lead, why } = email;
+  const { locale, subject, title, lead, why, settings } = email;
+  const tip = settings
+    ? ""
+    : `<p style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#F6F6F7;font-size:13px;line-height:1.5;color:#5E626A">${escapeHtml(TIP[locale])}</p>`;
+  const settingsLink = settings
+    ? `<br><a href="${escapeHtml(settings.url)}" style="color:#5E626A;text-decoration:none;font-weight:500">${escapeHtml(settings.label)}</a>`
+    : "";
   const rtl = isRtl(locale);
   const font = rtl
     ? "Tahoma,'Segoe UI',Arial,sans-serif"
@@ -83,15 +99,23 @@ function render(email: Layout): Email {
 <h1 class="em-title" style="margin:0 0 16px;font-size:26px;line-height:1.2;font-weight:700">${escapeHtml(title)}</h1>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#33363C">${escapeHtml(lead)}</p>
 ${email.html}
-<p style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#F6F6F7;font-size:13px;line-height:1.5;color:#5E626A">${escapeHtml(TIP[locale])}</p>
+${tip}
 </td></tr>
 </table>
-<p style="max-width:544px;margin:18px auto 0;font-size:12px;line-height:1.6;color:#8A8E96;text-align:center">${escapeHtml(why)}<br>${escapeHtml(PRACTICE[locale])}</p>
+<p style="max-width:544px;margin:18px auto 0;font-size:12px;line-height:1.6;color:#8A8E96;text-align:center">${escapeHtml(why)}${settingsLink}<br>${escapeHtml(PRACTICE[locale])}</p>
 </td></tr></table>
 </body>
 </html>`;
 
-  const text = [title, lead, email.text, TIP[locale], why, PRACTICE[locale]];
+  const text = [
+    title,
+    lead,
+    email.text,
+    ...(settings ? [] : [TIP[locale]]),
+    why,
+    ...(settings ? [`${settings.label}: ${settings.url}`] : []),
+    PRACTICE[locale],
+  ];
   return { subject, html, text: text.join("\n\n") };
 }
 
@@ -398,5 +422,181 @@ function codeEmail(copy: Copy[Locale], code: string, locale: Locale): Email {
 <p style="${SMALL}">${escapeHtml(copy.fine)}</p>`,
     text: `${shown}\n\n${copy.fine}`,
     why: copy.why,
+  });
+}
+
+// Dates and money as the client writes them (`client/lib/numbers.ts`).
+const INTL: Record<Locale, string> = {
+  en: "en-US",
+  fa: "fa-IR-u-nu-arabext-ca-persian",
+  ar: "ar-IQ-u-nu-arabext-ca-gregory",
+  ckb: "ar-IQ-u-nu-arabext-ca-gregory",
+};
+const money = (cents: number, locale: Locale) =>
+  new Intl.NumberFormat(INTL[locale], {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100);
+const day = (at: Date, locale: Locale) =>
+  new Intl.DateTimeFormat(INTL[locale], { dateStyle: "medium" }).format(at);
+
+const SHIPPED: Record<
+  Locale,
+  Record<
+    | "subject"
+    | "title"
+    | "lead"
+    | "leadPart"
+    | "why"
+    | "total"
+    | "track"
+    | "qty"
+    | "from"
+    | "settings",
+    string
+  > & { steps: [string, string, string, string] }
+> = {
+  en: {
+    subject: "Your order {number} is on the way",
+    title: "Your order is on the way",
+    lead: "Good news, {name}! {store} shipped your order {number}. It should arrive by {date}.",
+    leadPart:
+      "Good news, {name}! {store} shipped part of your order {number}. It should arrive by {date}.",
+    why: "You get this email because you placed an order on Vendora.",
+    total: "Order total",
+    track: "Track your order",
+    qty: "Qty {qty}",
+    from: "from {store}",
+    settings: "Notification settings",
+    steps: ["Placed", "Paid", "Shipped", "Delivered"],
+  },
+  fa: {
+    subject: "سفارش {number} در راه است",
+    title: "سفارشتان در راه است",
+    lead: "خبر خوب، {name}! {store} سفارش {number} را فرستاد. تا {date} به دستتان می‌رسد.",
+    leadPart:
+      "خبر خوب، {name}! {store} بخشی از سفارش {number} را فرستاد. تا {date} به دستتان می‌رسد.",
+    why: "این ایمیل را گرفتید چون در Vendora سفارش داده‌اید.",
+    total: "جمع سفارش",
+    track: "پیگیری سفارش",
+    qty: "تعداد {qty}",
+    from: "از {store}",
+    settings: "تنظیمات اعلان‌ها",
+    steps: ["ثبت شد", "پرداخت شد", "ارسال شد", "تحویل شد"],
+  },
+  ar: {
+    subject: "طلبك {number} في الطريق",
+    title: "طلبك في الطريق",
+    lead: "خبر سار يا {name}! شحن {store} طلبك {number}. سيصل قبل {date}.",
+    leadPart:
+      "خبر سار يا {name}! شحن {store} جزءًا من طلبك {number}. سيصل قبل {date}.",
+    why: "وصلتك هذه الرسالة لأنك طلبت من Vendora.",
+    total: "مجموع الطلب",
+    track: "تتبّع طلبك",
+    qty: "الكمية {qty}",
+    from: "من {store}",
+    settings: "إعدادات الإشعارات",
+    steps: ["تم الطلب", "تم الدفع", "تم الشحن", "تم التسليم"],
+  },
+  ckb: {
+    subject: "داواکارییەکەت {number} لە ڕێگادایە",
+    title: "داواکارییەکەت لە ڕێگادایە",
+    lead: "هەواڵی خۆش، {name}! {store} داواکارییەکەت {number}ی نارد. تا {date} دەگات.",
+    leadPart:
+      "هەواڵی خۆش، {name}! {store} بەشێک لە داواکارییەکەت {number}ی نارد. تا {date} دەگات.",
+    why: "ئەم ئیمەیڵەت بۆ هات چونکە لە Vendora داواکاریت کردووە.",
+    total: "کۆی داواکاری",
+    track: "بەدواداچوونی داواکاری",
+    qty: "ژمارە {qty}",
+    from: "لە {store}",
+    settings: "ڕێکخستنی ئاگادارکردنەوەکان",
+    steps: ["تۆمارکرا", "پارەدرا", "نێردرا", "گەیشت"],
+  },
+};
+
+const fill = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
+
+/** "Your order is on the way" (PRD §4.19, board `EmailOrderShipped`): sent
+ * when a shipment goes to `sending`. */
+export function orderShippedEmail(
+  order: {
+    name: string;
+    store: string;
+    number: string;
+    orderId: string;
+    /** The order has other shipments. */
+    partial: boolean;
+    arriveBy: Date;
+    /** Cents, the whole order. */
+    total: number;
+    items: {
+      title: L10n;
+      image: string;
+      variantLabel: string;
+      unitPrice: number;
+      qty: number;
+    }[];
+  },
+  locale: Locale,
+): Email {
+  const c = SHIPPED[locale];
+  const number = order.number;
+  const values = {
+    name: order.name,
+    store: order.store,
+    number,
+    date: day(order.arriveBy, locale),
+  };
+  const url = (path: string) =>
+    new URL(localePath(locale, path), getEnv().APP_URL).href;
+  const track = url(`/account/orders/${order.orderId}`);
+  const settings = url("/account/notifications?tab=settings");
+  const rows = order.items.map((i) => {
+    const sub = [
+      i.variantLabel,
+      fill(c.qty, { qty: localizeDigits(String(i.qty), locale) }),
+      fill(c.from, { store: order.store }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      title: localize(i.title, locale),
+      sub,
+      image: i.image && new URL(i.image, getEnv().APP_URL).href,
+      price: money(i.unitPrice * i.qty, locale),
+    };
+  });
+  // The bar: Placed and Paid done, Shipped now, Delivered to come.
+  const steps = c.steps
+    .map((name, i) => {
+      const bar = i === 2 ? "#D61F3A" : i < 2 ? "#0F1012" : "#EBEBED";
+      const color = i < 3 ? "#0F1012" : "#8A8E96";
+      return `<td width="25%" style="padding-inline-end:4px;vertical-align:top"><div style="height:4px;border-radius:2px;background:${bar}"></div><div style="padding-top:8px;font-size:12px;font-weight:500;color:${color}">${escapeHtml(name)}</div></td>`;
+    })
+    .join("");
+  const items = rows
+    .map(
+      (r, i) =>
+        `<tr><td style="padding:12px 14px;${i ? "border-top:1px solid #EBEBED" : ""}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="48" style="width:48px;height:48px;border-radius:10px;background:#F6F6F7">${r.image ? `<img src="${escapeHtml(r.image)}" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border-radius:10px;object-fit:contain">` : ""}</td><td style="padding:0 12px;font-size:14px;font-weight:600">${escapeHtml(r.title)}<br><span style="font-size:13px;font-weight:400;color:#5E626A">${escapeHtml(r.sub)}</span></td><td style="font-size:14px;font-weight:700;white-space:nowrap">${escapeHtml(r.price)}</td></tr></table></td></tr>`,
+    )
+    .join("");
+  const total = money(order.total, locale);
+  return render({
+    locale,
+    subject: fill(c.subject, values),
+    title: c.title,
+    lead: fill(order.partial ? c.leadPart : c.lead, values),
+    html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px" aria-label="${escapeHtml(c.title)}"><tr>${steps}</tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border:1px solid #EBEBED;border-radius:12px;border-collapse:separate">${items}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-size:14px;color:#5E626A">${escapeHtml(c.total)}</td><td style="text-align:${isRtl(locale) ? "left" : "right"};font-size:16px;font-weight:800">${escapeHtml(total)}</td></tr></table>
+${button(c.track, track)}`,
+    text: [
+      ...rows.map((r) => `${r.title} (${r.sub}) ${r.price}`),
+      `${c.total}: ${total}`,
+      `${c.track}: ${track}`,
+    ].join("\n"),
+    why: c.why,
+    settings: { label: c.settings, url: settings },
   });
 }

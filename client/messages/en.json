@@ -1166,6 +1166,22 @@
         "created": {
           "title": "New order to send",
           "body": "Order {number} has items from your store."
+        },
+        "checking": {
+          "title": "Order {number} is being checked",
+          "body": "The store is getting your items ready."
+        },
+        "sending": {
+          "title": "Order {number} is on the way",
+          "body": "Track it on your order page."
+        },
+        "delivered": {
+          "title": "Order {number} was delivered",
+          "body": "Enjoy! You can now review what you got."
+        },
+        "cancelled": {
+          "title": "A shipment of order {number} was cancelled",
+          "body": "The store cancelled it. Your money is back in your wallet."
         }
       },
       "email": {
@@ -2125,6 +2141,87 @@
       "unchanged": "Change the text first",
       "sent": "Suggestion sent. An admin checks it.",
       "send": "Send suggestion"
+    },
+    "shipments": {
+      "title": "Shipments",
+      "one": "Shipment",
+      "intro": "Vendora delivers every order. You see each step and what you earn.",
+      "tabs": {
+        "active": "Active",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      },
+      "cols": {
+        "order": "Order",
+        "buyer": "Buyer",
+        "items": "Items",
+        "status": "Status",
+        "net": "Your net",
+        "open": "Open"
+      },
+      "of": "of {amount}",
+      "open": "Open {number}",
+      "empty": "No shipments",
+      "noMatch": "No shipment matches “{q}”.",
+      "emptyText": {
+        "active": "Nothing to send right now. New orders show up here.",
+        "delivered": "Delivered shipments show up here.",
+        "cancelled": "No cancelled shipments."
+      },
+      "loadFailed": "Couldn't load shipments",
+      "retry": "Try again",
+      "all": "All shipments",
+      "shipment": "Shipment {number}",
+      "paidLine": "Paid {date} · {buyer}, {city}",
+      "status": "Status",
+      "statusHint": "Move it forward when it's ready. The buyer sees every step.",
+      "cancelledByYou": "You cancelled it on {date}. The buyer got their money back in their wallet.",
+      "cancelledByBuyer": "The buyer cancelled it on {date} and got their money back in their wallet.",
+      "trackingLabel": "Tracking number",
+      "trackingAddText": "Add it now, or when you mark it as sending.",
+      "preTrack": "Shown to the buyer once it ships.",
+      "add": "Add",
+      "edit": "Edit",
+      "next": {
+        "checking": "Start checking",
+        "sending": "Mark as sending",
+        "delivered": "Mark as delivered"
+      },
+      "cancel": "Cancel shipment",
+      "keep": "Keep it",
+      "items": "Items",
+      "buyer": "Buyer",
+      "shipsTo": "Ships to {city}",
+      "money": "Your money",
+      "code": "Your code {code}",
+      "commission": "Commission ({rate})",
+      "net": "Your net",
+      "pending": "Pending. It moves to your available balance once the buyer gets it.",
+      "released": "Released to your available balance on {date}.",
+      "reversed": "Reversed. The buyer cancelled before it shipped.",
+      "reversedByYou": "Reversed. You cancelled before it shipped.",
+      "addTitle": "Add tracking number",
+      "editTitle": "Edit tracking number",
+      "trackingTextLater": "The buyer sees this number on their order page once it is sending.",
+      "trackingText": "The buyer sees this number on their order page.",
+      "trackingError": "Use 6–30 letters, digits, spaces or dashes.",
+      "carrier": "Carrier: {carrier}",
+      "save": "Save",
+      "cancelTitle": "Cancel this shipment?",
+      "cancelText": "The buyer gets {amount} back in their wallet and the items go back in stock.",
+      "reason": "Reason",
+      "reasons": {
+        "out_of_stock": "Out of stock",
+        "damaged": "Item is damaged",
+        "buyer_asked": "Buyer asked me to"
+      },
+      "toasts": {
+        "checking": "Checking started",
+        "sending": "Marked as sending. The buyer can track it now.",
+        "delivered": "Delivered. {amount} moved to your available balance.",
+        "tracking": "Tracking number saved",
+        "cancelled": "Shipment cancelled. The buyer got a refund."
+      }
     }
   },
   "l10n": {

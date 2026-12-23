@@ -23,6 +23,7 @@ export function checkDemoData(ctx: SeedContext): string[] {
     ...checkProducts(data),
     ...checkTotals(ctx, data),
     ...checkLedger(data),
+    ...checkPendingSales(data),
   );
   return problems;
 }
@@ -185,6 +186,24 @@ function checkLedger({ accounts, ledgerEntries }: DemoData): string[] {
         : [`account ${account.owner}: ${bucket} isn't the sum of its entries`];
     }),
   );
+}
+
+/** A shipment still on its way holds its sale as pending money, so its store
+ * can deliver it: delivering moves exactly that out of pending (9F). */
+function checkPendingSales({ shipments, ledgerEntries }: DemoData): string[] {
+  return shipments
+    .filter((s) => ["paid", "checking", "sending"].includes(s.status))
+    .filter(
+      (s) =>
+        !ledgerEntries.some(
+          (e) =>
+            e.kind === "sale_pending" &&
+            e.bucket === "pending" &&
+            e.amount === s.sellerNet &&
+            e.ref.shipmentId?.equals(s._id),
+        ),
+    )
+    .map((s) => `shipment ${s._id.toHexString()}: no pending sale to deliver`);
 }
 
 /** The amounts PRD §18.3 and task 0G promise. */

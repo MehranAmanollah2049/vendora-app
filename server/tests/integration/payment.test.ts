@@ -103,6 +103,9 @@ describe("paying from the wallet", () => {
     const sales = async () =>
       (await Product.findById(a.productId).lean())!.stats.salesCount;
     const before = await sales();
+    // The demo's shipments on their way already hold some pending money.
+    const storeBefore = (await accountOf(`store:${String(b.storeId)}`))!;
+    const platformBefore = (await accountOf("platform"))!;
 
     const res = await pay(me, cart, { paymentMethod: "wallet" }).expect(201);
     await settleAfterResponse();
@@ -117,12 +120,13 @@ describe("paying from the wallet", () => {
     expect(shipments.map((s) => s.status)).toEqual(["paid", "paid"]);
     const sold = shipments.find((s) => s.storeId.equals(b.storeId))!;
     expect(await accountOf(`store:${String(b.storeId)}`)).toMatchObject({
-      available: 0,
-      pending: sold.sellerNet,
+      available: storeBefore.available,
+      pending: storeBefore.pending + sold.sellerNet,
     });
     expect(await accountOf("platform")).toMatchObject({
-      available: sold.commission + cart.totals.shipping,
-      pending: 2 * a.price,
+      available:
+        platformBefore.available + sold.commission + cart.totals.shipping,
+      pending: platformBefore.pending + 2 * a.price,
     });
 
     expect(await Offer.findById(a._id).lean()).toMatchObject({

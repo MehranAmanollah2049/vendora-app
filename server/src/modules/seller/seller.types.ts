@@ -211,3 +211,45 @@ export type SellerSuggestion = {
 };
 
 export type ProductTabCounts = { submissions: number; suggestions: number };
+
+type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
+
+/** `GET /seller/shipments` (PRD §7.3). Money is cents. */
+export type SellerShipmentRow = {
+  id: string;
+  orderNumber: string;
+  paidAt: string;
+  buyer: { name: string; city: string };
+  status: ShipmentStatus;
+  subtotal: number;
+  sellerNet: number;
+  /** The first 3. */
+  items: { title: string; image: string; qty: number }[];
+};
+export type ShipmentCounts = {
+  active: number;
+  delivered: number;
+  cancelled: number;
+};
+
+/** `GET /seller/shipments/:id`. */
+export type SellerShipment = Omit<SellerShipmentRow, "items"> & {
+  history: { status: ShipmentStatus; at: string; by: string }[];
+  /** Set by the seller (or auto-process) once there is one. */
+  tracking: { number: string; carrier: string } | null;
+  items: {
+    title: string;
+    image: string;
+    variantLabel: string;
+    qty: number;
+    unitPrice: number;
+  }[];
+  sellerDiscount: number;
+  /** The store's own code the buyer used, if any. */
+  code: string | null;
+  /** What the buyer gets back if it is cancelled. */
+  refund: number;
+  /** 0.05 = 5%. */
+  commissionRate: number;
+  commission: number;
+};

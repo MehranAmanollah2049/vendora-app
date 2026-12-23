@@ -17,7 +17,18 @@ import {
   restoreOffers,
   updateOffer,
 } from "./offers.service.js";
+import {
+  advanceShipment,
+  generateTrackingNumber,
+  setTracking,
+} from "../orders/shipment.service.js";
+import { cancelPaidShipment } from "../orders/order.service.js";
 import { storeOf } from "./seller.guard.js";
+import {
+  getShipment,
+  listShipments,
+  SHIPMENTS_PER_PAGE,
+} from "./shipments.service.js";
 import type {
   AddVariantInput,
   BulkOffersInput,
@@ -29,6 +40,10 @@ import type {
   OffersQuery,
   PageQuery,
   RestoreOffersInput,
+  SellerCancelBody,
+  ShipmentsQuery,
+  ShipmentStatusBody,
+  TrackingBody,
   SuggestionInput,
   TranslateInput,
 } from "./seller.schemas.js";
@@ -218,4 +233,71 @@ export const suggestController: RequestHandler = async (req, res) => {
       req.body as SuggestionInput,
     ),
   });
+};
+
+export const shipmentsController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as ShipmentsQuery;
+  const { data, total, counts } = await listShipments(
+    storeOf(req),
+    query,
+    requestLocale(req),
+  );
+  const limit = SHIPMENTS_PER_PAGE;
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      counts,
+    },
+  });
+};
+
+/** Every shipment action answers with the shipment as it is now. */
+const shipmentOf = async (req: Parameters<RequestHandler>[0]) => ({
+  data: await getShipment(
+    storeOf(req),
+    req.params.id as string,
+    requestLocale(req),
+  ),
+});
+
+export const shipmentController: RequestHandler = async (req, res) => {
+  res.json(await shipmentOf(req));
+};
+
+export const shipmentStatusController: RequestHandler = async (req, res) => {
+  const { status, trackingNumber } = req.body as ShipmentStatusBody;
+  await advanceShipment(
+    storeOf(req),
+    req.params.id as string,
+    status,
+    { by: "seller", userId: authOf(req).user._id },
+    trackingNumber,
+  );
+  res.json(await shipmentOf(req));
+};
+
+export const trackingController: RequestHandler = async (req, res) => {
+  const { trackingNumber } = req.body as TrackingBody;
+  await setTracking(storeOf(req), req.params.id as string, trackingNumber);
+  res.json(await shipmentOf(req));
+};
+
+export const sellerCancelController: RequestHandler = async (req, res) => {
+  const { reason } = req.body as SellerCancelBody;
+  // Out of the store's scope: 404 before anything moves.
+  await getShipment(storeOf(req), req.params.id as string, "en");
+  await cancelPaidShipment(req.params.id as string, {
+    by: "seller",
+    userId: authOf(req).user._id,
+    note: reason,
+  });
+  res.json(await shipmentOf(req));
+};
+
+export const trackingNumberController: RequestHandler = (_req, res) => {
+  res.json({ data: { trackingNumber: generateTrackingNumber() } });
 };

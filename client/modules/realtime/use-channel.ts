@@ -8,6 +8,7 @@ import { authKeys } from "~/modules/auth/queries";
 import { cartKeys } from "~/modules/cart/queries";
 import { orderKeys } from "~/modules/orders/keys";
 import { requestKeys } from "~/modules/requests/keys";
+import { sellerKeys } from "~/modules/seller/queries";
 import { notificationKeys } from "~/modules/notifications/keys";
 import { reviewKeys } from "~/modules/reviews/queries";
 import { walletKeys } from "~/modules/wallet/keys";
@@ -28,6 +29,9 @@ const STALE: Record<string, readonly QueryKey[]> = {
   // Approved: the new panel shows in the menu without a reload (PRD §4.23).
   "request.updated": [requestKeys.all, authKeys.me()],
   "me.updated": [authKeys.me()],
+  // The store's channel: the lists, a shipment's page, the badges (9F).
+  "shipment.created": [sellerKeys.all],
+  "shipment.updated": [sellerKeys.all],
 };
 
 /** Keeps the cache fresh from a channel's events; `null` listens to nothing.

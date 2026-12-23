@@ -37,6 +37,11 @@ import type {
   SellerOffer,
   SellProduct,
   SubmittedProduct,
+  SellerCancelReason,
+  SellerShipment,
+  SellerShipmentRow,
+  ShipmentsMeta,
+  ShipmentTab,
 } from "./types";
 import { OFFER_TABS } from "./types";
 
@@ -60,6 +65,15 @@ export const sellerKeys = {
     page: number | "all",
   ) => ["seller", "my-products", kind, locale, page] as const,
   submission: (id: string) => ["seller", "submission", id] as const,
+  shipments: ["seller", "shipments"] as const,
+  shipmentList: (
+    locale: string,
+    tab: ShipmentTab,
+    q: string,
+    page: number | "all",
+  ) => ["seller", "shipments", "list", locale, tab, q, page] as const,
+  shipment: (id: string, locale: string) =>
+    ["seller", "shipments", "one", locale, id] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -402,3 +416,77 @@ export function useSuggestEdit(productId: string) {
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });
 }
+
+/** Shipments in a tab: one page on desktop (`page`), every page so far on
+ * phones (`null`, the next on scroll). */
+export function useSellerShipments(
+  tab: ShipmentTab,
+  q: string,
+  page: number | null,
+  on: boolean,
+) {
+  const locale = useLocale();
+  return useInfiniteQuery({
+    queryKey: sellerKeys.shipmentList(locale, tab, q, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<SellerShipmentRow, ShipmentsMeta>(
+        `/seller/shipments?${new URLSearchParams({ tab, q, page: String(pageParam) })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useHasStore() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSellerShipment(id: string) {
+  const query = useQuery({
+    queryKey: sellerKeys.shipment(id, useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<SellerShipment>(`/seller/shipments/${id}`, { signal }),
+    enabled: useHasStore(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** The shipment actions: each answers with the shipment as it is now. */
+export function useShipmentAction(id: string) {
+  const queryClient = useQueryClient();
+  const locale = useLocale();
+  return useMutation({
+    mutationFn: (
+      action:
+        | {
+            kind: "status";
+            status: "checking" | "sending" | "delivered";
+            trackingNumber?: string;
+          }
+        | { kind: "tracking"; trackingNumber: string }
+        | { kind: "cancel"; reason: SellerCancelReason },
+    ) => {
+      const path = `/seller/shipments/${id}`;
+      if (action.kind === "tracking") {
+        return api.patch<SellerShipment>(`${path}/tracking`, {
+          trackingNumber: action.trackingNumber,
+        });
+      }
+      const { kind, ...body } = action;
+      return api.post<SellerShipment>(`${path}/${kind}`, body);
+    },
+    onSuccess: (shipment) => {
+      queryClient.setQueryData(sellerKeys.shipment(id, locale), shipment);
+      // The lists, the tab counts and the sidebar badge.
+      void queryClient.invalidateQueries({ queryKey: sellerKeys.all });
+    },
+  });
+}
+
+/** A fresh number to prefill the tracking dialog with. */
+export const fetchTrackingNumber = () =>
+  api
+    .get<{ trackingNumber: string }>("/seller/tracking-number")
+    .then((d) => d.trackingNumber);
