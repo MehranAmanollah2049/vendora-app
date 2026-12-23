@@ -57,3 +57,76 @@ export type SellerDashboard = {
   }[];
   checklist: { storePage: boolean; code: boolean } | null;
 };
+
+/** What a "sell this" hit and the picked product's head show. */
+type ProductHead = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  brand: string | null;
+  category: string;
+  sellerCount: number;
+  /** The lowest price now; `null` when nobody has it in stock. */
+  fromPrice: number | null;
+};
+
+/** `GET /seller/catalog?q&category`. */
+export type CatalogHit = ProductHead & {
+  variantCount: number;
+  /** Variants the store has an offer on. */
+  mineCount: number;
+};
+
+export type SellerOfferStatus = "active" | "paused" | "pending";
+
+export type SellAxis = {
+  key: string;
+  name: string;
+  type: "color" | "select";
+  /** `pending`: a seller color in review. */
+  options: {
+    value: string;
+    label: string;
+    hex: string | null;
+    pending: boolean;
+  }[];
+};
+
+export type SellVariant = {
+  id: string;
+  attrs: Record<string, string>;
+  label: string;
+  hex: string | null;
+  pending: boolean;
+  offer: {
+    id: string;
+    price: number;
+    stock: number;
+    status: SellerOfferStatus;
+  } | null;
+};
+
+/** `GET /seller/catalog/:id`. */
+export type SellProduct = ProductHead & {
+  axes: SellAxis[];
+  variants: SellVariant[];
+};
+
+/** `POST /seller/products/:id/variants`. */
+export type NewVariant = {
+  attrs: Record<string, string>;
+  color?: { name: string; hex: string };
+};
+
+/** One of `POST /seller/offers`'s `offers`. */
+export type NewOffer = {
+  variantId: string;
+  price: number;
+  salePrice?: number;
+  saleEndsAt?: string;
+  stock: number;
+  warrantyMonths: number;
+  shipsInDays: number;
+  note?: string;
+};
