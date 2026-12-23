@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 
+import { ValidationError } from "../../lib/errors.js";
 import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
 import { sellerDashboard, sellerSummary } from "./dashboard.service.js";
@@ -23,6 +24,15 @@ import {
   setTracking,
 } from "../orders/shipment.service.js";
 import { cancelPaidShipment } from "../orders/order.service.js";
+import { depositKey } from "../wallet/wallet.schemas.js";
+import {
+  getEarnings,
+  LEDGER_PER_PAGE,
+  listLedger,
+  listWithdrawals,
+  requestWithdrawal,
+  WITHDRAWALS_PER_PAGE,
+} from "./earnings.service.js";
 import { storeOf } from "./seller.guard.js";
 import {
   getShipment,
@@ -34,6 +44,8 @@ import type {
   BulkOffersInput,
   CatalogQuery,
   DashboardQuery,
+  LedgerQuery,
+  WithdrawalInput,
   NewOffersInput,
   NewProductInput,
   OfferPatch,
@@ -300,4 +312,45 @@ export const sellerCancelController: RequestHandler = async (req, res) => {
 
 export const trackingNumberController: RequestHandler = (_req, res) => {
   res.json({ data: { trackingNumber: generateTrackingNumber() } });
+};
+
+const pageMeta = (page: number, limit: number, total: number) => ({
+  page,
+  limit,
+  total,
+  totalPages: Math.ceil(total / limit),
+});
+
+export const earningsController: RequestHandler = async (req, res) => {
+  res.json({ data: await getEarnings(storeOf(req)) });
+};
+
+export const ledgerController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as LedgerQuery;
+  const { data, total, empty } = await listLedger(storeOf(req), query);
+  res.json({
+    data,
+    meta: { ...pageMeta(query.page, LEDGER_PER_PAGE, total), empty },
+  });
+};
+
+export const withdrawalsController: RequestHandler = async (req, res) => {
+  const { page } = req.query as unknown as PageQuery;
+  const { data, total } = await listWithdrawals(storeOf(req), page);
+  res.json({ data, meta: pageMeta(page, WITHDRAWALS_PER_PAGE, total) });
+};
+
+const KEY_HEADER = "Idempotency-Key";
+
+export const requestWithdrawalController: RequestHandler = async (req, res) => {
+  const key = depositKey.safeParse(req.get(KEY_HEADER));
+  if (!key.success) {
+    throw new ValidationError({ [KEY_HEADER]: "Must be a UUID" });
+  }
+  const data = await requestWithdrawal(
+    storeOf(req),
+    key.data,
+    req.body as WithdrawalInput,
+  );
+  res.status(201).json({ data });
 };

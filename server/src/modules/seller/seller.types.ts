@@ -1,5 +1,7 @@
 import type { OfferFields } from "../catalog/offer.model.js";
 import type { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
+import type { LedgerEntryFields } from "../wallet/ledger-entry.model.js";
+import type { WithdrawalFields } from "../wallet/withdrawal.model.js";
 
 /** `GET /seller/summary` (PRD §7.3): what every seller page's frame shows. */
 export type SellerSummary = {
@@ -252,4 +254,42 @@ export type SellerShipment = Omit<SellerShipmentRow, "items"> & {
   /** 0.05 = 5%. */
   commissionRate: number;
   commission: number;
+};
+
+/** `GET /seller/earnings` (PRD §4.24). Money is cents. */
+export type SellerEarnings = {
+  available: number;
+  pending: number;
+  /** Released sales plus what is still pending. */
+  lifetimeNet: number;
+  /** On delivered sales. */
+  commissionPaid: number;
+  commissionRate: number;
+  /** The last withdrawal's, to prefill the next. */
+  bank: { holderName: string; iban: string } | null;
+};
+
+/** A row of `GET /seller/earnings/ledger`. */
+export type SellerLedgerEntry = {
+  id: string;
+  kind: LedgerEntryFields["kind"];
+  bucket: LedgerEntryFields["bucket"];
+  /** Signed. */
+  amount: number;
+  balanceAfter: number;
+  at: Date;
+  order: { id: string; number: string } | null;
+  /** The withdrawal's bank, on `withdrawal` / `withdrawal_reversed`. */
+  ibanLast4: string | null;
+};
+
+/** A row of `GET /seller/withdrawals`. */
+export type SellerWithdrawal = {
+  id: string;
+  amount: number;
+  ibanLast4: string;
+  status: WithdrawalFields["status"];
+  /** On `rejected`. */
+  reason: string | null;
+  createdAt: Date;
 };

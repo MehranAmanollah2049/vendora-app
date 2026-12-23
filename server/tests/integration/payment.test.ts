@@ -28,7 +28,10 @@ import {
   type AccountOwner,
 } from "../../src/modules/wallet/account.model.js";
 import { LedgerEntry } from "../../src/modules/wallet/ledger-entry.model.js";
-import { postToWallet } from "../../src/modules/wallet/ledger.service.js";
+import {
+  postEntry,
+  postToWallet,
+} from "../../src/modules/wallet/ledger.service.js";
 import { inTransaction } from "../../src/lib/after-commit.js";
 import { type Jar } from "../helpers/auth.js";
 import {
@@ -413,6 +416,17 @@ describe("discount codes", () => {
   });
 
   it("can take the platform below zero, never a store", async () => {
+    // The demo platform has earned commission: start it from nothing.
+    const earned = (await accountOf("platform"))?.available ?? 0;
+    await inTransaction((session) =>
+      postEntry(session, {
+        owner: "platform",
+        bucket: "available",
+        amount: -earned,
+        kind: "admin_adjustment",
+        ref: {},
+      }),
+    );
     await code({ value: 90 });
     await topUp(me.user, 10_000_000);
     const cart = await add(me.jar, b);

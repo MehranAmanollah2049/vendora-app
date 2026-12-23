@@ -148,7 +148,7 @@ describe("POST /api/v1/seller/shipments/:id/status", () => {
     expect(mail.subject).toMatch(/is on the way/);
     expect(mail.text).toContain(`/account/orders/${orderId}`);
 
-    const pending = (await store())!.pending;
+    const { pending, available } = (await store())!;
     const done = shipment(await step(shipmentId, "delivered").expect(200));
     expect(done.history.map((h) => h.status)).toEqual([
       "paid",
@@ -158,9 +158,14 @@ describe("POST /api/v1/seller/shipments/:id/status", () => {
     ]);
     expect((await store())!).toMatchObject({
       pending: pending - done.sellerNet,
-      available: done.sellerNet,
+      available: available + done.sellerNet,
     });
-    expect(await LedgerEntry.countDocuments({ kind: "sale_released" })).toBe(2);
+    expect(
+      await LedgerEntry.countDocuments({
+        kind: "sale_released",
+        "ref.shipmentId": shipmentId,
+      }),
+    ).toBe(2);
     // Vendora's shipment is still on its way.
     expect((await Order.findById(orderId).lean())!.status).toBe("paid");
     await settleAfterResponse();
@@ -183,12 +188,13 @@ describe("POST /api/v1/seller/shipments/:id/status", () => {
       status: trusted({ $in: ["paid", "checking", "sending"] }),
     }).lean())!;
     const id = demo._id.toHexString();
+    const { available } = (await store())!;
     for (const status of ["checking", "sending", "delivered"].slice(
       ["paid", "checking", "sending"].indexOf(demo.status),
     )) {
       await step(id, status, "VX0000000002").expect(200);
     }
-    expect((await store())!.available).toBe(demo.sellerNet);
+    expect((await store())!.available).toBe(available + demo.sellerNet);
   });
 
   it("uses the number saved earlier, and skips the email when orders news is off", async () => {

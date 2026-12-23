@@ -286,3 +286,26 @@ export const sellerCancelBody = z.strictObject({
   reason: z.enum(SELLER_CANCEL_REASONS),
 });
 export type SellerCancelBody = z.infer<typeof sellerCancelBody>;
+
+/** Earnings → Ledger tabs (PRD §12.7). */
+export const LEDGER_BUCKETS = ["all", "available", "pending"] as const;
+
+export const ledgerQuery = z.strictObject({
+  bucket: z.enum(LEDGER_BUCKETS).default("all"),
+  page,
+});
+export type LedgerQuery = z.infer<typeof ledgerQuery>;
+
+/** $10 at least (PRD §4.24), in cents. */
+export const MIN_WITHDRAWAL = 1000;
+
+export const withdrawalBody = z.strictObject({
+  amount: z.number().int().min(MIN_WITHDRAWAL),
+  holderName: z.string().trim().min(3).max(80),
+  // Fake, format-checked only: kept without spaces, upper case.
+  iban: z
+    .string()
+    .transform((s) => s.replace(/\s+/g, "").toUpperCase())
+    .pipe(z.string().regex(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/, "Check the IBAN")),
+});
+export type WithdrawalInput = z.infer<typeof withdrawalBody>;
