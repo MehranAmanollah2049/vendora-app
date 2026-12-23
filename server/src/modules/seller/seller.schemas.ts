@@ -360,3 +360,39 @@ export const codeScopeQuery = z.strictObject({
   q: z.string().trim().max(100).default(""),
 });
 export type CodeScopeQuery = z.infer<typeof codeScopeQuery>;
+
+/** Words to look for in a post; matched literally. */
+const postSearch = z.string().trim().max(100).optional();
+
+export const sellerReviewsQuery = z.strictObject({
+  product: objectId.optional(),
+  /** `5`: five stars; `low`: one to four. */
+  stars: z.enum(["5", "low"]).optional(),
+  q: postSearch,
+  page,
+});
+export type SellerReviewsQuery = z.infer<typeof sellerReviewsQuery>;
+
+export const sellerQuestionsQuery = z.strictObject({
+  product: objectId.optional(),
+  /** By whether the store has answered (an answer not rejected). */
+  filter: z.enum(["unanswered", "answered", "all"]).default("unanswered"),
+  q: postSearch,
+  page,
+});
+export type SellerQuestionsQuery = z.infer<typeof sellerQuestionsQuery>;
+
+export const REPORT_REASONS = ["rude", "spam", "offTopic", "other"] as const;
+
+export const reportBody = z
+  .strictObject({
+    targetType: z.enum(["review", "question", "answer"]),
+    targetId: objectId,
+    reason: z.enum(REPORT_REASONS),
+    note: z.string().trim().max(500).optional(),
+  })
+  .refine((r) => r.reason !== "other" || !!r.note, {
+    path: ["note"],
+    message: "Say what is wrong",
+  });
+export type ReportInput = z.infer<typeof reportBody>;

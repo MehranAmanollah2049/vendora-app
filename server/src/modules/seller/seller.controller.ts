@@ -43,6 +43,11 @@ import {
   listCodes,
   updateCode,
 } from "./codes.service.js";
+import {
+  listSellerQuestions,
+  listSellerReviews,
+  reportPost,
+} from "./posts.service.js";
 import { storeOf } from "./seller.guard.js";
 import {
   getShipment,
@@ -64,6 +69,9 @@ import type {
   OfferPatch,
   OffersQuery,
   PageQuery,
+  ReportInput,
+  SellerQuestionsQuery,
+  SellerReviewsQuery,
   RestoreOffersInput,
   SellerCancelBody,
   ShipmentsQuery,
@@ -432,6 +440,36 @@ export const codeScopeController: RequestHandler = async (req, res) => {
       storeOf(req),
       req.query as unknown as CodeScopeQuery,
       requestLocale(req),
+    ),
+  });
+};
+
+export const sellerReviewsController: RequestHandler = async (req, res) => {
+  res.json(
+    await listSellerReviews(
+      storeOf(req),
+      req.query as unknown as SellerReviewsQuery,
+      requestLocale(req),
+    ),
+  );
+};
+
+export const sellerQuestionsController: RequestHandler = async (req, res) => {
+  res.json(
+    await listSellerQuestions(
+      storeOf(req),
+      req.query as unknown as SellerQuestionsQuery,
+      requestLocale(req),
+    ),
+  );
+};
+
+export const reportController: RequestHandler = async (req, res) => {
+  res.status(201).json({
+    data: await reportPost(
+      storeOf(req),
+      authOf(req).user._id,
+      req.body as ReportInput,
     ),
   });
 };
