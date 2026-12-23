@@ -253,10 +253,14 @@ export async function announceCode(
     { returnDocument: "after" },
   ).lean();
   if (!claimed) throw alreadyAnnounced();
-  if (at === now)
-    afterResponse("code announcement", () => sendAnnouncement(id));
-  else await scheduleAnnouncement(claimed);
-  return oneRow(claimed, locale);
+  if (at !== now) {
+    await scheduleAnnouncement(claimed);
+    return oneRow(claimed, locale);
+  }
+  // Counted now, so the row says how many it reached; sent after the answer.
+  await sendAnnouncement(id, true);
+  const sent = await DiscountCode.findById(id).lean();
+  return oneRow(sent ?? claimed, locale);
 }
 
 const alreadyAnnounced = () =>
@@ -291,8 +295,12 @@ export async function resumeAnnouncements(): Promise<void> {
 }
 
 /** Sends the `promotions` notification to the past buyers, one each; a
- * second run sends nothing. A code paused or ended meanwhile reaches no one. */
-export async function sendAnnouncement(id: string): Promise<void> {
+ * second run sends nothing. A code paused or ended meanwhile reaches no one.
+ * `later`: the notifications go out after the response. */
+export async function sendAnnouncement(
+  id: string,
+  later = false,
+): Promise<void> {
   const code = await DiscountCode.findById(id).lean();
   if (!code?.storeId || code.announcedTo !== undefined) return;
   if (code.startsAt > new Date()) return scheduleAnnouncement(code);
@@ -317,25 +325,29 @@ export async function sendAnnouncement(id: string): Promise<void> {
     min: code.minSubtotal / 100,
     ends: code.endsAt.getTime(),
   };
-  for (let i = 0; i < to.length; i += BATCH) {
-    const batch = to.slice(i, i + BATCH);
-    const saved = await Notification.insertMany(
-      batch.map((userId) => ({
-        userId,
-        category: "promotions",
-        type: "code.announced",
-        params,
-        link: `/store/${store.slug}`,
-      })),
-    );
-    await Promise.all(
-      saved.map((n) =>
-        realtime().publish(userChannel(n.userId), "notification.created", {
-          id: n.id,
-        }),
-      ),
-    );
-  }
+  const deliver = async () => {
+    for (let i = 0; i < to.length; i += BATCH) {
+      const batch = to.slice(i, i + BATCH);
+      const saved = await Notification.insertMany(
+        batch.map((userId) => ({
+          userId,
+          category: "promotions",
+          type: "code.announced",
+          params,
+          link: `/store/${store.slug}`,
+        })),
+      );
+      await Promise.all(
+        saved.map((n) =>
+          realtime().publish(userChannel(n.userId), "notification.created", {
+            id: n.id,
+          }),
+        ),
+      );
+    }
+  };
+  if (later) afterResponse("code announcement", deliver);
+  else await deliver();
 }
 
 /** Categories (leaves) or brands of the store's own offers, the most

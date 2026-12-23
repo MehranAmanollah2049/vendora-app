@@ -179,6 +179,10 @@ describe("seller discount codes", () => {
     expect(errorCode(first.status === 409 ? first : second)).toBe(
       "ALREADY_ANNOUNCED",
     );
+    // The answer already counts who it reached.
+    expect(
+      made(first.status === 200 ? first : second).announcement,
+    ).toMatchObject({ count: 1 });
     await settleAfterResponse();
     await sendAnnouncement(code.id);
 
