@@ -1,5 +1,7 @@
 // Written from PRD §7.3 (Seller). Money is integer cents.
 
+import type { L10nValue } from "~/components/l10n-field";
+
 export type SellerSummary = {
   store: {
     id: string;
@@ -440,3 +442,21 @@ export type CodeInput = {
   isActive?: boolean;
   announce?: true;
 };
+
+/** `GET|PATCH /seller/store` (PRD §7.3): the store page's editable fields. */
+export type StoreSettings = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  description: L10nValue | null;
+  businessType: "individual" | "company";
+  returnDays: 0 | 7 | 14 | 30;
+  contact: { email: string; phone: string };
+  address: { country: string; city: string; line1: string };
+};
+
+/** `PATCH /seller/store`: only what changed. */
+export type StorePatch = Partial<
+  Omit<StoreSettings, "id" | "slug" | "description">
+> & { description?: L10nValue };
