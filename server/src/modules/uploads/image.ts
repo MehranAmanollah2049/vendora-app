@@ -56,9 +56,8 @@ async function checkedMetadata(data: Buffer): Promise<Metadata> {
   return metadata;
 }
 
-/** A square avatar, cropped around the centre.
- * shortcut: avatar and product only; banner and logo shapes join with the
- * store settings and admin tasks. */
+/** A square avatar or store logo, cropped around the centre.
+ * shortcut: no banner shape yet; it joins with the admin tasks. */
 export async function toAvatarImage(data: Buffer): Promise<Buffer> {
   await checkedMetadata(data);
   try {

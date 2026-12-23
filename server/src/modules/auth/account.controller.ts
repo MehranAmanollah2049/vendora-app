@@ -99,7 +99,7 @@ export const disconnectController =
 /** Stores a re-encoded image under a random name and answers its URL. */
 export const uploadImageController: RequestHandler = async (req, res) => {
   const { kind } = req.query as unknown as UploadImageQuery;
-  // `imageUpload` guarantees the file.
+  // `imageUpload` guarantees the file. A logo is a square, as an avatar.
   const file = req.file!.buffer;
   const webp = await (kind === "product"
     ? toProductImage(file)
@@ -112,12 +112,12 @@ export const uploadImageController: RequestHandler = async (req, res) => {
   res.status(201).json({ data: { url } });
 };
 
-/** Product photos are for sellers and admins (PRD §7.3); checked before the
- * file is read. */
+/** Product photos and store logos are for sellers and admins (PRD §7.3);
+ * checked before the file is read. */
 export const uploadKindGuard: RequestHandler = (req, _res, next) => {
   const { kind } = req.query as unknown as UploadImageQuery;
   const { user } = authOf(req);
-  if (kind === "product" && !user.storeId && user.role !== "admin") {
+  if (kind !== "avatar" && !user.storeId && user.role !== "admin") {
     throw new ForbiddenError();
   }
   next();

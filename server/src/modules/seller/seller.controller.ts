@@ -5,6 +5,10 @@ import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
 import { sellerDashboard, sellerSummary } from "./dashboard.service.js";
 import {
+  getStoreSettings,
+  updateStoreSettings,
+} from "./store-settings.service.js";
+import {
   categoryForm,
   createProduct,
   resubmitProduct,
@@ -71,6 +75,7 @@ import type {
   TrackingBody,
   SuggestionInput,
   TranslateInput,
+  StorePatch,
 } from "./seller.schemas.js";
 import {
   editableSubmission,
@@ -433,5 +438,15 @@ export const codeScopeController: RequestHandler = async (req, res) => {
       req.query as unknown as CodeScopeQuery,
       requestLocale(req),
     ),
+  });
+};
+
+export const storeSettingsController: RequestHandler = async (req, res) => {
+  res.json({ data: await getStoreSettings(storeOf(req)) });
+};
+
+export const updateStoreController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await updateStoreSettings(storeOf(req), req.body as StorePatch),
   });
 };

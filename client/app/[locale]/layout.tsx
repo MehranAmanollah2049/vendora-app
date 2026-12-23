@@ -42,6 +42,8 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
   colorScheme: "light",
   viewportFit: "cover",
+  // Phone fields are 14px: without it iOS zooms in on focus.
+  maximumScale: 1,
 };
 
 export default async function LocaleLayout({

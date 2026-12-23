@@ -207,16 +207,20 @@
     max(1px, 0.08em) no-repeat;
 }
 
+/* Phone fields type at 14px, value and hint (owner, 2026-12-23). Unlayered,
+   so it beats each field's own size utilities; the viewport's maximumScale
+   keeps iOS from zooming into them. */
+@media (width < 768px) {
+  input,
+  textarea,
+  select {
+    font-size: var(--text-sm);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-  /* Phone fields type at 16px so iOS doesn't zoom; their hints stay normal
-     size (owner, 2026-12-20). */
-  @media (width < 40rem) {
-    ::placeholder {
-      font-size: var(--text-sm);
-    }
   }
   html {
     @apply font-sans;

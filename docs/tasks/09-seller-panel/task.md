@@ -149,7 +149,7 @@ Branch `feat/9j-seller-store` · PR `Store settings`
 
 Boards: `SellerStore`, `MobileSellerStore`
 
-- [ ] **9J.1** `server`: `GET|PATCH /seller/store` (returns, description, contact, address), logo upload.
-- [ ] **9J.2** `client`: Logo uploader, name, read-only store link (`NEXT_PUBLIC_APP_URL` host) with copy, Returns chips, description with Translate all, Save changes at the top (bottom bar on phones).
+- [x] **9J.1** `server`: `GET|PATCH /seller/store` (returns, description, contact, address), logo upload.
+- [x] **9J.2** `client`: Store card (logo, name, link) with an Edit store dialog for logo and name, read-only store link (`NEXT_PUBLIC_APP_URL` host) with copy, Returns chips, description with Translate all, Save changes at the top (phones: the app bar's Save, as PRD §12.7 and `MobileSellerStore`).
 
 **Done when:** changes show on the public store page (6B).

@@ -34,6 +34,8 @@ import {
   trackingController,
   trackingNumberController,
   sellProductController,
+  storeSettingsController,
+  updateStoreController,
   submissionController,
   submissionsController,
   suggestController,
@@ -69,6 +71,7 @@ import {
   shipmentParams,
   shipmentsQuery,
   shipmentStatusBody,
+  storePatchBody,
   trackingBody,
   suggestionBody,
   translateBody,
@@ -309,6 +312,15 @@ sellerRoutes.post(
   ...seller,
   validate({ params: codeParams }),
   announceCodeController,
+);
+
+sellerRoutes.get("/seller/store", ...seller, storeSettingsController);
+
+sellerRoutes.patch(
+  "/seller/store",
+  ...seller,
+  validate({ body: storePatchBody }),
+  updateStoreController,
 );
 
 // "Translate all" on seller and admin forms (PRD §4.20): 20 an hour each.

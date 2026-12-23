@@ -47,7 +47,7 @@ const ORDER: OrderDetail = {
   shipments: [
     {
       id: "s1",
-      store: { name: "TechHub", isPlatform: false },
+      store: { name: "TechHub", isPlatform: false, logo: null },
       arriveBy: new Date().toISOString(),
       status: "awaiting_payment",
       history: [],

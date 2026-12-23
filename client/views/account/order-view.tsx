@@ -10,7 +10,6 @@ import {
   InformationCircleIcon,
   PackageIcon,
   SmartPhone01Icon,
-  Store01Icon,
   Tick02Icon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
@@ -71,6 +70,7 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
+import { SellerLogo } from "~/widgets/product-page/parts";
 
 type Shipment = OrderDetail["shipments"][number];
 
@@ -344,7 +344,7 @@ function ShipmentCard({
           })}
         </b>
         <small className="text-muted-foreground flex items-center gap-1.5 text-[13px]">
-          <Icon icon={Store01Icon} size={16} />
+          <SellerLogo store={s.store} size={18} />
           {s.store.name}
         </small>
         <StatusBadge tone={SHIP_TONE[s.status]} className="ms-auto">
