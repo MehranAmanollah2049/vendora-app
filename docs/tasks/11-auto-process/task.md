@@ -25,7 +25,7 @@ Branch `feat/11b-auto-shipments` · PR `Shipment simulation`
 
 Boards: `SellerShipment`, `AccountOrder`
 
-- [ ] **11B.1** `server`: `paid → checking → sending → delivered` by itself (generated tracking number when the seller set none), through the 9F service, so notifications and the order email follow.
+- [ ] **11B.1** `server`: `paid → checking → sending → delivered` by itself (generated tracking number when the seller set none), through the 9F service (`advanceShipment` with `{ by: "auto" }`), so notifications and the order email follow; tell the store's owner when auto-process delivers ("shipment delivered, earnings released", `seller` category, §4.19).
 - [ ] **11B.2** `client`: Check every page that shows a shipment (buyer order list, order page and dashboard; seller shipments, dashboard and earnings; admin orders) with the switch on: each step appears through Pusher without a refresh.
 
 **Done when:** a paid order reaches delivered with no clicks; buyer and seller pages update live with no timer shown.
