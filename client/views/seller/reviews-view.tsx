@@ -3,9 +3,10 @@
 import { RadioGroup } from "@base-ui/react/radio-group";
 import {
   BubbleChatIcon,
-  CheckmarkCircle02Icon,
   Clock01Icon,
   Flag02Icon,
+  HelpCircleIcon,
+  PencilEdit02Icon,
   StarIcon,
   ThumbsUpIcon,
 } from "@hugeicons/core-free-icons";
@@ -43,6 +44,7 @@ import { formatDate } from "~/lib/dates";
 import { scrollToTop } from "~/lib/scroll-to-top";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
+import { PostAuthor } from "~/modules/reviews/components/post-author";
 import { RatingSummary } from "~/modules/reviews/components/rating-summary";
 import { Stars } from "~/modules/reviews/components/stars";
 import { useOriginal } from "~/modules/reviews/components/translated";
@@ -68,6 +70,15 @@ import { Search } from "~/views/account/orders-view";
 import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 import { QuestionDialog } from "~/widgets/product-page/question-dialog";
+import {
+  ANSWER_NODE,
+  AnswerHead,
+  AnswerText,
+  NODE,
+  TEXT_INDENT,
+  THREAD,
+  TREE,
+} from "~/widgets/product-page/questions";
 
 const TABS = ["questions", "reviews"] as const;
 type Tab = (typeof TABS)[number];
@@ -310,12 +321,18 @@ export function SellerReviewsView() {
           {state === "ready" && (
             <ul className="flex flex-col">
               {tab === "questions"
-                ? (rows as SellerQuestion[]).map((x) => (
-                    <QuestionItem
-                      key={x.id}
-                      question={x}
-                      onAnswer={() => setAnswering(x)}
-                    />
+                ? byProduct(rows as SellerQuestion[]).map((group) => (
+                    <Post key={group[0].product.id} product={group[0].product}>
+                      <div className="flex flex-col">
+                        {group.map((x) => (
+                          <QuestionItem
+                            key={x.id}
+                            question={x}
+                            onAnswer={() => setAnswering(x)}
+                          />
+                        ))}
+                      </div>
+                    </Post>
                   ))
                 : (rows as SellerReview[]).map((r) => (
                     <ReviewItem
@@ -456,6 +473,17 @@ function Post({
   );
 }
 
+/** The questions under their product, products in the order of their
+ * newest question. */
+function byProduct(questions: SellerQuestion[]) {
+  const groups = new Map<string, SellerQuestion[]>();
+  for (const x of questions)
+    groups.set(x.product.id, [...(groups.get(x.product.id) ?? []), x]);
+  return [...groups.values()];
+}
+
+/** A question as on the product page (PRD §12.4): the rail from its icon,
+ * each answer on an elbow, then "Answer this question". */
 function QuestionItem({
   question: x,
   onAnswer,
@@ -463,93 +491,90 @@ function QuestionItem({
   question: SellerQuestion;
   onAnswer: () => void;
 }) {
-  const t = useT("seller.reviews");
+  const tq = useT("questions");
   const locale = useLocale() as Locale;
-  const { text, lang, toggle } = useOriginal(x);
+  const phone = useMediaQuery(PANEL_PHONE) === true;
+  const { text, lang, toggle } = useOriginal(x, cn("pt-0.5", TEXT_INDENT));
   return (
-    <Post product={x.product}>
-      <Glide on={lang ?? ""} className="flex flex-col gap-1">
-        <p
-          lang={lang}
-          className="text-[15px] leading-[1.45] font-semibold wrap-break-word"
-        >
-          {text.body}
-        </p>
-        <span className="text-muted-foreground text-[13px]">
-          {t("asked", {
-            name: x.author,
-            date: formatDate(x.createdAt, locale),
-          })}
-        </span>
-        {toggle}
-      </Glide>
-      {x.answers.length > 0 && (
-        <div className="border-border flex flex-col gap-3 border-s-2 ps-3.5">
+    <article className="border-border border-t py-4 first:border-t-0 first:pt-1 last:pb-0">
+      <div className={THREAD}>
+        <div className="flex items-start gap-3 max-md:gap-2">
+          <Icon
+            icon={HelpCircleIcon}
+            size={phone ? 18 : 22}
+            className="text-muted-foreground mt-[7px] shrink-0 max-md:mt-[9px]"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <PostAuthor
+              name={x.author}
+              photo={x.authorPhoto}
+              about={formatDate(x.createdAt, locale)}
+            />
+            <Glide on={lang ?? ""}>
+              <h3 className="ps-[46px] font-sans text-sm leading-[1.6] font-normal wrap-break-word whitespace-pre-line md:text-[15px]">
+                <bdi lang={lang}>{text.body}</bdi>
+              </h3>
+            </Glide>
+            {toggle}
+          </div>
+        </div>
+        <div className={TREE}>
           {x.answers.map((a) => (
             <AnswerItem key={a.id} answer={a} />
           ))}
+          <div
+            className={cn(
+              NODE,
+              "flex h-(--eh) items-center [--ty:calc(var(--eh)/2)]",
+            )}
+          >
+            <Button
+              variant="secondary"
+              onClick={onAnswer}
+              className="h-full gap-1.5 px-3 text-[13px]"
+            >
+              <Icon icon={PencilEdit02Icon} size={14} />
+              {tq(phone ? "answerShort" : "answer")}
+            </Button>
+          </div>
         </div>
-      )}
-      {!x.answered && (
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Icon icon={BubbleChatIcon} size={16} />}
-          onClick={onAnswer}
-          className="self-start"
-        >
-          {t(x.answers.some((a) => a.mine) ? "answerAgain" : "answer")}
-        </Button>
-      )}
-    </Post>
+      </div>
+    </article>
   );
 }
 
 function AnswerItem({ answer: a }: { answer: SellerAnswer }) {
   const t = useT("seller.reviews");
-  const tb = useT("questions.badges");
   const locale = useLocale() as Locale;
-  const { text, lang, toggle } = useOriginal(a);
+  const { text, lang, toggle } = useOriginal(a, cn("pt-0.5", TEXT_INDENT));
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-1",
-        a.mine && "bg-muted -ms-1.5 gap-1.5 rounded-xl px-3.5 py-3",
-      )}
-    >
-      <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
-        <span>{a.author}</span>
-        {a.badge && (
-          <StatusBadge tone="ok" size="sm">
-            {tb(a.badge)}
-          </StatusBadge>
-        )}
-        <small className="text-muted-foreground text-[13px] font-normal">
-          {formatDate(a.createdAt, locale)}
-        </small>
-        {a.mine && (
-          <StatusBadge tone={TONE[a.status]}>
-            {t(`status.${a.status}`)}
-          </StatusBadge>
-        )}
-      </span>
-      <Glide on={lang ?? ""} className="flex flex-col gap-1">
-        <p
-          lang={lang}
-          className="text-badge-text text-sm leading-normal wrap-break-word"
-        >
-          {text.body}
-        </p>
-        {toggle}
+    <div className={cn(ANSWER_NODE, "flex flex-col gap-1")}>
+      <AnswerHead
+        author={a.author}
+        photo={a.authorPhoto}
+        badge={a.badge}
+        about={formatDate(a.createdAt, locale)}
+        status={
+          a.mine &&
+          a.status !== "approved" && (
+            <StatusBadge tone={TONE[a.status]} size="sm">
+              {t(`status.${a.status}`)}
+            </StatusBadge>
+          )
+        }
+        actions={null}
+      />
+      <Glide on={lang ?? ""}>
+        <AnswerText body={text.body} lang={lang} />
       </Glide>
+      {toggle}
       {a.mine && a.status === "pending" && (
-        <Note icon={Clock01Icon}>{t("waitNote")}</Note>
-      )}
-      {a.mine && a.status === "approved" && (
-        <Note icon={CheckmarkCircle02Icon}>{t("liveNote")}</Note>
+        <span className={TEXT_INDENT}>
+          <Note icon={Clock01Icon}>{t("waitNote")}</Note>
+        </span>
       )}
       {a.mine && a.reason && (
-        <p className="bg-brand-soft text-link-hover rounded-lg px-3 py-2 text-[13px] leading-normal">
+        <p className="bg-brand-soft text-link-hover ms-[46px] rounded-lg px-3 py-2 text-[13px] leading-normal">
           {a.reason}
         </p>
       )}
