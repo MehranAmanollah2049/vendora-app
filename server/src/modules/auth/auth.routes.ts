@@ -54,6 +54,7 @@ import {
   securityController,
   sessionsController,
   uploadImageController,
+  uploadKindGuard,
 } from "./account.controller.js";
 
 const QUARTER_HOUR = 15 * 60;
@@ -254,6 +255,7 @@ authRoutes.post(
   noStore,
   authenticate,
   validate({ query: uploadImageQuery }),
+  uploadKindGuard,
   uploadPerUser,
   imageUpload,
   uploadImageController,

@@ -104,7 +104,7 @@ describe("POST /uploads/images", () => {
     await call(jar, "post", "/uploads/images?kind=avatar")
       .attach("file", Buffer.from("<svg></svg>"), "x.png")
       .expect(415);
-    await call(jar, "post", "/uploads/images?kind=product")
+    await call(jar, "post", "/uploads/images?kind=banner")
       .attach("file", Buffer.from("x"), "x.png")
       .expect(422);
     await call({}, "post", "/uploads/images?kind=avatar")

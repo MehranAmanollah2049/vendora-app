@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { STORED_IMAGE_URL } from "../auth/auth.schemas.js";
+
 export const DASHBOARD_DAYS = [7, 30] as const;
 
 export const dashboardQuery = z.strictObject({
@@ -23,45 +25,55 @@ export type CatalogQuery = z.infer<typeof catalogQuery>;
 
 export const productParams = z.strictObject({ id: objectId });
 
+const attrs = z.record(
+  z.string().regex(/^[a-z][a-z0-9_]*$/),
+  z.string().max(60),
+);
+/** A seller color (PRD §4.2). */
+const newColor = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Use 2–24 characters")
+    .max(24, "Use 2–24 characters")
+    .regex(/[a-z]/i, "Use Latin letters"),
+  hex: z.string().regex(/^#[0-9A-F]{6}$/i, "Use a code like #2E6B4F"),
+});
+
 export const addVariantBody = z.strictObject({
   /** One option value per axis; without the color axis when `color` is set. */
-  attrs: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), z.string().max(60)),
-  color: z
-    .strictObject({
-      name: z
-        .string()
-        .trim()
-        .min(2, "Use 2–24 characters")
-        .max(24, "Use 2–24 characters")
-        .regex(/[a-z]/i, "Use Latin letters"),
-      hex: z.string().regex(/^#[0-9A-F]{6}$/i, "Use a code like #2E6B4F"),
-    })
-    .optional(),
+  attrs,
+  color: newColor.optional(),
 });
 export type AddVariantInput = z.infer<typeof addVariantBody>;
 
 /** Cents. */
 const MAX_PRICE = 100_000_00;
 
-const newOffer = z
-  .strictObject({
-    variantId: objectId,
-    price: z.number().int().min(1).max(MAX_PRICE),
-    salePrice: z.number().int().min(1).optional(),
-    saleEndsAt: z.coerce.date().optional(),
-    stock: z.number().int().min(0).max(100_000),
-    warrantyMonths: z.number().int().min(0).max(60),
-    shipsInDays: z.number().int().min(0).max(30),
-    note: z.string().trim().max(200).optional(),
-  })
-  .refine((o) => o.salePrice === undefined || o.salePrice < o.price, {
-    path: ["salePrice"],
-    message: "Lower than the price",
-  })
-  .refine((o) => o.saleEndsAt === undefined || o.salePrice !== undefined, {
-    path: ["saleEndsAt"],
-    message: "Only with a sale price",
-  });
+const offerFields = {
+  price: z.number().int().min(1).max(MAX_PRICE),
+  salePrice: z.number().int().min(1).optional(),
+  saleEndsAt: z.coerce.date().optional(),
+  stock: z.number().int().min(0).max(100_000),
+  warrantyMonths: z.number().int().min(0).max(60),
+  shipsInDays: z.number().int().min(0).max(30),
+  note: z.string().trim().max(200).optional(),
+};
+type OfferFields = z.infer<z.ZodObject<typeof offerFields>>;
+const saleRules = <T extends z.ZodType<OfferFields>>(schema: T) =>
+  schema
+    .refine((o) => o.salePrice === undefined || o.salePrice < o.price, {
+      path: ["salePrice"],
+      message: "Lower than the price",
+    })
+    .refine((o) => o.saleEndsAt === undefined || o.salePrice !== undefined, {
+      path: ["saleEndsAt"],
+      message: "Only with a sale price",
+    });
+
+const newOffer = saleRules(
+  z.strictObject({ variantId: objectId, ...offerFields }),
+);
 
 export const newOffersBody = z.strictObject({
   offers: z
@@ -73,3 +85,72 @@ export const newOffersBody = z.strictObject({
     }),
 });
 export type NewOffersInput = z.infer<typeof newOffersBody>;
+
+const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Must be a slug");
+
+export const categoryParams = z.strictObject({ slug });
+
+/** `L10n` with English required; empty translations are left out. */
+const l10n = (max: number, min: number) =>
+  z.strictObject({
+    en: z
+      .string()
+      .trim()
+      .min(min, `Use at least ${min} characters`)
+      .max(max, `Use at most ${max} characters`),
+    ...Object.fromEntries(
+      (["fa", "ar", "ckb"] as const).map((l) => [
+        l,
+        z.string().trim().max(max).optional(),
+      ]),
+    ),
+  }) as z.ZodType<{ en: string; fa?: string; ar?: string; ckb?: string }>;
+
+const specValue = z.union([
+  z.string().trim().min(1).max(200),
+  z.number().finite(),
+  z.boolean(),
+  z.array(z.string().max(60)).min(1).max(30),
+]);
+
+export const newProductQuery = z.strictObject({
+  dryRun: z.enum(["0", "1"]).optional(),
+});
+
+/** `POST /seller/products` (PRD §4.1): a new product, its variants and the
+ * store's offer on each. */
+export const newProductBody = z.strictObject({
+  /** A leaf. */
+  category: slug,
+  brand: slug,
+  title: l10n(120, 3),
+  description: l10n(2000, 20),
+  images: z
+    .array(z.string().regex(STORED_IMAGE_URL, "Upload the photo first"))
+    .min(1, "Add at least one photo")
+    .max(10, "Use up to 10 photos")
+    .refine((all) => new Set(all).size === all.length, "A photo is twice"),
+  specs: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), specValue),
+  /** New seller colors; a variant's `attrs.color` names one by its name. */
+  colors: z.array(newColor).max(20).default([]),
+  variants: z
+    .array(saleRules(z.strictObject({ attrs, ...offerFields })))
+    .min(1, "Add at least one variant")
+    .max(50),
+  /** The seller saw the possible duplicates and says it's another product. */
+  different: z.boolean().default(false),
+});
+export type NewProductInput = z.infer<typeof newProductBody>;
+
+export const translateBody = z.strictObject({
+  fields: z
+    .record(
+      z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/),
+      z.string().trim().min(1).max(2000),
+    )
+    .refine((f) => {
+      const n = Object.keys(f).length;
+      return n >= 1 && n <= 20;
+    }, "Send 1 to 20 fields"),
+});
+export type TranslateInput = z.infer<typeof translateBody>;

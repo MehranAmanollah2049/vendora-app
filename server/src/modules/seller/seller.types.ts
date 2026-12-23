@@ -55,7 +55,7 @@ export type SellerDashboard = {
 };
 
 /** What a "sell this" hit and the picked product's head show (PRD §7.3). */
-type ProductHead = {
+export type ProductHead = {
   id: string;
   slug: string;
   title: string;
@@ -103,4 +103,33 @@ export type SellProduct = ProductHead & {
       status: OfferFields["status"];
     } | null;
   }[];
+};
+
+type FormOption = { value: string; label: string; hex: string | null };
+
+/** `GET /seller/categories/:slug`: what the new product wizard asks for a
+ * leaf (PRD §12.7). */
+export type CategoryForm = {
+  slug: string;
+  /** Names from the top category down to this leaf. */
+  path: string[];
+  /** Non-variant attributes. `min`/`max` bound a number. */
+  specs: {
+    key: string;
+    name: string;
+    type: "text" | "number" | "select" | "multiselect" | "boolean";
+    unit: string | null;
+    min: number | null;
+    max: number | null;
+    options: FormOption[];
+    required: boolean;
+  }[];
+  /** Variant axes: each variant takes one option of every axis. */
+  axes: {
+    key: string;
+    name: string;
+    type: "color" | "select";
+    options: FormOption[];
+  }[];
+  brands: { slug: string; name: string }[];
 };

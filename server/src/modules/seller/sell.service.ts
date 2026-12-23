@@ -39,7 +39,7 @@ type Head = Pick<
 
 /** What a hit and the product's head share: title, photo, brand, category,
  * sellers and the lowest price now. */
-async function headsOf(products: Head[], locale: Locale) {
+export async function headsOf(products: Head[], locale: Locale) {
   const [brands, categories] = await Promise.all([
     Brand.find({
       _id: trusted({ $in: products.flatMap((p) => p.brandId ?? []) }),
