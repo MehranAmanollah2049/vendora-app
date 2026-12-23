@@ -8,6 +8,8 @@ import {
 } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { wordPatterns } from "../../lib/search.js";
+import { isDuplicateKeyError } from "../../lib/errors.js";
+import { OfferTrash } from "../catalog/offer-trash.model.js";
 import { Offer, type OfferFields } from "../catalog/offer.model.js";
 import { sellerStock } from "../catalog/offer-stock.service.js";
 import { recordPrices } from "../catalog/price-history.service.js";
@@ -21,6 +23,7 @@ import type {
   OfferPatch,
   OffersQuery,
   OfferTab,
+  RestoreOffersInput,
 } from "./seller.schemas.js";
 import type { OfferCounts, SellerOffer } from "./seller.types.js";
 
@@ -264,11 +267,11 @@ export async function deleteOffer(
 ): Promise<void> {
   const offer = await ownOffer(storeId, id);
   await inTransaction(async (session) => {
-    const { deletedCount } = await Offer.deleteOne(
+    const [gone] = await trashOffers(
       { _id: offer._id, storeId, reserved: 0 },
-      { session },
+      session,
     );
-    if (deletedCount === 0) {
+    if (!gone) {
       throw new ConflictError(
         "CONFLICT",
         "A buyer is paying for it right now. Pause it instead",
@@ -284,43 +287,134 @@ export async function deleteOffer(
 export async function bulkOffers(
   storeId: Types.ObjectId,
   { ids, action }: BulkOffersInput,
-): Promise<{ changed: number; paused: number }> {
+): Promise<BulkResult> {
   const filter = { _id: trusted({ $in: ids }), storeId };
   return inTransaction(async (session) => {
     const offers = await Offer.find(filter)
       .select("productId")
       .session(session)
       .lean();
-    let changed: number;
-    let paused = 0;
+    const idsOf = (docs: { _id: Types.ObjectId }[]) =>
+      docs.map((o) => o._id.toHexString());
+    let changedIds: string[];
+    let pausedIds: string[] = [];
     if (action === "delete") {
-      paused = (
-        await Offer.updateMany(
-          { ...filter, reserved: trusted({ $gt: 0 }), status: "active" },
-          { $set: { status: "paused" } },
-          { session },
-        )
-      ).modifiedCount;
-      changed = (
-        await Offer.deleteMany({ ...filter, reserved: 0 }, { session })
-      ).deletedCount;
+      const held = await Offer.find({
+        ...filter,
+        reserved: trusted({ $gt: 0 }),
+        status: "active",
+      })
+        .select("_id")
+        .session(session)
+        .lean();
+      pausedIds = idsOf(held);
+      await Offer.updateMany(
+        { _id: trusted({ $in: pausedIds }) },
+        { $set: { status: "paused" } },
+        { session },
+      );
+      changedIds = idsOf(
+        await trashOffers({ ...filter, reserved: 0 }, session),
+      );
     } else {
       const [from, to] =
         action === "pause"
           ? (["active", "paused"] as const)
           : (["paused", "active"] as const);
-      changed = (
-        await Offer.updateMany(
-          { ...filter, status: from },
-          { $set: { status: to } },
-          { session },
-        )
-      ).modifiedCount;
+      changedIds = idsOf(
+        await Offer.find({ ...filter, status: from })
+          .select("_id")
+          .session(session)
+          .lean(),
+      );
+      await Offer.updateMany(
+        { _id: trusted({ $in: changedIds }) },
+        { $set: { status: to } },
+        { session },
+      );
     }
     await refreshProducts(
       offers.map((o) => o.productId),
       session,
     );
-    return { changed, paused };
+    return {
+      changed: changedIds.length,
+      paused: pausedIds.length,
+      changedIds,
+      pausedIds,
+    };
+  });
+}
+
+type BulkResult = {
+  changed: number;
+  paused: number;
+  /** What changed, for Undo. */
+  changedIds: string[];
+  pausedIds: string[];
+};
+
+/** Moves the offers that match `filter` into the trash, for Undo, and
+ * deletes them; answers them. */
+async function trashOffers(
+  filter: Record<string, unknown>,
+  session: Parameters<typeof refreshOfferStats>[1],
+): Promise<OfferFields[]> {
+  const offers = await Offer.find(filter).session(session).lean();
+  if (!offers.length) return [];
+  const deletedAt = new Date();
+  await OfferTrash.insertMany(
+    offers.map((offer) => ({
+      _id: offer._id,
+      storeId: offer.storeId,
+      offer,
+      deletedAt,
+    })),
+    { session },
+  );
+  await Offer.deleteMany(
+    { _id: trusted({ $in: offers.map((o) => o._id) }) },
+    { session },
+  );
+  return offers;
+}
+
+/** Undo of a delete: puts the store's offers back as they were, while they
+ * are still in the trash (10 minutes). */
+export async function restoreOffers(
+  storeId: Types.ObjectId,
+  { ids }: RestoreOffersInput,
+): Promise<{ restored: number }> {
+  return inTransaction(async (session) => {
+    const trashed = await OfferTrash.find({
+      _id: trusted({ $in: ids }),
+      storeId,
+    })
+      .session(session)
+      .lean();
+    if (!trashed.length) return { restored: 0 };
+    try {
+      await Offer.collection.insertMany(
+        trashed.map((t) => t.offer),
+        { session },
+      );
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        throw new ConflictError(
+          "CONFLICT",
+          "You sell one of these again already",
+        );
+      }
+      throw error;
+    }
+    await OfferTrash.deleteMany(
+      { _id: trusted({ $in: trashed.map((t) => t._id) }) },
+      { session },
+    );
+    await refreshProducts(
+      trashed.map((t) => t.offer.productId),
+      session,
+    );
+    return { restored: trashed.length };
   });
 }

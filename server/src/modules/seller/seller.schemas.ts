@@ -136,6 +136,11 @@ export const bulkOffersBody = z.strictObject({
 });
 export type BulkOffersInput = z.infer<typeof bulkOffersBody>;
 
+export const restoreOffersBody = z.strictObject({
+  ids: z.array(objectId).min(1).max(100),
+});
+export type RestoreOffersInput = z.infer<typeof restoreOffersBody>;
+
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Must be a slug");
 
 export const categoryParams = z.strictObject({ slug });

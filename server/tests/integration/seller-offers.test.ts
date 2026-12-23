@@ -210,7 +210,16 @@ describe("DELETE /seller/offers/:id", () => {
 });
 
 describe("POST /seller/offers/bulk", () => {
-  type Bulk = { body: { data: { changed: number; paused: number } } };
+  type Bulk = {
+    body: {
+      data: {
+        changed: number;
+        paused: number;
+        changedIds: string[];
+        pausedIds: string[];
+      };
+    };
+  };
   const bulk = async (body: object, as = jar, status = 200) =>
     (await send(as, "post", "/seller/offers/bulk", body).expect(
       status,
@@ -218,13 +227,18 @@ describe("POST /seller/offers/bulk", () => {
 
   it("pauses, resumes and deletes, pausing held ones instead", async () => {
     let res = await bulk({ ids, action: "pause" });
-    expect(res.body.data).toEqual({ changed: 3, paused: 0 });
+    expect(res.body.data).toMatchObject({ changed: 3, paused: 0 });
+    expect([...res.body.data.changedIds].sort()).toEqual([...ids].sort());
     res = await bulk({ ids: ids.slice(0, 2), action: "resume" });
     expect(res.body.data.changed).toBe(2);
 
     await Offer.updateOne({ _id: ids[0] }, { reserved: 1 });
     res = await bulk({ ids, action: "delete" });
-    expect(res.body.data).toEqual({ changed: 2, paused: 1 });
+    expect(res.body.data).toMatchObject({
+      changed: 2,
+      paused: 1,
+      pausedIds: [ids[0]],
+    });
     const left = await Offer.find({ storeId }).lean();
     expect(left.map((o) => [String(o._id), o.status])).toEqual([
       [ids[0], "paused"],
@@ -233,8 +247,55 @@ describe("POST /seller/offers/bulk", () => {
 
   it("leaves other stores' offers alone", async () => {
     const res = await bulk({ ids, action: "delete" }, other);
-    expect(res.body.data).toEqual({ changed: 0, paused: 0 });
+    expect(res.body.data).toMatchObject({ changed: 0, paused: 0 });
     expect(await Offer.countDocuments({ storeId })).toBe(3);
     await bulk({ ids: [], action: "pause" }, jar, 422);
+  });
+});
+
+describe("POST /seller/offers/restore", () => {
+  const restore = (body: object, as = jar) =>
+    send(as, "post", "/seller/offers/restore", body);
+
+  it("puts a deleted offer back as it was", async () => {
+    await Offer.updateOne({ _id: ids[0] }, { saleSold: 4 });
+    await send(jar, "delete", `/seller/offers/${ids[0]}`).expect(204);
+    // Another store can't bring it back.
+    let res = await restore({ ids: [ids[0]] }, other).expect(200);
+    expect(res.body).toEqual({ data: { restored: 0 } });
+
+    res = await restore({ ids: [ids[0]] }).expect(200);
+    expect(res.body).toEqual({ data: { restored: 1 } });
+    const back = await Offer.findById(ids[0]).lean();
+    expect(back).toMatchObject({ stock: 10, saleSold: 4, status: "active" });
+    // Only once.
+    res = await restore({ ids: [ids[0]] }).expect(200);
+    expect(res.body).toEqual({ data: { restored: 0 } });
+  });
+
+  it("restores a bulk delete", async () => {
+    await send(jar, "post", "/seller/offers/bulk", {
+      ids,
+      action: "delete",
+    }).expect(200);
+    const res = await restore({ ids }).expect(200);
+    expect(res.body).toEqual({ data: { restored: 3 } });
+    expect(await Offer.countDocuments({ storeId })).toBe(3);
+  });
+
+  it("is a conflict when the variant is sold again", async () => {
+    await send(jar, "delete", `/seller/offers/${ids[0]}`).expect(204);
+    await send(jar, "post", "/seller/offers", {
+      offers: [
+        {
+          variantId: String(variants[0]!._id),
+          price: 40_000,
+          stock: 1,
+          warrantyMonths: 0,
+          shipsInDays: 1,
+        },
+      ],
+    }).expect(201);
+    await restore({ ids: [ids[0]] }).expect(409);
   });
 });

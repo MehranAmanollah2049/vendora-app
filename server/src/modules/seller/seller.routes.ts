@@ -17,6 +17,7 @@ import {
   offersController,
   sellProductController,
   summaryController,
+  restoreOffersController,
   translateController,
   updateOfferController,
 } from "./seller.controller.js";
@@ -34,6 +35,7 @@ import {
   offerPatchBody,
   offersQuery,
   productParams,
+  restoreOffersBody,
   translateBody,
 } from "./seller.schemas.js";
 
@@ -90,6 +92,13 @@ sellerRoutes.post(
   ...seller,
   validate({ body: bulkOffersBody }),
   bulkOffersController,
+);
+
+sellerRoutes.post(
+  "/seller/offers/restore",
+  ...seller,
+  validate({ body: restoreOffersBody }),
+  restoreOffersController,
 );
 
 sellerRoutes.patch(

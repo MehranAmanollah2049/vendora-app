@@ -13,6 +13,7 @@ import {
   deleteOffer,
   listOffers,
   OFFERS_PER_PAGE,
+  restoreOffers,
   updateOffer,
 } from "./offers.service.js";
 import { storeOf } from "./seller.guard.js";
@@ -25,6 +26,7 @@ import type {
   NewProductInput,
   OfferPatch,
   OffersQuery,
+  RestoreOffersInput,
   TranslateInput,
 } from "./seller.schemas.js";
 import {
@@ -143,5 +145,11 @@ export const deleteOfferController: RequestHandler = async (req, res) => {
 export const bulkOffersController: RequestHandler = async (req, res) => {
   res.json({
     data: await bulkOffers(storeOf(req), req.body as BulkOffersInput),
+  });
+};
+
+export const restoreOffersController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await restoreOffers(storeOf(req), req.body as RestoreOffersInput),
   });
 };
