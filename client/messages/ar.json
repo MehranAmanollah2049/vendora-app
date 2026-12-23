@@ -2222,6 +2222,75 @@
         "tracking": "حُفظ رقم التتبع",
         "cancelled": "أُلغيت الشحنة واستعاد المشتري المبلغ."
       }
+    },
+    "earnings": {
+      "title": "الأرباح",
+      "intro": "تبقى المبيعات معلّقة حتى تصل للمشتري، ثم تصبح متاحة.",
+      "minimum": "أدنى سحب {min}",
+      "pending": "معلّق",
+      "pendingSub": "يصبح متاحًا عند التسليم",
+      "lifetime": "صافي الأرباح الكلي",
+      "lifetimeSub": "كل ما ربحته",
+      "commission": "العمولة المدفوعة",
+      "commissionSub": "{rate} من كل بيع مُسلَّم",
+      "withdrawals": "السحوبات",
+      "noWithdrawals": "لا سحوبات بعد",
+      "noWithdrawalsText": "عندما يبلغ رصيدك المتاح {min}، يمكنك تحويله إلى بنكك.",
+      "toBank": "إلى البنك •••• {last4}",
+      "waitPayout": "سنخبرك عند صرفه.",
+      "rejected": "{reason} أُعيد المبلغ إلى رصيدك.",
+      "status": {
+        "pending": "قيد المراجعة",
+        "approved": "صُرف",
+        "rejected": "مرفوض"
+      },
+      "ledger": "السجل",
+      "ledgerText": "كل تغيير في أرصدتك، الأحدث أولًا.",
+      "balance": "الرصيد",
+      "buckets": {
+        "all": "الكل",
+        "available": "متاح",
+        "pending": "معلّق"
+      },
+      "cols": {
+        "description": "الوصف",
+        "date": "التاريخ",
+        "amount": "المبلغ",
+        "after": "بعدها"
+      },
+      "noMoves": "لا حركات مالية بعد",
+      "noneHere": "لا شيء في هذا الرصيد بعد",
+      "noMovesText": "تظهر هنا المبيعات والعمولات والسحوبات فور حدوثها.",
+      "kinds": {
+        "salePending": "بيع معلّق",
+        "paid": "دُفع {number}",
+        "released": "بيع مُحرَّر",
+        "moved": "نُقل إلى المتاح",
+        "delivered": "سُلّم {number}",
+        "reversed": "بيع مُلغى",
+        "cancelled": "أُلغي {number}",
+        "withdrawal": "سحب",
+        "toBank": "إلى البنك •••• {last4}",
+        "returned": "سحب مُعاد",
+        "returnedSub": "رُفض الطلب",
+        "adjustment": "تسوية",
+        "adjustmentSub": "من فيندورا"
+      },
+      "loadFailed": "تعذّر التحميل",
+      "retry": "حاول مجددًا",
+      "withdrawTitle": "سحب",
+      "available": "متاح",
+      "amount": "المبلغ",
+      "all": "الكل",
+      "holder": "صاحب الحساب",
+      "iban": "IBAN",
+      "tooLow": "الحد الأدنى {min}.",
+      "tooHigh": "المتاح لديك {available}.",
+      "badHolder": "أدخل الاسم على الحساب",
+      "badIban": "تحقّق من IBAN",
+      "simulated": "هذه محاكاة، فلا يتحرك أي مال. نحفظ بياناتك البنكية للمرة القادمة.",
+      "requestPayout": "طلب الصرف",
+      "requested": "طُلب {amount}. خُصم من رصيدك المتاح الآن."
     }
   },
   "l10n": {

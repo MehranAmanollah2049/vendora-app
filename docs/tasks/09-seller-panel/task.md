@@ -108,10 +108,10 @@ Branch `feat/9g-seller-earnings` · PR `Earnings and withdrawals`
 
 Boards: `SellerEarnings`, `SellerEarningsEmpty`, `MobileSellerEarnings`, `MobileSellerEarningsEmpty`
 
-- [ ] **9G.1** `server`: `GET /seller/earnings`, ledger, `POST /seller/withdrawals` (§4.24).
-- [ ] **9G.2** `client`: Available card with Withdraw (disabled at $0 with a tooltip), Pending / Lifetime / Commission, withdrawals list, ledger tabs.
+- [x] **9G.1** `server`: `GET /seller/earnings`, ledger, `POST /seller/withdrawals` (§4.24).
+- [x] **9G.2** `client`: Available card with Withdraw (disabled at $0 with a tooltip), Pending / Lifetime / Commission, withdrawals list, ledger tabs.
 
-- [ ] **9G.3** `server`: the demo seed posts store ledgers (`sale_pending` for paid/checking/sending shipments, `sale_released` for delivered, with commission and shipping entries) so seeded stores show a real Available and Pending; found in 9A, where TechHub reads $0 for both.
+- [x] **9G.3** `server`: the demo seed posts store ledgers (`sale_pending` for paid/checking/sending shipments, `sale_released` for delivered, with commission and shipping entries) so seeded stores show a real Available and Pending; found in 9A, where TechHub reads $0 for both.
 
 **Done when:** a withdrawal request waits for the admin (10M).
 

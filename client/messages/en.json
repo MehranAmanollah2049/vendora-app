@@ -2222,6 +2222,75 @@
         "tracking": "Tracking number saved",
         "cancelled": "Shipment cancelled. The buyer got a refund."
       }
+    },
+    "earnings": {
+      "title": "Earnings",
+      "intro": "Sales wait in pending until the buyer gets them, then move to available.",
+      "minimum": "Minimum withdrawal {min}",
+      "pending": "Pending",
+      "pendingSub": "Moves to available on delivery",
+      "lifetime": "Lifetime net",
+      "lifetimeSub": "Everything you earned",
+      "commission": "Commission paid",
+      "commissionSub": "{rate} of each delivered sale",
+      "withdrawals": "Withdrawals",
+      "noWithdrawals": "No withdrawals yet",
+      "noWithdrawalsText": "Once your available balance reaches {min}, you can send it to your bank.",
+      "toBank": "To bank •••• {last4}",
+      "waitPayout": "We will notify you once it is paid out.",
+      "rejected": "{reason} The money went back to your balance.",
+      "status": {
+        "pending": "In review",
+        "approved": "Paid out",
+        "rejected": "Rejected"
+      },
+      "ledger": "Ledger",
+      "ledgerText": "Every change to your balances, newest first.",
+      "balance": "Balance",
+      "buckets": {
+        "all": "All",
+        "available": "Available",
+        "pending": "Pending"
+      },
+      "cols": {
+        "description": "Description",
+        "date": "Date",
+        "amount": "Amount",
+        "after": "After"
+      },
+      "noMoves": "No money moves yet",
+      "noneHere": "Nothing in this balance yet",
+      "noMovesText": "Sales, commission and withdrawals show up here as they happen.",
+      "kinds": {
+        "salePending": "Sale, pending",
+        "paid": "{number} paid",
+        "released": "Sale released",
+        "moved": "Moved to available",
+        "delivered": "{number} delivered",
+        "reversed": "Sale reversed",
+        "cancelled": "{number} cancelled",
+        "withdrawal": "Withdrawal",
+        "toBank": "To bank •••• {last4}",
+        "returned": "Withdrawal returned",
+        "returnedSub": "The request was rejected",
+        "adjustment": "Adjustment",
+        "adjustmentSub": "Made by Vendora"
+      },
+      "loadFailed": "Couldn't load this",
+      "retry": "Try again",
+      "withdrawTitle": "Withdraw",
+      "available": "Available",
+      "amount": "Amount",
+      "all": "All",
+      "holder": "Account holder",
+      "iban": "IBAN",
+      "tooLow": "The minimum is {min}.",
+      "tooHigh": "You have {available} available.",
+      "badHolder": "Enter the name on the account",
+      "badIban": "Check the IBAN",
+      "simulated": "This is a simulation, so no money moves. We remember your bank details for next time.",
+      "requestPayout": "Request payout",
+      "requested": "{amount} requested. It leaves your available balance now."
     }
   },
   "l10n": {

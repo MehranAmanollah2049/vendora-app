@@ -572,11 +572,14 @@ export function MoneyInput({
   value,
   bad,
   onChange,
+  end,
 }: {
   id: string;
   value: string;
   bad: boolean;
   onChange: (value: string) => void;
+  /** After the amount, inside the field ("All"). */
+  end?: ReactNode;
 }) {
   const locale = useLocale() as Locale;
   return (
@@ -605,6 +608,7 @@ export function MoneyInput({
         }
         className="font-price placeholder:text-faint min-w-0 flex-1 bg-transparent text-base font-semibold outline-none sm:text-sm"
       />
+      {end}
     </span>
   );
 }

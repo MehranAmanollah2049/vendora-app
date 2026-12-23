@@ -19,6 +19,12 @@ import type {
   BulkResult,
   CatalogHit,
   CategoryForm,
+  LedgerBucket,
+  LedgerMeta,
+  PageMeta,
+  SellerEarnings,
+  SellerLedgerEntry,
+  SellerWithdrawal,
   DashboardDays,
   EditableSubmission,
   NewOffer,
@@ -74,6 +80,11 @@ export const sellerKeys = {
   ) => ["seller", "shipments", "list", locale, tab, q, page] as const,
   shipment: (id: string, locale: string) =>
     ["seller", "shipments", "one", locale, id] as const,
+  earnings: ["seller", "earnings"] as const,
+  ledger: (bucket: LedgerBucket, page: number | "all") =>
+    ["seller", "earnings", "ledger", bucket, page] as const,
+  withdrawals: (page: number | "all") =>
+    ["seller", "earnings", "withdrawals", page] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -490,3 +501,83 @@ export const fetchTrackingNumber = () =>
   api
     .get<{ trackingNumber: string }>("/seller/tracking-number")
     .then((d) => d.trackingNumber);
+
+export function useSellerEarnings() {
+  const query = useQuery({
+    queryKey: sellerKeys.earnings,
+    queryFn: ({ signal }) =>
+      api.get<SellerEarnings>("/seller/earnings", { signal }),
+    enabled: useHasStore(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** One page on desktop (`page`), every page so far on phones (`null`). */
+function usePagedList<Row, Meta extends PageMeta>(
+  queryKey: readonly unknown[],
+  path: string,
+  params: Record<string, string>,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam, signal }) =>
+      api.list<Row, Meta>(
+        `${path}?${new URLSearchParams({ ...params, page: String(pageParam) })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useHasStore() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export const useSellerLedger = (
+  bucket: LedgerBucket,
+  page: number | null,
+  on: boolean,
+) =>
+  usePagedList<SellerLedgerEntry, LedgerMeta>(
+    sellerKeys.ledger(bucket, page ?? "all"),
+    "/seller/earnings/ledger",
+    { bucket },
+    page,
+    on,
+  );
+
+export const useSellerWithdrawals = (page: number | null, on: boolean) =>
+  usePagedList<SellerWithdrawal, PageMeta>(
+    sellerKeys.withdrawals(page ?? "all"),
+    "/seller/withdrawals",
+    {},
+    page,
+    on,
+  );
+
+/** "Request payout": `key` stays the same for one dialog, so a retry is the
+ * same withdrawal. */
+export function useRequestWithdrawal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      key,
+      ...body
+    }: {
+      key: string;
+      amount: number;
+      holderName: string;
+      iban: string;
+    }) =>
+      api.post<SellerWithdrawal>("/seller/withdrawals", body, {
+        headers: { "Idempotency-Key": key },
+      }),
+    // The balances, the lists and the sidebar strip.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
