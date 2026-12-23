@@ -44,10 +44,10 @@ Branch `feat/9c-seller-new-product` · PR `New product wizard`
 
 Boards: `SellerNewProduct`, `MobileSellerNewProduct`
 
-- [ ] **9C.1** `owner`: Gemini key for Translate all: done in 0H (`GEMINI_API_KEY`; there is no `TRANSLATE_DRIVER` since 8I).
-- [ ] **9C.2** `server`: `POST /seller/products` with variants and offers, attribute validation, duplicate check (`dryRun`), transparent photo check, `POST /translate`.
-- [ ] **9C.3** `client`: The 7-step wizard (category tree picker, details, colors / variants, photos, description with Translate all, offers, review + duplicates); `l10n-field` component.
-- [ ] **9C.4** `client` (from 9B): the way in from the sell page: the "Can't find your product? Create a new product" card under the search and the "Create a product" button in its no-hits state (boards `SellerSell`, `MobileSellerSell`), left out of 9B while the wizard didn't exist.
+- [x] **9C.1** `owner`: Gemini key for Translate all: done in 0H (`GEMINI_API_KEY`; there is no `TRANSLATE_DRIVER` since 8I).
+- [x] **9C.2** `server`: `POST /seller/products` with variants and offers, attribute validation, duplicate check (`dryRun`), transparent photo check, `POST /translate`.
+- [x] **9C.3** `client`: The 7-step wizard (category tree picker, details, colors / variants, photos, description with Translate all, offers, review + duplicates); `l10n-field` component.
+- [x] **9C.4** `client` (from 9B): the way in from the sell page: the "Can't find your product? Create a new product" card under the search and the "Create a product" button in its no-hits state (boards `SellerSell`, `MobileSellerSell`), left out of 9B while the wizard didn't exist.
 
 **Done when:** a new product is submitted as "In review" (admins decide in 10C).
 
