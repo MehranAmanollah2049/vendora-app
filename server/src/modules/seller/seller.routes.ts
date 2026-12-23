@@ -16,6 +16,12 @@ import {
   deleteOfferController,
   offersController,
   resubmitController,
+  sellerCancelController,
+  shipmentController,
+  shipmentsController,
+  shipmentStatusController,
+  trackingController,
+  trackingNumberController,
   sellProductController,
   submissionController,
   submissionsController,
@@ -42,6 +48,11 @@ import {
   pageQuery,
   productParams,
   restoreOffersBody,
+  sellerCancelBody,
+  shipmentParams,
+  shipmentsQuery,
+  shipmentStatusBody,
+  trackingBody,
   suggestionBody,
   translateBody,
 } from "./seller.schemas.js";
@@ -155,6 +166,12 @@ sellerRoutes.patch(
   ...seller,
   validate({ params: productParams, body: newProductBody }),
   resubmitController,
+  sellerCancelController,
+  shipmentController,
+  shipmentsController,
+  shipmentStatusController,
+  trackingController,
+  trackingNumberController,
 );
 
 sellerRoutes.post(
@@ -169,6 +186,47 @@ sellerRoutes.get(
   ...seller,
   validate({ query: pageQuery }),
   suggestionsController,
+);
+
+sellerRoutes.get(
+  "/seller/shipments",
+  ...seller,
+  validate({ query: shipmentsQuery }),
+  shipmentsController,
+);
+
+sellerRoutes.get(
+  "/seller/shipments/:id",
+  ...seller,
+  validate({ params: shipmentParams }),
+  shipmentController,
+);
+
+sellerRoutes.post(
+  "/seller/shipments/:id/status",
+  ...seller,
+  validate({ params: shipmentParams, body: shipmentStatusBody }),
+  shipmentStatusController,
+);
+
+sellerRoutes.patch(
+  "/seller/shipments/:id/tracking",
+  ...seller,
+  validate({ params: shipmentParams, body: trackingBody }),
+  trackingController,
+);
+
+sellerRoutes.post(
+  "/seller/shipments/:id/cancel",
+  ...seller,
+  validate({ params: shipmentParams, body: sellerCancelBody }),
+  sellerCancelController,
+);
+
+sellerRoutes.get(
+  "/seller/tracking-number",
+  ...seller,
+  trackingNumberController,
 );
 
 // "Translate all" on seller and admin forms (PRD §4.20): 20 an hour each.

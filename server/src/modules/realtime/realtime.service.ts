@@ -8,6 +8,9 @@ import type { UserFields } from "../users/user.types.js";
 export const userChannel = (userId: Types.ObjectId) =>
   `private-user-${userId.toHexString()}`;
 
+export const storeChannel = (storeId: Types.ObjectId) =>
+  `private-store-${storeId.toHexString()}`;
+
 export function authorizeChannel(
   user: Pick<UserFields, "_id" | "storeId" | "role">,
   socketId: string,
@@ -15,8 +18,7 @@ export function authorizeChannel(
 ): { auth: string } {
   const allowed =
     channel === userChannel(user._id) ||
-    (user.storeId !== null &&
-      channel === `private-store-${user.storeId.toHexString()}`) ||
+    (user.storeId !== null && channel === storeChannel(user.storeId)) ||
     (user.role === "admin" && channel === "private-admins");
   if (!allowed) throw new ForbiddenError();
   return realtime().authorize(socketId, channel);

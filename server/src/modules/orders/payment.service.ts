@@ -11,7 +11,7 @@ import { Cart } from "../cart/cart.model.js";
 import { sellStock } from "../catalog/offer-stock.service.js";
 import { addSales } from "../catalog/product-stats.service.js";
 import { notify } from "../notifications/notification.service.js";
-import { userChannel } from "../realtime/realtime.service.js";
+import { storeChannel, userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import { postEntry, postToWallet } from "../wallet/ledger.service.js";
 import { toPublicOrder } from "./checkout.service.js";
@@ -116,16 +116,21 @@ export async function payOrder(
       params,
       link,
     });
-    // shortcut: links to the home page, point it at the seller's shipment once the seller panel has one (9F)
     await Promise.all(
-      owners.map((s) =>
-        notify(s.ownerId!, {
+      shipments.map(async (s) => {
+        const id = s._id.toHexString();
+        await realtime().publish(storeChannel(s.storeId), "shipment.created", {
+          id,
+        });
+        const owner = owners.find((o) => o._id.equals(s.storeId));
+        if (!owner) return;
+        await notify(owner.ownerId!, {
           category: "seller",
           type: "shipment.created",
           params,
-          link: "/",
-        }),
-      ),
+          link: `/seller/shipments/${id}`,
+        });
+      }),
     );
   });
   return order;

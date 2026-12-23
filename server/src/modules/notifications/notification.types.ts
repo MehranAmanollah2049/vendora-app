@@ -50,6 +50,16 @@ export type NotificationContent =
       params: { number: string };
     }
   | {
+      /** To the buyer, as one shipment of the order moves on (9F). */
+      category: "orders";
+      type:
+        | "shipment.checking"
+        | "shipment.sending"
+        | "shipment.delivered"
+        | "shipment.cancelled";
+      params: { number: string };
+    }
+  | {
       /** To the owner of the store that sends it. */
       category: "seller";
       type: "shipment.created";

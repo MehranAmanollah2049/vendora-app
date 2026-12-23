@@ -1,4 +1,4 @@
-import { trusted, type Types } from "mongoose";
+import { trusted, type ClientSession, type Types } from "mongoose";
 
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { jobs, onJob } from "../../lib/drivers/jobs.js";
@@ -14,7 +14,7 @@ import { LedgerEntry } from "../wallet/ledger-entry.model.js";
 import { postEntry, postToWallet } from "../wallet/ledger.service.js";
 import { releaseCode } from "../discounts/discount.service.js";
 import { notify } from "../notifications/notification.service.js";
-import { userChannel } from "../realtime/realtime.service.js";
+import { storeChannel, userChannel } from "../realtime/realtime.service.js";
 import { Product } from "../catalog/product.model.js";
 import { Store } from "../stores/store.model.js";
 import { toPublicOrder } from "./checkout.service.js";
@@ -254,9 +254,7 @@ export const paidFor = (
   >,
 ) => s.subtotal - s.sellerDiscount - s.platformDiscount + s.shippingFee;
 
-/** The buyer stops a paid shipment before it is sent (PRD §4.12): the money
- * goes back to their wallet, the stock back on sale, and every entry of its
- * sale is reversed, all at once. The last one left cancels its order. */
+/** The buyer stops a paid shipment before it is sent (PRD §4.12). */
 export async function cancelShipment(
   userId: Types.ObjectId,
   shipmentId: string,
@@ -266,21 +264,24 @@ export async function cancelShipment(
   if (!found || !(await Order.exists({ _id: found.orderId, userId }))) {
     throw new NotFoundError("Shipment not found");
   }
+  return cancelPaidShipment(shipmentId, { by: "buyer", userId, note: reason });
+}
+
+/** A paid shipment stops before it is sent, by its buyer or its store (PRD
+ * §4.12): the money goes back to the buyer's wallet, the stock back on sale,
+ * and every entry of its sale is reversed, all at once. The last one left
+ * cancels its order. Once, however often it is asked. */
+export function cancelPaidShipment(
+  shipmentId: string,
+  entry: { by: "buyer" | "seller"; userId: Types.ObjectId; note: string },
+): Promise<string> {
   return inTransaction(async (session) => {
     const s = await Shipment.findOneAndUpdate(
       { _id: shipmentId, status: trusted({ $in: ["paid", "checking"] }) },
       {
         $set: { status: "cancelled" },
         $unset: { autoAt: 1 },
-        $push: {
-          history: {
-            status: "cancelled",
-            at: new Date(),
-            by: "buyer",
-            userId,
-            note: reason,
-          },
-        },
+        $push: { history: { status: "cancelled", at: new Date(), ...entry } },
       },
       { session },
     ).lean();
@@ -291,8 +292,13 @@ export async function cancelShipment(
       );
     }
     const { orderId } = s;
+    const order = (await Order.findById(orderId)
+      .select("userId number")
+      .session(session)
+      .lean())!;
+    const buyerId = order.userId;
     const ref = { orderId, shipmentId: s._id };
-    await postToWallet(session, userId, {
+    await postToWallet(session, buyerId, {
       amount: paidFor(s),
       kind: "order_refund",
       ref,
@@ -332,27 +338,79 @@ export async function cancelShipment(
       const { productId } = s.items.find((i) => i.productId.equals(id))!;
       await refreshOfferStats(productId, session);
     }
-    const left = await Shipment.exists({
-      orderId,
-      status: trusted({ $ne: "cancelled" }),
-    }).session(session);
-    if (!left) {
-      await Order.updateOne(
-        { _id: orderId },
-        { $set: { status: "cancelled" } },
-        { session },
-      );
-      await releaseCode(orderId, session);
-    }
-    const status = left ? "paid" : "cancelled";
-    afterCommit(session, "order event", () =>
-      realtime().publish(userChannel(userId), "order.updated", {
-        id: orderId.toHexString(),
-        status,
+    const status = await settleOrder(orderId, session);
+    if (status === "cancelled") await releaseCode(orderId, session);
+    afterCommit(session, "shipment event", () =>
+      shipmentMoved({
+        shipmentId: s._id,
+        storeId: s.storeId,
+        status: "cancelled",
+        order: { id: orderId, userId: buyerId, status },
       }),
     );
+    if (entry.by === "seller") {
+      afterCommit(session, "shipment notice", () =>
+        notify(buyerId, {
+          category: "orders",
+          type: "shipment.cancelled",
+          params: { number: order.number },
+          link: `/account/orders/${orderId.toHexString()}`,
+        }),
+      );
+    }
     return orderId.toHexString();
   });
+}
+
+/** A paid order ends with its last open shipment: `completed` once all are
+ * delivered or cancelled with one delivered, `cancelled` once all are
+ * cancelled. Answers its status. */
+export async function settleOrder(
+  orderId: Types.ObjectId,
+  session: ClientSession,
+): Promise<OrderFields["status"]> {
+  const statuses = (
+    await Shipment.find({ orderId }).select("status").session(session).lean()
+  ).map((s) => s.status);
+  const open = statuses.some((st) => st !== "delivered" && st !== "cancelled");
+  if (open) return "paid";
+  const status = statuses.includes("delivered") ? "completed" : "cancelled";
+  await Order.updateOne(
+    { _id: orderId, status: "paid" },
+    { $set: { status } },
+    { session },
+  );
+  return status;
+}
+
+/** A shipment's open pages hear it moved: the buyer's order pages and the
+ * store's panel (PRD §8.1). */
+export async function shipmentMoved({
+  shipmentId,
+  storeId,
+  status,
+  order,
+}: {
+  shipmentId: Types.ObjectId;
+  storeId: Types.ObjectId;
+  status: ShipmentFields["status"];
+  order: {
+    id: Types.ObjectId;
+    userId: Types.ObjectId;
+    status: OrderFields["status"];
+  };
+}): Promise<void> {
+  const id = shipmentId.toHexString();
+  await Promise.all([
+    realtime().publish(userChannel(order.userId), "order.updated", {
+      id: order.id.toHexString(),
+      status: order.status,
+    }),
+    realtime().publish(storeChannel(storeId), "shipment.updated", {
+      id,
+      status,
+    }),
+  ]);
 }
 
 /** The order statuses each tab of the Orders page shows (PRD §12.6), as the
