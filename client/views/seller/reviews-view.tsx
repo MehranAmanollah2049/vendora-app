@@ -37,6 +37,7 @@ import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import type { Locale } from "~/i18n/routing";
+import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { formatDate } from "~/lib/dates";
 import { scrollToTop } from "~/lib/scroll-to-top";
@@ -432,7 +433,10 @@ function Post({
 }) {
   return (
     <li className="border-border flex flex-col gap-3 border-t p-4 first:border-t-0 md:p-5">
-      <span className="text-muted-foreground flex min-w-0 items-center gap-2.5 text-[13px]">
+      <Link
+        href={`/p/${product.id}/${product.slug}`}
+        className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-2.5 self-start text-[13px] transition-colors duration-200"
+      >
         <span className="border-muted bg-background relative size-9 shrink-0 rounded-lg border">
           {product.image && (
             <Image
@@ -446,7 +450,7 @@ function Post({
           )}
         </span>
         <span className="truncate">{product.title}</span>
-      </span>
+      </Link>
       {children}
     </li>
   );
