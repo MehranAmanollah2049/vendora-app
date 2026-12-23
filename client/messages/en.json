@@ -2062,7 +2062,8 @@
       "noMatchText": "Try another tab or a different search.",
       "showAll": "Show all offers",
       "loadFailed": "Couldn’t load your offers",
-      "retry": "Try again"
+      "retry": "Try again",
+      "undo": "Undo"
     }
   },
   "l10n": {

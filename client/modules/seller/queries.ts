@@ -16,6 +16,7 @@ import { useMe } from "~/modules/auth/queries";
 
 import type {
   BulkAction,
+  BulkResult,
   CatalogHit,
   CategoryForm,
   DashboardDays,
@@ -313,15 +314,18 @@ export function useDeleteOffer() {
   });
 }
 
-/** Pause, resume or delete many; `paused`: held ones paused instead. */
+/** Pause, resume or delete many; what changed comes back, for Undo. */
+export const bulkOffers = (body: { ids: string[]; action: BulkAction }) =>
+  api.post<BulkResult>("/seller/offers/bulk", body);
+
+/** Undo of a delete: deleted offers come back for 10 minutes. */
+export const restoreOffers = (ids: string[]) =>
+  api.post<{ restored: number }>("/seller/offers/restore", { ids });
+
 export function useBulkOffers() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { ids: string[]; action: BulkAction }) =>
-      api.post<{ changed: number; paused: number }>(
-        "/seller/offers/bulk",
-        body,
-      ),
+    mutationFn: bulkOffers,
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });

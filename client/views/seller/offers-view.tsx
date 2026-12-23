@@ -16,6 +16,7 @@ import {
   parseAsStringLiteral,
   useQueryStates,
 } from "nuqs";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import Image from "next/image";
 import {
@@ -53,6 +54,9 @@ import { scrollToTop } from "~/lib/scroll-to-top";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import {
+  bulkOffers,
+  restoreOffers,
+  sellerKeys,
   useBulkOffers,
   useDeleteOffer,
   useSellerOffers,
@@ -729,6 +733,26 @@ const PhoneRow = memo(function PhoneRow({
   );
 });
 
+/** An Undo toast's options. `revert` calls the API itself: the bar or
+ * dialog that showed the toast may be gone by the time Undo is pressed. */
+function useUndo() {
+  const t = useT("seller.offers");
+  const errorText = useErrorText();
+  const queryClient = useQueryClient();
+  return (revert: () => Promise<unknown>) => ({
+    duration: TOAST_MS.undo,
+    className: "toast-undo",
+    action: {
+      label: t("undo"),
+      onClick: () =>
+        void revert().then(
+          () => queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+          (e: Error) => toast.error(errorText(e), { duration: TOAST_MS.error }),
+        ),
+    },
+  });
+}
+
 /** Pause or resume, with its toast. */
 function useToggleOffer() {
   const t = useT("seller.offers");
@@ -852,17 +876,26 @@ function BulkBar({
   const t = useT("seller.offers");
   const errorText = useErrorText();
   const bulk = useBulkOffers();
+  const undo = useUndo();
   const [running, setRunning] = useState<BulkAction | null>(null);
   const run = (action: "pause" | "resume") => {
     setRunning(action);
     bulk.mutate(
       { ids, action },
       {
-        onSuccess: ({ changed }) => {
+        onSuccess: ({ changed, changedIds }) => {
           toast.success(
             t(action === "pause" ? "bulkPaused" : "bulkLive", {
               count: changed,
             }),
+            changed
+              ? undo(() =>
+                  bulkOffers({
+                    ids: changedIds,
+                    action: action === "pause" ? "resume" : "pause",
+                  }),
+                )
+              : undefined,
           );
           onDone();
         },
@@ -932,6 +965,7 @@ function DeleteDialog({
   const remove = useDeleteOffer();
   const update = useUpdateOffer();
   const bulk = useBulkOffers();
+  const undo = useUndo();
   // The words stay while it closes.
   const [shown, setShown] = useState(target);
   if (target && target !== shown) setShown(target);
@@ -960,9 +994,23 @@ function DeleteDialog({
       bulk.mutate(
         { ids, action: "delete" },
         {
-          onSuccess: ({ changed, paused }) => {
-            toast.success(t("bulkDeleted", { count: changed }));
-            if (paused) toast.info(t("bulkPaused", { count: paused }));
+          onSuccess: ({ changed, paused, changedIds, pausedIds }) => {
+            // One Undo brings back all of it: the deleted and the paused.
+            const back = undo(() =>
+              Promise.all([
+                changedIds.length && restoreOffers(changedIds),
+                pausedIds.length &&
+                  bulkOffers({ ids: pausedIds, action: "resume" }),
+              ]),
+            );
+            if (changed)
+              toast.success(t("bulkDeleted", { count: changed }), back);
+            if (paused) {
+              toast.info(
+                t("bulkPaused", { count: paused }),
+                changed ? undefined : back,
+              );
+            }
             onClose(true);
           },
           onError: failed,
@@ -980,9 +1028,13 @@ function DeleteDialog({
         },
       );
     } else {
-      remove.mutate(shown.id, {
+      const { id } = shown;
+      remove.mutate(id, {
         onSuccess: () => {
-          toast.success(t("deleted"), { duration: TOAST_MS.action });
+          toast.success(
+            t("deleted"),
+            undo(() => restoreOffers([id])),
+          );
           onClose(true);
         },
         onError: failed,

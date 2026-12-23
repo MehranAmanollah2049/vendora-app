@@ -219,3 +219,11 @@ export type OfferPatch = Partial<{
 }>;
 
 export type BulkAction = "pause" | "resume" | "delete";
+
+export type BulkResult = {
+  changed: number;
+  paused: number;
+  /** What changed, for Undo; `pausedIds`: held ones paused, not deleted. */
+  changedIds: string[];
+  pausedIds: string[];
+};
