@@ -51,6 +51,10 @@ import type {
   SellerShipmentRow,
   ShipmentsMeta,
   ShipmentTab,
+  ReportReason,
+  SellerPostsMeta,
+  SellerQuestion,
+  SellerReview,
   StorePatch,
   StoreSettings,
 } from "./types";
@@ -91,6 +95,9 @@ export const sellerKeys = {
   withdrawals: (page: number | "all") =>
     ["seller", "earnings", "withdrawals", page] as const,
   codes: ["seller", "codes"] as const,
+  posts: ["seller", "posts"] as const,
+  postList: (locale: string, kind: "reviews" | "questions", search: string) =>
+    ["seller", "posts", kind, locale, search] as const,
   codeList: (locale: string, page: number | "all") =>
     ["seller", "codes", "list", locale, page] as const,
   audience: ["seller", "codes", "audience"] as const,
@@ -661,6 +668,53 @@ export function useCodeAction() {
     // The dashboard's checklist has a code step too.
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
+
+/** Reviews & questions: one page on desktop (`page`), every page so far on
+ * phones (`null`). `filters` are the endpoint's query, empty ones left out. */
+export function useSellerPosts<K extends "reviews" | "questions">(
+  kind: K,
+  filters: Record<string, string>,
+  page: number | null,
+  on: boolean,
+) {
+  const locale = useLocale();
+  const search = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value),
+  );
+  return useInfiniteQuery({
+    queryKey: sellerKeys.postList(
+      locale,
+      kind,
+      `${search.toString()}&${page ?? "all"}`,
+    ),
+    queryFn: ({ pageParam, signal }) => {
+      const at = new URLSearchParams(search);
+      at.set("page", String(pageParam));
+      return api.list<
+        K extends "reviews" ? SellerReview : SellerQuestion,
+        SellerPostsMeta
+      >(`/seller/${kind}?${at.toString()}`, { signal });
+    },
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useHasStore() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Flags a post for the admins; it stays up until one acts. */
+export function useReportPost() {
+  return useMutation({
+    mutationFn: (body: {
+      targetType: "review" | "question" | "answer";
+      targetId: string;
+      reason: ReportReason;
+      note?: string;
+    }) => api.post<{ id: string }>("/seller/reports", body),
   });
 }
 

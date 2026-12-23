@@ -3,6 +3,7 @@
 > **Goal:** every admin panel page (`/admin`), desktop and phone, as approved. One task per page.
 > **PRD:** §12.8, §14.6, §4.1, §4.13, §4.14, §4.15.1, §4.23, §4.25, §7.3 (Admin).
 > Shared panel rules as in phase 08, plus: **every table whose rows open a page ends with the chevron column**; queues show the amber "Auto-approval in m:ss" pill only while auto-process is on (the timer itself comes in 11A).
+> **People and stores show their picture everywhere** (owner, 2026-12-23): every user (tables, detail pages, authors in queues, the audit log) shows their profile photo through `Initials` (initials without one), and every store its logo through `StoreLogo`, as on the storefront and user panel; the API returns `avatarUrl` / `logo` with each.
 
 ---
 

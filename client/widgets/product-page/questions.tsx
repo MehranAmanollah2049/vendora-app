@@ -50,17 +50,17 @@ import { Votes } from "./votes";
  * question's icon, centred on it, to where the last elbow starts (PRD §12.4).
  * `--eh` is the last row's height. A border like the elbows, so browsers round
  * both to the same width. */
-const THREAD =
+export const THREAD =
   "relative flex flex-col gap-3 [--rx:10.5px] [--tx:24px] [--eh:36px] max-md:gap-2 max-md:[--rx:8.5px] max-md:[--tx:18px] max-md:[--eh:32px] before:absolute before:start-(--rx) before:top-[33px] before:bottom-[calc(var(--eh)/2+10px)] before:border-s-[1.5px] before:border-rail max-md:before:top-[31px]";
 /** Text under an author line starts under the name: photo 36px + gap 10px. */
-const TEXT_INDENT = "ps-[46px]";
+export const TEXT_INDENT = "ps-[46px]";
 /** Where the answers hang, on the line. */
-const TREE = "flex flex-col gap-3 ms-(--rx) ps-(--tx) max-md:gap-2.5";
+export const TREE = "flex flex-col gap-3 ms-(--rx) ps-(--tx) max-md:gap-2.5";
 /** A row of the tree: its elbow meets the row `--ty` from its top. */
-const NODE =
+export const NODE =
   "relative before:pointer-events-none before:absolute before:start-[calc(var(--tx)*-1)] before:top-[calc(var(--ty)-10px)] before:h-2.5 before:w-[calc(var(--tx)-8px)] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] before:border-rail";
 /** The elbow meets the middle of the answer's 36px photo. */
-const ANSWER_NODE = cn(NODE, "[--ty:18px]");
+export const ANSWER_NODE = cn(NODE, "[--ty:18px]");
 const ROW =
   "border-border flex flex-col gap-3 border-t py-[18px] max-md:gap-2 max-md:py-3";
 const BADGES: Record<NonNullable<AnswerBadge>, StatusTone> = {
@@ -426,7 +426,7 @@ function Thread({
 
 /** Who answered (photo, name and badges, the date under them) and, at the
  * end, `actions`. */
-function AnswerHead({
+export function AnswerHead({
   author,
   photo,
   badge,
@@ -465,7 +465,7 @@ function AnswerHead({
   );
 }
 
-const AnswerText = ({ body, lang }: { body: string; lang?: string }) => (
+export const AnswerText = ({ body, lang }: { body: string; lang?: string }) => (
   <p
     className={cn(
       "text-sm leading-[1.6] wrap-break-word whitespace-pre-line",

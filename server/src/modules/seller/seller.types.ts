@@ -1,5 +1,8 @@
 import type { L10n } from "../../lib/locale.js";
 import type { OfferFields } from "../catalog/offer.model.js";
+import type { PublicAnswer } from "../questions/question.types.js";
+import type { POST_STATUSES } from "../questions/question.model.js";
+import type { PostProduct, PublicReview } from "../reviews/review.types.js";
 import type { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 import type { LedgerEntryFields } from "../wallet/ledger-entry.model.js";
 import type { StoreFields } from "../stores/store.model.js";
@@ -325,6 +328,49 @@ export type CodeScopeOption = {
   id: string;
   name: string;
   productCount: number;
+};
+
+/** `GET /seller/reviews` (PRD §7.3): an approved review of a product the
+ * store sells. */
+export type SellerReview = Omit<PublicReview, "store"> & {
+  product: PostProduct;
+};
+
+/** An answer under a seller's question: a public one, or the store's own in
+ * any status. */
+export type SellerAnswer = PublicAnswer & {
+  status: (typeof POST_STATUSES)[number];
+  /** Why an admin rejected or hid it. */
+  reason: string | null;
+  /** Written by the store. */
+  mine: boolean;
+};
+
+/** `GET /seller/questions` (PRD §7.3). */
+export type SellerQuestion = {
+  id: string;
+  body: string;
+  original: PublicAnswer["original"];
+  /** "Omar F." */
+  author: string;
+  authorPhoto: string | null;
+  likes: number;
+  dislikes: number;
+  createdAt: string;
+  product: PostProduct;
+  answers: SellerAnswer[];
+  /** The store has a published answer; one in review still counts as unanswered. */
+  answered: boolean;
+};
+
+/** Beside either list: both tabs' counts and the product dropdown. */
+export type SellerPostsMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: { unanswered: number; reviews: number };
+  products: { id: string; title: string }[];
 };
 
 /** `GET|PATCH /seller/store` (PRD §7.3): the store page's editable fields,

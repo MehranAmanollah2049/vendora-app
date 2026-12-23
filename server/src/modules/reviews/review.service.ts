@@ -251,7 +251,7 @@ const textOf = ({ title, body, pros, cons }: ReviewFields) => ({
 });
 
 /** What the author filled in, the text in `locale` (PRD §4.15). */
-const written = (r: ReviewFields, locale: Locale) => ({
+export const written = (r: ReviewFields, locale: Locale) => ({
   id: r._id.toHexString(),
   rating: r.rating,
   recommend: r.recommend ?? null,

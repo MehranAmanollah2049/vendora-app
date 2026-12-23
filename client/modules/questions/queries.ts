@@ -123,6 +123,8 @@ function useQuestionsChanged(productId: string) {
         ["questions", "answers"],
         // Account → Reviews & questions.
         ["reviews", "mine"],
+        // The seller panel's Reviews & questions.
+        ["seller", "posts"],
       ].map((queryKey) => client.invalidateQueries({ queryKey })),
     );
 }

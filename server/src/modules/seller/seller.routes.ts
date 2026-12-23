@@ -42,6 +42,9 @@ import {
   suggestionsController,
   summaryController,
   restoreOffersController,
+  reportController,
+  sellerQuestionsController,
+  sellerReviewsController,
   translateController,
   updateOfferController,
 } from "./seller.controller.js";
@@ -66,7 +69,10 @@ import {
   offersQuery,
   pageQuery,
   productParams,
+  reportBody,
   restoreOffersBody,
+  sellerQuestionsQuery,
+  sellerReviewsQuery,
   sellerCancelBody,
   shipmentParams,
   shipmentsQuery,
@@ -312,6 +318,27 @@ sellerRoutes.post(
   ...seller,
   validate({ params: codeParams }),
   announceCodeController,
+);
+
+sellerRoutes.get(
+  "/seller/reviews",
+  ...seller,
+  validate({ query: sellerReviewsQuery }),
+  sellerReviewsController,
+);
+
+sellerRoutes.get(
+  "/seller/questions",
+  ...seller,
+  validate({ query: sellerQuestionsQuery }),
+  sellerQuestionsController,
+);
+
+sellerRoutes.post(
+  "/seller/reports",
+  ...seller,
+  validate({ body: reportBody }),
+  reportController,
 );
 
 sellerRoutes.get("/seller/store", ...seller, storeSettingsController);
