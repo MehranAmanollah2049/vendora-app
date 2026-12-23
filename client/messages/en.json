@@ -2409,6 +2409,65 @@
       "deletedToast": "Code deleted",
       "noEnd": "No end date",
       "from": "From {date} · no end"
+    },
+    "reviews": {
+      "intro": "What buyers ask and say about your products. Vendora checks every post, your answers too, before buyers see it.",
+      "tabs": {
+        "questions": "Questions",
+        "reviews": "Reviews"
+      },
+      "searchQuestions": "Search questions",
+      "searchReviews": "Search reviews",
+      "show": "Show",
+      "stars": "Stars",
+      "product": "Product",
+      "allProducts": "All products",
+      "filters": {
+        "unanswered": "Unanswered",
+        "answered": "Answered",
+        "all": "All"
+      },
+      "starFilters": {
+        "all": "All",
+        "5": "5 stars",
+        "low": "1–4 stars"
+      },
+      "asked": "{name} asked {date}",
+      "answer": "Answer",
+      "answerAgain": "Answer again",
+      "status": {
+        "pending": "In review",
+        "approved": "Published",
+        "rejected": "Rejected",
+        "hidden": "Hidden"
+      },
+      "waitNote": "We will notify you once it is reviewed.",
+      "liveNote": "Buyers see it under the question.",
+      "bought": "Bought {variant}",
+      "helpful": "{count, plural, one {# found it helpful} other {# found it helpful}}",
+      "onProducts": "{count, plural, one {# review on your products} other {# reviews on your products}}",
+      "report": "Report",
+      "reportTitle": "Report this review?",
+      "reportText": "An admin looks at it. If it breaks the rules, it comes down. You can’t edit or remove reviews yourself.",
+      "reason": "Reason",
+      "reasons": {
+        "rude": "Rude or abusive",
+        "spam": "Spam or ads",
+        "offTopic": "Not about this product",
+        "other": "Other"
+      },
+      "note": "What is wrong?",
+      "reported": "Reported. An admin takes a look.",
+      "noQuestions": "No questions yet",
+      "noQuestionsText": "When buyers ask about your products, the questions show up here for you to answer.",
+      "caughtUp": "All caught up",
+      "caughtUpText": "Every question about your products has your answer.",
+      "noReviews": "No reviews yet",
+      "noReviewsText": "Reviews from your buyers show up here once Vendora publishes them.",
+      "nothing": "Nothing here",
+      "nothingText": "Try another filter.",
+      "loadFailed": "Couldn't load posts",
+      "retry": "Try again"
     }
   },
   "l10n": {

@@ -1,4 +1,11 @@
 // Written from PRD §7.3 (Seller). Money is integer cents.
+import type { Answer } from "~/modules/questions/types";
+import type {
+  Original,
+  PostProduct,
+  PostStatus,
+  ProductReview,
+} from "~/modules/reviews/types";
 
 export type SellerSummary = {
   store: {
@@ -440,3 +447,42 @@ export type CodeInput = {
   isActive?: boolean;
   announce?: true;
 };
+
+/** `GET /seller/reviews`: an approved review of one of the store's
+ * products. */
+export type SellerReview = Omit<ProductReview, "store"> & {
+  product: PostProduct;
+};
+
+/** A published answer, or the store's own in any status. */
+export type SellerAnswer = Answer & {
+  status: PostStatus;
+  reason: string | null;
+  mine: boolean;
+};
+
+/** `GET /seller/questions`. */
+export type SellerQuestion = {
+  id: string;
+  body: string;
+  original: Original<{ body: string }>;
+  author: string;
+  createdAt: string;
+  product: PostProduct;
+  answers: SellerAnswer[];
+  /** The store has an answer in review or published. */
+  answered: boolean;
+};
+
+export type SellerPostsMeta = PageMeta & {
+  counts: { unanswered: number; reviews: number };
+  /** For the product dropdown. */
+  products: { id: string; title: string }[];
+  /** Reviews only. */
+  summary?: { avg: number; count: number; stars: Record<string, number> };
+};
+
+export const QUESTION_FILTERS = ["unanswered", "answered", "all"] as const;
+export const STAR_FILTERS = ["all", "5", "low"] as const;
+export const REPORT_REASONS = ["rude", "spam", "offTopic", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];

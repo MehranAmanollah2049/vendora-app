@@ -2409,6 +2409,65 @@
       "deletedToast": "حُذف الكود",
       "noEnd": "بلا تاريخ انتهاء",
       "from": "من {date} · بلا نهاية"
+    },
+    "reviews": {
+      "intro": "ما يسأله المشترون ويقولونه عن منتجاتك. تراجع Vendora كل منشور، وإجاباتك أيضًا، قبل أن يراه المشترون.",
+      "tabs": {
+        "questions": "الأسئلة",
+        "reviews": "المراجعات"
+      },
+      "searchQuestions": "ابحث في الأسئلة",
+      "searchReviews": "ابحث في المراجعات",
+      "show": "عرض",
+      "stars": "النجوم",
+      "product": "المنتج",
+      "allProducts": "كل المنتجات",
+      "filters": {
+        "unanswered": "بلا إجابة",
+        "answered": "مُجاب",
+        "all": "الكل"
+      },
+      "starFilters": {
+        "all": "الكل",
+        "5": "5 نجوم",
+        "low": "1–4 نجوم"
+      },
+      "asked": "سأل {name} {date}",
+      "answer": "أجب",
+      "answerAgain": "أجب مجددًا",
+      "status": {
+        "pending": "قيد المراجعة",
+        "approved": "منشور",
+        "rejected": "مرفوض",
+        "hidden": "مخفي"
+      },
+      "waitNote": "سنخبرك بعد مراجعتها.",
+      "liveNote": "يراها المشترون تحت السؤال.",
+      "bought": "اشترى {variant}",
+      "helpful": "{count, plural, other {# وجدوها مفيدة}}",
+      "onProducts": "{count, plural, other {# مراجعة على منتجاتك}}",
+      "report": "إبلاغ",
+      "reportTitle": "الإبلاغ عن هذه المراجعة؟",
+      "reportText": "يراجعها مشرف، وتُزال إن خالفت القواعد. لا يمكنك تعديل المراجعات أو حذفها بنفسك.",
+      "reason": "السبب",
+      "reasons": {
+        "rude": "مسيئة أو جارحة",
+        "spam": "رسائل مزعجة أو إعلانات",
+        "offTopic": "لا تخص هذا المنتج",
+        "other": "سبب آخر"
+      },
+      "note": "ما المشكلة؟",
+      "reported": "تم الإبلاغ. سيراجعها مشرف.",
+      "noQuestions": "لا أسئلة بعد",
+      "noQuestionsText": "حين يسأل المشترون عن منتجاتك، تظهر الأسئلة هنا لتجيب عنها.",
+      "caughtUp": "أجبت عن الكل",
+      "caughtUpText": "كل سؤال عن منتجاتك عليه إجابتك.",
+      "noReviews": "لا مراجعات بعد",
+      "noReviewsText": "تظهر مراجعات مشتريك هنا بعد أن تنشرها Vendora.",
+      "nothing": "لا شيء هنا",
+      "nothingText": "جرّب عاملًا آخر.",
+      "loadFailed": "تعذّر تحميل المنشورات",
+      "retry": "حاول مجددًا"
     }
   },
   "l10n": {
