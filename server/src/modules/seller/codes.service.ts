@@ -44,7 +44,7 @@ function statusOf(
   now = new Date(),
 ): SellerCode["status"] {
   if (!c.isActive) return "paused";
-  if (c.endsAt <= now) return "expired";
+  if (c.endsAt && c.endsAt <= now) return "expired";
   if (c.totalLimit !== undefined && c.usedCount >= c.totalLimit)
     return "used_up";
   if (c.startsAt > now) return "scheduled";
@@ -84,7 +84,7 @@ async function toRows(
     maxDiscount: c.maxDiscount ?? null,
     minSubtotal: c.minSubtotal,
     startsAt: c.startsAt,
-    endsAt: c.endsAt,
+    endsAt: c.endsAt ?? null,
     totalLimit: c.totalLimit ?? null,
     perUserLimit: c.perUserLimit,
     usedCount: c.usedCount,
@@ -122,11 +122,13 @@ const oneRow = async (code: DiscountCodeFields, locale: Locale) =>
 
 /** The rules across fields, on the code as it will be saved. */
 function check(
-  c: Pick<DiscountCodeFields, "type" | "value" | "startsAt" | "endsAt">,
+  c: Pick<DiscountCodeFields, "type" | "value" | "startsAt"> & {
+    endsAt?: Date | null;
+  },
 ) {
   if (c.type === "percent" && c.value > 90)
     throw new ValidationError({ value: "From 1% to 90%" });
-  if (c.endsAt <= c.startsAt)
+  if (c.endsAt && c.endsAt <= c.startsAt)
     throw new ValidationError({ endsAt: "After the start date" });
 }
 
@@ -138,12 +140,20 @@ const taken = (error: unknown) => {
 
 /** Maps the API's fields onto the stored ones (`null` clears). */
 function fieldsOf(input: CodePatch) {
-  const { announce: _, maxDiscount, totalLimit, scope, ...rest } = input;
+  const {
+    announce: _,
+    maxDiscount,
+    totalLimit,
+    endsAt,
+    scope,
+    ...rest
+  } = input;
   return {
     set: {
       ...rest,
       ...(maxDiscount != null && { maxDiscount }),
       ...(totalLimit != null && { totalLimit }),
+      ...(endsAt != null && { endsAt }),
       ...(scope && {
         scope: {
           categoryIds: scope.categoryIds.map((id) => new Types.ObjectId(id)),
@@ -154,6 +164,7 @@ function fieldsOf(input: CodePatch) {
     unset: {
       ...(maxDiscount === null && { maxDiscount: 1 as const }),
       ...(totalLimit === null && { totalLimit: 1 as const }),
+      ...(endsAt === null && { endsAt: 1 as const }),
     },
   };
 }
@@ -181,7 +192,7 @@ export async function updateCode(
   const old = await DiscountCode.findOne({ _id: id, storeId }).lean();
   if (!old) throw new NotFoundError("Code not found");
   const { set, unset } = fieldsOf(patch);
-  check({ ...old, ...set });
+  check({ ...old, ...set, ...(unset.endsAt && { endsAt: undefined }) });
   if ((set.type ?? old.type) === "fixed") {
     delete set.maxDiscount;
     Object.assign(unset, { maxDiscount: 1 });
@@ -240,7 +251,7 @@ export async function announceCode(
   if (!code) throw new NotFoundError("Code not found");
   if (code.announcedAt) throw alreadyAnnounced();
   const now = new Date();
-  if (!code.isActive || code.endsAt <= now) {
+  if (!code.isActive || (code.endsAt && code.endsAt <= now)) {
     throw new ConflictError(
       "CONFLICT",
       "Only an active code that hasn't ended can be announced",
@@ -323,7 +334,8 @@ export async function sendAnnouncement(
     // Dollars for a fixed code, so the text formats it as money.
     value: code.type === "fixed" ? code.value / 100 : code.value,
     min: code.minSubtotal / 100,
-    ends: code.endsAt.getTime(),
+    // 0: it never ends.
+    ends: code.endsAt?.getTime() ?? 0,
   };
   const deliver = async () => {
     for (let i = 0; i < to.length; i += BATCH) {

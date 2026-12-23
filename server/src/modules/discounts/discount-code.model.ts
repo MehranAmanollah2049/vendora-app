@@ -14,7 +14,8 @@ export type DiscountCodeFields = {
   /** Of the items it applies to. */
   minSubtotal: number;
   startsAt: Date;
-  endsAt: Date;
+  /** None: it never ends. */
+  endsAt?: Date;
   totalLimit?: number;
   perUserLimit: number;
   /** Empty: everything. */
@@ -51,7 +52,7 @@ const discountCodeSchema = new Schema<DiscountCodeFields>(
     maxDiscount: cents,
     minSubtotal: { ...cents, default: 0 },
     startsAt: { type: Date, required: true },
-    endsAt: { type: Date, required: true },
+    endsAt: Date,
     totalLimit: Number,
     perUserLimit: { type: Number, default: 1 },
     scope: {

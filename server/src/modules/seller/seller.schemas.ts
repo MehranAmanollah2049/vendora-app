@@ -324,7 +324,8 @@ const codeFields = {
   maxDiscount: z.number().int().min(1).max(MAX_PRICE).nullable(),
   minSubtotal: z.number().int().min(0).max(MAX_PRICE),
   startsAt: z.coerce.date(),
-  endsAt: z.coerce.date(),
+  /** `null`: it never ends. */
+  endsAt: z.coerce.date().nullable(),
   totalLimit: z.number().int().min(1).max(1_000_000).nullable(),
   perUserLimit: z.number().int().min(1).max(100),
   scope: z.strictObject({
@@ -339,6 +340,7 @@ const codeFields = {
 export const newCodeBody = z.strictObject({
   ...codeFields,
   maxDiscount: codeFields.maxDiscount.default(null),
+  endsAt: codeFields.endsAt.default(null),
   minSubtotal: codeFields.minSubtotal.default(0),
   totalLimit: codeFields.totalLimit.default(null),
   perUserLimit: codeFields.perUserLimit.default(1),

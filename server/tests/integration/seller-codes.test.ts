@@ -130,6 +130,29 @@ describe("seller discount codes", () => {
     );
   });
 
+  it("may never end", async () => {
+    const forever = made(
+      await create({ code: "FOREVER", endsAt: null }).expect(201),
+    );
+    expect(forever).toMatchObject({ endsAt: null, status: "active" });
+    expect((await DiscountCode.findById(forever.id).lean())!.endsAt).toBe(
+      undefined,
+    );
+    const me = await buyer();
+    await add(me.jar, b);
+    await send(me.jar, "post", "/cart/discount", { code: "forever" }).expect(
+      200,
+    );
+    // An end, then none again.
+    const path = `/seller/discount-codes/${forever.id}`;
+    const ends = inDays(5).toISOString();
+    await send(seller, "patch", path, { endsAt: ends }).expect(200);
+    const back = await send(seller, "patch", path, { endsAt: null }).expect(
+      200,
+    );
+    expect(made(back).endsAt).toBeNull();
+  });
+
   it("checks the code", async () => {
     await create({ value: 91 }).expect(422);
     await create({ endsAt: inDays(-2).toISOString() }).expect(422);

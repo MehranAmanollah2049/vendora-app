@@ -303,7 +303,8 @@ export type SellerCode = {
   maxDiscount: number | null;
   minSubtotal: number;
   startsAt: Date;
-  endsAt: Date;
+  /** `null`: it never ends. */
+  endsAt: Date | null;
   totalLimit: number | null;
   perUserLimit: number;
   usedCount: number;

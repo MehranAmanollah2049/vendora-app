@@ -52,7 +52,7 @@ export async function discountOf(
   if (code.startsAt > now) {
     throw new ConflictError("CODE_NOT_STARTED", "This code hasn't started yet");
   }
-  if (code.endsAt <= now) {
+  if (code.endsAt && code.endsAt <= now) {
     throw new ConflictError("CODE_EXPIRED", "This code has expired");
   }
   if (code.totalLimit !== undefined && code.usedCount >= code.totalLimit) {
