@@ -80,6 +80,7 @@ import {
   THREAD,
   TREE,
 } from "~/widgets/product-page/questions";
+import { PostMenu } from "~/widgets/product-page/post-menu";
 import { Votes } from "~/widgets/product-page/votes";
 
 const TABS = ["questions", "reviews"] as const;
@@ -582,15 +583,23 @@ function AnswerItem({
           )
         }
         actions={
-          // Only published posts take votes.
-          a.status === "approved" && (
-            <span className="-me-2 flex shrink-0 items-center">
+          <span className="-me-2 flex shrink-0 items-center">
+            {/* Only published posts take votes. */}
+            {a.status === "approved" && (
               <Votes
                 state={votes}
                 label={(kind, count) => tq(`${kind}Answer`, { count })}
               />
-            </span>
-          )
+            )}
+            {a.mine && (
+              <PostMenu
+                productId={productId}
+                kind="answer"
+                id={a.id}
+                body={(a.original ?? a).body}
+              />
+            )}
+          </span>
         }
       />
       <Glide on={lang ?? ""}>
