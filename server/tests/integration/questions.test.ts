@@ -70,7 +70,9 @@ const mine = async (jar: Jar) =>
 const idOf = (res: request.Response) =>
   new Types.ObjectId((res.body as { data: { id: string } }).data.id);
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 describe("the list", () => {
   it("pages the newest first, each with its most helpful answers", async () => {

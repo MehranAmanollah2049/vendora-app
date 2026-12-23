@@ -79,7 +79,7 @@ const favorites = async (jar: Jar) => {
 
 let jar: Jar;
 beforeEach(async () => {
-  await insertDemoData(mongoose.connection.db!, data);
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   await createUser();
   jar = await signIn(app);
 });

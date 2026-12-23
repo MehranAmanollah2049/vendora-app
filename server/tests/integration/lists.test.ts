@@ -44,7 +44,9 @@ const save = (jar: Jar, list: string, product: string) =>
 
 describe("lists", () => {
   beforeEach(async () => {
-    await insertDemoData(mongoose.connection.db!, data);
+    await insertDemoData(mongoose.connection.db!, data, {
+      priceHistory: false,
+    });
   });
 
   it("makes Favorites on the first read, once", async () => {

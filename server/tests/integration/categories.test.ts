@@ -33,7 +33,9 @@ const flat = (nodes: PublicCategory[]): PublicCategory[] =>
   nodes.flatMap((n) => [n, ...flat(n.children)]);
 
 describe("GET /categories", () => {
-  beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+  beforeEach(() =>
+    insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+  );
 
   it("serves every seeded category to a guest, in menu order", async () => {
     const top = await tree();

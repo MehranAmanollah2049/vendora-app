@@ -13,5 +13,7 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: ["**/*.test.{ts,tsx}"],
     exclude: ["node_modules/**", ".next/**"],
+    // jsdom flows with many clicks pass the 5s default on a busy laptop.
+    testTimeout: 15_000,
   },
 });

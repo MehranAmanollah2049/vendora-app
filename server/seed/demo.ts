@@ -127,8 +127,15 @@ export function buildDemoData(ctx: SeedContext) {
 
 export type DemoData = ReturnType<typeof buildDemoData>;
 
-export async function insertDemoData(db: mongo.Db, data: DemoData) {
+/** `priceHistory: false` leaves out the ~38k price points, most of the insert
+ * time: tests that don't read the price history pass it. */
+export async function insertDemoData(
+  db: mongo.Db,
+  data: DemoData,
+  { priceHistory = true } = {},
+) {
   for (const [key, name] of Object.entries(DEMO_COLLECTIONS)) {
+    if (key === "pricePoints" && !priceHistory) continue;
     await db.collection(name).insertMany(data[key as keyof DemoData]);
   }
 }
