@@ -8,13 +8,23 @@ import {
   createProduct,
   translateFields,
 } from "./new-product.service.js";
+import {
+  bulkOffers,
+  deleteOffer,
+  listOffers,
+  OFFERS_PER_PAGE,
+  updateOffer,
+} from "./offers.service.js";
 import { storeOf } from "./seller.guard.js";
 import type {
   AddVariantInput,
+  BulkOffersInput,
   CatalogQuery,
   DashboardQuery,
   NewOffersInput,
   NewProductInput,
+  OfferPatch,
+  OffersQuery,
   TranslateInput,
 } from "./seller.schemas.js";
 import {
@@ -92,4 +102,46 @@ export const createProductController: RequestHandler = async (req, res) => {
 export const translateController: RequestHandler = async (req, res) => {
   const { fields } = req.body as TranslateInput;
   res.json({ data: await translateFields(fields) });
+};
+
+export const offersController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as OffersQuery;
+  const { data, total, counts } = await listOffers(
+    storeOf(req),
+    query,
+    requestLocale(req),
+  );
+  const limit = OFFERS_PER_PAGE;
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      counts,
+    },
+  });
+};
+
+export const updateOfferController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await updateOffer(
+      storeOf(req),
+      req.params.id as string,
+      req.body as OfferPatch,
+      requestLocale(req),
+    ),
+  });
+};
+
+export const deleteOfferController: RequestHandler = async (req, res) => {
+  await deleteOffer(storeOf(req), req.params.id as string);
+  res.status(204).end();
+};
+
+export const bulkOffersController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await bulkOffers(storeOf(req), req.body as BulkOffersInput),
+  });
 };

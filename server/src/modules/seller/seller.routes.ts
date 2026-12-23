@@ -7,24 +7,32 @@ import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
   addVariantController,
+  bulkOffersController,
   catalogController,
   categoryFormController,
   createOffersController,
   createProductController,
   dashboardController,
+  deleteOfferController,
+  offersController,
   sellProductController,
   summaryController,
   translateController,
+  updateOfferController,
 } from "./seller.controller.js";
 import { requireStore, requireStoreOrAdmin } from "./seller.guard.js";
 import {
   addVariantBody,
+  bulkOffersBody,
   catalogQuery,
   categoryParams,
   dashboardQuery,
   newOffersBody,
   newProductBody,
   newProductQuery,
+  offerParams,
+  offerPatchBody,
+  offersQuery,
   productParams,
   translateBody,
 } from "./seller.schemas.js";
@@ -68,6 +76,34 @@ sellerRoutes.post(
   ...seller,
   validate({ body: newOffersBody }),
   createOffersController,
+);
+
+sellerRoutes.get(
+  "/seller/offers",
+  ...seller,
+  validate({ query: offersQuery }),
+  offersController,
+);
+
+sellerRoutes.post(
+  "/seller/offers/bulk",
+  ...seller,
+  validate({ body: bulkOffersBody }),
+  bulkOffersController,
+);
+
+sellerRoutes.patch(
+  "/seller/offers/:id",
+  ...seller,
+  validate({ params: offerParams, body: offerPatchBody }),
+  updateOfferController,
+);
+
+sellerRoutes.delete(
+  "/seller/offers/:id",
+  ...seller,
+  validate({ params: offerParams }),
+  deleteOfferController,
 );
 
 sellerRoutes.get(

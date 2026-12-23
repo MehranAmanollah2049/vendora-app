@@ -133,3 +133,26 @@ export type CategoryForm = {
   }[];
   brands: { slug: string; name: string }[];
 };
+
+/** A row of My offers (PRD §7.3). Money is cents. */
+export type SellerOffer = {
+  id: string;
+  product: { id: string; slug: string; title: string; image: string | null };
+  variant: { label: string; hex: string | null };
+  price: number;
+  /** Only while a sale runs. */
+  salePrice: number | null;
+  saleEndsAt: string | null;
+  /** Units the store has; `reserved` of them are held by unpaid orders. */
+  stock: number;
+  reserved: number;
+  warrantyMonths: number;
+  shipsInDays: number;
+  note: string | null;
+  status: OfferFields["status"];
+};
+
+export type OfferCounts = Record<
+  "all" | "active" | "paused" | "low" | "out",
+  number
+>;
