@@ -46,11 +46,14 @@ export function L10nFields({
   value,
   onChange,
   onTranslate,
+  actionClassName,
 }: {
   fields: L10nFieldDef[];
   value: Record<string, L10nValue>;
   onChange: (key: string, locale: Locale, text: string) => void;
   onTranslate: () => Promise<boolean>;
+  /** Where "Translate all" sits, e.g. in the panel's title row on phones. */
+  actionClassName?: string;
 }) {
   const t = useT("l10n");
   const [tab, setTab] = useState<Locale>("en");
@@ -125,14 +128,16 @@ export function L10nFields({
             );
           })}
         </div>
-        {hasEnglish ? (
-          translateButton
-        ) : (
-          <Tooltip>
-            <TooltipTrigger render={translateButton} />
-            <TooltipContent>{t("englishFirst")}</TooltipContent>
-          </Tooltip>
-        )}
+        <span className={cn("flex", actionClassName)}>
+          {hasEnglish ? (
+            translateButton
+          ) : (
+            <Tooltip>
+              <TooltipTrigger render={translateButton} />
+              <TooltipContent>{t("englishFirst")}</TooltipContent>
+            </Tooltip>
+          )}
+        </span>
       </div>
 
       <Swap id={tab} className="flex flex-col gap-[18px]">

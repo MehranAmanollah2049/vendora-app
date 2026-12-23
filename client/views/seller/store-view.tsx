@@ -200,17 +200,26 @@ function Panel({
   title,
   line,
   children,
+  className,
+  headClassName,
 }: {
   title: string;
   line: string;
   children: ReactNode;
+  className?: string;
+  headClassName?: string;
 }) {
   return (
     <section
       aria-label={title}
-      className={cn(PANEL, "max-md:first:border-t-0")}
+      className={cn(PANEL, "max-md:first:border-t-0", className)}
     >
-      <div className="md:border-border flex flex-col gap-0.5 px-4 pt-4 pb-1 md:min-h-[60px] md:gap-1 md:border-b md:px-5 md:py-4">
+      <div
+        className={cn(
+          "md:border-border flex flex-col gap-0.5 px-4 pt-4 pb-1 md:min-h-[60px] md:gap-1 md:border-b md:px-5 md:py-4",
+          headClassName,
+        )}
+      >
         <h2 className="text-[15px] font-bold md:text-[17px]">{title}</h2>
         <p className="text-muted-foreground text-[13px] leading-[1.45]">
           {line}
@@ -363,8 +372,14 @@ function Fields({
         />
       </Panel>
 
-      <Panel title={t("descriptionPanel")} line={t("descriptionLine")}>
+      <Panel
+        title={t("descriptionPanel")}
+        line={t("descriptionLine")}
+        className="relative"
+        headClassName="max-md:pe-40"
+      >
         <L10nFields
+          actionClassName="max-md:absolute max-md:end-4 max-md:top-4"
           fields={[
             {
               key: "description",
