@@ -77,9 +77,11 @@ Branch `feat/9e-seller-products` · PR `Submissions and edit suggestions`
 
 Boards: `SellerProducts`, `SellerProductsEmpty`, `MobileSellerProducts`, `MobileSellerProductsEmpty`
 
-- [ ] **9E.1** `server`: Submissions with status and reason, edit and resubmit, edit suggestions for live products.
-- [ ] **9E.3** `client` (from 9B): the "Suggest an edit" button on the sell page's product head (board `SellerProduct`) opens the suggestion form.
-- [ ] **9E.2** `client`: Submissions and Edit suggestions tabs with their empty states, the In review pill (no timer).
+- [x] **9E.1** `server`: Submissions with status and reason, edit and resubmit, edit suggestions for live products.
+- [x] **9E.3** `client` (from 9B): the "Suggest an edit" button on the sell page's product head (board `SellerProduct`) opens the suggestion form.
+- [x] **9E.2** `client`: Submissions and Edit suggestions tabs with their empty states, the In review pill (no timer).
+
+- [x] **9E.4** `server`: the demo seed gives TechHub a submission in review, a rejected one and three edit suggestions (in review, approved, rejected), so My products shows every state; `badges.products` on `GET /seller/summary` for the sidebar count, added on the way.
 
 **Done when:** a rejected submission shows its reason and can be resubmitted.
 
