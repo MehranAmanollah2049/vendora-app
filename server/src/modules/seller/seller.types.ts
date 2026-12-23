@@ -353,6 +353,7 @@ export type SellerQuestion = {
   original: PublicAnswer["original"];
   /** "Omar F." */
   author: string;
+  authorPhoto: string | null;
   createdAt: string;
   product: PostProduct;
   answers: SellerAnswer[];

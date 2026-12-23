@@ -217,10 +217,10 @@ export async function listSellerQuestions(
     ),
     authorsOf(answers),
     User.find({ _id: trusted({ $in: found.map((x) => x.userId) }) })
-      .select("name")
+      .select("name avatarUrl")
       .lean(),
   ]);
-  const askerOf = new Map(askers.map((u) => [String(u._id), u.name]));
+  const askerOf = new Map(askers.map((u) => [String(u._id), u]));
   const isMine = (id: Types.ObjectId) => users.some((u) => u.equals(id));
   return {
     data: found.flatMap((x): SellerQuestion[] => {
@@ -230,7 +230,8 @@ export async function listSellerQuestions(
         {
           id: x._id.toHexString(),
           ...postText("question", { body: x.body }, x, locale),
-          author: shortName(askerOf.get(String(x.userId)) ?? ""),
+          author: shortName(askerOf.get(String(x.userId))?.name ?? ""),
+          authorPhoto: askerOf.get(String(x.userId))?.avatarUrl ?? null,
           createdAt: x.createdAt.toISOString(),
           product,
           answered: answered.some((id) => id.equals(x._id)),
