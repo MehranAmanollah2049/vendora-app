@@ -12,8 +12,10 @@ Branch `feat/9a-seller-dashboard` · PR `Panel shell and dashboard`
 
 Boards: `Seller`, `SellerDashboard`, `SellerDashboardEmpty`, `MobileSeller`, `MobileSellerDashboard`, `MobileSellerDashboardEmpty`
 
-- [ ] **9A.1** `server`: Seller guard (store required), `GET /seller/dashboard` (KPIs for 7 / 30 days, sales chart, low stock, latest shipments).
-- [ ] **9A.2** `client`: Seller sidebar (store, rating or "New store", Available + Withdraw strip), phone menu page; dashboard with chart hover and the "Get your store ready" checklist for new stores.
+- [x] **9A.1** `server`: Seller guard (store required), `GET /seller/dashboard` (KPIs for 7 / 30 days, sales chart, low stock, latest shipments).
+- [x] **9A.2** `client`: Seller sidebar (store, rating or "New store", Available + Withdraw strip), phone menu page; dashboard with chart hover and the "Get your store ready" checklist for new stores.
+- [x] **9A.3** `server`: `GET /seller/summary` for the panel frame (store, balance, badges), added on the way.
+- [x] **9A.4** `client`: loading states across the user and seller panels (owner, 2026-12-23): a skeleton wherever something would be blank while loading (text via `LoadingText`, detailed order skeletons, tab count pills), and new content fades in over its skeleton (`Swap`).
 
 **Done when:** `mehranamanollah3040@gmail.com` (TechHub) sees real KPIs; a new store sees the checklist and honest zeros.
 
@@ -100,6 +102,8 @@ Boards: `SellerEarnings`, `SellerEarningsEmpty`, `MobileSellerEarnings`, `Mobile
 
 - [ ] **9G.1** `server`: `GET /seller/earnings`, ledger, `POST /seller/withdrawals` (§4.24).
 - [ ] **9G.2** `client`: Available card with Withdraw (disabled at $0 with a tooltip), Pending / Lifetime / Commission, withdrawals list, ledger tabs.
+
+- [ ] **9G.3** `server`: the demo seed posts store ledgers (`sale_pending` for paid/checking/sending shipments, `sale_released` for delivered, with commission and shipping entries) so seeded stores show a real Available and Pending; found in 9A, where TechHub reads $0 for both.
 
 **Done when:** a withdrawal request waits for the admin (10M).
 
