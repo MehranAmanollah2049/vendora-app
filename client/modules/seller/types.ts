@@ -473,7 +473,7 @@ export type SellerQuestion = {
   createdAt: string;
   product: PostProduct;
   answers: SellerAnswer[];
-  /** The store has an answer in review or published. */
+  /** The store has a published answer; one in review still counts as unanswered. */
   answered: boolean;
 };
 

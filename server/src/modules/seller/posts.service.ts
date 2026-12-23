@@ -27,8 +27,10 @@ import type {
 } from "./seller.types.js";
 
 export const POSTS_PER_PAGE = 20;
-/** The store's answers that count as answering: not turned down. */
-const ANSWERING = ["pending", "approved"] as const;
+/** The store's answers that count as answering: published ones. One in
+ * review keeps the question under Unanswered, shown with it (owner,
+ * 2026-12-23). */
+const ANSWERING = ["approved"] as const;
 
 /** Matches `q` as typed, any case. */
 const contains = (q: string) =>

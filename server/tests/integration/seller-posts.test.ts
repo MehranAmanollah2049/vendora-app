@@ -114,7 +114,7 @@ describe("seller reviews and questions", () => {
     await get("/seller/reviews?stars=3", seller).expect(422);
   });
 
-  it("answers a question: it waits, and counts as answered", async () => {
+  it("answers a question: it waits under Unanswered until published", async () => {
     const q = await question();
     const list = (filter: string) =>
       get(`/seller/questions?product=${product}&filter=${filter}`, seller).then(
@@ -126,11 +126,10 @@ describe("seller reviews and questions", () => {
       body: "Yes, it fits.",
     }).expect(201);
 
-    expect((await list("unanswered")).data).toEqual([]);
-    const [answered] = (await list("answered")).data;
-    expect(answered).toMatchObject({
+    const [waiting] = (await list("unanswered")).data;
+    expect(waiting).toMatchObject({
       id: q.id,
-      answered: true,
+      answered: false,
       answers: [
         {
           body: "Yes, it fits.",
@@ -139,6 +138,13 @@ describe("seller reviews and questions", () => {
           badge: "seller",
         },
       ],
+    });
+
+    await Answer.updateMany({}, { status: "approved" });
+    expect((await list("unanswered")).data).toEqual([]);
+    expect((await list("answered")).data[0]).toMatchObject({
+      id: q.id,
+      answered: true,
     });
 
     // A rejected answer: to be answered again.
