@@ -63,9 +63,9 @@ Boards: `SellerOffers`, `SellerOffersEmpty`, `MobileSellerOffers`, `MobileSeller
 >
 > From 5B: adding an offer or changing its price calls `recordPrices` (`server/src/modules/catalog/price-history.service.ts`), after the commit.
 
-- [ ] **9D.1** `server`: Offers list with tabs and counts, edit, pause, delete, bulk actions, stock stepper; every price change writes a `PricePoint` (price history, 5B) and updates the cached stats (5A.2).
-- [ ] **9D.3** (from 9B): offers can be `pending` (on a seller color in review, PRD §3.8): show them with the In review pill, keep them out of pause/resume until the color is approved; after Publish, 9B stays on the product page (the board goes to My offers).
-- [ ] **9D.2** `client`: Tabs, search, table (desktop) / rows (phone), edit dialog from ⋯, − / + stock stepper, bulk bar.
+- [x] **9D.1** `server`: Offers list with tabs and counts, edit, pause, delete, bulk actions, stock stepper; every price change writes a `PricePoint` (price history, 5B) and updates the cached stats (5A.2).
+- [x] **9D.3** (from 9B): offers can be `pending` (on a seller color in review, PRD §3.8): show them with the In review pill, keep them out of pause/resume until the color is approved; after Publish, 9B stays on the product page (the board goes to My offers).
+- [x] **9D.2** `client`: Tabs, search, table (desktop) / rows (phone), edit dialog from ⋯, − / + stock stepper, bulk bar.
 
 **Done when:** editing price, stock and status works from both layouts.
 
