@@ -268,19 +268,23 @@ function OrderTabButton({
   );
 }
 
-/** Search by number: the URL follows the typing after a short pause. */
-function Search({
+/** A panel list's search: the URL follows the typing after a short
+ * pause. Orders search by number (`label` is theirs by default). */
+export function Search({
   q,
   busy,
   onSearch,
+  label,
   className,
 }: {
   q: string;
   busy: boolean;
   onSearch: (q: string) => void;
+  label?: string;
   className?: string;
 }) {
   const t = useT("account.orders");
+  label ??= t("search");
   const [text, setText] = useState(q);
   const [typed, setTyped] = useState(q);
   // Back, Forward or the other field changed it.
@@ -306,8 +310,8 @@ function Search({
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={t("search")}
-        aria-label={t("search")}
+        placeholder={label}
+        aria-label={label}
         className="text-foreground placeholder:text-faint min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
       />
     </label>

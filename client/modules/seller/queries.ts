@@ -1,10 +1,13 @@
 import {
+  infiniteQueryOptions,
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useEffect } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import { api } from "~/lib/api-client";
@@ -12,18 +15,24 @@ import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
 
 import type {
+  BulkAction,
   CatalogHit,
   CategoryForm,
   DashboardDays,
   NewOffer,
   NewProduct,
   NewVariant,
+  OfferPatch,
+  OffersMeta,
+  OfferTab,
   ProductHead,
   SellerDashboard,
   SellerSummary,
+  SellerOffer,
   SellProduct,
   SubmittedProduct,
 } from "./types";
+import { OFFER_TABS } from "./types";
 
 export const sellerKeys = {
   all: ["seller"] as const,
@@ -35,6 +44,10 @@ export const sellerKeys = {
     ["seller", "product", locale, id] as const,
   categoryForm: (slug: string, locale: string) =>
     ["seller", "category-form", locale, slug] as const,
+  offers: ["seller", "offers"] as const,
+  offerList: (locale: string, tab: OfferTab, q: string, page: number | "all") =>
+    ["seller", "offers", locale, tab, q, page] as const,
+  offerStock: (id: string) => ["seller", "offer-stock", id] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -171,3 +184,145 @@ export const translateAll = (fields: Record<string, string>) =>
   api.post<Record<"fa" | "ar" | "ckb", Record<string, string>>>("/translate", {
     fields,
   });
+
+const offersOptions = (
+  locale: string,
+  tab: OfferTab,
+  q: string,
+  page: number | null,
+) =>
+  infiniteQueryOptions({
+    queryKey: sellerKeys.offerList(locale, tab, q, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<SellerOffer, OffersMeta>(
+        `/seller/offers?${new URLSearchParams({ tab, q, page: String(pageParam) })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    meta: PERSONAL,
+  });
+
+/** My offers in a tab: one page on desktop (`page`), every page so far on
+ * phones (`null`, the next on scroll). Once it is here, the other tabs'
+ * first page loads too, so switching tabs shows rows at once. */
+export function useSellerOffers(
+  tab: OfferTab,
+  q: string,
+  page: number | null,
+  on: boolean,
+) {
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const enabled = useHasStore() && on;
+  const query = useInfiniteQuery({
+    ...offersOptions(locale, tab, q, page),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+  const loaded = enabled && query.isSuccess && !query.isPlaceholderData;
+  useEffect(() => {
+    if (!loaded) return;
+    for (const other of OFFER_TABS) {
+      if (other === tab) continue;
+      // The first page: a page number of another tab may not exist.
+      void queryClient.prefetchInfiniteQuery({
+        ...offersOptions(locale, other, q, page === null ? null : 1),
+        staleTime: 30_000,
+      });
+    }
+  }, [loaded, locale, tab, q, page, queryClient]);
+  return query;
+}
+
+/** Puts the offer the server answered with in every loaded list, so the row
+ * shows it at once; the refetch then brings the counts. */
+function useOfferSaved() {
+  const queryClient = useQueryClient();
+  return (offer: SellerOffer) => {
+    queryClient.setQueriesData<{ pages: { data: SellerOffer[] }[] }>(
+      { queryKey: sellerKeys.offers },
+      (old) =>
+        old && {
+          ...old,
+          pages: old.pages.map((p) => ({
+            ...p,
+            data: p.data.map((o) => (o.id === offer.id ? offer : o)),
+          })),
+        },
+    );
+    void queryClient.invalidateQueries({ queryKey: sellerKeys.all });
+  };
+}
+
+/** Edits an offer (the dialog, pause / resume). */
+export function useUpdateOffer() {
+  const saved = useOfferSaved();
+  return useMutation({
+    mutationFn: ({ id, ...patch }: OfferPatch & { id: string }) =>
+      api.patch<SellerOffer>(`/seller/offers/${id}`, patch),
+    onSuccess: saved,
+  });
+}
+
+/** The row's − / + stepper: one unit per press, shown at once (the cached
+ * row moves before the server answers, back on an error); the last press
+ * refetches the truth. */
+export function useStepStock(id: string) {
+  const queryClient = useQueryClient();
+  const key = sellerKeys.offerStock(id);
+  const bump = (by: number) =>
+    queryClient.setQueriesData<{ pages: { data: SellerOffer[] }[] }>(
+      { queryKey: sellerKeys.offers },
+      (old) =>
+        old && {
+          ...old,
+          pages: old.pages.map((p) => ({
+            ...p,
+            data: p.data.map((o) =>
+              o.id === id ? { ...o, stock: o.stock + by } : o,
+            ),
+          })),
+        },
+    );
+  return useMutation({
+    mutationKey: key,
+    mutationFn: (stockBy: 1 | -1) =>
+      api.patch<SellerOffer>(`/seller/offers/${id}`, { stockBy }),
+    onMutate: async (by) => {
+      // A refetch on its way would bring back the count before this press.
+      await queryClient.cancelQueries({ queryKey: sellerKeys.offers });
+      bump(by);
+    },
+    onError: (_error, by) => bump(-by),
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: key }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: sellerKeys.all });
+      }
+    },
+  });
+}
+
+export function useDeleteOffer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<void>(`/seller/offers/${id}`),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
+
+/** Pause, resume or delete many; `paused`: held ones paused instead. */
+export function useBulkOffers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { ids: string[]; action: BulkAction }) =>
+      api.post<{ changed: number; paused: number }>(
+        "/seller/offers/bulk",
+        body,
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}

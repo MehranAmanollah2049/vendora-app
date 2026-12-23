@@ -7,9 +7,11 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 const Tabs = TabsPrimitive.Root;
 const TabsTrigger = TabsPrimitive.Tab;
 const TabsContent = TabsPrimitive.Panel;
+/** Follows the active tab (`--active-tab-left`, `--active-tab-width`). */
+const TabsIndicator = TabsPrimitive.Indicator;
 
 function TabsList(props: TabsPrimitive.List.Props) {
   return <TabsPrimitive.List activateOnFocus {...props} />;
 }
 
-export { Tabs, TabsContent, TabsList, TabsTrigger };
+export { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger };
