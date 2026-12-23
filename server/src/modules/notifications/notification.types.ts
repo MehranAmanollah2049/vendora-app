@@ -66,6 +66,20 @@ export type NotificationContent =
       params: { number: string };
     }
   | {
+      /** A store's code, to its past buyers (PRD §4.14.1). `value`: percent,
+       * or dollars for a fixed code; `min` in dollars; `ends` in ms. */
+      category: "promotions";
+      type: "code.announced";
+      params: {
+        store: string;
+        code: string;
+        type: "percent" | "fixed";
+        value: number;
+        min: number;
+        ends: number;
+      };
+    }
+  | {
       category: "security";
       type: "password.reset" | "password.changed";
       params: Record<string, never>;

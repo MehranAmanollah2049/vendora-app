@@ -33,6 +33,16 @@ import {
   requestWithdrawal,
   WITHDRAWALS_PER_PAGE,
 } from "./earnings.service.js";
+import {
+  announceCode,
+  audienceSize,
+  codeScope,
+  CODES_PER_PAGE,
+  createCode,
+  deleteCode,
+  listCodes,
+  updateCode,
+} from "./codes.service.js";
 import { storeOf } from "./seller.guard.js";
 import {
   getShipment,
@@ -41,6 +51,9 @@ import {
 } from "./shipments.service.js";
 import type {
   AddVariantInput,
+  CodePatch,
+  CodeScopeQuery,
+  NewCodeInput,
   BulkOffersInput,
   CatalogQuery,
   DashboardQuery,
@@ -353,4 +366,72 @@ export const requestWithdrawalController: RequestHandler = async (req, res) => {
     req.body as WithdrawalInput,
   );
   res.status(201).json({ data });
+};
+
+export const codesController: RequestHandler = async (req, res) => {
+  const { page } = req.query as unknown as PageQuery;
+  const { data, total } = await listCodes(
+    storeOf(req),
+    page,
+    requestLocale(req),
+  );
+  res.json({
+    data,
+    meta: {
+      page,
+      limit: CODES_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / CODES_PER_PAGE),
+    },
+  });
+};
+
+export const createCodeController: RequestHandler = async (req, res) => {
+  res.status(201).json({
+    data: await createCode(
+      storeOf(req),
+      req.body as NewCodeInput,
+      requestLocale(req),
+    ),
+  });
+};
+
+export const updateCodeController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await updateCode(
+      storeOf(req),
+      req.params.id as string,
+      req.body as CodePatch,
+      requestLocale(req),
+    ),
+  });
+};
+
+export const deleteCodeController: RequestHandler = async (req, res) => {
+  await deleteCode(storeOf(req), req.params.id as string);
+  res.status(204).end();
+};
+
+export const announceCodeController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await announceCode(
+      storeOf(req),
+      req.params.id as string,
+      requestLocale(req),
+    ),
+  });
+};
+
+export const audienceController: RequestHandler = async (req, res) => {
+  res.json({ data: { count: await audienceSize(storeOf(req)) } });
+};
+
+export const codeScopeController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await codeScope(
+      storeOf(req),
+      req.query as unknown as CodeScopeQuery,
+      requestLocale(req),
+    ),
+  });
 };

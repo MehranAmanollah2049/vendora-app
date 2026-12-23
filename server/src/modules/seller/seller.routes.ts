@@ -7,6 +7,13 @@ import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
   addVariantController,
+  announceCodeController,
+  audienceController,
+  codeScopeController,
+  codesController,
+  createCodeController,
+  deleteCodeController,
+  updateCodeController,
   bulkOffersController,
   catalogController,
   categoryFormController,
@@ -39,6 +46,10 @@ import {
 import { requireStore, requireStoreOrAdmin } from "./seller.guard.js";
 import {
   addVariantBody,
+  codeParams,
+  codePatchBody,
+  codeScopeQuery,
+  newCodeBody,
   bulkOffersBody,
   catalogQuery,
   categoryParams,
@@ -250,6 +261,54 @@ sellerRoutes.post(
   ...seller,
   validate({ body: withdrawalBody }),
   requestWithdrawalController,
+);
+
+sellerRoutes.get(
+  "/seller/discount-codes",
+  ...seller,
+  validate({ query: pageQuery }),
+  codesController,
+);
+
+sellerRoutes.post(
+  "/seller/discount-codes",
+  ...seller,
+  validate({ body: newCodeBody }),
+  createCodeController,
+);
+
+sellerRoutes.get(
+  "/seller/discount-codes/audience",
+  ...seller,
+  audienceController,
+);
+
+sellerRoutes.get(
+  "/seller/discount-codes/scope",
+  ...seller,
+  validate({ query: codeScopeQuery }),
+  codeScopeController,
+);
+
+sellerRoutes.patch(
+  "/seller/discount-codes/:id",
+  ...seller,
+  validate({ params: codeParams, body: codePatchBody }),
+  updateCodeController,
+);
+
+sellerRoutes.delete(
+  "/seller/discount-codes/:id",
+  ...seller,
+  validate({ params: codeParams }),
+  deleteCodeController,
+);
+
+sellerRoutes.post(
+  "/seller/discount-codes/:id/announce",
+  ...seller,
+  validate({ params: codeParams }),
+  announceCodeController,
 );
 
 // "Translate all" on seller and admin forms (PRD §4.20): 20 an hour each.

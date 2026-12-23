@@ -26,6 +26,11 @@ export type DiscountCodeFields = {
   };
   usedCount: number;
   isActive: boolean;
+  /** Set once by Announce (PRD §4.14.1): when it goes out, `startsAt` for a
+   * code that starts later. */
+  announcedAt?: Date;
+  /** Who got it, counted when it went out; unset until then. */
+  announcedTo?: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -56,9 +61,14 @@ const discountCodeSchema = new Schema<DiscountCodeFields>(
     },
     usedCount: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
+    announcedAt: Date,
+    announcedTo: Number,
   },
   { timestamps: true, minimize: false },
 );
+
+// The seller panel's list, newest first.
+discountCodeSchema.index({ storeId: 1, _id: -1 });
 
 export const DiscountCode = model<DiscountCodeFields>(
   "DiscountCode",

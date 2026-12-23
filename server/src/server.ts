@@ -16,6 +16,8 @@ const { default: app } = await import("./app.js");
 const { API_BASE_PATH } = await import("./config/api.js");
 const { connectDb, disconnectDb } = await import("./db/connect.js");
 const { resumeExpiries } = await import("./modules/orders/order.service.js");
+const { resumeAnnouncements } =
+  await import("./modules/seller/codes.service.js");
 const { logger } = await import("./lib/logger.js");
 
 const env = getEnv();
@@ -24,6 +26,7 @@ try {
   await connectDb();
   logger.info("connected to MongoDB");
   await resumeExpiries();
+  await resumeAnnouncements();
 } catch (error) {
   // Keep serving: GET /health reports db "down" and retries the connection.
   logger.error(
