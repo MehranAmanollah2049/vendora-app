@@ -247,6 +247,8 @@ export type SellerShipment = Omit<SellerShipmentRow, "items"> & {
   sellerDiscount: number;
   /** The store's own code the buyer used, if any. */
   code: string | null;
+  /** What the buyer gets back if it is cancelled. */
+  refund: number;
   /** 0.05 = 5%. */
   commissionRate: number;
   commission: number;

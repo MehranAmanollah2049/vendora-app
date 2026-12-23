@@ -3,6 +3,7 @@ import { trusted, type Types } from "mongoose";
 import { NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { Order } from "../orders/order.model.js";
+import { paidFor } from "../orders/order.service.js";
 import { Shipment, type ShipmentFields } from "../orders/shipment.model.js";
 import type { ShipmentsQuery, ShipmentTab } from "./seller.schemas.js";
 import type {
@@ -44,6 +45,8 @@ export async function listShipments(
     : null;
   const filter = {
     storeId,
+    // Never paid (the order ran out of time): nothing the store ever sold.
+    "history.status": "paid" as const,
     status: trusted({ $in: TAB_STATUSES[tab] }),
     ...(matching && { orderId: trusted({ $in: matching.map((o) => o._id) }) }),
   };
@@ -55,7 +58,7 @@ export async function listShipments(
       .lean(),
     Shipment.countDocuments(filter),
     Shipment.aggregate<{ _id: ShipmentFields["status"]; n: number }>([
-      { $match: { storeId } },
+      { $match: { storeId, "history.status": "paid" } },
       { $group: { _id: "$status", n: { $sum: 1 } } },
     ]),
   ]);
@@ -100,7 +103,11 @@ export async function getShipment(
   shipmentId: string,
   locale: Locale,
 ): Promise<SellerShipment> {
-  const s = await Shipment.findOne({ _id: shipmentId, storeId }).lean();
+  const s = await Shipment.findOne({
+    _id: shipmentId,
+    storeId,
+    "history.status": "paid",
+  }).lean();
   if (!s) throw new NotFoundError("Shipment not found");
   const order = (await Order.findById(s.orderId)
     .select("number address discount")
@@ -128,6 +135,7 @@ export async function getShipment(
     sellerDiscount: s.sellerDiscount,
     // The order's one code is the store's when the store paid for it.
     code: s.sellerDiscount > 0 ? (order.discount?.code ?? null) : null,
+    refund: paidFor(s),
     commissionRate: s.commissionRate,
     commission: s.commission,
     sellerNet: s.sellerNet,
