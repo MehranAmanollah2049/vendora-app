@@ -231,8 +231,9 @@ const sameSpec = (a: unknown, b: unknown) =>
 
 /**
  * Approved products of the same leaf that may be this one (PRD §4.1): the
- * same brand and a similar title (two shared words besides the brand's, or
- * all of a shorter title's), or every identity attribute equal.
+ * same brand, and a similar title (two shared words besides the brand's, or
+ * all of a shorter title's) or every identity attribute equal. Identity
+ * attributes alone are too broad (screen size, headphone type).
  * shortcut: scans the leaf's approved products; use a text index when a
  * leaf holds thousands.
  */
@@ -269,13 +270,14 @@ async function findDuplicates(
     .map((p) => ({ p, shared: sharedWith(p.title.en) }))
     .filter(
       ({ p, shared }) =>
-        (shared > 0 && brand._id.equals(p.brandId ?? undefined)) ||
-        (identity.length > 0 &&
-          identity.every(
-            (d) =>
-              input.specs[d.key] !== undefined &&
-              sameSpec(input.specs[d.key], p.specs[d.key]),
-          )),
+        brand._id.equals(p.brandId ?? undefined) &&
+        (shared > 0 ||
+          (identity.length > 0 &&
+            identity.every(
+              (d) =>
+                input.specs[d.key] !== undefined &&
+                sameSpec(input.specs[d.key], p.specs[d.key]),
+            ))),
     )
     .sort((a, b) => b.shared - a.shared)
     .slice(0, DUPLICATES)
