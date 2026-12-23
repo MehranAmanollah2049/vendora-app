@@ -1,9 +1,11 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { useState } from "react";
+import { Alert02Icon, PackageIcon } from "@hugeicons/core-free-icons";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "~/components/empty-state";
 import { FieldError } from "~/components/field-error";
 import { Swap } from "~/components/swap";
 import { SELLER_NAV } from "~/config/nav";
@@ -18,13 +20,18 @@ import {
   useCategoryForm,
   useCheckProduct,
   useCreateProduct,
+  useEditableSubmission,
+  useResubmitProduct,
 } from "~/modules/seller/queries";
 import type { ProductHead } from "~/modules/seller/types";
 import { Button, buttonVariants } from "~/ui/button";
+import { Icon } from "~/ui/icon";
+import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import {
+  draftOf,
   EMPTY_DRAFT,
   STEPS,
   stepOfField,
@@ -60,13 +67,76 @@ const KEYS = [
  * check), Back and Continue under it on desktop and in a fixed bottom bar on
  * phones. The product is sent "In review"; admins decide (10C).
  */
-export function NewProductView() {
+export function NewProductView({ editId }: { editId?: string }) {
+  return editId ? <EditSubmission id={editId} /> : <Wizard />;
+}
+
+/**
+ * "Edit and send again" (PRD §12.7, board `SellerProducts`): a pending or
+ * rejected submission opens in the wizard on its review step, with the
+ * reason it was rejected; sending it puts it back in review.
+ */
+function EditSubmission({ id }: { id: string }) {
+  const t = useT("seller.new");
+  const sub = useEditableSubmission(id);
+  const form = useCategoryForm(sub.data?.category ?? null);
+  const editable =
+    sub.data?.status === "pending" || sub.data?.status === "rejected";
+  const state =
+    sub.isError || form.isError || (sub.data && !editable)
+      ? "gone"
+      : sub.data && form.data
+        ? "ready"
+        : "loading";
+  return (
+    <Swap id={state}>
+      {state === "ready" ? (
+        <Wizard
+          initial={draftOf(sub.data!, form.data!)}
+          edit={{ id, reason: sub.data!.reason }}
+        />
+      ) : (
+        <PanelPage title={t("editTitle")} back={SELLER_NAV.products.href}>
+          {state === "gone" ? (
+            <EmptyState
+              icon={PackageIcon}
+              title={t("notEditable")}
+              description={t("notEditableText")}
+              action={
+                <Link
+                  href={SELLER_NAV.products.href}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {t("toProducts")}
+                </Link>
+              }
+            />
+          ) : (
+            <div aria-hidden className="flex flex-col gap-4 p-4 md:mt-5 md:p-0">
+              <Skeleton className="h-11 rounded-xl" />
+              <Skeleton className="h-80 rounded-2xl" />
+            </div>
+          )}
+        </PanelPage>
+      )}
+    </Swap>
+  );
+}
+
+function Wizard({
+  initial = EMPTY_DRAFT,
+  edit,
+}: {
+  initial?: Draft;
+  /** Sending it again: the submission and why it was rejected. */
+  edit?: { id: string; reason: string | null };
+}) {
   const t = useT("seller.new");
   const errorText = useErrorText();
   const router = useRouter();
   const locale = useLocale() as Locale;
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState<Draft>(initial);
+  const [step, setStep] = useState(edit ? STEPS : 1);
   const [tried, setTried] = useState(false);
   const [duplicates, setDuplicates] = useState<ProductHead[]>();
   const { data: form, isPending: formPending } = useCategoryForm(
@@ -74,6 +144,9 @@ export function NewProductView() {
   );
   const check = useCheckProduct();
   const create = useCreateProduct();
+  const resubmit = useResubmitProduct(edit?.id ?? "");
+  const send = edit ? resubmit : create;
+  const home = edit ? SELLER_NAV.products.href : SELLER_NAV.sell.href;
 
   const update = (patch: Partial<Draft>) =>
     setDraft((d) => ({ ...d, ...patch }));
@@ -85,7 +158,7 @@ export function NewProductView() {
   const waiting =
     (step >= 2 && step <= 6 && formPending) ||
     (step === STEPS && !duplicates) ||
-    create.isPending;
+    send.isPending;
 
   /** A server field error: back to its step. */
   const onServerError = (error: unknown) => {
@@ -106,19 +179,30 @@ export function NewProductView() {
     });
   };
 
+  /** The duplicate check of the review step. */
+  const checkDuplicates = () => {
+    if (!form) return;
+    setDuplicates(undefined);
+    check.mutate(toBody(form, draft), {
+      onSuccess: setDuplicates,
+      onError: (error) => {
+        setStep(STEPS - 1);
+        onServerError(error);
+      },
+    });
+  };
+  // A submission opens on the review step: check it once.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!edit || !form || opened.current) return;
+    opened.current = true;
+    checkDuplicates();
+  });
+
   const goTo = (next: number) => {
     setStep(next);
     setTried(false);
-    if (next === STEPS && form) {
-      setDuplicates(undefined);
-      check.mutate(toBody(form, draft), {
-        onSuccess: setDuplicates,
-        onError: (error) => {
-          setStep(STEPS - 1);
-          onServerError(error);
-        },
-      });
-    }
+    if (next === STEPS) checkDuplicates();
   };
 
   const next = () => {
@@ -131,10 +215,10 @@ export function NewProductView() {
       goTo(step + 1);
       return;
     }
-    create.mutate(toBody(form!, draft), {
+    send.mutate(toBody(form!, draft), {
       onSuccess: () => {
         toast.success(t("sent"));
-        router.push(SELLER_NAV.sell.href);
+        router.push(home);
       },
       onError: onServerError,
     });
@@ -143,7 +227,7 @@ export function NewProductView() {
   const back =
     step === 1 ? (
       <Link
-        href={SELLER_NAV.sell.href}
+        href={home}
         className={buttonVariants({ variant: "secondary", size: "lg" })}
       >
         {t("cancel")}
@@ -171,17 +255,28 @@ export function NewProductView() {
 
   return (
     <PanelPage
-      title={t("title")}
-      back={SELLER_NAV.sell.href}
+      title={t(edit ? "editTitle" : "title")}
+      back={home}
       heading={
         <div className="max-md:hidden">
-          <h1 className="text-[26px] font-bold">{t("title")}</h1>
+          <h1 className="text-[26px] font-bold">
+            {t(edit ? "editTitle" : "title")}
+          </h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {t("stepOf", { n: step, total: STEPS })}
           </p>
         </div>
       }
     >
+      {edit?.reason && (
+        <p className="bg-brand-soft text-link-hover mx-4 mt-3.5 flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-normal md:mx-0 md:mt-5">
+          <Icon icon={Alert02Icon} size={16} className="mt-0.5 shrink-0" />
+          <span>
+            <b className="font-semibold">{t("rejectedBecause")}</b>{" "}
+            {edit.reason}
+          </span>
+        </p>
+      )}
       <ol
         aria-label={t("stepsLabel")}
         className="flex gap-1 px-4 pt-3.5 pb-1 md:mt-5 md:grid md:grid-cols-7 md:gap-1.5 md:px-0 md:pt-0 md:pb-0"

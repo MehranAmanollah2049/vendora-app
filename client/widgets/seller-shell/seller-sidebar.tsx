@@ -34,7 +34,11 @@ const ITEM =
 /** The badges of the seller nav, from the summary. */
 export function useSellerBadges(): Partial<Record<SellerPage, number>> {
   const badges = useSellerSummary().data?.badges;
-  return { shipments: badges?.shipments ?? 0, offers: badges?.offers ?? 0 };
+  return {
+    shipments: badges?.shipments ?? 0,
+    offers: badges?.offers ?? 0,
+    products: badges?.products ?? 0,
+  };
 }
 
 /** The desktop seller sidebar (PRD §12.7, board `Seller`): the store, the

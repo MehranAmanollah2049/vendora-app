@@ -1812,7 +1812,7 @@
       "notFoundText": "It may have left the catalog. Search for another one.",
       "back": "Back to search",
       "product": "Product",
-      "locked": "You can’t change the title, photos or specs.",
+      "locked": "You can’t change the title, photos or specs. If something is wrong, suggest an edit.",
       "colors": "Colors",
       "colorsHint": "Tick the colors you have. You can add a color the product doesn’t have yet.",
       "variants": "Variants",
@@ -1878,7 +1878,9 @@
       "createProduct": "Create a product",
       "cantFind": "Can’t find your product?",
       "cantFindText": "Create it in 7 short steps. An admin checks it, then your offers go live.",
-      "createNew": "Create a new product"
+      "createNew": "Create a new product",
+      "suggest": "Suggest an edit",
+      "suggestFirst": "Sell this product first to suggest an edit."
     },
     "new": {
       "title": "Create a new product",
@@ -1991,7 +1993,12 @@
         "different": "This is a different product",
         "none": "No similar product found",
         "fine": "An admin checks new products before they go live. We will notify you."
-      }
+      },
+      "editTitle": "Edit and send again",
+      "notEditable": "This product can’t be edited",
+      "notEditableText": "It was reviewed already, or it isn’t yours.",
+      "toProducts": "Back to My products",
+      "rejectedBecause": "Rejected:"
     },
     "offers": {
       "title": "My offers",
@@ -2069,6 +2076,55 @@
       "selectMode": "Select",
       "done": "Done",
       "pickFirst": "Tick offers first"
+    },
+    "products": {
+      "title": "My products",
+      "intro": "Products you created and edits you suggested.",
+      "newProduct": "New product",
+      "createProduct": "Create a product",
+      "loadFailed": "Couldn’t load your products",
+      "retry": "Try again",
+      "noSubmissions": "No products sent yet",
+      "noSubmissionsText": "If a product isn’t in the catalog yet, create it. An admin checks it before it goes live.",
+      "noSuggestions": "No edit suggestions",
+      "noSuggestionsText": "Spotted a wrong detail on a product you sell? Suggest a fix from that product’s page.",
+      "tabs": {
+        "submissions": "Submissions",
+        "suggestions": "Edit suggestions"
+      },
+      "status": {
+        "inReview": "In review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "hidden": "Hidden",
+        "merged": "Merged"
+      },
+      "sent": "Sent {date}",
+      "wait": "We will notify you once it is reviewed.",
+      "live": "Live · your offers are on sale",
+      "liveOffers": "{count, plural, one {Live · # offer on it} other {Live · # offers on it}}",
+      "applied": "Applied to the product page",
+      "resubmit": "Edit and send again"
+    },
+    "suggest": {
+      "title": "Suggest an edit",
+      "what": "What should change?",
+      "change": "Your change",
+      "fields": {
+        "title": "Title",
+        "description": "Description",
+        "images": "Photos",
+        "specs": "Specs"
+      },
+      "placeholders": {
+        "title": "The new title",
+        "description": "The new description",
+        "note": "Write what is wrong and what it should say."
+      },
+      "tooShort": "{count, plural, one {Write at least # character} other {Write at least # characters}}",
+      "unchanged": "Change the text first",
+      "sent": "Suggestion sent. An admin checks it.",
+      "send": "Send suggestion"
     }
   },
   "l10n": {

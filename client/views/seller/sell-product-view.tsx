@@ -5,6 +5,7 @@ import {
   ArrowLeft01Icon,
   InformationCircleIcon,
   PackageIcon,
+  PencilEdit02Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
@@ -40,6 +41,8 @@ import { Input } from "~/ui/input";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
+
+import { SuggestDialog } from "./suggest-dialog";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import { AddVariantDialog } from "./add-variant-dialog";
@@ -322,7 +325,7 @@ function Head({ product }: { product: SellProduct | undefined }) {
       aria-label={t("product")}
       className={cn(PANEL, "max-md:border-t-0")}
     >
-      <div className="flex items-center gap-3.5 px-4 pt-4 md:px-5 md:pt-5">
+      <div className="flex items-center gap-3.5 px-4 pt-4 max-md:flex-wrap md:px-5 md:pt-5">
         <span className={TILE}>
           {product?.image ? (
             <Image
@@ -362,6 +365,7 @@ function Head({ product }: { product: SellProduct | undefined }) {
             />
           </span>
         </span>
+        <SuggestButton product={product} />
       </div>
       <p className="text-muted-foreground flex items-start gap-2 px-4 pt-3.5 pb-4 text-[13px] leading-5 md:px-5 md:pb-[18px]">
         <Icon
@@ -372,6 +376,45 @@ function Head({ product }: { product: SellProduct | undefined }) {
         {t("locked")}
       </p>
     </section>
+  );
+}
+
+/** "Suggest an edit": for a store with an active offer on it (PRD §4.1.2). */
+function SuggestButton({ product }: { product: SellProduct | undefined }) {
+  const t = useT("seller.sell");
+  const [open, setOpen] = useState(false);
+  if (!product) {
+    return <Skeleton className="h-9 w-36 rounded-[10px] max-md:w-full" />;
+  }
+  const selling = product.variants.some((v) => v.offer?.status === "active");
+  const button = (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={!selling}
+      onClick={() => setOpen(true)}
+      className="shrink-0 max-md:w-full"
+    >
+      <Icon icon={PencilEdit02Icon} size={16} />
+      {t("suggest")}
+    </Button>
+  );
+  return (
+    <>
+      {selling ? (
+        button
+      ) : (
+        <Tooltip>
+          <TooltipTrigger render={button} />
+          <TooltipContent>{t("suggestFirst")}</TooltipContent>
+        </Tooltip>
+      )}
+      <SuggestDialog
+        product={product}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+    </>
   );
 }
 

@@ -20,6 +20,7 @@ import type {
   CatalogHit,
   CategoryForm,
   DashboardDays,
+  EditableSubmission,
   NewOffer,
   NewProduct,
   NewVariant,
@@ -27,7 +28,11 @@ import type {
   OffersMeta,
   OfferTab,
   ProductHead,
+  ProductsMeta,
   SellerDashboard,
+  SellerSuggestion,
+  Submission,
+  SuggestionField,
   SellerSummary,
   SellerOffer,
   SellProduct,
@@ -49,6 +54,12 @@ export const sellerKeys = {
   offerList: (locale: string, tab: OfferTab, q: string, page: number | "all") =>
     ["seller", "offers", locale, tab, q, page] as const,
   offerStock: (id: string) => ["seller", "offer-stock", id] as const,
+  myProducts: (
+    kind: "products" | "suggestions",
+    locale: string,
+    page: number | "all",
+  ) => ["seller", "my-products", kind, locale, page] as const,
+  submission: (id: string) => ["seller", "submission", id] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -326,6 +337,67 @@ export function useBulkOffers() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: bulkOffers,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
+
+/** A My products tab: one page on desktop (`page`), every page so far on
+ * phones (`null`, the next on scroll). `kind` is the endpoint. */
+export function useMyProducts<K extends "products" | "suggestions">(
+  kind: K,
+  page: number | null,
+  on: boolean,
+) {
+  const locale = useLocale();
+  return useInfiniteQuery({
+    queryKey: sellerKeys.myProducts(kind, locale, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<
+        K extends "products" ? Submission : SellerSuggestion,
+        ProductsMeta
+      >(`/seller/${kind}?page=${pageParam}`, { signal }),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useHasStore() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** A submission as the wizard edits it ("Edit and send again"). */
+export function useEditableSubmission(id: string | undefined) {
+  const query = useQuery({
+    queryKey: sellerKeys.submission(id ?? ""),
+    queryFn: ({ signal }) =>
+      api.get<EditableSubmission>(`/seller/products/${id}`, { signal }),
+    enabled: useHasStore() && !!id,
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** Sends a pending or rejected submission again, edited. */
+export function useResubmitProduct(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NewProduct) =>
+      api.patch<SubmittedProduct>(`/seller/products/${id}`, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
+
+/** "Suggest an edit" on a live product the store sells. */
+export function useSuggestEdit(productId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { field: SuggestionField; text: string }) =>
+      api.post<{ id: string }>(
+        `/seller/products/${productId}/suggestions`,
+        body,
+      ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });
