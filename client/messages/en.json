@@ -1199,6 +1199,12 @@
           "title": "{provider, select, google {Google} other {Telegram}} disconnected",
           "body": "You can't sign in with it any more."
         }
+      },
+      "code": {
+        "announced": {
+          "title": "{store}: {code}, {type, select, percent {{value}% off} other {{value, number, ::currency/USD .00/w} off}}",
+          "body": "{min, plural, =0 {On any order} other {On orders over {min, number, ::currency/USD .00/w}}}, until {ends, date, ::MMMd}."
+        }
       }
     }
   },
@@ -2291,6 +2297,116 @@
       "simulated": "This is a simulation, so no money moves. We remember your bank details for next time.",
       "requestPayout": "Request payout",
       "requested": "{amount} requested. It leaves your available balance now."
+    },
+    "codes": {
+      "title": "Discount codes",
+      "intro": "Codes work only on your products. You pay for the discount.",
+      "new": "New code",
+      "loadFailed": "Couldn't load your codes",
+      "retry": "Try again",
+      "emptyTitle": "No codes yet",
+      "emptyText": "Create a code to bring buyers to your store.",
+      "percentOff": "{value}% off",
+      "percentUpTo": "{value}% off · up to {max}",
+      "fixedOff": "{amount} off",
+      "ordersOver": "Orders over {min}",
+      "anyOrder": "Any order",
+      "only": "Only {names}",
+      "allProducts": "All your products",
+      "announces": "Announces {date}",
+      "announced": "Announced {date} to {count, plural, one {# buyer} other {# buyers}}",
+      "noLimit": "No limit",
+      "usedCount": "Used {used}",
+      "menu": "More actions for {code}",
+      "cols": {
+        "code": "Code",
+        "discount": "Discount",
+        "dates": "Dates",
+        "used": "Used",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "paused": "Paused",
+        "scheduled": "Scheduled",
+        "expired": "Expired",
+        "used_up": "Used up"
+      },
+      "edit": "Edit",
+      "pause": "Pause code",
+      "resume": "Turn on again",
+      "announce": "Announce to buyers",
+      "delete": "Delete",
+      "pausedToast": "{code} paused",
+      "resumedToast": "{code} is on again",
+      "editTitle": "Edit {code}",
+      "newTitle": "New discount code",
+      "savedToast": "Code saved",
+      "createdToast": "{code} created",
+      "announceSetToast": "Announcement set for {date}",
+      "announcedNowToast": "Announced to {count, plural, one {# buyer} other {# buyers}}",
+      "taken": "This code is taken. Try another.",
+      "badCode": "4–20 letters, numbers or dashes.",
+      "badPercent": "From 1% to 90%.",
+      "badAmount": "Enter an amount.",
+      "badEnd": "After the start date.",
+      "badCount": "Enter a whole number.",
+      "code": "Code",
+      "codePlaceholder": "e.g. SAVE15",
+      "makeOne": "Make one",
+      "type": "Type",
+      "types": {
+        "percent": "Percent",
+        "fixed": "Fixed amount"
+      },
+      "discount": "Discount",
+      "upTo": "Up to",
+      "minOrder": "Minimum order",
+      "starts": "Starts",
+      "ends": "Ends",
+      "totalUses": "Total uses",
+      "perBuyer": "Uses per buyer",
+      "audience": "{count, plural, one {# past buyer} other {# past buyers}} with promotions on get it in their notifications.",
+      "audienceLater": "{count, plural, one {# past buyer} other {# past buyers}} with promotions on get it in their notifications on {date}.",
+      "announceSet": "Announcement goes out on {date} to buyers with promotions on.",
+      "announcedTo": "Announced to {count, plural, one {# buyer} other {# buyers}} on {date}.",
+      "fine": "The code works only on your products, and you pay for the discount.",
+      "save": "Save code",
+      "create": "Create code",
+      "selected": "{count} selected",
+      "noMatch": "Nothing matches “{q}”",
+      "products": "{count, plural, one {# product} other {# products}}",
+      "optional": "(optional)",
+      "done": "Done",
+      "remove": "Remove {name}",
+      "scope": {
+        "category": {
+          "label": "Only these categories",
+          "title": "Categories",
+          "all": "All categories",
+          "search": "Search categories",
+          "none": "No categories yet"
+        },
+        "brand": {
+          "label": "Only these brands",
+          "title": "Brands",
+          "all": "All brands",
+          "search": "Search brands",
+          "none": "No brands yet"
+        }
+      },
+      "announceTitle": "Announce {code}?",
+      "announceText": "{count, plural, one {# buyer} other {# buyers}} who ordered from your store and turned on promotions get it in their notifications. You can announce a code once.",
+      "announceTextLater": "{count, plural, one {# buyer} other {# buyers}} who ordered from your store and turned on promotions get it in their notifications on {date}, when the code starts. You can announce a code once.",
+      "announceOk": "Announce",
+      "cancel": "Cancel",
+      "deleteTitle": "Delete {code}?",
+      "deleteUsed": "It was used {count, plural, one {# time} other {# times}}. Past orders keep their discount.",
+      "deleteUnused": "Nobody has used it yet.",
+      "deleteOk": "Delete code",
+      "keep": "Keep it",
+      "deletedToast": "Code deleted"
     }
   },
   "l10n": {
