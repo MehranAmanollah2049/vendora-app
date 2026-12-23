@@ -45,7 +45,9 @@ const list = async (jar: Jar) => {
 
 describe("visits", () => {
   beforeEach(async () => {
-    await insertDemoData(mongoose.connection.db!, data);
+    await insertDemoData(mongoose.connection.db!, data, {
+      priceHistory: false,
+    });
   });
 
   it("lists the caller's own, the newest first; a repeat moves up", async () => {

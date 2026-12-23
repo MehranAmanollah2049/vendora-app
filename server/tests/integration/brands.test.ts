@@ -39,7 +39,9 @@ const total = async (query: string) =>
 const apple = data.brands.find((b) => b.slug === "apple")!;
 const collection = (name: string) => mongoose.connection.db!.collection(name);
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 describe("GET /brands", () => {
   it("lists the brands we sell from A to Z, with their letter", async () => {

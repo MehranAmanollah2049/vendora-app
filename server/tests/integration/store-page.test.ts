@@ -49,7 +49,9 @@ const send = (
     .set("X-CSRF-Token", jar.csrf_token)
     .send(body);
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 it("the seeded documents validate through their models", async () => {
   await Promise.all([

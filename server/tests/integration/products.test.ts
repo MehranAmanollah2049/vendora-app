@@ -65,7 +65,9 @@ const all = async (query: Record<string, string> = {}) => {
 const collection = (name: string) => mongoose.connection.db!.collection(name);
 
 describe("GET /products", () => {
-  beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+  beforeEach(() =>
+    insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+  );
 
   it("serves 24 at a time with the total, in the page's language", async () => {
     const res = await request(app)
@@ -420,7 +422,9 @@ it("an empty shop is an empty list, not an error", async () => {
 });
 
 describe("GET /deals", () => {
-  beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+  beforeEach(() =>
+    insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+  );
   const DAY = 24 * 60 * 60 * 1000;
   type Deals = {
     data: PublicDealCard[];

@@ -55,7 +55,7 @@ let jar: Jar;
 let other: Jar;
 let storeId: Types.ObjectId;
 beforeEach(async () => {
-  await insertDemoData(mongoose.connection.db!, data);
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   storeId = new Types.ObjectId();
   await Store.collection.insertOne({
     ...seller,

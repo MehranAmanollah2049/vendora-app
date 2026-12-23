@@ -87,7 +87,9 @@ const mine = async (jar: Jar) =>
     }
   ).data;
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 describe("the list", () => {
   it("pages through every sort, with the summary of all of them", async () => {

@@ -41,7 +41,9 @@ const facets = async (query: object = {}, locale?: string) =>
 const set = (slug: string, change: object) =>
   Store.updateOne({ slug }, { $set: change });
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 it("seeded stores validate through their model", async () => {
   await Promise.all(data.stores.map((s) => new Store(s).validate()));

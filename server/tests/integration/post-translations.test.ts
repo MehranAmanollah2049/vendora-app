@@ -69,7 +69,7 @@ const env = getEnv();
 const key = env.GEMINI_API_KEY;
 beforeEach(async () => {
   env.GEMINI_API_KEY = "test-key";
-  await insertDemoData(mongoose.connection.db!, data);
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   await createUser();
   jar = await signIn(app);
 });

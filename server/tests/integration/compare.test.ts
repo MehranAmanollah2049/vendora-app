@@ -31,7 +31,9 @@ const compare = (products: { _id: unknown }[], locale = "en") =>
     .query({ ids: products.map((p) => String(p._id)).join(",") })
     .set("Accept-Language", locale);
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 describe("GET /products/compare", () => {
   it("gives the products in the asked order, for everyone and cached", async () => {

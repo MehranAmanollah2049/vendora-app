@@ -43,7 +43,9 @@ const results = async (query: object) => {
   return res.body as { data: { id: string }[]; meta: { total: number } };
 };
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 describe("GET /search/suggest", () => {
   it("suggests the first results, their categories and the brand", async () => {

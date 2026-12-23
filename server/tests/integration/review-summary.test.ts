@@ -49,7 +49,7 @@ const answers = (text: string) =>
   );
 
 beforeEach(async () => {
-  await insertDemoData(mongoose.connection.db!, data);
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   vi.stubGlobal("fetch", gemini.mockReset());
   getEnv().GEMINI_API_KEY = "test-key";
 });

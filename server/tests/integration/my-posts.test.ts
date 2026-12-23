@@ -43,7 +43,7 @@ let jar: Jar;
 const at = (day: number) => new Date(Date.UTC(2026, 11, day));
 
 beforeEach(async () => {
-  await insertDemoData(mongoose.connection.db!, data);
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   userId = (await createUser())._id;
   jar = await signIn(app);
   const review = { userId, rating: 4, title: "Good", body: "Fine." };

@@ -34,7 +34,9 @@ const home = async (locale = "en") => {
 const offers = () => mongoose.connection.db!.collection("offers");
 
 describe("GET /home", () => {
-  beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+  beforeEach(() =>
+    insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+  );
 
   it("serves the hero slides in order, in the page's language", async () => {
     const res = await request(app)

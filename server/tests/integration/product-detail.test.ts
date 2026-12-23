@@ -49,7 +49,9 @@ const detail = async (idOrSlug: string, locale?: string) =>
   ((await get(idOrSlug, locale).expect(200)).body as { data: object })
     .data as PublicProductDetail;
 
-beforeEach(() => insertDemoData(mongoose.connection.db!, data));
+beforeEach(() =>
+  insertDemoData(mongoose.connection.db!, data, { priceHistory: false }),
+);
 
 describe("GET /products/:idOrSlug", () => {
   it("answers by id and by slug, for everyone and cached", async () => {

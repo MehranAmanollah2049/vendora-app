@@ -33,7 +33,7 @@ import { useTestDb } from "../helpers/db.js";
 useTestDb();
 let me: Buyer;
 beforeEach(async () => {
-  await insertDemoData(mongoose.connection.db!, data);
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   me = await buyer();
 });
 
