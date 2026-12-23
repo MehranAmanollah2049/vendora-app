@@ -8,6 +8,8 @@ import { ACCOUNT_NAV } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
+import { useMe } from "~/modules/auth/queries";
+import { useChannel } from "~/modules/realtime/use-channel";
 import { buttonVariants } from "~/ui/button";
 import { useFreshPanel } from "~/widgets/account-shell/account-shell";
 
@@ -47,6 +49,9 @@ export function SellerShell({
   children: ReactNode;
 }) {
   useFreshPanel();
+  // New and moved shipments show on every seller page as they happen.
+  const storeId = useMe().data?.storeId;
+  useChannel(storeId ? `private-store-${storeId}` : null);
   return (
     <ByViewer
       className="flex flex-1 flex-col"

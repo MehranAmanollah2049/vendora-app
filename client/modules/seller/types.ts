@@ -285,3 +285,58 @@ export type ProductsMeta = {
   totalPages: number;
   counts: { submissions: number; suggestions: number };
 };
+
+export const SHIPMENT_TABS = ["active", "delivered", "cancelled"] as const;
+export type ShipmentTab = (typeof SHIPMENT_TABS)[number];
+
+/** `GET /seller/shipments` (PRD §7.3). Money is cents. */
+export type SellerShipmentRow = {
+  id: string;
+  orderNumber: string;
+  paidAt: string;
+  buyer: { name: string; city: string };
+  status: SellerShipmentStatus;
+  subtotal: number;
+  sellerNet: number;
+  /** The first 3. */
+  items: { title: string; image: string; qty: number }[];
+};
+
+export type ShipmentsMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: Record<ShipmentTab, number>;
+};
+
+/** `GET /seller/shipments/:id`. */
+export type SellerShipment = Omit<SellerShipmentRow, "items"> & {
+  history: {
+    status: SellerShipmentStatus;
+    at: string;
+    by: "auto" | "buyer" | "seller";
+  }[];
+  tracking: { number: string; carrier: string } | null;
+  items: {
+    title: string;
+    image: string;
+    variantLabel: string;
+    qty: number;
+    unitPrice: number;
+  }[];
+  sellerDiscount: number;
+  code: string | null;
+  /** What the buyer gets back if it is cancelled. */
+  refund: number;
+  /** 0.05 = 5%. */
+  commissionRate: number;
+  commission: number;
+};
+
+export const SELLER_CANCEL_REASONS = [
+  "out_of_stock",
+  "damaged",
+  "buyer_asked",
+] as const;
+export type SellerCancelReason = (typeof SELLER_CANCEL_REASONS)[number];
