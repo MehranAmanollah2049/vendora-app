@@ -206,7 +206,10 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className={PANEL}>
+    <section
+      aria-label={title}
+      className={cn(PANEL, "max-md:first:border-t-0")}
+    >
       <div className="md:border-border flex flex-col gap-0.5 px-4 pt-4 pb-1 md:min-h-[60px] md:gap-1 md:border-b md:px-5 md:py-4">
         <h2 className="text-[15px] font-bold md:text-[17px]">{title}</h2>
         <p className="text-muted-foreground text-[13px] leading-[1.45]">
