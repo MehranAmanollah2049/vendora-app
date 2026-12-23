@@ -337,12 +337,18 @@ export function SellerReviewsView() {
                       </div>
                     </Post>
                   ))
-                : (rows as SellerReview[]).map((r) => (
-                    <ReviewItem
-                      key={r.id}
-                      review={r}
-                      onReport={() => setReporting(r.id)}
-                    />
+                : byProduct(rows as SellerReview[]).map((group) => (
+                    <Post key={group[0].product.id} product={group[0].product}>
+                      <div className="flex flex-col">
+                        {group.map((r) => (
+                          <ReviewItem
+                            key={r.id}
+                            review={r}
+                            onReport={() => setReporting(r.id)}
+                          />
+                        ))}
+                      </div>
+                    </Post>
                   ))}
             </ul>
           )}
@@ -452,7 +458,7 @@ function Post({
   children: ReactNode;
 }) {
   return (
-    <li className="border-border flex flex-col gap-3 border-t p-4 first:border-t-0 md:p-5">
+    <li className="border-border max-md:border-muted flex flex-col gap-4 border-t px-4 py-6 max-md:border-t-8 md:px-5 md:py-7 md:first:border-t-0">
       <Link
         href={`/p/${product.id}/${product.slug}`}
         className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-2.5 self-start text-[13px] transition-colors duration-200"
@@ -476,11 +482,11 @@ function Post({
   );
 }
 
-/** The questions under their product, products in the order of their
- * newest question. */
-function byProduct(questions: SellerQuestion[]) {
-  const groups = new Map<string, SellerQuestion[]>();
-  for (const x of questions)
+/** Posts under their product, products in the order of their newest
+ * post. */
+function byProduct<T extends { product: PostProduct }>(posts: T[]) {
+  const groups = new Map<string, T[]>();
+  for (const x of posts)
     groups.set(x.product.id, [...(groups.get(x.product.id) ?? []), x]);
   return [...groups.values()];
 }
@@ -646,7 +652,7 @@ function ReviewItem({
   const locale = useLocale() as Locale;
   const { text, lang, toggle } = useOriginal(r);
   return (
-    <Post product={r.product}>
+    <article className="border-border flex flex-col gap-3 border-t py-4 first:border-t-0 first:pt-1 last:pb-0">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
@@ -700,7 +706,7 @@ function ReviewItem({
           {t("seller.reviews.report")}
         </Button>
       </div>
-    </Post>
+    </article>
   );
 }
 
