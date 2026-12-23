@@ -17,7 +17,7 @@ export default async function StoreLayout({
   return (
     <>
       <SiteHeader />
-      <main className="max-md:has-data-grouped:bg-grouped flex flex-1 flex-col max-md:pb-[calc(108px+env(safe-area-inset-bottom))]">
+      <main className="flex flex-1 flex-col max-md:pb-[calc(108px+env(safe-area-inset-bottom))]">
         {children}
       </main>
       <SiteFooter />

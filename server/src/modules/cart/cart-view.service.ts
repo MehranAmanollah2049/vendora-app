@@ -1,16 +1,14 @@
 import { trusted } from "mongoose";
 
-import { localize, localizeDigits, type Locale } from "../../lib/locale.js";
-import { Category } from "../catalog/category.model.js";
+import { localize, type Locale } from "../../lib/locale.js";
 import {
   availableOf,
   Offer,
   type OfferFields,
 } from "../catalog/offer.model.js";
 import { priceAt } from "../catalog/product-card.service.js";
-import { withInherited } from "../catalog/product-detail.service.js";
 import { Product } from "../catalog/product.model.js";
-import { Variant } from "../catalog/variant.model.js";
+import { describeVariants } from "../catalog/variant-label.service.js";
 import { readSettings, type Settings } from "../settings/settings.service.js";
 import { Store } from "../stores/store.model.js";
 import { MAX_QTY } from "./cart.limits.js";
@@ -62,35 +60,11 @@ export async function viewCart(
     readSettings(),
   ]);
   const all = [...found.values()];
-  const [variants, categories] = await Promise.all([
-    Variant.find({
-      _id: trusted({ $in: all.map((f) => f.offer.variantId) }),
-    }).lean(),
-    Category.find({
-      _id: trusted({ $in: all.map((f) => f.product.categoryId) }),
-    })
-      .select("name slug ancestors attributes")
-      .lean(),
-  ]);
-  const defsOf = new Map(
-    await Promise.all(
-      categories.map(
-        async (c) => [String(c._id), (await withInherited(c)).defs] as const,
-      ),
-    ),
-  );
+  const describe = await describeVariants(all, locale);
 
   const now = new Date();
   const show = ({ offer, product, stock }: (typeof all)[number]) => {
-    const variant = variants.find((v) => v._id.equals(offer.variantId));
-    const options = product.variantAxes.flatMap((key) => {
-      const value = variant?.attrs[key];
-      if (value === undefined) return [];
-      const def = defsOf.get(String(product.categoryId))?.get(key);
-      const option = def?.options?.find((o) => o.value === value);
-      const label = option ? localize(option.label, locale) : value;
-      return [{ label: localizeDigits(label, locale), hex: option?.hex }];
-    });
+    const { label, hex, image } = describe(offer, product);
     const price = priceAt(now, offer);
     return {
       offerId: offer._id.toHexString(),
@@ -98,15 +72,9 @@ export async function viewCart(
         id: product._id.toHexString(),
         slug: product.slug,
         title: localize(product.title, locale),
-        image:
-          (product.images[variant?.image ?? 0] ?? product.images[0])?.url ??
-          null,
+        image,
       },
-      variant: {
-        id: offer.variantId.toHexString(),
-        label: options.map((o) => o.label).join(" · "),
-        hex: options.find((o) => o.hex)?.hex ?? null,
-      },
+      variant: { id: offer.variantId.toHexString(), label, hex },
       price,
       oldPrice: price < offer.price ? offer.price : null,
       discountPct: Math.round(((offer.price - price) / offer.price) * 100),

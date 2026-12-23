@@ -6,6 +6,7 @@ import {
   PlusSignIcon,
 } from "@hugeicons/core-free-icons";
 
+import { LoadingText } from "~/components/loading-text";
 import { LoadingNumber } from "~/components/loading-number";
 import {
   ACCOUNT_NAV,
@@ -65,17 +66,12 @@ export function AccountSidebar({
           src={user?.avatarUrl}
           className="size-12 text-base"
         />
-        <span
-          className={cn(
-            "flex min-w-0 flex-1 flex-col gap-0.5 transition-opacity duration-300",
-            !user && "opacity-0",
-          )}
-        >
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-semibold">
-            {user?.name ?? "\u00a0"}
+            <LoadingText text={user?.name} className="w-24" />
           </span>
           <span className="text-muted-foreground truncate text-[13px]">
-            {user?.email ?? "\u00a0"}
+            <LoadingText text={user?.email} className="w-36" />
           </span>
         </span>
         <Link

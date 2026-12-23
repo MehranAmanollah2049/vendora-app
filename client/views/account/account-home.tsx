@@ -7,6 +7,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 
+import { LoadingText } from "~/components/loading-text";
 import { Collapse } from "~/components/collapse";
 import { LanguageButton } from "~/components/language-button";
 import { ACCOUNT_GROUPS, ACCOUNT_NAV, type AccountPage } from "~/config/nav";
@@ -107,17 +108,12 @@ export function AccountHome({ user }: { user: User | undefined }) {
           src={user?.avatarUrl}
           className="size-[52px] text-[17px]"
         />
-        <span
-          className={cn(
-            "flex min-w-0 flex-1 flex-col gap-0.5 transition-opacity duration-300",
-            !user && "opacity-0",
-          )}
-        >
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-display truncate text-[17px] font-bold">
-            {user?.name ?? "\u00a0"}
+            <LoadingText text={user?.name} className="w-28" />
           </span>
           <span className="text-muted-foreground truncate text-[13px]">
-            {user?.email ?? "\u00a0"}
+            <LoadingText text={user?.email} className="w-44" />
           </span>
         </span>
         {CHEVRON}

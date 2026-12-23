@@ -130,20 +130,13 @@ export function ReviewsView() {
         </Tabs>
 
         <Swap id={`${tab}-${state}`}>
-          {state === "loading" &&
-            // Unknown counts (first visit) still get a skeleton.
-            (!counts || counts[tab] > 0 ? (
-              <div className="flex flex-col">
-                {Array.from(
-                  { length: Math.min(counts?.[tab] ?? 2, 2) },
-                  (_, i) => (
-                    <PostSkeleton key={i} />
-                  ),
-                )}
-              </div>
-            ) : (
-              <div className="h-40" />
-            ))}
+          {state === "loading" && (
+            <div className="flex flex-col">
+              {Array.from({ length: counts?.[tab] === 1 ? 1 : 2 }, (_, i) => (
+                <PostSkeleton key={i} />
+              ))}
+            </div>
+          )}
           {state === "error" && (
             <EmptyState
               icon={BubbleChatIcon}
@@ -237,10 +230,14 @@ function TabButton({ value, count }: { value: Tab; count?: number }) {
       className="group text-muted-foreground hover:text-foreground data-active:text-foreground after:bg-brand focus-visible:ring-ring relative flex h-12 min-w-0 flex-1 items-center justify-center gap-[5px] rounded-sm px-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 outline-none after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:scale-x-0 after:rounded-full after:transition-transform after:duration-300 focus-visible:ring-2 data-active:after:scale-x-100 motion-reduce:after:transition-none md:h-[52px] md:flex-none md:gap-2 md:px-3 md:text-sm md:after:inset-x-3"
     >
       <span className="truncate">{t(value)}</span>
-      <AnimatedNumber
-        value={count ?? 0}
-        className="pill-center bg-muted text-badge-text group-data-active:bg-primary group-data-active:text-primary-foreground h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold transition-colors duration-200 md:h-5 md:min-w-5 md:px-1.5"
-      />
+      {count === undefined ? (
+        <span className="skeleton size-[18px] shrink-0 rounded-full md:size-5" />
+      ) : (
+        <AnimatedNumber
+          value={count}
+          className="pill-center bg-muted text-badge-text group-data-active:bg-primary group-data-active:text-primary-foreground h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold transition-colors duration-200 md:h-5 md:min-w-5 md:px-1.5"
+        />
+      )}
     </TabsTrigger>
   );
 }

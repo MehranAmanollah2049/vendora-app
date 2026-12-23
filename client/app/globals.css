@@ -514,6 +514,16 @@
 :root:not([data-session]) [data-viewer="member"] {
   display: none;
 }
+/* Phones: a grouped page (the account home, the seller menu) turns the page
+   grey; the hidden version doesn't count, or every panel page is grey while
+   loading. */
+@media (width < 48rem) {
+  :root[data-session] main:has([data-grouped]:not([data-viewer="guest"] *)),
+  :root:not([data-session])
+    main:has([data-grouped]:not([data-viewer="member"] *)) {
+    background-color: var(--color-grouped);
+  }
+}
 /* Likewise a guest's "Choose address", when the cookie holds a city. */
 :root[data-place] [data-place-button]:has([data-place-unknown]) {
   background-color: transparent;

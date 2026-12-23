@@ -1689,5 +1689,97 @@
     "saved": "مرفوعة",
     "replace": "استبدال",
     "remove": "إزالة"
+  },
+  "seller": {
+    "title": "البائع",
+    "menu": "قائمة البائع",
+    "pages": "صفحات البائع",
+    "newStore": "متجر جديد · لا تقييمات بعد",
+    "rating": "★ {avg} · {count, plural, one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
+    "ratingAndStore": "{rating} · عرض المتجر",
+    "viewStore": "عرض صفحة متجرك",
+    "available": "المتاح",
+    "availableToWithdraw": "المتاح للسحب",
+    "pendingUntil": "<n></n> معلّق حتى التسليم",
+    "withdraw": "سحب",
+    "nothingToWithdraw": "لا يوجد ما يُسحب بعد",
+    "backToAccount": "العودة إلى حسابي",
+    "groups": {
+      "selling": "البيع",
+      "money": "الطلبات والمال",
+      "store": "المتجر"
+    },
+    "nav": {
+      "dashboard": "لوحة التحكم",
+      "sell": "بيع منتج",
+      "offers": "عروضي",
+      "products": "منتجاتي",
+      "shipments": "الشحنات",
+      "earnings": "الأرباح",
+      "reviews": "المراجعات والأسئلة",
+      "codes": "أكواد الخصم",
+      "store": "إعدادات المتجر"
+    },
+    "noStore": {
+      "title": "ليس لديك متجر بعد",
+      "text": "افتح متجرًا لتبيع على Vendora. نراجع كل طلب.",
+      "action": "كن بائعًا"
+    },
+    "dashboard": {
+      "title": "لوحة التحكم",
+      "since": "يبيع على Vendora منذ {date}",
+      "period": "الفترة",
+      "days": "{count, plural, one {يوم} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+      "lastDays": "آخر {count, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
+      "kpis": {
+        "sales": "المبيعات",
+        "net": "صافي الأرباح",
+        "pending": "المعلّق",
+        "orders": "الطلبات",
+        "rating": "تقييم المتجر"
+      },
+      "noSales": "لا مبيعات بعد",
+      "change": "<n></n> مقارنةً بالفترة السابقة",
+      "afterCommission": "بعد عمولة {rate}",
+      "onTheWay": "{count, plural, one {شحنة واحدة في الطريق} two {شحنتان في الطريق} few {# شحنات في الطريق} many {# شحنة في الطريق} other {# شحنة في الطريق}}",
+      "noRatings": "لا تقييمات بعد",
+      "ratings": "{count, plural, one {تقييم واحد من المشترين} two {تقييمان من المشترين} few {# تقييمات من المشترين} many {# تقييمًا من المشترين} other {# تقييم من المشترين}}",
+      "chart": "المبيعات",
+      "chartHint": "مرّر فوق عمود لترى اليوم.",
+      "chartHintTap": "اضغط على عمود لترى اليوم.",
+      "chartEmptyText": "تظهر مبيعاتك اليومية هنا.",
+      "barTip": "{amount} · {count, plural, one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}",
+      "noSalesDay": "لا مبيعات",
+      "lowStock": "مخزون منخفض",
+      "myOffers": "عروضي",
+      "restock": "تعبئة المخزون",
+      "outOfStock": "نفد المخزون",
+      "onlyLeft": "بقي <n></n> فقط",
+      "stockGood": "المخزون جيد",
+      "stockGoodText": "تظهر هنا العروض التي بقي منها {count} أو أقل.",
+      "latest": "أحدث الشحنات",
+      "allShipments": "كل الشحنات",
+      "noShipments": "لا شحنات بعد",
+      "noShipmentsText": "عندما يطلب مشترٍ منك، تظهر شحنته هنا.",
+      "ready": {
+        "title": "جهّز متجرك",
+        "text": "ثلاث خطوات سريعة ليجدك المشترون.",
+        "sell": {
+          "title": "بع أول منتج لك",
+          "text": "أضف سعرك ومخزونك إلى منتج، أو أنشئ منتجًا.",
+          "action": "بيع منتج"
+        },
+        "store": {
+          "title": "أكمل صفحة متجرك",
+          "text": "الشعار والوصف وبيانات التواصل التي يراها المشترون.",
+          "action": "إعدادات المتجر"
+        },
+        "code": {
+          "title": "اجلب أول المشترين",
+          "text": "أنشئ كود خصم وأعلن عنه.",
+          "action": "كود جديد"
+        }
+      }
+    }
   }
 }

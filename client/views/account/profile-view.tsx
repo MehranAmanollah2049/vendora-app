@@ -14,6 +14,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { LoadingText } from "~/components/loading-text";
 import { GoogleIcon, TelegramIcon } from "~/components/brand-icons";
 import { FieldError } from "~/components/field-error";
 import { ImageUpload, type ImageValue } from "~/components/image-upload";
@@ -185,7 +186,7 @@ function ProfileCard({ user }: { user: User | undefined }) {
         />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-display min-h-6 truncate text-[17px] font-bold">
-            {user?.name}
+            <LoadingText text={user?.name} className="w-36" />
           </span>
           <span className="text-muted-foreground text-[13px] leading-[1.45]">
             {t("photoLine")}
@@ -326,7 +327,7 @@ function SecurityPanel({ email }: { email: string | undefined }) {
           }
         >
           <bdi dir="ltr" className="min-w-0 truncate">
-            {email}
+            <LoadingText text={email} className="w-48" />
           </bdi>
         </Row>
       </ul>

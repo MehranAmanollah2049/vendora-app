@@ -1689,5 +1689,97 @@
     "saved": "Uploaded",
     "replace": "Replace",
     "remove": "Remove"
+  },
+  "seller": {
+    "title": "Seller",
+    "menu": "Seller menu",
+    "pages": "Seller pages",
+    "newStore": "New store · no ratings yet",
+    "rating": "★ {avg} · {count, plural, one {# rating} other {# ratings}}",
+    "ratingAndStore": "{rating} · View store",
+    "viewStore": "View your store page",
+    "available": "Available",
+    "availableToWithdraw": "Available to withdraw",
+    "pendingUntil": "<n></n> pending until delivery",
+    "withdraw": "Withdraw",
+    "nothingToWithdraw": "Nothing to withdraw yet",
+    "backToAccount": "Back to my account",
+    "groups": {
+      "selling": "Selling",
+      "money": "Orders and money",
+      "store": "Store"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "sell": "Sell a product",
+      "offers": "My offers",
+      "products": "My products",
+      "shipments": "Shipments",
+      "earnings": "Earnings",
+      "reviews": "Reviews & questions",
+      "codes": "Discount codes",
+      "store": "Store settings"
+    },
+    "noStore": {
+      "title": "You don't have a store yet",
+      "text": "Open a store to sell on Vendora. We review every request.",
+      "action": "Become a seller"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "since": "Selling on Vendora since {date}",
+      "period": "Period",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "lastDays": "Last {count, plural, one {# day} other {# days}}",
+      "kpis": {
+        "sales": "Sales",
+        "net": "Net earnings",
+        "pending": "Pending",
+        "orders": "Orders",
+        "rating": "Store rating"
+      },
+      "noSales": "No sales yet",
+      "change": "<n></n> vs last period",
+      "afterCommission": "After the {rate} commission",
+      "onTheWay": "{count, plural, one {# shipment on the way} other {# shipments on the way}}",
+      "noRatings": "No ratings yet",
+      "ratings": "{count, plural, one {# buyer rating} other {# buyer ratings}}",
+      "chart": "Sales",
+      "chartHint": "Hover a bar to see the day.",
+      "chartHintTap": "Tap a bar to see the day.",
+      "chartEmptyText": "Your daily sales show up here.",
+      "barTip": "{amount} · {count, plural, one {# order} other {# orders}}",
+      "noSalesDay": "No sales",
+      "lowStock": "Low stock",
+      "myOffers": "My offers",
+      "restock": "Restock",
+      "outOfStock": "Out of stock",
+      "onlyLeft": "Only <n></n> left",
+      "stockGood": "Stock looks good",
+      "stockGoodText": "Offers with {count} or fewer left show up here.",
+      "latest": "Latest shipments",
+      "allShipments": "All shipments",
+      "noShipments": "No shipments yet",
+      "noShipmentsText": "When a buyer orders from you, the shipment shows up here.",
+      "ready": {
+        "title": "Get your store ready",
+        "text": "Three quick steps and buyers can find you.",
+        "sell": {
+          "title": "Sell your first product",
+          "text": "Add your price and stock to a product, or create one.",
+          "action": "Sell a product"
+        },
+        "store": {
+          "title": "Finish your store page",
+          "text": "Logo, description and contact details buyers see.",
+          "action": "Store settings"
+        },
+        "code": {
+          "title": "Bring your first buyers",
+          "text": "Create a discount code and announce it.",
+          "action": "New code"
+        }
+      }
+    }
   }
 }

@@ -1030,7 +1030,9 @@ Built in 7B (checkout address):
 
 **Seller** (`/seller/*`, requires a store)
 
-- `GET /seller/dashboard` (KPIs + chart)
+- Every `/seller/*` route needs a store: signed in without one → `403 FORBIDDEN`.
+- `GET /seller/summary` (the panel frame on every seller page): `{ store: { id, name, slug, logo, status, rating: { avg, count }, createdAt }, balance: { available, pending }, badges: { shipments, offers } }` (`shipments`: paid/checking/sending; `offers`: active offers with ≤ 3 units left)
+- `GET /seller/dashboard?days=7|30` (default 30): `{ days, kpis: { sales, previousSales, net, pending, activeShipments, orders, rating }, chart: [{ date: "YYYY-MM-DD", sales, orders }] (one per UTC day, oldest first), lowStock: [{ offerId, title, image, variant: { label, hex }, stock }] (≤ 5, fewest first), latest: [{ id, orderNumber, title, image, itemCount, status, sellerNet, createdAt }] (5 newest paid shipments), checklist: { storePage, code } | null }`. `sales` = `subtotal − sellerDiscount` of paid, not cancelled shipments; `previousSales` covers the `days` before; `checklist` is set only while the store has no offers and no shipments
 - Catalog search for "sell this": `GET /seller/catalog?q&category`
 - Products: `GET /seller/products` (submitted by my store, with status), `POST /seller/products` (new product + variants + offers; returns `meta.possibleDuplicates` when `dryRun=1`), `PATCH /seller/products/:id` (only while `pending`/`rejected`), `POST /seller/products/:id/suggestions`, `GET /seller/suggestions`
 - Variants: `POST /seller/products/:id/variants { attrs }`

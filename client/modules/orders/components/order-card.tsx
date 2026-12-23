@@ -31,7 +31,7 @@ import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
 import { orderKeys } from "../keys";
-import type { OrderCard as Card, OrderTab } from "../types";
+import type { OrderCard as Card, OrderTab, ShipmentStatus } from "../types";
 
 /** The tab an order is listed under, as `GET /me/orders` sorts them. */
 export const tabOf = ({ status }: Pick<Card, "status">): OrderTab =>
@@ -42,6 +42,19 @@ export const tabOf = ({ status }: Pick<Card, "status">): OrderTab =>
       : status === "completed"
         ? "delivered"
         : "cancelled";
+
+/** A shipment's status pill (PRD §14.6), for buyers and sellers alike. */
+export const SHIP_TONE: Record<
+  ShipmentStatus | "awaiting_payment",
+  StatusTone
+> = {
+  awaiting_payment: "wait",
+  paid: "progress",
+  checking: "progress",
+  sending: "progress",
+  delivered: "ok",
+  cancelled: "off",
+};
 
 export const ORDER_TONE: Record<OrderTab, StatusTone> = {
   active: "progress",
