@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formOf, inputOf, makeCode, problems } from "./code-form";
+import {
+  endOfDay,
+  formOf,
+  inputOf,
+  makeCode,
+  problems,
+  startOfDay,
+} from "./code-form";
 
 const now = Date.parse("2026-12-23T15:00:00");
 const blank = () => ({ ...formOf(null, now), code: "SHOP-15", value: "15" });
@@ -29,7 +36,7 @@ describe("discount code form", () => {
         ...blank(),
         code: "AB",
         value: "95",
-        endsAt: blank().startsAt,
+        endsAt: startOfDay(now).toISOString(),
         perUser: "0",
       }),
     ).toMatchObject({
@@ -40,10 +47,11 @@ describe("discount code form", () => {
     });
   });
 
-  it("ends a code at the end of its last day", () => {
-    const { startsAt, endsAt } = formOf(null, now);
-    expect(new Date(startsAt).getHours()).toBe(0);
-    expect(new Date(endsAt).getHours()).toBe(23);
+  it("starts today and never ends, unless an end is picked", () => {
+    const form = formOf(null, now);
+    expect(new Date(form.startsAt).getHours()).toBe(0);
+    expect(inputOf(form).endsAt).toBeNull();
+    expect(endOfDay(now).getHours()).toBe(23);
   });
 
   it("makes a code from the store's name", () => {

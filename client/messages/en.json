@@ -1203,7 +1203,7 @@
       "code": {
         "announced": {
           "title": "{store}: {code}, {type, select, percent {{value}% off} other {{value, number, ::currency/USD .00/w} off}}",
-          "body": "{min, plural, =0 {On any order} other {On orders over {min, number, ::currency/USD .00/w}}}, until {ends, date, ::MMMd}."
+          "body": "{min, plural, =0 {On any order} other {On orders over {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {, until {ends, date, ::MMMd}.}}"
         }
       }
     }
@@ -2406,7 +2406,9 @@
       "deleteUnused": "Nobody has used it yet.",
       "deleteOk": "Delete code",
       "keep": "Keep it",
-      "deletedToast": "Code deleted"
+      "deletedToast": "Code deleted",
+      "noEnd": "No end date",
+      "from": "From {date} · no end"
     }
   },
   "l10n": {

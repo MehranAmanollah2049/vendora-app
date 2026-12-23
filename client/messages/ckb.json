@@ -1203,7 +1203,7 @@
       "code": {
         "announced": {
           "title": "{store}: {code}، {type, select, percent {{value}٪ داشکاندن} other {{value, number, ::currency/USD .00/w} داشکاندن}}",
-          "body": "{min, plural, =0 {لەسەر هەر داواکارییەک} other {لەسەر داواکاری سەروو {min, number, ::currency/USD .00/w}}}، تا {ends, date, ::MMMd}."
+          "body": "{min, plural, =0 {لەسەر هەر داواکارییەک} other {لەسەر داواکاری سەروو {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {، تا {ends, date, ::MMMd}.}}"
         }
       }
     }
@@ -2406,7 +2406,9 @@
       "deleteUnused": "هێشتا کەس بەکاری نەهێناوە.",
       "deleteOk": "سڕینەوەی کۆد",
       "keep": "بیهێڵەوە",
-      "deletedToast": "کۆد سڕایەوە"
+      "deletedToast": "کۆد سڕایەوە",
+      "noEnd": "بێ بەرواری کۆتایی",
+      "from": "لە {date} · بێ کۆتایی"
     }
   },
   "l10n": {

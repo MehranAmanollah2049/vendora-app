@@ -31,6 +31,8 @@ describe("the code.announced notification", () => {
     expect(t("body", { ...params, min: 0 })).toBe(
       "On any order, until Dec 31.",
     );
+    // A code that never ends names no end day.
+    expect(t("body", { ...params, ends: 0 })).toBe("On orders over $50.");
   });
 
   it("formats in every locale", () => {

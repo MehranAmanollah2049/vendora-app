@@ -1203,7 +1203,7 @@
       "code": {
         "announced": {
           "title": "{store}: {code}، {type, select, percent {خصم {value}٪} other {خصم {value, number, ::currency/USD .00/w}}}",
-          "body": "{min, plural, =0 {على أي طلب} other {على الطلبات فوق {min, number, ::currency/USD .00/w}}}، حتى {ends, date, ::MMMd}."
+          "body": "{min, plural, =0 {على أي طلب} other {على الطلبات فوق {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {، حتى {ends, date, ::MMMd}.}}"
         }
       }
     }
@@ -2406,7 +2406,9 @@
       "deleteUnused": "لم يستخدمه أحد بعد.",
       "deleteOk": "حذف الكود",
       "keep": "أبقِه",
-      "deletedToast": "حُذف الكود"
+      "deletedToast": "حُذف الكود",
+      "noEnd": "بلا تاريخ انتهاء",
+      "from": "من {date} · بلا نهاية"
     }
   },
   "l10n": {

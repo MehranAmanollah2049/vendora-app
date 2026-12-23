@@ -20,6 +20,7 @@ import { parseAsInteger, useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { DateField } from "~/components/date-field";
 import { EmptyState } from "~/components/empty-state";
 import { SwitchTrack } from "~/components/filter-controls";
 import {
@@ -29,7 +30,6 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
-import { ResponsiveSelect } from "~/components/responsive-select";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
@@ -70,13 +70,11 @@ import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import {
-  END_DAYS,
   endOfDay,
   formOf,
   inputOf,
   makeCode,
   problems,
-  START_DAYS,
   startOfDay,
   type CodeForm,
 } from "./code-form";
@@ -275,7 +273,10 @@ function useRowText() {
   const locale = useLocale() as Locale;
   const day = (iso: string) => formatDayMonth(iso, locale);
   return {
-    period: (c: SellerCode) => `${day(c.startsAt)} – ${day(c.endsAt)}`,
+    period: (c: SellerCode) =>
+      c.endsAt
+        ? `${day(c.startsAt)} – ${day(c.endsAt)}`
+        : t("from", { date: day(c.startsAt) }),
     used: (c: SellerCode) =>
       c.totalLimit
         ? `${formatNumber(c.usedCount, locale)} / ${formatNumber(c.totalLimit, locale)}`
@@ -635,14 +636,6 @@ function CodeFormBody({
     (value: CodeForm[K]) =>
       setForm((f) => ({ ...f, [key]: value }));
   const day = (iso: string) => formatDayMonth(iso, locale);
-  const dates = (
-    days: number[],
-    at: (now: number, days: number) => string,
-    current: string,
-  ) =>
-    [...new Set([current, ...days.map((d) => at(now, d))])]
-      .sort()
-      .map((value) => ({ value, label: day(value) }));
   const id = (key: string) => `code-${key}`;
 
   const save = () => {
@@ -821,11 +814,14 @@ function CodeFormBody({
             className="sm:col-span-3"
             label={t("starts")}
           >
-            <ResponsiveSelect
+            <DateField
+              id={id("starts")}
               label={t("starts")}
-              value={form.startsAt}
-              onValueChange={set("startsAt")}
-              options={dates(START_DAYS, startOfDay, form.startsAt)}
+              value={new Date(form.startsAt)}
+              onChange={(d) =>
+                d && set("startsAt")(startOfDay(d).toISOString())
+              }
+              disabled={{ before: startOfDay(now) }}
             />
           </Field>
           <Field
@@ -834,11 +830,14 @@ function CodeFormBody({
             label={t("ends")}
             error={bad.endsAt && t(bad.endsAt)}
           >
-            <ResponsiveSelect
+            <DateField
+              id={id("ends")}
               label={t("ends")}
-              value={form.endsAt}
-              onValueChange={set("endsAt")}
-              options={dates(END_DAYS, endOfDay, form.endsAt)}
+              value={form.endsAt ? new Date(form.endsAt) : null}
+              onChange={(d) => set("endsAt")(d && endOfDay(d).toISOString())}
+              disabled={{ before: new Date(form.startsAt) }}
+              none={t("noEnd")}
+              invalid={!!bad.endsAt}
             />
           </Field>
           <Field

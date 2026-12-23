@@ -409,7 +409,8 @@ export type SellerCode = {
   maxDiscount: number | null;
   minSubtotal: number;
   startsAt: string;
-  endsAt: string;
+  /** `null`: it never ends. */
+  endsAt: string | null;
   totalLimit: number | null;
   perUserLimit: number;
   usedCount: number;
@@ -431,7 +432,8 @@ export type CodeInput = {
   maxDiscount: number | null;
   minSubtotal: number;
   startsAt: string;
-  endsAt: string;
+  /** `null`: it never ends. */
+  endsAt: string | null;
   totalLimit: number | null;
   perUserLimit: number;
   scope: { categoryIds: string[]; brandIds: string[] };

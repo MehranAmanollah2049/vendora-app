@@ -4,10 +4,6 @@ import type { CodeInput, ScopeItem, SellerCode } from "~/modules/seller/types";
 
 // The discount code form (board `SellerCodes` → New code / ⋯ → Edit).
 
-export const DAY = 86_400_000;
-/** Starts and ends offered, in days from today. */
-export const START_DAYS = [0, 1, 2, 3, 7, 14, 30];
-export const END_DAYS = [1, 3, 7, 14, 30, 60, 90];
 const CODE = /^[A-Z0-9-]{4,20}$/;
 
 export type CodeForm = {
@@ -17,7 +13,8 @@ export type CodeForm = {
   max: string;
   min: string;
   startsAt: string;
-  endsAt: string;
+  /** `null`: it never ends. */
+  endsAt: string | null;
   total: string;
   perUser: string;
   categories: ScopeItem[];
@@ -25,16 +22,18 @@ export type CodeForm = {
   announce: boolean;
 };
 
-/** Midnight `days` from `now`, in the seller's time zone. */
-export const startOfDay = (now: number, days: number) => {
-  const d = new Date(now);
+/** The first moment of `day`, in the seller's time zone. */
+export const startOfDay = (day: Date | number) => {
+  const d = new Date(day);
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
+  return d;
 };
-/** The last moment of the day `days` from `now`. */
-export const endOfDay = (now: number, days: number) =>
-  new Date(Date.parse(startOfDay(now, days + 1)) - 1).toISOString();
+/** The last moment of `day`: a code runs through its last day. */
+export const endOfDay = (day: Date | number) => {
+  const d = new Date(day);
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
 
 export const formOf = (c: SellerCode | null, now: number): CodeForm =>
   c
@@ -58,8 +57,8 @@ export const formOf = (c: SellerCode | null, now: number): CodeForm =>
         value: "",
         max: "",
         min: "",
-        startsAt: startOfDay(now, 0),
-        endsAt: endOfDay(now, 30),
+        startsAt: startOfDay(now).toISOString(),
+        endsAt: null,
         total: "",
         perUser: "1",
         categories: [],
@@ -89,7 +88,10 @@ export function problems(f: CodeForm) {
         : undefined,
     min:
       f.min && parseMoney(f.min) === null ? ("badAmount" as const) : undefined,
-    endsAt: f.endsAt > f.startsAt ? undefined : ("badEnd" as const),
+    endsAt:
+      f.endsAt === null || Date.parse(f.endsAt) > Date.parse(f.startsAt)
+        ? undefined
+        : ("badEnd" as const),
     total:
       f.total && count(f.total) === null ? ("badCount" as const) : undefined,
     perUser: count(f.perUser) === null ? ("badCount" as const) : undefined,

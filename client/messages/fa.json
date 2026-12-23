@@ -1203,7 +1203,7 @@
       "code": {
         "announced": {
           "title": "{store}: {code}، {type, select, percent {{value}٪ تخفیف} other {{value, number, ::currency/USD .00/w} تخفیف}}",
-          "body": "{min, plural, =0 {روی هر خریدی} other {روی خریدهای بالای {min, number, ::currency/USD .00/w}}}، تا {ends, date, ::MMMd}."
+          "body": "{min, plural, =0 {روی هر خریدی} other {روی خریدهای بالای {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {، تا {ends, date, ::MMMd}.}}"
         }
       }
     }
@@ -2406,7 +2406,9 @@
       "deleteUnused": "هنوز کسی از آن استفاده نکرده.",
       "deleteOk": "حذف کد",
       "keep": "نگهش دار",
-      "deletedToast": "کد حذف شد"
+      "deletedToast": "کد حذف شد",
+      "noEnd": "بدون تاریخ پایان",
+      "from": "از {date} · بدون پایان"
     }
   },
   "l10n": {
