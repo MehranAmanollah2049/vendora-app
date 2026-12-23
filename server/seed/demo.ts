@@ -127,7 +127,7 @@ export function buildDemoData(ctx: SeedContext) {
     favoriteLists: buildLists(ctx, users, products),
     searchTerms: buildSearchTerms(ctx),
     discountCodes: buildDiscountCodes(ctx),
-    ...buildWallets(ctx),
+    ...buildWallets(ctx, shipments, stores),
     ...buildSubmissions(ctx, products, variants, offers),
   };
 }

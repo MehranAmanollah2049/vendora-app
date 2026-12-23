@@ -177,6 +177,20 @@ describe("POST /api/v1/seller/shipments/:id/status", () => {
     await step(shipmentId, "delivered").expect(409);
   });
 
+  it("delivers a demo shipment that is on its way", async () => {
+    const demo = (await Shipment.findOne({
+      storeId: b.storeId,
+      status: trusted({ $in: ["paid", "checking", "sending"] }),
+    }).lean())!;
+    const id = demo._id.toHexString();
+    for (const status of ["checking", "sending", "delivered"].slice(
+      ["paid", "checking", "sending"].indexOf(demo.status),
+    )) {
+      await step(id, status, "VX0000000002").expect(200);
+    }
+    expect((await store())!.available).toBe(demo.sellerNet);
+  });
+
   it("uses the number saved earlier, and skips the email when orders news is off", async () => {
     const { shipmentId } = await paidOrder();
     await send(seller, "patch", `/seller/shipments/${shipmentId}/tracking`, {
@@ -200,6 +214,8 @@ describe("POST /api/v1/seller/shipments/:id/status", () => {
 describe("POST /api/v1/seller/shipments/:id/cancel", () => {
   it("refunds the buyer and tells them, only before it is sent", async () => {
     const { shipmentId } = await paidOrder();
+    const before = (await store())!.pending;
+    const { sellerNet } = (await Shipment.findById(shipmentId).lean())!;
     const res = await send(
       seller,
       "post",
@@ -210,7 +226,7 @@ describe("POST /api/v1/seller/shipments/:id/cancel", () => {
       status: "cancelled",
       by: "seller",
     });
-    expect((await store())!.pending).toBe(0);
+    expect((await store())!.pending).toBe(before - sellerNet);
     await settleAfterResponse();
     expect(
       await Notification.exists({
