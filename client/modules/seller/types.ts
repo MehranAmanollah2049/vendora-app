@@ -470,6 +470,8 @@ export type SellerQuestion = {
   original: Original<{ body: string }>;
   author: string;
   authorPhoto: string | null;
+  likes: number;
+  dislikes: number;
   createdAt: string;
   product: PostProduct;
   answers: SellerAnswer[];

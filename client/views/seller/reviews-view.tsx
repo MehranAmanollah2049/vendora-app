@@ -49,6 +49,7 @@ import { RatingSummary } from "~/modules/reviews/components/rating-summary";
 import { Stars } from "~/modules/reviews/components/stars";
 import { useOriginal } from "~/modules/reviews/components/translated";
 import type { PostProduct, PostStatus } from "~/modules/reviews/types";
+import { useQuestionVote } from "~/modules/questions/queries";
 import { useReportPost, useSellerPosts } from "~/modules/seller/queries";
 import {
   QUESTION_FILTERS,
@@ -79,6 +80,7 @@ import {
   THREAD,
   TREE,
 } from "~/widgets/product-page/questions";
+import { Votes } from "~/widgets/product-page/votes";
 
 const TABS = ["questions", "reviews"] as const;
 type Tab = (typeof TABS)[number];
@@ -492,6 +494,7 @@ function QuestionItem({
   onAnswer: () => void;
 }) {
   const tq = useT("questions");
+  const votes = useQuestionVote(x.product.id, "question", x);
   const locale = useLocale() as Locale;
   const phone = useMediaQuery(PANEL_PHONE) === true;
   const { text, lang, toggle } = useOriginal(x, cn("pt-0.5", TEXT_INDENT));
@@ -505,11 +508,19 @@ function QuestionItem({
             className="text-muted-foreground mt-[7px] shrink-0 max-md:mt-[9px]"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <PostAuthor
-              name={x.author}
-              photo={x.authorPhoto}
-              about={formatDate(x.createdAt, locale)}
-            />
+            <div className="flex min-w-0 items-center gap-2">
+              <PostAuthor
+                className="flex-1"
+                name={x.author}
+                photo={x.authorPhoto}
+                about={formatDate(x.createdAt, locale)}
+              />
+              <Votes
+                state={votes}
+                label={(kind, count) => tq(`${kind}Question`, { count })}
+                className="-me-2 shrink-0"
+              />
+            </div>
             <Glide on={lang ?? ""}>
               <h3 className="ps-[46px] font-sans text-sm leading-[1.6] font-normal wrap-break-word whitespace-pre-line md:text-[15px]">
                 <bdi lang={lang}>{text.body}</bdi>
@@ -520,7 +531,7 @@ function QuestionItem({
         </div>
         <div className={TREE}>
           {x.answers.map((a) => (
-            <AnswerItem key={a.id} answer={a} />
+            <AnswerItem key={a.id} productId={x.product.id} answer={a} />
           ))}
           <div
             className={cn(
@@ -543,8 +554,16 @@ function QuestionItem({
   );
 }
 
-function AnswerItem({ answer: a }: { answer: SellerAnswer }) {
+function AnswerItem({
+  productId,
+  answer: a,
+}: {
+  productId: string;
+  answer: SellerAnswer;
+}) {
   const t = useT("seller.reviews");
+  const tq = useT("questions");
+  const votes = useQuestionVote(productId, "answer", a);
   const locale = useLocale() as Locale;
   const { text, lang, toggle } = useOriginal(a, cn("pt-0.5", TEXT_INDENT));
   return (
@@ -562,7 +581,17 @@ function AnswerItem({ answer: a }: { answer: SellerAnswer }) {
             </StatusBadge>
           )
         }
-        actions={null}
+        actions={
+          // Only published posts take votes.
+          a.status === "approved" && (
+            <span className="-me-2 flex shrink-0 items-center">
+              <Votes
+                state={votes}
+                label={(kind, count) => tq(`${kind}Answer`, { count })}
+              />
+            </span>
+          )
+        }
       />
       <Glide on={lang ?? ""}>
         <AnswerText body={text.body} lang={lang} />
