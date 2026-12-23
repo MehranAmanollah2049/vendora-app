@@ -13,12 +13,16 @@ import { useMe } from "~/modules/auth/queries";
 
 import type {
   CatalogHit,
+  CategoryForm,
   DashboardDays,
   NewOffer,
+  NewProduct,
   NewVariant,
+  ProductHead,
   SellerDashboard,
   SellerSummary,
   SellProduct,
+  SubmittedProduct,
 } from "./types";
 
 export const sellerKeys = {
@@ -29,6 +33,8 @@ export const sellerKeys = {
     ["seller", "catalog", locale, q] as const,
   product: (id: string, locale: string) =>
     ["seller", "product", locale, id] as const,
+  categoryForm: (slug: string, locale: string) =>
+    ["seller", "category-form", locale, slug] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -117,3 +123,51 @@ export function useSellerDashboard(days: DashboardDays) {
   });
   return useHydrationSafe(query);
 }
+
+/** What the new product wizard asks for a leaf category. */
+export function useCategoryForm(slug: string | null) {
+  const query = useQuery({
+    queryKey: sellerKeys.categoryForm(slug ?? "", useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<CategoryForm>(`/seller/categories/${slug}`, { signal }),
+    enabled: useHasStore() && !!slug,
+    meta: PERSONAL,
+    staleTime: 5 * 60_000,
+  });
+  return useHydrationSafe(query);
+}
+
+/** A product photo with a transparent background (PRD §14.8); its URL. */
+export const uploadProductPhoto = async (file: File) =>
+  (await api.upload<{ url: string }>("/uploads/images?kind=product", file)).url;
+
+/** The duplicate check before sending (`dryRun`): writes nothing. */
+export function useCheckProduct() {
+  return useMutation({
+    mutationFn: async (body: NewProduct) =>
+      (
+        await api.post<{ meta: { possibleDuplicates: ProductHead[] } }>(
+          "/seller/products?dryRun=1",
+          body,
+          { envelope: true },
+        )
+      ).meta.possibleDuplicates,
+  });
+}
+
+/** Sends a new product for review. */
+export function useCreateProduct() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NewProduct) =>
+      api.post<SubmittedProduct>("/seller/products", body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
+
+/** "Translate all" (PRD §4.20): English fields into fa, ar and ckb. */
+export const translateAll = (fields: Record<string, string>) =>
+  api.post<Record<"fa" | "ar" | "ckb", Record<string, string>>>("/translate", {
+    fields,
+  });

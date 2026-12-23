@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Cancel01Icon,
   Delete02Icon,
   Image01Icon,
   ImageUpload01Icon,
@@ -15,6 +16,7 @@ import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
+import { Spinner } from "~/ui/spinner";
 
 import { FieldError } from "./field-error";
 import { Swap } from "./swap";
@@ -169,6 +171,183 @@ export function ImageUpload({
         )}
       </Swap>
       <FieldError id={errorId} message={error} />
+    </div>
+  );
+}
+
+const PHOTO_TYPES = /^image\/(png|webp)$/;
+const MAX_PHOTOS = 10;
+/** A checkerboard, so the seller sees the transparency (PRD §14.8). */
+const CHECKERS =
+  "bg-[conic-gradient(var(--color-muted)_25%,transparent_0_50%,var(--color-muted)_0_75%,transparent_0)] bg-[length:16px_16px]";
+
+/**
+ * Product photos (PRD §14.6, §14.8): the same drop zone taking many PNG or
+ * WebP files, each uploaded at once (the server checks the transparency),
+ * then a checkerboard grid of the photos; the first is the cover. Hidden
+ * once there are 10.
+ */
+export function ProductPhotos({
+  value,
+  onAdd,
+  onChange,
+  upload,
+  errorOf,
+  label,
+  invalid,
+}: {
+  value: string[];
+  /** One more photo, uploaded. */
+  onAdd: (url: string) => void;
+  /** Reordered or removed. */
+  onChange: (urls: string[]) => void;
+  upload: (file: File) => Promise<string>;
+  /** What to tell about a failed upload. */
+  errorOf: (error: unknown) => string;
+  label: string;
+  invalid?: boolean;
+}) {
+  const t = useT("upload");
+  const locale = useLocale() as Locale;
+  const errorId = useId();
+  const [errors, setErrors] = useState<string[]>([]);
+  const [sending, setSending] = useState<{ id: string; url: string }[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const room = MAX_PHOTOS - value.length - sending.length;
+
+  const take = (files: File[]) => {
+    setDragging(false);
+    const problems: string[] = [];
+    const picked = files.filter((file) => {
+      const problem = !PHOTO_TYPES.test(file.type)
+        ? t("photoType", { name: file.name })
+        : file.size > MAX_BYTES
+          ? t("tooBig", {
+              name: file.name,
+              size: formatNumber(file.size / 1024 / 1024, locale, {
+                style: "unit",
+                unit: "megabyte",
+                maximumFractionDigits: 1,
+              }),
+            })
+          : undefined;
+      if (problem) problems.push(problem);
+      return !problem;
+    });
+    setErrors(problems);
+    for (const file of picked.slice(0, Math.max(0, room))) {
+      const job = { id: crypto.randomUUID(), url: URL.createObjectURL(file) };
+      setSending((all) => [...all, job]);
+      upload(file)
+        .then(onAdd)
+        .catch((error: unknown) =>
+          setErrors((all) => [...all, `${file.name}: ${errorOf(error)}`]),
+        )
+        .finally(() => {
+          URL.revokeObjectURL(job.url);
+          setSending((all) => all.filter((j) => j.id !== job.id));
+        });
+    }
+  };
+
+  const tile =
+    "border-border relative grid aspect-square min-w-0 place-items-center overflow-hidden rounded-xl border";
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {room > 0 && (
+        <label
+          aria-label={label}
+          onDragOver={(event: DragEvent) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event: DragEvent) => {
+            event.preventDefault();
+            take([...event.dataTransfer.files]);
+          }}
+          className={cn(
+            "hover:border-faint hover:bg-muted focus-within:ring-foreground bg-muted/50 relative flex min-h-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed p-5 text-center transition-colors duration-200 focus-within:ring-2 focus-within:ring-offset-2",
+            dragging ? "border-foreground bg-muted" : "border-badge-border",
+            (invalid || errors.length > 0) && "border-brand",
+          )}
+        >
+          <span className="bg-background text-foreground/80 mb-1.5 grid size-10 place-items-center rounded-xl shadow-[inset_0_0_0_1px_var(--color-border)]">
+            <Icon icon={dragging ? Image01Icon : ImageUpload01Icon} />
+          </span>
+          <span className="text-sm font-semibold">{t("dropPhotos")}</span>
+          <span className="text-muted-foreground text-[13px]">
+            {t("photoRules")}
+          </span>
+          <input
+            type="file"
+            accept="image/png,image/webp"
+            multiple
+            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+              take([...(event.target.files ?? [])]);
+              event.target.value = "";
+            }}
+            aria-describedby={errorId}
+            className="sr-only"
+          />
+        </label>
+      )}
+      <FieldError id={errorId} message={errors.join(" ") || undefined} />
+      <p className="text-muted-foreground text-[13px]">
+        {t("photoCount", { count: value.length, max: MAX_PHOTOS })}
+      </p>
+      {(value.length > 0 || sending.length > 0) && (
+        <ul className="grid grid-cols-3 gap-2 md:grid-cols-6 md:gap-3">
+          {value.map((url, i) => (
+            <li key={url} className={cn(tile, CHECKERS)}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- an upload preview */}
+              <img
+                src={url}
+                alt={t("photo", { n: i + 1 })}
+                className="size-full object-contain p-2"
+              />
+              {i === 0 ? (
+                <span className="bg-primary text-primary-foreground pill-center absolute start-2 bottom-2 h-5 rounded-md px-1.5 text-[11px] font-semibold">
+                  {t("cover")}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange([url, ...value.filter((u) => u !== url)])
+                  }
+                  className="bg-background/90 hover:bg-background pill-center focus-visible:ring-ring absolute start-2 bottom-2 h-6 overflow-hidden rounded-md px-2 text-[11px] font-semibold shadow-[inset_0_0_0_1px_var(--color-border)] transition-colors duration-200 outline-none focus-visible:ring-2"
+                >
+                  <Ripple />
+                  {t("makeCover")}
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label={t("removePhoto", { n: i + 1 })}
+                onClick={() => onChange(value.filter((u) => u !== url))}
+                className="bg-background/90 hover:bg-background focus-visible:ring-ring absolute end-1.5 top-1.5 grid size-7 place-items-center overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_var(--color-border)] transition-colors duration-200 outline-none focus-visible:ring-2"
+              >
+                <Ripple />
+                <Icon icon={Cancel01Icon} size={14} />
+              </button>
+            </li>
+          ))}
+          {sending.map((job) => (
+            <li key={job.id} className={cn(tile, CHECKERS)} aria-busy>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a blob: preview */}
+              <img
+                src={job.url}
+                alt=""
+                className="size-full object-contain p-2"
+              />
+              <span className="bg-background/70 absolute inset-0 grid place-items-center">
+                <Spinner />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -47,8 +47,8 @@ import { PANEL, TILE } from "./sell-search-view";
 
 const HEAD =
   "md:border-border flex flex-col gap-[3px] px-4 pt-4 pb-3 md:border-b md:px-5 md:py-4";
-const WARRANTY = [0, 6, 12, 24];
-const SHIPS_IN = [1, 2, 3, 5];
+export const WARRANTY = [0, 6, 12, 24];
+export const SHIPS_IN = [1, 2, 3, 5];
 const SALE_DAYS = [7, 14, 30];
 const DAY = 86_400_000;
 
@@ -289,7 +289,7 @@ export function SellProductView({ id }: { id: string }) {
 }
 
 /** "Silver · 16 GB · 1 TB" with each part isolated, so RTL keeps its order. */
-function VariantName({ label }: { label: string }) {
+export function VariantName({ label }: { label: string }) {
   const parts = label.split(" · ");
   return parts.map((part, i) => (
     <span key={i}>
@@ -503,7 +503,7 @@ function VariantsSkeleton() {
   );
 }
 
-function Field({
+export function Field({
   id,
   label,
   optional,
@@ -536,7 +536,7 @@ function Field({
 }
 
 /** A money field: `$`, then the amount; takes any digit set. */
-function MoneyInput({
+export function MoneyInput({
   id,
   value,
   bad,

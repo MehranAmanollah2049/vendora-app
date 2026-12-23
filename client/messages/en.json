@@ -1688,7 +1688,15 @@
     "pending": "{size} · uploads when you save",
     "saved": "Uploaded",
     "replace": "Replace",
-    "remove": "Remove"
+    "remove": "Remove",
+    "photoType": "{name}: use a PNG or WebP image.",
+    "dropPhotos": "Drop photos here or choose files",
+    "photoRules": "PNG or WebP with a transparent background, at least 800 × 800 px, up to 5 MB each",
+    "photoCount": "{count} of {max} photos",
+    "photo": "Photo {n}",
+    "cover": "Cover",
+    "makeCover": "Make cover",
+    "removePhoto": "Remove photo {n}"
   },
   "seller": {
     "title": "Seller",
@@ -1866,7 +1874,131 @@
         "okVariant": "Add variant",
         "variant": "The variant",
         "added": "{name} added. Fill in your offer below."
+      },
+      "createProduct": "Create a product",
+      "cantFind": "Can’t find your product?",
+      "cantFindText": "Create it in 7 short steps. An admin checks it, then your offers go live.",
+      "createNew": "Create a new product"
+    },
+    "new": {
+      "title": "Create a new product",
+      "stepOf": "Step {n} of {total}",
+      "stepsLabel": "Steps",
+      "cancel": "Cancel",
+      "back": "Back",
+      "continue": "Continue",
+      "send": "Send for review",
+      "sent": "Sent for review. We will notify you once it is reviewed.",
+      "steps": {
+        "category": "Category",
+        "details": "Details",
+        "colors": "Colors",
+        "variants": "Variants",
+        "photos": "Photos",
+        "description": "Description",
+        "offers": "Offers",
+        "review": "Review"
+      },
+      "titles": {
+        "category": "Pick a category",
+        "details": "Product details",
+        "colors": "Colors you sell",
+        "colorsSizes": "Colors and sizes",
+        "photos": "Photos",
+        "description": "Description",
+        "offers": "Your offers",
+        "review": "Check and send"
+      },
+      "subs": {
+        "category": "The category decides which specs you fill in.",
+        "details": "English only for now. You can translate on the Description step.",
+        "colors": "Pick every color you have. Buyers choose one on the product page.",
+        "colorsSizes": "Pick every option you have. Buyers choose them on the product page.",
+        "photos": "Up to 10 photos with a transparent background. The first one is the cover.",
+        "description": "Write it in English, then translate it to the other three languages.",
+        "offers": "Price and stock for each variant.",
+        "review": "We look for the same product in the catalog before you send it."
+      },
+      "errors": {
+        "pickCategory": "Pick a category.",
+        "fixFields": "Fix the highlighted fields.",
+        "pickColor": "Pick at least one color.",
+        "pickEach": "Pick at least one of each.",
+        "addPhoto": "Add at least one photo.",
+        "describe": "Write at least 20 characters.",
+        "offerFields": "Every variant needs a price and a stock count.",
+        "confirmDifferent": "Confirm this is a different product, or sell the existing one instead.",
+        "fixStep": "Something on this step needs fixing."
+      },
+      "category": {
+        "search": "Search categories",
+        "selected": "Selected",
+        "matching": "Matching categories",
+        "none": "No category matches “{q}”",
+        "noneText": "Try a shorter word, or browse the list.",
+        "path": "Category path",
+        "all": "All categories",
+        "label": "Category",
+        "fine": "Vendora manages the category list. Can’t find yours? Pick the closest one; an admin can move the product while reviewing it."
+      },
+      "details": {
+        "title": "Title",
+        "titleShort": "Use at least 3 characters.",
+        "titlePlaceholder": "Brand, model and the main detail",
+        "brand": "Brand",
+        "pickBrand": "Pick a brand",
+        "category": "Category",
+        "specs": "Specs",
+        "required": "Required.",
+        "range": "Enter a number from {min} to {max} {unit}.",
+        "choose": "Choose",
+        "between": "{min} to {max}",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "variants": {
+        "none": "This category has no variants. Each offer is for the product as it is.",
+        "newColor": "New color",
+        "added": "{name} added",
+        "colorsFine": "Name a color anything you like, for example “Forest Green”. Each color becomes a variant with its own price and stock.",
+        "sizesFine": "Options come from the category’s list, so buyers can compare them across stores.",
+        "latin": "Use Latin letters.",
+        "taken": "{name} is already in the list.",
+        "addColor": "Add color",
+        "reviewedWith": "Checked with the product before buyers see it."
+      },
+      "photos": {
+        "label": "Product photos",
+        "notTransparent": "needs a transparent background.",
+        "tooSmall": "use at least 800 × 800 px.",
+        "notImage": "not a PNG or WebP image.",
+        "fine": "Use photos with a transparent background and no text or watermark. Buyers see them on white."
+      },
+      "description": {
+        "title": "Title",
+        "label": "Description",
+        "placeholder": "What is it, who is it for, what is in the box?",
+        "short": "Write at least 20 characters.",
+        "length": "{n} / {max}",
+        "busy": "Translation is busy, try later.",
+        "fine": "Translations are optional. Buyers see English when a language is missing."
+      },
+      "review": {
+        "counts": "{variants, plural, one {# variant} other {# variants}} · {photos, plural, one {# photo} other {# photos}}",
+        "found": "{count, plural, one {A similar product is in the catalog} other {# similar products are in the catalog}}",
+        "foundText": "If it’s the same product, sell it instead of creating a copy.",
+        "sellInstead": "Sell this instead",
+        "different": "This is a different product",
+        "none": "No similar product found",
+        "fine": "An admin checks new products before they go live. We will notify you."
       }
     }
+  },
+  "l10n": {
+    "translateAll": "Translate all",
+    "language": "Language",
+    "translateFirst": "Translate first.",
+    "translated": "Translated. Check each language.",
+    "englishFirst": "Fill in English first."
   }
 }
