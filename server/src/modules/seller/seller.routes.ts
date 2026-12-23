@@ -13,6 +13,10 @@ import {
   createOffersController,
   createProductController,
   dashboardController,
+  earningsController,
+  ledgerController,
+  requestWithdrawalController,
+  withdrawalsController,
   deleteOfferController,
   offersController,
   resubmitController,
@@ -39,6 +43,8 @@ import {
   catalogQuery,
   categoryParams,
   dashboardQuery,
+  ledgerQuery,
+  withdrawalBody,
   newOffersBody,
   newProductBody,
   newProductQuery,
@@ -166,12 +172,6 @@ sellerRoutes.patch(
   ...seller,
   validate({ params: productParams, body: newProductBody }),
   resubmitController,
-  sellerCancelController,
-  shipmentController,
-  shipmentsController,
-  shipmentStatusController,
-  trackingController,
-  trackingNumberController,
 );
 
 sellerRoutes.post(
@@ -227,6 +227,29 @@ sellerRoutes.get(
   "/seller/tracking-number",
   ...seller,
   trackingNumberController,
+);
+
+sellerRoutes.get("/seller/earnings", ...seller, earningsController);
+
+sellerRoutes.get(
+  "/seller/earnings/ledger",
+  ...seller,
+  validate({ query: ledgerQuery }),
+  ledgerController,
+);
+
+sellerRoutes.get(
+  "/seller/withdrawals",
+  ...seller,
+  validate({ query: pageQuery }),
+  withdrawalsController,
+);
+
+sellerRoutes.post(
+  "/seller/withdrawals",
+  ...seller,
+  validate({ body: withdrawalBody }),
+  requestWithdrawalController,
 );
 
 // "Translate all" on seller and admin forms (PRD §4.20): 20 an hour each.

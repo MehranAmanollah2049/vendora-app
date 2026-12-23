@@ -42,8 +42,15 @@ export const storeHref = (store: SellerSummary["store"] | undefined) =>
   store ? `/stores/${store.slug}` : "/stores";
 
 /** Withdraw, on the black balance strip and card. With nothing available it
- * says why instead (PRD §14.5); the dialog lives on Earnings (task 9G). */
-export function WithdrawButton({ className }: { className: string }) {
+ * says why instead (PRD §14.5). It opens the dialog on Earnings: `onClick`
+ * there, a link to it elsewhere. */
+export function WithdrawButton({
+  className,
+  onClick,
+}: {
+  className: string;
+  onClick?: () => void;
+}) {
   const t = useT("seller");
   const available = useSellerSummary().data?.balance.available;
   const label = (
@@ -53,9 +60,19 @@ export function WithdrawButton({ className }: { className: string }) {
       {t("withdraw")}
     </>
   );
+  if (available && onClick) {
+    return (
+      <button type="button" onClick={onClick} className={className}>
+        {label}
+      </button>
+    );
+  }
   if (available) {
     return (
-      <Link href={SELLER_NAV.earnings.href} className={className}>
+      <Link
+        href={`${SELLER_NAV.earnings.href}?withdraw=1`}
+        className={className}
+      >
         {label}
       </Link>
     );

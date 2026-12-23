@@ -340,3 +340,58 @@ export const SELLER_CANCEL_REASONS = [
   "buyer_asked",
 ] as const;
 export type SellerCancelReason = (typeof SELLER_CANCEL_REASONS)[number];
+
+/** `GET /seller/earnings` (PRD §7.3, 9G). Money is cents. */
+export type SellerEarnings = {
+  available: number;
+  pending: number;
+  lifetimeNet: number;
+  commissionPaid: number;
+  commissionRate: number;
+  /** The last withdrawal's, to prefill the next. */
+  bank: { holderName: string; iban: string } | null;
+};
+
+export const LEDGER_BUCKETS = ["all", "available", "pending"] as const;
+export type LedgerBucket = (typeof LEDGER_BUCKETS)[number];
+
+/** A row of `GET /seller/earnings/ledger`. */
+export type SellerLedgerEntry = {
+  id: string;
+  kind:
+    | "sale_pending"
+    | "sale_released"
+    | "sale_reversed"
+    | "withdrawal"
+    | "withdrawal_reversed"
+    | "admin_adjustment"
+    | (string & {});
+  bucket: "available" | "pending";
+  /** Signed. */
+  amount: number;
+  balanceAfter: number;
+  at: string;
+  order: { id: string; number: string } | null;
+  ibanLast4: string | null;
+};
+
+export type LedgerMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  /** Nothing ever moved (else nothing in this tab). */
+  empty: boolean;
+};
+
+/** A row of `GET /seller/withdrawals`. */
+export type SellerWithdrawal = {
+  id: string;
+  amount: number;
+  ibanLast4: string;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  createdAt: string;
+};
+
+export type PageMeta = Omit<LedgerMeta, "empty">;
