@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowRight01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  PackageAddIcon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import Image from "next/image";
 import { parseAsString, useQueryState } from "nuqs";
@@ -19,6 +24,7 @@ import { cn } from "~/lib/utils";
 import { MIN_QUERY, useTrending } from "~/modules/search/queries";
 import { useCatalogSearch } from "~/modules/seller/queries";
 import type { CatalogHit } from "~/modules/seller/types";
+import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
@@ -112,6 +118,14 @@ export function SellSearchView() {
               icon={Search01Icon}
               title={t("noHits")}
               description={t("noHitsText")}
+              action={
+                <Link
+                  href={NEW_PRODUCT}
+                  className={buttonVariants({ variant: "primary" })}
+                >
+                  {t("createProduct")}
+                </Link>
+              }
             />
           )}
           {state === "hits" && hits && (
@@ -131,7 +145,38 @@ export function SellSearchView() {
           )}
         </Swap>
       </section>
+      {state !== "none" && <NewProductCard />}
     </PanelPage>
+  );
+}
+
+const NEW_PRODUCT = `${SELLER_NAV.sell.href}/new`;
+
+/** "Can't find your product?": the way into the new product wizard. */
+function NewProductCard() {
+  const t = useT("seller.sell");
+  return (
+    <div className="border-badge-border bg-background flex items-center gap-[18px] rounded-2xl border border-dashed px-[22px] py-5 max-md:m-4 max-md:flex-wrap max-md:gap-3.5 max-md:p-4 md:mt-5">
+      <span className="bg-muted grid size-12 shrink-0 place-items-center rounded-xl">
+        <Icon icon={PackageAddIcon} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px] max-md:basis-[calc(100%-62px)]">
+        <span className="text-base font-bold">{t("cantFind")}</span>
+        <span className="text-muted-foreground text-sm leading-[1.45]">
+          {t("cantFindText")}
+        </span>
+      </span>
+      <Link
+        href={NEW_PRODUCT}
+        className={cn(
+          buttonVariants({ variant: "primary" }),
+          "gap-1.5 max-md:w-full",
+        )}
+      >
+        <Icon icon={Add01Icon} size={16} />
+        {t("createNew")}
+      </Link>
+    </div>
   );
 }
 

@@ -108,7 +108,7 @@ export type TelegramBody = z.infer<typeof telegramBody>;
 
 /** A photo this server stored (`POST /uploads/images`), never a link to
  * another site. shortcut: local driver URLs only, widen with Vercel Blob. */
-const AVATAR_URL = new RegExp(
+export const STORED_IMAGE_URL = new RegExp(
   `^${API_BASE_PATH}/uploads/${LOCAL_FILE_NAME.source.slice(1)}`,
 );
 
@@ -119,7 +119,7 @@ export const updateMeBody = z
     locale: z.enum(LOCALES).optional(),
     avatarUrl: z
       .string()
-      .regex(AVATAR_URL, "Upload the photo first")
+      .regex(STORED_IMAGE_URL, "Upload the photo first")
       .nullable()
       .optional(),
   })
@@ -146,6 +146,9 @@ export const changeEmailBody = z.strictObject({
 
 export type ChangeEmailBody = z.infer<typeof changeEmailBody>;
 
-/** `POST /uploads/images?kind=`. shortcut: `avatar` only; `product`,
- * `banner` and `logo` join with the seller and admin tasks. */
-export const uploadImageQuery = z.strictObject({ kind: z.enum(["avatar"]) });
+/** `POST /uploads/images?kind=`. shortcut: `avatar` and `product` only;
+ * `banner` and `logo` join with the store settings and admin tasks. */
+export const uploadImageQuery = z.strictObject({
+  kind: z.enum(["avatar", "product"]),
+});
+export type UploadImageQuery = z.infer<typeof uploadImageQuery>;

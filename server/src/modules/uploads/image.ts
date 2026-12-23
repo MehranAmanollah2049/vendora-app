@@ -2,7 +2,7 @@
 // only a real JPEG, PNG or WebP gets through, decided from its bytes (never
 // the name or the MIME type the browser sent), and what's stored is a fresh
 // WebP the server drew itself, with every bit of metadata dropped.
-import sharp, { type Metadata } from "sharp";
+import sharp, { type Metadata, type OutputInfo } from "sharp";
 
 import { AppError } from "../../lib/errors.js";
 
@@ -34,10 +34,9 @@ function hasAcceptedSignature(data: Buffer): boolean {
   return jpeg || png || webp;
 }
 
-/** A square avatar, cropped around the centre.
- * shortcut: avatars only; product, banner and logo shapes join with the
- * seller tasks (PRD §14.8 transparency check for products). */
-export async function toAvatarImage(data: Buffer): Promise<Buffer> {
+/** The header of a JPEG, PNG or WebP within the pixel limit, else the
+ * error to answer. */
+async function checkedMetadata(data: Buffer): Promise<Metadata> {
   if (!hasAcceptedSignature(data)) throw new UnsupportedImageError();
 
   let metadata: Metadata;
@@ -54,7 +53,14 @@ export async function toAvatarImage(data: Buffer): Promise<Buffer> {
       "The image is too large. Use one under 40 megapixels",
     );
   }
+  return metadata;
+}
 
+/** A square avatar, cropped around the centre.
+ * shortcut: avatar and product only; banner and logo shapes join with the
+ * store settings and admin tasks. */
+export async function toAvatarImage(data: Buffer): Promise<Buffer> {
+  await checkedMetadata(data);
   try {
     return await sharp(data, { limitInputPixels: MAX_PIXELS })
       // Apply the camera's rotation before its EXIF is dropped.
@@ -72,4 +78,74 @@ export async function toAvatarImage(data: Buffer): Promise<Buffer> {
     // A header that parses over a body that doesn't decode.
     throw new UnsupportedImageError();
   }
+}
+
+const PRODUCT_MIN_SIDE = 800;
+const PRODUCT_MAX_SIDE = 1600;
+/** A corner this transparent or more counts as see-through (of 255). */
+const CLEAR_ALPHA = 8;
+
+export class NotTransparentError extends AppError {
+  constructor() {
+    super(
+      422,
+      "IMAGE_NOT_TRANSPARENT",
+      "Product photos need a transparent background (PNG or WebP)",
+    );
+  }
+}
+
+/**
+ * A product photo (PRD §14.8): a PNG or WebP at least 800 × 800 with an
+ * alpha channel and four see-through corners (a cut-out product), shrunk to
+ * fit 1600px and stored as a WebP that keeps its transparency.
+ */
+export async function toProductImage(data: Buffer): Promise<Buffer> {
+  const metadata = await checkedMetadata(data);
+  if (metadata.format === "jpeg" || !metadata.hasAlpha) {
+    throw new NotTransparentError();
+  }
+  if (Math.min(metadata.width, metadata.height) < PRODUCT_MIN_SIDE) {
+    throw new AppError(
+      422,
+      "VALIDATION_ERROR",
+      "Use a photo of at least 800 × 800 px",
+      { fields: { file: "Use a photo of at least 800 × 800 px" } },
+    );
+  }
+
+  let pixels: { data: Buffer; info: OutputInfo };
+  try {
+    // One decode: the corners are read from the pixels that get stored.
+    pixels = await sharp(data, { limitInputPixels: MAX_PIXELS })
+      .rotate()
+      .resize({
+        width: PRODUCT_MAX_SIDE,
+        height: PRODUCT_MAX_SIDE,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+  } catch {
+    throw new UnsupportedImageError();
+  }
+  const { info } = pixels;
+  const alphaAt = (x: number, y: number) =>
+    pixels.data[(y * info.width + x) * info.channels + 3]!;
+  const right = info.width - 1;
+  const bottom = info.height - 1;
+  const corners = [
+    alphaAt(0, 0),
+    alphaAt(right, 0),
+    alphaAt(0, bottom),
+    alphaAt(right, bottom),
+  ];
+  if (corners.some((alpha) => alpha > CLEAR_ALPHA)) {
+    throw new NotTransparentError();
+  }
+  return sharp(pixels.data, { raw: info })
+    .webp({ quality: 82, alphaQuality: 100 })
+    .toBuffer();
 }

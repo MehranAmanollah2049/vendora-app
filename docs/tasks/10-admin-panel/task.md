@@ -40,6 +40,7 @@ Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProdu
 
 - [ ] **10C.1** `server`: Products by status, approve / reject (reason) / hide, admin create / edit with the 9C wizard, merge (§4.1).
 - [ ] **10C.3** `server` (from 9B): approve or reject a seller color (`Product.colors[].status`, PRD §4.2): approving sets it `approved` and its `pending` offers `active` (refresh the stats, record prices), and shows its label and hex on the product page and in filters (`product-detail`, `variant-label`, under the nearest category color by hue); rejecting removes the color, its variants and offers.
+- [ ] **10C.4** `server` (from 9C): approving a seller's submission (`createdBy.storeId`) sets the store's `pending` offers on it `active` (refresh the stats, record prices); its new colors came in `approved` with it. Rejecting keeps the offers `pending`; editing and resubmitting is 9D.
 - [ ] **10C.2** `client`: Status tabs (In review first), product review page (duplicate check, specs, colors, description), Approve / Reject, merge dialog.
 
 **Done when:** a seller's submission from 9C is approved and goes live.

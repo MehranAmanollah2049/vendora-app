@@ -1,23 +1,32 @@
 import { Router } from "express";
 
 import { authenticate } from "../../middleware/authenticate.js";
+import { authOf } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
+import { rateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
 import {
   addVariantController,
   catalogController,
+  categoryFormController,
   createOffersController,
+  createProductController,
   dashboardController,
   sellProductController,
   summaryController,
+  translateController,
 } from "./seller.controller.js";
-import { requireStore } from "./seller.guard.js";
+import { requireStore, requireStoreOrAdmin } from "./seller.guard.js";
 import {
   addVariantBody,
   catalogQuery,
+  categoryParams,
   dashboardQuery,
   newOffersBody,
+  newProductBody,
+  newProductQuery,
   productParams,
+  translateBody,
 } from "./seller.schemas.js";
 
 /** The seller panel API (PRD §7.3): signed in, with a store. */
@@ -59,4 +68,32 @@ sellerRoutes.post(
   ...seller,
   validate({ body: newOffersBody }),
   createOffersController,
+);
+
+sellerRoutes.get(
+  "/seller/categories/:slug",
+  ...seller,
+  validate({ params: categoryParams }),
+  categoryFormController,
+);
+
+sellerRoutes.post(
+  "/seller/products",
+  ...seller,
+  validate({ query: newProductQuery, body: newProductBody }),
+  createProductController,
+);
+
+// "Translate all" on seller and admin forms (PRD §4.20): 20 an hour each.
+sellerRoutes.post(
+  "/translate",
+  noStore,
+  authenticate,
+  requireStoreOrAdmin,
+  validate({ body: translateBody }),
+  rateLimit(
+    { name: "translate:user", limit: 20, windowSeconds: 60 * 60 },
+    (req) => authOf(req).user._id.toHexString(),
+  ),
+  translateController,
 );

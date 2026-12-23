@@ -59,7 +59,7 @@ export type SellerDashboard = {
 };
 
 /** What a "sell this" hit and the picked product's head show. */
-type ProductHead = {
+export type ProductHead = {
   id: string;
   slug: string;
   title: string;
@@ -130,3 +130,50 @@ export type NewOffer = {
   shipsInDays: number;
   note?: string;
 };
+
+type FormOption = { value: string; label: string; hex: string | null };
+
+/** `GET /seller/categories/:slug`: what the new product wizard asks for a
+ * leaf category. */
+export type CategoryForm = {
+  slug: string;
+  /** Names from the top category down to this leaf. */
+  path: string[];
+  specs: {
+    key: string;
+    name: string;
+    type: "text" | "number" | "select" | "multiselect" | "boolean";
+    unit: string | null;
+    min: number | null;
+    max: number | null;
+    options: FormOption[];
+    required: boolean;
+  }[];
+  axes: {
+    key: string;
+    name: string;
+    type: "color" | "select";
+    options: FormOption[];
+  }[];
+  brands: { slug: string; name: string }[];
+};
+
+export type L10nText = { en: string; fa?: string; ar?: string; ckb?: string };
+
+/** `POST /seller/products`. */
+export type NewProduct = {
+  category: string;
+  brand: string;
+  title: L10nText;
+  description: L10nText;
+  images: string[];
+  specs: Record<string, string | number | boolean | string[]>;
+  colors: { name: string; hex: string }[];
+  variants: (Omit<NewOffer, "variantId"> & {
+    /** A new color goes by its name. */
+    attrs: Record<string, string>;
+  })[];
+  different?: boolean;
+};
+
+export type SubmittedProduct = { id: string; slug: string; status: "pending" };

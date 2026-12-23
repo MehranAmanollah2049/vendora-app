@@ -1,9 +1,14 @@
 import type { RequestHandler } from "express";
 
 import { storage } from "../../lib/drivers/storage.js";
+import { ForbiddenError } from "../../lib/errors.js";
 import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
-import { IMAGE_CONTENT_TYPE, toAvatarImage } from "../uploads/image.js";
+import {
+  IMAGE_CONTENT_TYPE,
+  toAvatarImage,
+  toProductImage,
+} from "../uploads/image.js";
 import {
   changePassword,
   connectTelegram,
@@ -20,6 +25,7 @@ import type {
   ChangePasswordBody,
   ResetLinkBody,
   TelegramBody,
+  UploadImageQuery,
 } from "./auth.schemas.js";
 import {
   confirmEmailChange,
@@ -92,12 +98,27 @@ export const disconnectController =
 
 /** Stores a re-encoded image under a random name and answers its URL. */
 export const uploadImageController: RequestHandler = async (req, res) => {
+  const { kind } = req.query as unknown as UploadImageQuery;
   // `imageUpload` guarantees the file.
-  const webp = await toAvatarImage(req.file!.buffer);
+  const file = req.file!.buffer;
+  const webp = await (kind === "product"
+    ? toProductImage(file)
+    : toAvatarImage(file));
   const { url } = await storage().put(
     `${crypto.randomUUID()}.webp`,
     webp,
     IMAGE_CONTENT_TYPE,
   );
   res.status(201).json({ data: { url } });
+};
+
+/** Product photos are for sellers and admins (PRD §7.3); checked before the
+ * file is read. */
+export const uploadKindGuard: RequestHandler = (req, _res, next) => {
+  const { kind } = req.query as unknown as UploadImageQuery;
+  const { user } = authOf(req);
+  if (kind === "product" && !user.storeId && user.role !== "admin") {
+    throw new ForbiddenError();
+  }
+  next();
 };

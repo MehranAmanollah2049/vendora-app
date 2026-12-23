@@ -12,6 +12,13 @@ export const requireStore: RequestHandler = (req, _res, next) => {
   next();
 };
 
+/** Store forms and admin forms share some routes ("Translate all"). */
+export const requireStoreOrAdmin: RequestHandler = (req, _res, next) => {
+  const { user } = authOf(req);
+  if (!user.storeId && user.role !== "admin") throw new ForbiddenError();
+  next();
+};
+
 /** The caller's store, for handlers behind `requireStore`. */
 export function storeOf(req: Parameters<RequestHandler>[0]) {
   const { storeId } = authOf(req).user;
