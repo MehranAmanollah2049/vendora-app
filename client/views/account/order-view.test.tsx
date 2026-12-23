@@ -28,7 +28,7 @@ const shipment = (
   more: Partial<Shipment> = {},
 ): Shipment => ({
   id,
-  store: { name: `Store ${id}`, isPlatform: false },
+  store: { name: `Store ${id}`, isPlatform: false, logo: null },
   arriveBy: at(20),
   status,
   history: [

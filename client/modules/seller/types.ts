@@ -7,6 +7,8 @@ import type {
   ProductReview,
 } from "~/modules/reviews/types";
 
+import type { L10nValue } from "~/components/l10n-field";
+
 export type SellerSummary = {
   store: {
     id: string;
@@ -486,3 +488,21 @@ export const QUESTION_FILTERS = ["unanswered", "answered", "all"] as const;
 export const STAR_FILTERS = ["all", "5", "low"] as const;
 export const REPORT_REASONS = ["rude", "spam", "offTopic", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** `GET|PATCH /seller/store` (PRD §7.3): the store page's editable fields. */
+export type StoreSettings = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  description: L10nValue | null;
+  businessType: "individual" | "company";
+  returnDays: 0 | 7 | 14 | 30;
+  contact: { email: string; phone: string };
+  address: { country: string; city: string; line1: string };
+};
+
+/** `PATCH /seller/store`: only what changed. */
+export type StorePatch = Partial<
+  Omit<StoreSettings, "id" | "slug" | "description">
+> & { description?: L10nValue };

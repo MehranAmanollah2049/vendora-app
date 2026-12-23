@@ -6,7 +6,7 @@ import { BUSINESS_TYPES } from "../stores/store.model.js";
 const text = (max: number) => z.string().trim().min(1).max(max);
 
 // shortcut: no logo yet; it joins with `POST /uploads/images` (8L).
-const sellerPayload = z.strictObject({
+export const sellerPayload = z.strictObject({
   storeName: z.string().trim().min(2).max(60),
   description: text(1000),
   businessType: z.enum(BUSINESS_TYPES),

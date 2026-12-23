@@ -39,7 +39,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
 /** The trigger's look, shared with the phone sheet's trigger
  * (`ResponsiveSelect`). */
 const selectTriggerClass = cn(
-  "group/select bg-input text-foreground flex w-full items-center justify-between gap-2 rounded-lg border border-transparent ps-3.5 pe-2.5 text-base whitespace-nowrap outline-none select-none sm:text-sm",
+  "group/select bg-input text-foreground flex w-full items-center justify-between gap-2 rounded-lg border border-transparent ps-3.5 pe-2.5 text-sm whitespace-nowrap outline-none select-none",
   "focus-visible:border-foreground data-popup-open:border-foreground data-popup-open:bg-background transition-[background-color,border-color] duration-200",
   "data-placeholder:text-faint data-disabled:text-faint aria-invalid:border-brand data-disabled:cursor-not-allowed",
   "data-[size=md]:h-11 data-[size=sm]:h-10 sm:data-[size=sm]:h-[38px]",

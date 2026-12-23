@@ -33,7 +33,7 @@ export type OrderDetail = PublicOrder & {
   refunded: number;
   shipments: {
     id: string;
-    store: { name: string; isPlatform: boolean };
+    store: { name: string; isPlatform: boolean; logo: string | null };
     /** The last day it is promised for. */
     arriveBy: string;
     status: ShipmentFields["status"];

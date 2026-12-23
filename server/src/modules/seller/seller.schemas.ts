@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { STORED_IMAGE_URL } from "../auth/auth.schemas.js";
 import { SUGGESTION_FIELDS } from "../catalog/suggestion.model.js";
+import { sellerPayload } from "../requests/request.schemas.js";
+import { RETURN_DAYS } from "../stores/store.model.js";
 
 export const DASHBOARD_DAYS = [7, 30] as const;
 
@@ -396,3 +398,23 @@ export const reportBody = z
     message: "Say what is wrong",
   });
 export type ReportInput = z.infer<typeof reportBody>;
+
+/** `PATCH /seller/store` (PRD §7.3): any of the store page's own fields; the
+ * slug never changes. `logo` is a URL `POST /uploads/images?kind=logo`
+ * answered, or `null` to remove it. */
+export const storePatchBody = z
+  .strictObject({
+    name: sellerPayload.shape.storeName,
+    logo: z
+      .string()
+      .regex(STORED_IMAGE_URL, "Upload the logo first")
+      .nullable(),
+    description: l10n(1000, 20),
+    businessType: sellerPayload.shape.businessType,
+    returnDays: z.union(RETURN_DAYS.map((d) => z.literal(d))),
+    contact: sellerPayload.shape.contact,
+    address: sellerPayload.shape.address,
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, "Nothing to change");
+export type StorePatch = z.infer<typeof storePatchBody>;

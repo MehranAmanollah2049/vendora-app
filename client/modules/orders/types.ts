@@ -69,7 +69,7 @@ export type OrderDetail = Order & {
   refunded: number;
   shipments: {
     id: string;
-    store: { name: string; isPlatform: boolean };
+    store: { name: string; isPlatform: boolean; logo: string | null };
     /** The promised day. */
     arriveBy: string;
     status: ShipmentStatus | "awaiting_payment";

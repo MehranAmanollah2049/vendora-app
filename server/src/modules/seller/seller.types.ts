@@ -1,9 +1,11 @@
+import type { L10n } from "../../lib/locale.js";
 import type { OfferFields } from "../catalog/offer.model.js";
 import type { PublicAnswer } from "../questions/question.types.js";
 import type { POST_STATUSES } from "../questions/question.model.js";
 import type { PostProduct, PublicReview } from "../reviews/review.types.js";
 import type { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 import type { LedgerEntryFields } from "../wallet/ledger-entry.model.js";
+import type { StoreFields } from "../stores/store.model.js";
 import type { WithdrawalFields } from "../wallet/withdrawal.model.js";
 
 /** `GET /seller/summary` (PRD §7.3): what every seller page's frame shows. */
@@ -366,4 +368,18 @@ export type SellerPostsMeta = {
   totalPages: number;
   counts: { unanswered: number; reviews: number };
   products: { id: string; title: string }[];
+};
+
+/** `GET|PATCH /seller/store` (PRD §7.3): the store page's editable fields,
+ * `description` in every language. */
+export type StoreSettings = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  description: L10n | null;
+  businessType: StoreFields["businessType"];
+  returnDays: StoreFields["returnDays"];
+  contact: StoreFields["contact"];
+  address: StoreFields["address"];
 };

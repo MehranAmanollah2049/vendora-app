@@ -124,7 +124,7 @@ export async function getOrder(
     .lean();
   const [stores, products, refunds] = await Promise.all([
     Store.find({ _id: trusted({ $in: shipments.map((s) => s.storeId) }) })
-      .select("name isPlatform")
+      .select("name isPlatform logo")
       .lean(),
     Product.find({
       _id: trusted({
@@ -154,6 +154,7 @@ export async function getOrder(
         store: {
           name: store?.name ?? "",
           isPlatform: store?.isPlatform ?? false,
+          logo: store?.logo ?? null,
         },
         arriveBy: s.arriveBy.toISOString(),
         status: s.status,

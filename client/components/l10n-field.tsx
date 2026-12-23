@@ -1,7 +1,8 @@
 "use client";
 
-import { Tick02Icon, TranslateIcon } from "@hugeicons/core-free-icons";
+import { TranslateIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { routing, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -45,16 +46,18 @@ export function L10nFields({
   value,
   onChange,
   onTranslate,
+  actionClassName,
 }: {
   fields: L10nFieldDef[];
   value: Record<string, L10nValue>;
   onChange: (key: string, locale: Locale, text: string) => void;
   onTranslate: () => Promise<boolean>;
+  /** Where "Translate all" sits, e.g. in the panel's title row on phones. */
+  actionClassName?: string;
 }) {
   const t = useT("l10n");
   const [tab, setTab] = useState<Locale>("en");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const hasEnglish = fields.every((f) => value[f.key]?.en.trim());
   const filled = (l: Locale) => fields.some((f) => value[f.key]?.[l]?.trim());
 
@@ -63,7 +66,8 @@ export function L10nFields({
     setBusy(true);
     const ok = await onTranslate();
     setBusy(false);
-    setDone(ok);
+    // The button stays: the seller may edit the English and translate again.
+    if (ok) toast.success(t("translated"));
   };
 
   const shown = tab === "en" ? fields.filter((f) => !f.enElsewhere) : fields;
@@ -124,16 +128,8 @@ export function L10nFields({
             );
           })}
         </div>
-        <Swap id={done ? "done" : "idle"}>
-          {done ? (
-            <span
-              role="status"
-              className="text-ok flex h-9 items-center gap-1.5 text-[13px] font-medium"
-            >
-              <Icon icon={Tick02Icon} size={16} />
-              {t("translated")}
-            </span>
-          ) : hasEnglish ? (
+        <span className={cn("flex", actionClassName)}>
+          {hasEnglish ? (
             translateButton
           ) : (
             <Tooltip>
@@ -141,7 +137,7 @@ export function L10nFields({
               <TooltipContent>{t("englishFirst")}</TooltipContent>
             </Tooltip>
           )}
-        </Swap>
+        </span>
       </div>
 
       <Swap id={tab} className="flex flex-col gap-[18px]">

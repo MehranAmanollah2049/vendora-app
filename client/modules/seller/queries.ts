@@ -55,6 +55,8 @@ import type {
   SellerPostsMeta,
   SellerQuestion,
   SellerReview,
+  StorePatch,
+  StoreSettings,
 } from "./types";
 import { OFFER_TABS } from "./types";
 
@@ -101,6 +103,7 @@ export const sellerKeys = {
   audience: ["seller", "codes", "audience"] as const,
   codeScope: (kind: "category" | "brand", q: string, locale: string) =>
     ["seller", "codes", "scope", kind, locale, q] as const,
+  store: ["seller", "store"] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -712,5 +715,43 @@ export function useReportPost() {
       reason: ReportReason;
       note?: string;
     }) => api.post<{ id: string }>("/seller/reports", body),
+  });
+}
+
+export function useStoreSettings() {
+  const query = useQuery({
+    queryKey: sellerKeys.store,
+    queryFn: ({ signal }) =>
+      api.get<StoreSettings>("/seller/store", { signal }),
+    enabled: useHasStore(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** Saves what changed; a new logo file is uploaded first. */
+export function useSaveStore() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      logoFile,
+      ...patch
+    }: StorePatch & { logoFile?: File }) =>
+      api.patch<StoreSettings>("/seller/store", {
+        ...patch,
+        ...(logoFile && {
+          logo: (
+            await api.upload<{ url: string }>(
+              "/uploads/images?kind=logo",
+              logoFile,
+            )
+          ).url,
+        }),
+      }),
+    onSuccess: (store) => {
+      queryClient.setQueryData(sellerKeys.store, store);
+      // The sidebar's name and logo.
+      void queryClient.invalidateQueries({ queryKey: sellerKeys.summary });
+    },
   });
 }
