@@ -22,6 +22,7 @@ import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { LoadingText } from "~/components/loading-text";
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { RadioRow } from "~/components/filter-controls";
@@ -33,7 +34,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
-import { StatusBadge, type StatusTone } from "~/components/status-badge";
+import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
@@ -52,6 +53,7 @@ import { useAddressLabel } from "~/modules/addresses/use-address-label";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import {
   ORDER_TONE,
+  SHIP_TONE,
   tabOf,
   useHoldTime,
 } from "~/modules/orders/components/order-card";
@@ -87,15 +89,6 @@ const STEPS = [
   ["sending", DeliveryTruck01Icon],
   ["delivered", PackageDeliveredIcon],
 ] as const;
-
-const SHIP_TONE: Record<Shipment["status"], StatusTone> = {
-  awaiting_payment: "wait",
-  paid: "progress",
-  checking: "progress",
-  sending: "progress",
-  delivered: "ok",
-  cancelled: "off",
-};
 
 /** Before it ships, and only once the order is paid (PRD §4.12). */
 const cancellable = (s: Shipment) =>
@@ -143,8 +136,16 @@ export function OrderView({ id }: { id: string }) {
           </Link>
           <div className="flex min-h-11 items-center justify-between gap-4">
             <div>
-              <h1 className="text-[26px] font-bold">{title}</h1>
-              {order && <Facts order={order} />}
+              <h1 className="text-[26px] font-bold">
+                <LoadingText text={order && title} className="w-56" />
+              </h1>
+              {order ? (
+                <Facts order={order} />
+              ) : (
+                <span className="mt-1.5 block text-sm">
+                  <LoadingText text={undefined} className="w-72" />
+                </span>
+              )}
             </div>
             {order && <OrderStatus order={order} />}
           </div>

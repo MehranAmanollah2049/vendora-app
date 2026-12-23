@@ -18,7 +18,7 @@ import { AccountSidebar } from "./account-sidebar";
 /** Every visit to a panel page asks the server again (owner, 2026-12-22):
  * what is cached shows at once, then updates in place. Runs after the page's
  * own queries mounted, so it refetches them. */
-function useFreshPanel() {
+export function useFreshPanel() {
   const client = useQueryClient();
   const pathname = usePathname();
   useEffect(() => {

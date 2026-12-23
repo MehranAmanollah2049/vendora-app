@@ -1,7 +1,9 @@
 import {
+  AddSquareIcon,
   BubbleChatIcon,
   CheckmarkBadge01Icon,
   Clock01Icon,
+  Coins01Icon,
   DashboardSquare01Icon,
   DeliveryTruck01Icon,
   DiscountTag01Icon,
@@ -12,6 +14,7 @@ import {
   PackageIcon,
   ReturnRequestIcon,
   SecurityCheckIcon,
+  Settings02Icon,
   ShoppingBag02Icon,
   Store01Icon,
   Tag01Icon,
@@ -112,5 +115,37 @@ export function pageOf(pathname: string): AccountPage | undefined {
   }
   return ACCOUNT_SIDEBAR.find(
     (key) => key !== "overview" && pathname.startsWith(ACCOUNT_NAV[key].href),
+  );
+}
+
+/** The seller panel (PRD §12.7): the desktop sidebar in this order; the phone
+ * menu groups them. `/seller` is the dashboard on desktop and the menu on
+ * phones. Labels are `seller.nav.<key>`. */
+export const SELLER_NAV = {
+  dashboard: { href: "/seller/dashboard", icon: DashboardSquare01Icon },
+  sell: { href: "/seller/sell", icon: AddSquareIcon },
+  offers: { href: "/seller/offers", icon: Tag01Icon },
+  products: { href: "/seller/products", icon: PackageIcon },
+  shipments: { href: "/seller/shipments", icon: DeliveryTruck01Icon },
+  earnings: { href: "/seller/earnings", icon: Coins01Icon },
+  reviews: { href: "/seller/reviews", icon: BubbleChatIcon },
+  codes: { href: "/seller/codes", icon: DiscountTag01Icon },
+  store: { href: "/seller/store", icon: Settings02Icon },
+} as const;
+export type SellerPage = keyof typeof SELLER_NAV;
+
+export const SELLER_SIDEBAR = Object.keys(SELLER_NAV) as SellerPage[];
+
+export const SELLER_GROUPS = {
+  selling: ["dashboard", "sell", "offers", "products", "reviews"],
+  money: ["shipments", "earnings", "codes"],
+  store: ["store"],
+} as const satisfies Record<string, readonly SellerPage[]>;
+
+/** The seller page a path belongs to: a shipment is under Shipments. */
+export function sellerPageOf(pathname: string): SellerPage | undefined {
+  if (pathname === "/seller") return "dashboard";
+  return SELLER_SIDEBAR.find((key) =>
+    pathname.startsWith(SELLER_NAV[key].href),
   );
 }
