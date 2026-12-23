@@ -183,6 +183,7 @@ export async function sellProduct(
 
   return {
     ...head(product),
+    english: { title: product.title.en, description: product.description.en },
     axes: axes.map(({ key, def, isColor, options }) => ({
       key,
       name: def ? localize(def.name, locale) : key,

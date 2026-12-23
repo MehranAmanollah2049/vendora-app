@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CategoryForm } from "~/modules/seller/types";
 
 import {
+  draftOf,
   EMPTY_DRAFT,
   NEW,
   specProblem,
@@ -142,5 +143,24 @@ describe("toBody", () => {
     expect(stepOfField("specs.weight")).toBe(2);
     expect(stepOfField("variants.0.attrs")).toBe(3);
     expect(stepOfField("images.0")).toBe(4);
+  });
+});
+
+describe("draftOf", () => {
+  it("brings a sent body back into the wizard as it was", () => {
+    const offers = Object.fromEntries(
+      variantsOf(form, draft).map((v, i) => [
+        v.key,
+        { price: `1${i}.50`, stock: String(i) },
+      ]),
+    );
+    const body = toBody(form, { ...draft, offers, warranty: "6" });
+    const back = draftOf(
+      { ...body, id: "p1", status: "rejected", reason: "Blurry photos." },
+      form,
+    );
+    expect(toBody(form, back)).toEqual(body);
+    expect(back.picks.color).toContain(`${NEW}Forest Green`);
+    expect(back.specs.weight).toBe("180");
   });
 });

@@ -242,19 +242,24 @@ it("opens and listens when the closed field's microphone is held", async () => {
   );
 });
 
-it("works with the keyboard, and with a screen reader's click", async () => {
+it("works with the keyboard", async () => {
   const { user } = await open();
-  const button = screen.getByRole("button", {
-    name: "Hold to search by voice",
-  });
-  button.focus();
+  screen.getByRole("button", { name: "Hold to search by voice" }).focus();
   await user.keyboard("{Enter>3}");
   const held = Voice.last;
   held.hear("sony");
   await user.keyboard("{/Enter}");
   expect(Voice.last).toBe(held);
   expect(held.stop).toHaveBeenCalled();
+});
 
+// Apart from the keyboard case: its search, finishing late on a slow
+// runner, ended the session these clicks start.
+it("works with a screen reader's click", async () => {
+  await open();
+  const button = screen.getByRole("button", {
+    name: "Hold to search by voice",
+  });
   fireEvent.click(button);
   Voice.last.hear("sony");
   expect(Voice.last.stop).not.toHaveBeenCalled();

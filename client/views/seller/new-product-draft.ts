@@ -1,9 +1,13 @@
 // The new product wizard's state and rules (PRD §4.1, §4.2, §12.7), kept
 // apart from its screens so they can be tested.
 import type { L10nValue } from "~/components/l10n-field";
-import { parseMoney } from "~/lib/money";
+import { moneyText, parseMoney } from "~/lib/money";
 import { toAsciiDigits } from "~/lib/numbers";
-import type { CategoryForm, NewProduct } from "~/modules/seller/types";
+import type {
+  CategoryForm,
+  EditableSubmission,
+  NewProduct,
+} from "~/modules/seller/types";
 
 export const STEPS = 7;
 /** A picked new color is `+name` among the color axis's picks. */
@@ -208,4 +212,54 @@ export function stepOfField(field: string): number {
       description: 5,
     }[head] ?? 7
   );
+}
+
+/** A sent submission back in the wizard ("Edit and send again"): the
+ * inverse of `toBody` for the category's `form`. */
+export function draftOf(sub: EditableSubmission, form: CategoryForm): Draft {
+  const added = new Set(sub.colors.map((c) => c.name));
+  const valueOf = (axis: CategoryForm["axes"][number], value: string) =>
+    axis.type === "color" && added.has(value) ? NEW + value : value;
+  const picks = Object.fromEntries(
+    form.axes.map((axis) => [
+      axis.key,
+      [
+        ...new Set(
+          sub.variants.flatMap((v) =>
+            v.attrs[axis.key] === undefined
+              ? []
+              : [valueOf(axis, v.attrs[axis.key]!)],
+          ),
+        ),
+      ],
+    ]),
+  );
+  const offers = Object.fromEntries(
+    sub.variants.map((v) => [
+      form.axes
+        .map((axis) => `${axis.key}=${valueOf(axis, v.attrs[axis.key] ?? "")}`)
+        .join("|"),
+      { price: moneyText(v.price), stock: String(v.stock) },
+    ]),
+  );
+  const first = sub.variants[0];
+  return {
+    category: sub.category,
+    brand: sub.brand,
+    title: sub.title,
+    description: sub.description,
+    specs: Object.fromEntries(
+      Object.entries(sub.specs).map(([k, v]) => [
+        k,
+        typeof v === "number" ? String(v) : v,
+      ]),
+    ),
+    picks,
+    newColors: sub.colors,
+    photos: sub.images,
+    offers,
+    warranty: String(first?.warrantyMonths ?? EMPTY_DRAFT.warranty),
+    ships: String(first?.shipsInDays ?? EMPTY_DRAFT.ships),
+    different: false,
+  };
 }

@@ -40,7 +40,7 @@ Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProdu
 
 - [ ] **10C.1** `server`: Products by status, approve / reject (reason) / hide, admin create / edit with the 9C wizard, merge (§4.1).
 - [ ] **10C.3** `server` (from 9B): approve or reject a seller color (`Product.colors[].status`, PRD §4.2): approving sets it `approved` and its `pending` offers `active` (refresh the stats, record prices), and shows its label and hex on the product page and in filters (`product-detail`, `variant-label`, under the nearest category color by hue); rejecting removes the color, its variants and offers.
-- [ ] **10C.4** `server` (from 9C): approving a seller's submission (`createdBy.storeId`) sets the store's `pending` offers on it `active` (refresh the stats, record prices); its new colors came in `approved` with it. Rejecting keeps the offers `pending`; editing and resubmitting is 9D.
+- [ ] **10C.4** `server` (from 9C): approving a seller's submission (`createdBy.storeId`) sets the store's `pending` offers on it `active` (refresh the stats, record prices); its new colors came in `approved` with it. Rejecting keeps the offers `pending` and sets `rejectReason`, which the seller sees in My products and can edit and resubmit (`PATCH /seller/products/:id`, 9E).
 - [ ] **10C.2** `client`: Status tabs (In review first), product review page (duplicate check, specs, colors, description), Approve / Reject, merge dialog.
 
 **Done when:** a seller's submission from 9C is approved and goes live.
@@ -55,6 +55,7 @@ Boards: `AdminSuggestions`, `AdminSuggestionsEmpty`, `MobileAdminSuggestions`, `
 
 - [ ] **10D.1** `server`: Suggestions queue, approve / reject.
 - [ ] **10D.2** `client`: Now / Suggested side by side (suggested tinted green), Approve / Reject.
+- [ ] **10D.3** `server` (from 9E): edit suggestions (`ProductEditSuggestion`, PRD §3.9): approving a `title` or `description` one sets that field's `en` to its `text`; a `images` or `specs` one is a note the admin applies by editing the product first; rejecting keeps a `reason`. Both refresh the seller's My products and sidebar badge.
 
 **Done when:** an approved suggestion changes the live product.
 

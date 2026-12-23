@@ -6,6 +6,7 @@ import { sellerDashboard, sellerSummary } from "./dashboard.service.js";
 import {
   categoryForm,
   createProduct,
+  resubmitProduct,
   translateFields,
 } from "./new-product.service.js";
 import {
@@ -26,9 +27,19 @@ import type {
   NewProductInput,
   OfferPatch,
   OffersQuery,
+  PageQuery,
   RestoreOffersInput,
+  SuggestionInput,
   TranslateInput,
 } from "./seller.schemas.js";
+import {
+  editableSubmission,
+  listSubmissions,
+  listSuggestions,
+  productTabCounts,
+  PRODUCTS_PER_PAGE,
+  suggestEdit,
+} from "./submissions.service.js";
 import {
   addVariant,
   createOffers,
@@ -151,5 +162,60 @@ export const bulkOffersController: RequestHandler = async (req, res) => {
 export const restoreOffersController: RequestHandler = async (req, res) => {
   res.json({
     data: await restoreOffers(storeOf(req), req.body as RestoreOffersInput),
+  });
+};
+
+/** Both My products tabs page alike, with both tabs' counts. */
+const productsPage =
+  (list: typeof listSubmissions | typeof listSuggestions): RequestHandler =>
+  async (req, res) => {
+    const { page } = req.query as unknown as PageQuery;
+    const store = storeOf(req);
+    const [data, counts] = await Promise.all([
+      list(store, page, requestLocale(req)),
+      productTabCounts(store),
+    ]);
+    const total =
+      list === listSubmissions ? counts.submissions : counts.suggestions;
+    res.json({
+      data,
+      meta: {
+        page,
+        limit: PRODUCTS_PER_PAGE,
+        total,
+        totalPages: Math.ceil(total / PRODUCTS_PER_PAGE),
+        counts,
+      },
+    });
+  };
+
+export const submissionsController = productsPage(listSubmissions);
+export const suggestionsController = productsPage(listSuggestions);
+
+export const submissionController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await editableSubmission(storeOf(req), req.params.id as string),
+  });
+};
+
+export const resubmitController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await resubmitProduct(
+      storeOf(req),
+      req.params.id as string,
+      req.body as NewProductInput,
+      requestLocale(req),
+    ),
+  });
+};
+
+export const suggestController: RequestHandler = async (req, res) => {
+  res.status(201).json({
+    data: await suggestEdit(
+      authOf(req).user,
+      storeOf(req),
+      req.params.id as string,
+      req.body as SuggestionInput,
+    ),
   });
 };

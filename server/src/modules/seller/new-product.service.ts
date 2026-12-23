@@ -1,7 +1,7 @@
 // A seller creating a product the catalog doesn't have (PRD §4.1 step 2):
 // the form a category asks for, the duplicate check, and the submission
 // that waits for an admin with its variants and the store's offers.
-import type { Types } from "mongoose";
+import { trusted, type ClientSession, type Types } from "mongoose";
 
 import { inTransaction } from "../../lib/after-commit.js";
 import { aiEnabled } from "../../lib/drivers/ai.js";
@@ -28,7 +28,7 @@ import type { AttributeDef } from "../catalog/category.types.js";
 import { Offer } from "../catalog/offer.model.js";
 import { withInherited } from "../catalog/product-detail.service.js";
 import { Product } from "../catalog/product.model.js";
-import type { ProductColor, ProductFields } from "../catalog/product.types.js";
+import type { ProductColor } from "../catalog/product.types.js";
 import { Variant } from "../catalog/variant.model.js";
 import { slugify } from "../requests/request.service.js";
 import { headsOf } from "./sell.service.js";
@@ -306,6 +306,120 @@ const cleanL10n = (text: NewProductInput["title"]): L10n =>
   ) as L10n;
 
 /**
+ * Checks a submission (PRD §4.1.1) and finds its possible duplicates: the
+ * leaf, the brand, the specs and the variants, as `422` field errors.
+ */
+async function checkSubmission(
+  storeId: Types.ObjectId,
+  input: NewProductInput,
+  locale: Locale,
+) {
+  const { category, path, defs } = await leafOf(input.category).catch(() => {
+    throw new ValidationError({ category: "Pick a category from the list" });
+  });
+  const brand = await Brand.findOne({ slug: input.brand, isActive: true })
+    .select("name")
+    .lean();
+  const axes = defs.filter((d) => d.isVariant);
+  const checked = checkVariants(input, axes, storeId);
+  const now = Date.now();
+  const errors = {
+    ...(brand ? {} : { brand: "Pick a brand from the list" }),
+    ...checkSpecs(input.specs, defs),
+    ...checked.errors,
+    ...Object.fromEntries(
+      input.variants.flatMap((v, i) =>
+        v.saleEndsAt && v.saleEndsAt.getTime() <= now
+          ? [[`variants.${i}.saleEndsAt`, "Pick a day after today"]]
+          : [],
+      ),
+    ),
+  };
+  if (!brand || Object.keys(errors).length) throw new ValidationError(errors);
+  const possibleDuplicates = await findDuplicates(
+    input,
+    category._id,
+    brand,
+    defs,
+    locale,
+  );
+  const title = cleanL10n(input.title);
+  return {
+    possibleDuplicates,
+    variants: checked.variants,
+    /** The product's fields a submission sets. */
+    fields: {
+      title,
+      categoryId: category._id,
+      brandId: brand._id,
+      description: cleanL10n(input.description),
+      images: input.images.map((url) => ({ url })),
+      specs: input.specs,
+      variantAxes: axes.map((a) => a.key),
+      colors: checked.colors,
+      status: "pending" as const,
+      searchText: searchTextOf(
+        [title, brand.name, ...path.map((c) => c.name)].flatMap((text) =>
+          Object.values(text),
+        ),
+      ),
+    },
+  };
+}
+
+/** Duplicates and no `different: true` → `409 POSSIBLE_DUPLICATE`. */
+function refuseDuplicates(
+  input: NewProductInput,
+  possibleDuplicates: ProductHead[],
+) {
+  if (possibleDuplicates.length && !input.different) {
+    throw new ConflictError(
+      "POSSIBLE_DUPLICATE",
+      "This product may be in the catalog already",
+      { possibleDuplicates },
+    );
+  }
+}
+
+/** The submission's variants and the store's offer on each, `pending` until
+ * an admin approves the product (10C). */
+async function insertVariants(
+  session: ClientSession,
+  productId: Types.ObjectId,
+  storeId: Types.ObjectId,
+  input: NewProductInput,
+  attrs: Record<string, string>[],
+) {
+  const now = new Date();
+  const sku = (n: number) =>
+    `VD-${productId.toHexString().slice(-6).toUpperCase()}-${String(n + 1).padStart(2, "0")}`;
+  const variants = await Variant.insertMany(
+    attrs.map((a, n) => ({ productId, attrs: a, sku: sku(n) })),
+    { session },
+  );
+  await Offer.insertMany(
+    input.variants.map((v, i) => ({
+      storeId,
+      productId,
+      variantId: variants[i]!._id,
+      price: v.price,
+      ...(v.salePrice !== undefined && {
+        salePrice: v.salePrice,
+        saleStartsAt: now,
+        saleEndsAt: v.saleEndsAt ?? new Date(now.getTime() + 7 * DAY),
+        saleSold: 0,
+      }),
+      stock: v.stock,
+      warranty: { months: v.warrantyMonths },
+      shipsInDays: v.shipsInDays,
+      ...(v.note && { note: { en: v.note } }),
+      status: "pending",
+    })),
+    { session },
+  );
+}
+
+/**
  * Submits a new product (PRD §4.1): it waits as `pending` for an admin with
  * its variants and the store's offer on each, which stay `pending` until the
  * product is approved. `dryRun` only checks the input and answers the
@@ -323,73 +437,24 @@ export async function createProduct(
   product: { id: string; slug: string; status: "pending" } | null;
   possibleDuplicates: ProductHead[];
 }> {
-  const { category, path, defs } = await leafOf(input.category).catch(() => {
-    throw new ValidationError({ category: "Pick a category from the list" });
-  });
-  const brand = await Brand.findOne({ slug: input.brand, isActive: true })
-    .select("name")
-    .lean();
-  const axes = defs.filter((d) => d.isVariant);
-  const checked = checkVariants(input, axes, storeId);
-  const now = new Date();
-  const errors = {
-    ...(brand ? {} : { brand: "Pick a brand from the list" }),
-    ...checkSpecs(input.specs, defs),
-    ...checked.errors,
-    ...Object.fromEntries(
-      input.variants.flatMap((v, i) =>
-        v.saleEndsAt && v.saleEndsAt.getTime() <= now.getTime()
-          ? [[`variants.${i}.saleEndsAt`, "Pick a day after today"]]
-          : [],
-      ),
-    ),
-  };
-  if (!brand || Object.keys(errors).length) throw new ValidationError(errors);
-
-  const possibleDuplicates = await findDuplicates(
+  const { possibleDuplicates, variants, fields } = await checkSubmission(
+    storeId,
     input,
-    category._id,
-    brand,
-    defs,
     locale,
   );
   if (dryRun) return { product: null, possibleDuplicates };
-  if (possibleDuplicates.length && !input.different) {
-    throw new ConflictError(
-      "POSSIBLE_DUPLICATE",
-      "This product may be in the catalog already",
-      { possibleDuplicates },
-    );
-  }
+  refuseDuplicates(input, possibleDuplicates);
 
   const slug = await uniqueProductSlug(input.title.en);
-  const title = cleanL10n(input.title);
-  const fields: Omit<
-    ProductFields,
-    "_id" | "stats" | "createdAt" | "updatedAt"
-  > = {
-    title,
-    slug,
-    categoryId: category._id,
-    brandId: brand._id,
-    description: cleanL10n(input.description),
-    images: input.images.map((url) => ({ url })),
-    specs: input.specs,
-    variantAxes: axes.map((a) => a.key),
-    colors: checked.colors,
-    status: "pending",
-    createdBy: { userId: user._id, storeId },
-    searchText: searchTextOf(
-      [title, brand.name, ...path.map((c) => c.name)].flatMap((text) =>
-        Object.values(text),
-      ),
-    ),
-  };
-
   return inTransaction(async (session) => {
     let id: Types.ObjectId;
     try {
-      id = (await Product.create([fields], { session }))[0]!._id;
+      id = (
+        await Product.create(
+          [{ ...fields, slug, createdBy: { userId: user._id, storeId } }],
+          { session },
+        )
+      )[0]!._id;
     } catch (error) {
       // Two submissions with one title at once.
       if (isDuplicateKeyError(error)) {
@@ -397,41 +462,56 @@ export async function createProduct(
       }
       throw error;
     }
-    const sku = (n: number) =>
-      `VD-${id.toHexString().slice(-6).toUpperCase()}-${String(n + 1).padStart(2, "0")}`;
-    const variants = await Variant.insertMany(
-      checked.variants.map((attrs, n) => ({
-        productId: id,
-        attrs,
-        sku: sku(n),
-      })),
-      { session },
-    );
-    await Offer.insertMany(
-      input.variants.map((v, i) => ({
-        storeId,
-        productId: id,
-        variantId: variants[i]!._id,
-        price: v.price,
-        ...(v.salePrice !== undefined && {
-          salePrice: v.salePrice,
-          saleStartsAt: now,
-          saleEndsAt: v.saleEndsAt ?? new Date(now.getTime() + 7 * DAY),
-          saleSold: 0,
-        }),
-        stock: v.stock,
-        warranty: { months: v.warrantyMonths },
-        shipsInDays: v.shipsInDays,
-        ...(v.note && { note: { en: v.note } }),
-        // Live once an admin approves the product (10C).
-        status: "pending",
-      })),
-      { session },
-    );
+    await insertVariants(session, id, storeId, input, variants);
     return {
       product: { id: id.toHexString(), slug, status: "pending" as const },
       possibleDuplicates,
     };
+  });
+}
+
+/**
+ * "Edit and send again" (PRD §12.7): the store's own submission, while
+ * `pending` or `rejected`, takes the wizard's whole input again and waits
+ * for an admin as `pending`; its variants and offers are replaced (nobody
+ * else sells a product that isn't approved). The slug stays.
+ */
+export async function resubmitProduct(
+  storeId: Types.ObjectId,
+  id: string,
+  input: NewProductInput,
+  locale: Locale,
+): Promise<{ id: string; slug: string; status: "pending" }> {
+  const own = { _id: id, "createdBy.storeId": storeId };
+  const current = await Product.findOne(own).select("slug status").lean();
+  if (!current) throw new NotFoundError("Product not found");
+  const editable = trusted({ $in: ["pending", "rejected"] as const });
+  const refuse = () =>
+    new ConflictError(
+      "INVALID_TRANSITION",
+      "This product was reviewed already",
+    );
+  if (current.status !== "pending" && current.status !== "rejected") {
+    throw refuse();
+  }
+  const { possibleDuplicates, variants, fields } = await checkSubmission(
+    storeId,
+    input,
+    locale,
+  );
+  refuseDuplicates(input, possibleDuplicates);
+  return inTransaction(async (session) => {
+    const updated = await Product.updateOne(
+      { ...own, status: editable },
+      { $set: fields, $unset: { rejectReason: 1 } },
+      { session },
+    );
+    // An admin approved it meanwhile.
+    if (!updated.matchedCount) throw refuse();
+    await Offer.deleteMany({ productId: current._id }, { session });
+    await Variant.deleteMany({ productId: current._id }, { session });
+    await insertVariants(session, current._id, storeId, input, variants);
+    return { id, slug: current.slug, status: "pending" as const };
   });
 }
 

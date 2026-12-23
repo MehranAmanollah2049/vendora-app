@@ -11,7 +11,8 @@ export type SellerSummary = {
     createdAt: string;
   };
   balance: { available: number; pending: number };
-  badges: { shipments: number; offers: number };
+  /** `products`: submissions and suggestions in review. */
+  badges: { shipments: number; offers: number; products: number };
 };
 
 export const DASHBOARD_DAYS = [7, 30] as const;
@@ -109,6 +110,8 @@ export type SellVariant = {
 
 /** `GET /seller/catalog/:id`. */
 export type SellProduct = ProductHead & {
+  /** The English text "Suggest an edit" starts from. */
+  english: { title: string; description: string };
   axes: SellAxis[];
   variants: SellVariant[];
 };
@@ -226,4 +229,59 @@ export type BulkResult = {
   /** What changed, for Undo; `pausedIds`: held ones paused, not deleted. */
   changedIds: string[];
   pausedIds: string[];
+};
+
+export type SubmissionStatus =
+  "pending" | "approved" | "rejected" | "hidden" | "merged";
+
+/** A row of My products → Submissions (`GET /seller/products`). */
+export type Submission = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  brand: string | null;
+  category: string;
+  status: SubmissionStatus;
+  /** Set on `rejected`. */
+  reason: string | null;
+  /** The store's active offers on it. */
+  offerCount: number;
+  createdAt: string;
+};
+
+/** `GET /seller/products/:id`: a submission in the wizard's body shape. */
+export type EditableSubmission = Omit<NewProduct, "brand" | "different"> & {
+  id: string;
+  status: SubmissionStatus;
+  reason: string | null;
+  brand: string | null;
+};
+
+export const SUGGESTION_FIELDS = [
+  "title",
+  "description",
+  "images",
+  "specs",
+] as const;
+export type SuggestionField = (typeof SUGGESTION_FIELDS)[number];
+
+/** A row of My products → Edit suggestions (`GET /seller/suggestions`). */
+export type SellerSuggestion = {
+  id: string;
+  product: { id: string; slug: string; title: string; image: string | null };
+  field: SuggestionField;
+  /** The new title or description, or a note on photos or specs. */
+  text: string;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  createdAt: string;
+};
+
+export type ProductsMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: { submissions: number; suggestions: number };
 };

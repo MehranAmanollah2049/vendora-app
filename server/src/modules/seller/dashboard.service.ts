@@ -4,6 +4,7 @@ import { NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
+import { Suggestion } from "../catalog/suggestion.model.js";
 import { describeVariants } from "../catalog/variant-label.service.js";
 import { DiscountCode } from "../discounts/discount-code.model.js";
 import { Order } from "../orders/order.model.js";
@@ -41,12 +42,21 @@ async function storeById(storeId: Types.ObjectId) {
 export async function sellerSummary(
   storeId: Types.ObjectId,
 ): Promise<SellerSummary> {
-  const [store, account, shipments, offers] = await Promise.all([
-    storeById(storeId),
-    Account.findOne({ owner: `store:${storeId.toHexString()}` }).lean(),
-    Shipment.countDocuments({ storeId, status: trusted({ $in: [...ACTIVE] }) }),
-    Offer.countDocuments(lowStockOf(storeId)),
-  ]);
+  const [store, account, shipments, offers, inReview, suggestions] =
+    await Promise.all([
+      storeById(storeId),
+      Account.findOne({ owner: `store:${storeId.toHexString()}` }).lean(),
+      Shipment.countDocuments({
+        storeId,
+        status: trusted({ $in: [...ACTIVE] }),
+      }),
+      Offer.countDocuments(lowStockOf(storeId)),
+      Product.countDocuments({
+        "createdBy.storeId": storeId,
+        status: "pending",
+      }),
+      Suggestion.countDocuments({ storeId, status: "pending" }),
+    ]);
   return {
     store: {
       id: store._id.toHexString(),
@@ -61,7 +71,7 @@ export async function sellerSummary(
       available: account?.available ?? 0,
       pending: account?.pending ?? 0,
     },
-    badges: { shipments, offers },
+    badges: { shipments, offers, products: inReview + suggestions },
   };
 }
 

@@ -14,6 +14,7 @@ import { buildLists } from "./data/lists.js";
 import { buildNotifications } from "./data/notifications.js";
 import { buildOrders } from "./data/orders.js";
 import { buildOffers, buildPriceHistory } from "./data/offers.js";
+import { buildSubmissions } from "./data/submissions.js";
 import { buildProducts } from "./data/products.js";
 import { buildSearchTerms } from "./data/search-terms.js";
 import { buildSettings } from "./data/settings.js";
@@ -50,6 +51,11 @@ export const DEMO_COLLECTIONS = {
   discountCodes: "discountcodes",
   accounts: "accounts",
   ledgerEntries: "ledgerentries",
+  // Kept apart from `products`… so the seeded catalog stays all approved.
+  submittedProducts: "products",
+  submittedVariants: "variants",
+  submittedOffers: "offers",
+  suggestions: "producteditsuggestions",
 } as const;
 
 export function buildDemoData(ctx: SeedContext) {
@@ -122,6 +128,7 @@ export function buildDemoData(ctx: SeedContext) {
     searchTerms: buildSearchTerms(ctx),
     discountCodes: buildDiscountCodes(ctx),
     ...buildWallets(ctx),
+    ...buildSubmissions(ctx, products, variants, offers),
   };
 }
 
