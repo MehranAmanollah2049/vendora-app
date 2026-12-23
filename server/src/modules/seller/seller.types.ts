@@ -354,6 +354,8 @@ export type SellerQuestion = {
   /** "Omar F." */
   author: string;
   authorPhoto: string | null;
+  likes: number;
+  dislikes: number;
   createdAt: string;
   product: PostProduct;
   answers: SellerAnswer[];

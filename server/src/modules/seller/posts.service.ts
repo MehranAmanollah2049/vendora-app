@@ -234,6 +234,8 @@ export async function listSellerQuestions(
           ...postText("question", { body: x.body }, x, locale),
           author: shortName(askerOf.get(String(x.userId))?.name ?? ""),
           authorPhoto: askerOf.get(String(x.userId))?.avatarUrl ?? null,
+          likes: x.likes,
+          dislikes: x.dislikes,
           createdAt: x.createdAt.toISOString(),
           product,
           answered: answered.some((id) => id.equals(x._id)),
