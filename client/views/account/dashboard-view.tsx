@@ -11,6 +11,7 @@ import { useLocale } from "next-intl";
 import Image from "next/image";
 
 import { LoadingNumber } from "~/components/loading-number";
+import { LoadingText } from "~/components/loading-text";
 import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
 import { MoreLink } from "~/components/more-link";
@@ -28,7 +29,10 @@ import { useAccountSummary } from "~/modules/account/queries";
 import { useMe } from "~/modules/auth/queries";
 import { useActiveOrders } from "~/modules/orders/queries";
 import type { ActiveOrder } from "~/modules/orders/types";
-import { ProductCard } from "~/modules/products/components/product-card";
+import {
+  ProductCard,
+  ProductCardSkeleton,
+} from "~/modules/products/components/product-card";
 import { useVisits } from "~/modules/visits/queries";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -82,29 +86,33 @@ export function DashboardView() {
   const locale = useLocale() as Locale;
   const user = useMe().data;
   const summary = useAccountSummary().data;
-  const visits = (useVisits().data ?? []).slice(0, RECENT);
+  const visitsQuery = useVisits();
+  const visits = (visitsQuery.data ?? []).slice(0, RECENT);
 
   return (
     <PanelPage
       title={t("shell.dashboard")}
       heading={
-        <div
-          className={cn(
-            "flex min-h-11 flex-col justify-center px-4 pt-[18px] pb-3.5 transition-opacity duration-300 md:p-0",
-            !user && "opacity-0",
-          )}
-        >
+        <div className="flex min-h-11 flex-col justify-center px-4 pt-[18px] pb-3.5 md:p-0">
           <h1 className="truncate text-[22px] font-bold md:text-[26px]">
-            {user
-              ? t("account.dashboard.hi", { name: user.name.split(" ")[0]! })
-              : "\u00a0"}
+            <LoadingText
+              text={
+                user &&
+                t("account.dashboard.hi", { name: user.name.split(" ")[0]! })
+              }
+              className="w-40"
+            />
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {user
-              ? t("account.dashboard.since", {
+            <LoadingText
+              text={
+                user &&
+                t("account.dashboard.since", {
                   date: formatMonthYear(user.createdAt, locale),
                 })
-              : "\u00a0"}
+              }
+              className="w-44"
+            />
           </p>
         </div>
       }
@@ -141,10 +149,11 @@ export function DashboardView() {
               {t("account.dashboard.allOrders")}
             </MoreLink>
           </div>
-          <ActiveOrders expected={summary?.orders.inProgress ?? 0} />
+          <ActiveOrders />
         </section>
 
-        <Collapse show={visits.length > 0}>
+        {/* Skeleton cards while loading; the section leaves if there are none. */}
+        <Collapse show={visitsQuery.isPending || visits.length > 0}>
           <section
             aria-label={t("home.recent")}
             className={cn(PANEL, "max-md:pb-5")}
@@ -157,29 +166,47 @@ export function DashboardView() {
               {/* Hairlines are the 1px gaps; empty cells stay white. No
                   clipping: the hover frame and glow reach past the cell, so
                   the outer cells and cards round their own corners. */}
-              <ul className="bg-border grid grid-cols-2 gap-px rounded-xl p-px max-md:mx-4 md:grid-cols-4 md:rounded-2xl">
-                {visits.map((product, i) => (
-                  <li key={product.id} className="min-w-0">
-                    <ProductCard
-                      product={product}
-                      className={cornersOf(i, visits.length)}
-                    />
-                  </li>
-                ))}
-                {Array.from({ length: (RECENT - visits.length) % RECENT }).map(
-                  (_, i) => (
-                    <li
-                      key={i}
-                      aria-hidden
-                      className={cn(
-                        "bg-background",
-                        cornersOf(visits.length + i, visits.length),
-                        i >= visits.length % 2 && "max-md:hidden",
-                      )}
-                    />
-                  ),
+              <Swap id={visitsQuery.isPending ? "loading" : "ready"}>
+                {visitsQuery.isPending ? (
+                  <ul className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-xl p-px max-md:mx-4 md:grid-cols-4 md:rounded-2xl">
+                    {Array.from({ length: RECENT }, (_, i) => (
+                      <li
+                        key={i}
+                        className={cn(
+                          "bg-background",
+                          i >= 2 && "max-md:hidden",
+                        )}
+                      >
+                        <ProductCardSkeleton />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className="bg-border grid grid-cols-2 gap-px rounded-xl p-px max-md:mx-4 md:grid-cols-4 md:rounded-2xl">
+                    {visits.map((product, i) => (
+                      <li key={product.id} className="min-w-0">
+                        <ProductCard
+                          product={product}
+                          className={cornersOf(i, visits.length)}
+                        />
+                      </li>
+                    ))}
+                    {Array.from({
+                      length: (RECENT - visits.length) % RECENT,
+                    }).map((_, i) => (
+                      <li
+                        key={i}
+                        aria-hidden
+                        className={cn(
+                          "bg-background",
+                          cornersOf(visits.length + i, visits.length),
+                          i >= visits.length % 2 && "max-md:hidden",
+                        )}
+                      />
+                    ))}
+                  </ul>
                 )}
-              </ul>
+              </Swap>
             </div>
           </section>
         </Collapse>
@@ -220,21 +247,13 @@ export function DashboardView() {
 
 /** The orders on their way. While loading, skeletons only when the tiles say
  * there are some. */
-function ActiveOrders({ expected }: { expected: number }) {
+function ActiveOrders() {
   const t = useT("account.dashboard");
   const { data, isPending } = useActiveOrders();
   const state = isPending ? "loading" : data?.length ? "ready" : "empty";
   return (
     <Swap id={state}>
-      {state === "loading" &&
-        (expected > 0 ? (
-          <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4 md:px-5 md:py-[18px]">
-            <Skeleton className="h-10 w-48" />
-            <Skeleton className="h-[78px] rounded-[14px]" />
-          </div>
-        ) : (
-          <div className="h-24" />
-        ))}
+      {state === "loading" && <OrderBlockSkeleton />}
       {state === "empty" && (
         <EmptyState
           size="sm"
@@ -374,5 +393,41 @@ function ShipmentRow({
         })}
       </ol>
     </li>
+  );
+}
+
+/** One order block while loading, piece by piece: its number, date and
+ * Details, and a shipment row with photo, two lines and the 4 steps. */
+function OrderBlockSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="flex flex-col gap-3 px-4 pt-3.5 pb-4 md:gap-3.5 md:px-5 md:py-[18px]"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex flex-col gap-1.5">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-3 w-44" />
+        </span>
+        <Skeleton className="h-4 w-14" />
+      </div>
+      <div className="border-border flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[14px] border p-3 md:flex-nowrap md:gap-3.5 md:py-3 md:ps-3 md:pe-4">
+        <span className="border-border grid size-[52px] shrink-0 place-items-center rounded-[10px] border">
+          <Skeleton className="size-9 rounded-md" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-48 max-w-full" />
+          <Skeleton className="h-3 w-60 max-w-full" />
+        </span>
+        <span className="flex shrink-0 items-center gap-[7px] max-md:basis-full max-md:ps-16">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="flex items-center gap-[7px]">
+              {i > 0 && <Skeleton className="h-0.5 w-4 rounded-full" />}
+              <Skeleton className="size-7 rounded-full" />
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
   );
 }

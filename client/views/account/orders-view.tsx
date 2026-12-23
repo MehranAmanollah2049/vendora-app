@@ -29,6 +29,7 @@ import { useT } from "~/i18n/use-t";
 import { formatMoney } from "~/lib/money";
 import { toAsciiDigits } from "~/lib/numbers";
 import { scrollToTop } from "~/lib/scroll-to-top";
+import { cn } from "~/lib/utils";
 import { useAccountSummary } from "~/modules/account/queries";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { OrderCard } from "~/modules/orders/components/order-card";
@@ -75,12 +76,14 @@ export function OrdersView() {
   const { data, isPending, isError, isFetching } = query;
   const summary = useAccountSummary().data?.orders;
   const meta = data?.pages[0]?.meta;
-  const counts = meta?.counts ?? {
-    active: summary?.inProgress ?? 0,
-    unpaid: summary?.unpaid ?? 0,
-    delivered: summary?.delivered ?? 0,
-    cancelled: summary?.cancelled ?? 0,
-  };
+  const counts =
+    meta?.counts ??
+    (summary && {
+      active: summary.inProgress,
+      unpaid: summary.unpaid,
+      delivered: summary.delivered,
+      cancelled: summary.cancelled,
+    });
   const orders = data?.pages.flatMap((p) => p.data) ?? [];
   const panel = useRef<HTMLElement>(null);
   const [cancelling, setCancelling] = useState<Order | null>(null);
@@ -116,7 +119,7 @@ export function OrdersView() {
                 <OrderTabButton
                   key={value}
                   value={value}
-                  count={counts[value]}
+                  count={counts?.[value]}
                 />
               ))}
             </TabsList>
@@ -138,20 +141,13 @@ export function OrdersView() {
         />
 
         <Swap id={`${tab}-${state}`}>
-          {state === "loading" &&
-            // Unknown counts (summary not here yet) still get a skeleton.
-            ((!meta && !summary) || counts[tab] > 0 ? (
-              <div className="flex flex-col md:gap-3 md:p-5">
-                {Array.from(
-                  { length: Math.min(counts[tab] || 2, 2) },
-                  (_, i) => (
-                    <OrderSkeleton key={i} />
-                  ),
-                )}
-              </div>
-            ) : (
-              <div className="h-40" />
-            ))}
+          {state === "loading" && (
+            <div className="flex flex-col md:gap-3 md:p-5">
+              {Array.from({ length: counts?.[tab] === 1 ? 1 : 2 }, (_, i) => (
+                <OrderSkeleton key={i} />
+              ))}
+            </div>
+          )}
           {state === "error" && (
             <EmptyState
               icon={PackageIcon}
@@ -181,6 +177,7 @@ export function OrdersView() {
               }
               action={
                 !q &&
+                !!counts &&
                 Object.values(counts).every((n) => n === 0) && (
                   <Link href="/products" className={buttonVariants()}>
                     <Ripple />
@@ -233,7 +230,14 @@ export function OrdersView() {
   );
 }
 
-function OrderTabButton({ value, count }: { value: OrderTab; count: number }) {
+function OrderTabButton({
+  value,
+  count,
+}: {
+  value: OrderTab;
+  /** Missing while loading: a skeleton pill. */
+  count: number | undefined;
+}) {
   const t = useT("account.orders.tabs");
   const hydrated = useHydrated();
   return (
@@ -252,10 +256,14 @@ function OrderTabButton({ value, count }: { value: OrderTab; count: number }) {
           t(value)
         )}
       </span>
-      <AnimatedNumber
-        value={count}
-        className="pill-center bg-muted text-badge-text h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold md:h-5 md:min-w-5 md:px-1.5"
-      />
+      {count === undefined ? (
+        <span className="skeleton size-[18px] shrink-0 rounded-full md:size-5" />
+      ) : (
+        <AnimatedNumber
+          value={count}
+          className="pill-center bg-muted text-badge-text h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold md:h-5 md:min-w-5 md:px-1.5"
+        />
+      )}
     </TabsTrigger>
   );
 }
@@ -405,21 +413,35 @@ function OrderSkeleton() {
   return (
     <div
       aria-hidden
-      className="max-md:border-muted md:border-border flex flex-col gap-3 px-4 py-3.5 max-md:border-t-8 md:rounded-2xl md:border md:p-5"
+      className="bg-background max-md:border-muted md:border-border max-md:border-t-8 md:rounded-2xl md:border"
     >
-      <div className="flex items-center gap-3">
+      {/* Head, as `OrderCard`: status, number, date, total and Details. */}
+      <div className="md:border-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-4 pt-3.5 pb-2.5 md:flex md:gap-3 md:border-b md:px-5 md:py-4">
         <Skeleton className="h-6 w-24 rounded-full" />
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="ms-auto h-5 w-20" />
+        <Skeleton className="col-start-2 row-start-1 h-4 w-14 justify-self-end md:order-last" />
+        <Skeleton className="mt-1 h-4 w-36 md:mt-0" />
+        <Skeleton className="font-price mt-1 h-4 w-16 justify-self-end md:order-4 md:ms-auto md:mt-0 md:h-5" />
+        <Skeleton className="col-span-2 h-3 w-24 md:order-3" />
       </div>
-      <div className="flex items-center gap-4 max-md:flex-col max-md:items-stretch">
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-4 w-64 max-w-full" />
-          <Skeleton className="h-4 w-40" />
+      {/* A line per shipment and the payment line, then the items. */}
+      <div className="flex flex-col gap-3 px-4 pb-3.5 md:flex-row md:items-center md:gap-4 md:px-5 md:py-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+          {["w-60", "w-36"].map((w) => (
+            <span key={w} className="flex items-center gap-2">
+              <Skeleton className="size-[18px] rounded-md" />
+              <Skeleton className={cn("h-3.5 max-w-full", w)} />
+            </span>
+          ))}
         </div>
-        <div className="flex gap-2">
-          <Skeleton className="size-14 rounded-xl md:size-16" />
-          <Skeleton className="size-14 rounded-xl md:size-16" />
+        <div className="flex shrink-0 gap-2">
+          {[0, 1].map((i) => (
+            <span
+              key={i}
+              className="border-border grid size-14 place-items-center rounded-xl border md:size-16"
+            >
+              <Skeleton className="size-9 rounded-lg md:size-10" />
+            </span>
+          ))}
         </div>
       </div>
     </div>
