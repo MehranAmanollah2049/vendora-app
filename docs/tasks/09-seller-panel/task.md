@@ -136,8 +136,8 @@ Branch `feat/9i-seller-reviews` · PR `Reviews and questions`
 
 Boards: `SellerReviews`, `SellerReviewsTab`, `SellerAnswer`, `SellerReviewsEmpty`, `MobileSellerReviews`, `MobileSellerReviewsTab`, `MobileSellerAnswer`
 
-- [ ] **9I.1** `server`: `GET /seller/questions`, `GET /seller/reviews`, `POST /seller/reports` (§7.3, §4.15.1); every post with `original` (§4.15.3).
-- [ ] **9I.2** `client`: Questions / Reviews tabs, filters in one 38px row (All / 5 stars / 1–4 stars + product dropdown), rating summary, review cards with Report, answer dialog, pending answers In review; "Translated · Show original" on every post (`useOriginal`).
+- [x] **9I.1** `server`: `GET /seller/questions`, `GET /seller/reviews`, `POST /seller/reports` (§7.3, §4.15.1); every post with `original` (§4.15.3).
+- [x] **9I.2** `client`: Questions / Reviews tabs, filters in one 38px row (All / 5 stars / 1–4 stars + product dropdown), rating summary, review cards with Report, answer dialog, pending answers In review; "Translated · Show original" on every post (`useOriginal`).
 
 **Done when:** a seller answers a question (it waits for approval) and reports a review.
 
