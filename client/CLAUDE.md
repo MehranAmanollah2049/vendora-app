@@ -130,6 +130,7 @@ Vitest + Testing Library for components with logic; Playwright smoke tests local
 
 Filled in once the first full page exists (copy-the-reference pointers, as in inventory-app's client `CLAUDE.md`).
 
+- Dates: `components/date-field.tsx` (`ui/calendar.tsx`, react-day-picker restyled: Solar Hijri in fa, a popover on desktop, a sheet on phones; `none` adds "No end date"). Never a list of preset days or a native date input.
 - Selects (PRD §14.6): always shadcn `Select`, or `Popover` + `Command` for searchable/multi; content in a Radix portal so dialogs never clip it; a phone `Drawer` for long lists. No native `<select>`, no hand-made dropdowns.
 - Phone full-screen flows: the action bar is fixed to the screen bottom (tab bar hidden, page padded below); it never floats mid-page. Status pills stay on their text's line.
 - Every list/table/panel ships an empty state (PRD §14.6): icon tile, title, one help line, one next-step button; "nothing yet" and "nothing matches" are worded differently.

@@ -123,8 +123,8 @@ Branch `feat/9h-seller-codes` · PR `Discount codes`
 
 Boards: `SellerCodes`, `SellerCodesEmpty`, `MobileSellerCodes`, `MobileSellerCodesEmpty`
 
-- [ ] **9H.1** `server`: Store codes CRUD, usage, announce once (§4.14.1).
-- [ ] **9H.2** `client`: Codes list, form dialog with searchable scope pickers, Announce to buyers.
+- [x] **9H.1** `server`: Store codes CRUD, usage, announce once (§4.14.1).
+- [x] **9H.2** `client`: Codes list, form dialog with searchable scope pickers, Announce to buyers.
 
 **Done when:** a store code works at checkout (7D) and its announcement reaches past buyers.
 

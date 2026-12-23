@@ -1199,6 +1199,12 @@
           "title": "فُك ربط {provider, select, google {Google} other {تيليجرام}}",
           "body": "لم يعد بإمكانك الدخول به."
         }
+      },
+      "code": {
+        "announced": {
+          "title": "{store}: {code}، {type, select, percent {خصم {value}٪} other {خصم {value, number, ::currency/USD .00/w}}}",
+          "body": "{min, plural, =0 {على أي طلب} other {على الطلبات فوق {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {، حتى {ends, date, ::MMMd}.}}"
+        }
       }
     }
   },
@@ -2291,6 +2297,118 @@
       "simulated": "هذه محاكاة، فلا يتحرك أي مال. نحفظ بياناتك البنكية للمرة القادمة.",
       "requestPayout": "طلب الصرف",
       "requested": "طُلب {amount}. خُصم من رصيدك المتاح الآن."
+    },
+    "codes": {
+      "title": "أكواد الخصم",
+      "intro": "تعمل الأكواد على منتجاتك فقط، وأنت تتحمل الخصم.",
+      "new": "كود جديد",
+      "loadFailed": "تعذر تحميل أكوادك",
+      "retry": "حاول مجددًا",
+      "emptyTitle": "لا توجد أكواد بعد",
+      "emptyText": "أنشئ كودًا لتجذب المشترين إلى متجرك.",
+      "percentOff": "خصم {value}٪",
+      "percentUpTo": "خصم {value}٪ · حتى {max}",
+      "fixedOff": "خصم {amount}",
+      "ordersOver": "طلبات فوق {min}",
+      "anyOrder": "أي طلب",
+      "only": "{names} فقط",
+      "allProducts": "كل منتجاتك",
+      "announces": "يُعلن في {date}",
+      "announced": "أُعلن في {date} إلى {count} مشترٍ",
+      "noLimit": "بلا حد",
+      "usedCount": "استُخدم {used}",
+      "menu": "إجراءات أخرى لـ {code}",
+      "cols": {
+        "code": "الكود",
+        "discount": "الخصم",
+        "dates": "التواريخ",
+        "used": "الاستخدام",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "status": {
+        "active": "نشط",
+        "paused": "متوقف",
+        "scheduled": "مجدول",
+        "expired": "منتهٍ",
+        "used_up": "استُنفد"
+      },
+      "edit": "تعديل",
+      "pause": "إيقاف الكود",
+      "resume": "تشغيل مجددًا",
+      "announce": "إعلان للمشترين",
+      "delete": "حذف",
+      "pausedToast": "أُوقف {code}",
+      "resumedToast": "عاد {code} للعمل",
+      "editTitle": "تعديل {code}",
+      "newTitle": "كود خصم جديد",
+      "savedToast": "حُفظ الكود",
+      "createdToast": "أُنشئ {code}",
+      "announceSetToast": "ضُبط الإعلان في {date}",
+      "announcedNowToast": "أُعلن إلى {count} مشترٍ",
+      "taken": "هذا الكود مستخدم. جرّب غيره.",
+      "badCode": "من 4 إلى 20 حرفًا لاتينيًا أو رقمًا أو شرطة.",
+      "badPercent": "من 1٪ إلى 90٪.",
+      "badAmount": "أدخل مبلغًا.",
+      "badEnd": "بعد تاريخ البدء.",
+      "badCount": "أدخل عددًا صحيحًا.",
+      "code": "الكود",
+      "codePlaceholder": "مثل SAVE15",
+      "makeOne": "أنشئ واحدًا",
+      "type": "النوع",
+      "types": {
+        "percent": "نسبة",
+        "fixed": "مبلغ ثابت"
+      },
+      "discount": "الخصم",
+      "upTo": "حتى",
+      "minOrder": "أدنى طلب",
+      "starts": "يبدأ",
+      "ends": "ينتهي",
+      "totalUses": "مجموع الاستخدامات",
+      "perBuyer": "استخدامات لكل مشترٍ",
+      "audience": "{count} مشترٍ سابق فعّلوا العروض سيصلهم في إشعاراتهم.",
+      "audienceLater": "{count} مشترٍ سابق فعّلوا العروض سيصلهم في إشعاراتهم في {date}.",
+      "announceSet": "يُرسل الإعلان في {date} إلى المشترين الذين فعّلوا العروض.",
+      "announcedTo": "أُعلن إلى {count} مشترٍ في {date}.",
+      "fine": "يعمل الكود على منتجاتك فقط، وأنت تتحمل الخصم.",
+      "save": "حفظ الكود",
+      "create": "إنشاء الكود",
+      "selected": "{count} محدد",
+      "noMatch": "لا شيء يطابق «{q}»",
+      "products": "{count} منتج",
+      "optional": "(اختياري)",
+      "done": "تم",
+      "remove": "إزالة {name}",
+      "scope": {
+        "category": {
+          "label": "هذه الفئات فقط",
+          "title": "الفئات",
+          "all": "كل الفئات",
+          "search": "ابحث في الفئات",
+          "none": "لا فئات بعد"
+        },
+        "brand": {
+          "label": "هذه العلامات فقط",
+          "title": "العلامات",
+          "all": "كل العلامات",
+          "search": "ابحث في العلامات",
+          "none": "لا علامات بعد"
+        }
+      },
+      "announceTitle": "إعلان {code}؟",
+      "announceText": "{count} مشترٍ طلبوا من متجرك وفعّلوا العروض سيصلهم في إشعاراتهم. يمكنك إعلان الكود مرة واحدة.",
+      "announceTextLater": "{count} مشترٍ طلبوا من متجرك وفعّلوا العروض سيصلهم في إشعاراتهم في {date}، عند بدء الكود. يمكنك إعلان الكود مرة واحدة.",
+      "announceOk": "إعلان",
+      "cancel": "إلغاء",
+      "deleteTitle": "حذف {code}؟",
+      "deleteUsed": "استُخدم {count} مرة. تحتفظ الطلبات السابقة بخصمها.",
+      "deleteUnused": "لم يستخدمه أحد بعد.",
+      "deleteOk": "حذف الكود",
+      "keep": "أبقِه",
+      "deletedToast": "حُذف الكود",
+      "noEnd": "بلا تاريخ انتهاء",
+      "from": "من {date} · بلا نهاية"
     }
   },
   "l10n": {

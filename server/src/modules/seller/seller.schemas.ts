@@ -309,3 +309,54 @@ export const withdrawalBody = z.strictObject({
     .pipe(z.string().regex(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/, "Check the IBAN")),
 });
 export type WithdrawalInput = z.infer<typeof withdrawalBody>;
+
+/** A store's discount code (PRD §3.15, §4.14). Rules across fields (percent
+ * range, dates) are checked against the whole code in the service. */
+const codeFields = {
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9-]{4,20}$/, "Use 4–20 letters, numbers or dashes"),
+  type: z.enum(["percent", "fixed"]),
+  /** Percent, or cents. */
+  value: z.number().int().min(1).max(MAX_PRICE),
+  maxDiscount: z.number().int().min(1).max(MAX_PRICE).nullable(),
+  minSubtotal: z.number().int().min(0).max(MAX_PRICE),
+  startsAt: z.coerce.date(),
+  /** `null`: it never ends. */
+  endsAt: z.coerce.date().nullable(),
+  totalLimit: z.number().int().min(1).max(1_000_000).nullable(),
+  perUserLimit: z.number().int().min(1).max(100),
+  scope: z.strictObject({
+    categoryIds: z.array(objectId).max(50),
+    brandIds: z.array(objectId).max(50),
+  }),
+  isActive: z.boolean(),
+  /** Sends it to past buyers (§4.14.1), once. */
+  announce: z.literal(true),
+};
+
+export const newCodeBody = z.strictObject({
+  ...codeFields,
+  maxDiscount: codeFields.maxDiscount.default(null),
+  endsAt: codeFields.endsAt.default(null),
+  minSubtotal: codeFields.minSubtotal.default(0),
+  totalLimit: codeFields.totalLimit.default(null),
+  perUserLimit: codeFields.perUserLimit.default(1),
+  scope: codeFields.scope.default({ categoryIds: [], brandIds: [] }),
+  isActive: codeFields.isActive.default(true),
+  announce: codeFields.announce.optional(),
+});
+export type NewCodeInput = z.infer<typeof newCodeBody>;
+
+export const codePatchBody = z.strictObject(codeFields).partial();
+export type CodePatch = z.infer<typeof codePatchBody>;
+
+export const codeParams = z.strictObject({ id: objectId });
+
+export const codeScopeQuery = z.strictObject({
+  kind: z.enum(["category", "brand"]),
+  q: z.string().trim().max(100).default(""),
+});
+export type CodeScopeQuery = z.infer<typeof codeScopeQuery>;

@@ -293,3 +293,34 @@ export type SellerWithdrawal = {
   reason: string | null;
   createdAt: Date;
 };
+
+/** A row of `GET /seller/discount-codes` (PRD §7.3). */
+export type SellerCode = {
+  id: string;
+  code: string;
+  type: "percent" | "fixed";
+  value: number;
+  maxDiscount: number | null;
+  minSubtotal: number;
+  startsAt: Date;
+  /** `null`: it never ends. */
+  endsAt: Date | null;
+  totalLimit: number | null;
+  perUserLimit: number;
+  usedCount: number;
+  isActive: boolean;
+  status: "active" | "paused" | "scheduled" | "expired" | "used_up";
+  scope: {
+    categories: { id: string; name: string }[];
+    brands: { id: string; name: string }[];
+  };
+  /** `count` is `null` until it goes out (a code that starts later). */
+  announcement: { at: Date; count: number | null } | null;
+};
+
+/** An option of `GET /seller/discount-codes/scope`. */
+export type CodeScopeOption = {
+  id: string;
+  name: string;
+  productCount: number;
+};

@@ -17,6 +17,9 @@ import { useMe } from "~/modules/auth/queries";
 import type {
   BulkAction,
   BulkResult,
+  CodeInput,
+  ScopeOption,
+  SellerCode,
   CatalogHit,
   CategoryForm,
   LedgerBucket,
@@ -85,6 +88,12 @@ export const sellerKeys = {
     ["seller", "earnings", "ledger", bucket, page] as const,
   withdrawals: (page: number | "all") =>
     ["seller", "earnings", "withdrawals", page] as const,
+  codes: ["seller", "codes"] as const,
+  codeList: (locale: string, page: number | "all") =>
+    ["seller", "codes", "list", locale, page] as const,
+  audience: ["seller", "codes", "audience"] as const,
+  codeScope: (kind: "category" | "brand", q: string, locale: string) =>
+    ["seller", "codes", "scope", kind, locale, q] as const,
 };
 
 /** "Sell this" search hits; the last ones stay while the next load. */
@@ -577,6 +586,76 @@ export function useRequestWithdrawal() {
         headers: { "Idempotency-Key": key },
       }),
     // The balances, the lists and the sidebar strip.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+  });
+}
+
+export const useSellerCodes = (page: number | null, on: boolean) =>
+  usePagedList<SellerCode, PageMeta>(
+    sellerKeys.codeList(useLocale(), page ?? "all"),
+    "/seller/discount-codes",
+    {},
+    page,
+    on,
+  );
+
+/** Past buyers with promotions on: who an announcement reaches. */
+export function useCodeAudience(on: boolean) {
+  return useQuery({
+    queryKey: sellerKeys.audience,
+    queryFn: ({ signal }) =>
+      api.get<{ count: number }>("/seller/discount-codes/audience", { signal }),
+    enabled: useHasStore() && on,
+    meta: PERSONAL,
+  });
+}
+
+/** The store's own categories or brands matching `q`; the last stay while
+ * the next load. */
+export function useCodeScope(
+  kind: "category" | "brand",
+  q: string,
+  on: boolean,
+) {
+  return useQuery({
+    queryKey: sellerKeys.codeScope(kind, q, useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<ScopeOption[]>(
+        `/seller/discount-codes/scope?${new URLSearchParams({ kind, q })}`,
+        { signal },
+      ),
+    enabled: useHasStore() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+type CodeAction =
+  | { kind: "create"; body: CodeInput }
+  | { kind: "update"; id: string; body: Partial<CodeInput> }
+  | { kind: "announce"; id: string }
+  | { kind: "delete"; id: string };
+
+/** Every change to a code; each refreshes the list. */
+export function useCodeAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: CodeAction) =>
+      action.kind === "create"
+        ? api.post<SellerCode>("/seller/discount-codes", action.body)
+        : action.kind === "update"
+          ? api.patch<SellerCode>(
+              `/seller/discount-codes/${action.id}`,
+              action.body,
+            )
+          : action.kind === "announce"
+            ? api.post<SellerCode>(
+                `/seller/discount-codes/${action.id}/announce`,
+                {},
+              )
+            : api.delete<null>(`/seller/discount-codes/${action.id}`),
+    // The dashboard's checklist has a code step too.
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });

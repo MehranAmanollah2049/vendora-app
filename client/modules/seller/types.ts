@@ -395,3 +395,48 @@ export type SellerWithdrawal = {
 };
 
 export type PageMeta = Omit<LedgerMeta, "empty">;
+
+export type CodeStatus =
+  "active" | "paused" | "scheduled" | "expired" | "used_up";
+
+/** A row of `GET /seller/discount-codes` (PRD §7.3). Money is cents. */
+export type SellerCode = {
+  id: string;
+  code: string;
+  type: "percent" | "fixed";
+  /** Percent, or cents. */
+  value: number;
+  maxDiscount: number | null;
+  minSubtotal: number;
+  startsAt: string;
+  /** `null`: it never ends. */
+  endsAt: string | null;
+  totalLimit: number | null;
+  perUserLimit: number;
+  usedCount: number;
+  isActive: boolean;
+  status: CodeStatus;
+  scope: { categories: ScopeItem[]; brands: ScopeItem[] };
+  /** `count` is `null` until it goes out (a code that starts later). */
+  announcement: { at: string; count: number | null } | null;
+};
+
+export type ScopeItem = { id: string; name: string };
+export type ScopeOption = ScopeItem & { productCount: number };
+
+/** `POST` / `PATCH /seller/discount-codes`. */
+export type CodeInput = {
+  code: string;
+  type: SellerCode["type"];
+  value: number;
+  maxDiscount: number | null;
+  minSubtotal: number;
+  startsAt: string;
+  /** `null`: it never ends. */
+  endsAt: string | null;
+  totalLimit: number | null;
+  perUserLimit: number;
+  scope: { categoryIds: string[]; brandIds: string[] };
+  isActive?: boolean;
+  announce?: true;
+};
