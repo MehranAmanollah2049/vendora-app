@@ -25,7 +25,9 @@ import { cn } from "~/lib/utils";
 import { Initials } from "~/modules/auth/components/initials";
 import { useAdminOrders } from "~/modules/admin/queries";
 import {
+  ORDER_PAYMENTS,
   ORDER_VIEWS,
+  SHIPMENT_STATUSES,
   type AdminOrderRow,
   type AdminShipmentRow,
   type OrderView,
@@ -46,6 +48,7 @@ const params = {
   view: parseAsStringLiteral(ORDER_VIEWS).withDefault("orders"),
   q: parseAsString.withDefault(""),
   store: parseAsString.withDefault(""),
+  status: parseAsString.withDefault(""),
   page: parseAsInteger.withDefault(1),
 };
 /** The panel's own breakpoint, as the seller's shipments. */
@@ -61,12 +64,14 @@ const orderHref = (id: string) => `${ADMIN_NAV.orders.href}/${id}`;
  */
 export function AdminOrdersView() {
   const t = useT("admin.orders");
-  const [{ view, q, store, page }, setParams] = useQueryStates(params);
+  const ts = useT("account.dashboard.steps");
+  const [{ view, q, store, status, page }, setParams] = useQueryStates(params);
   const phone = useMediaQuery(PANEL_PHONE);
   const query = useAdminOrders(
     view,
     q,
     store,
+    status,
     phone ? null : page,
     phone !== null,
   );
@@ -85,34 +90,52 @@ export function AdminOrdersView() {
     void setParams({ page: next === 1 ? null : next });
     scrollToTop(panel.current);
   };
-  const filters = (className: string) => (
-    <div className={cn("flex items-center gap-2", className)}>
-      <Search
-        q={q}
-        busy={!!q && isFetching}
-        label={t("search")}
-        onSearch={(next) => void setParams({ q: next || null, page: null })}
-        className="max-md:min-w-0 max-md:flex-1"
-      />
-      {view === "shipments" && (
-        <ResponsiveSelect
-          size="sm"
-          label={t("store")}
-          value={store}
-          onValueChange={(next) =>
-            void setParams({ store: next || null, page: null })
-          }
-          options={[
-            { value: "", label: t("allStores") },
-            ...(meta?.stores ?? []).map((s) => ({
-              value: s.id,
-              label: s.name,
-            })),
-          ]}
-          className="w-[136px] shrink-0 max-md:h-11 md:w-[180px]"
-        />
-      )}
-    </div>
+  const statusSelect = (
+    <ResponsiveSelect
+      size="sm"
+      label={t("status")}
+      value={status}
+      onValueChange={(next) =>
+        void setParams({ status: next || null, page: null })
+      }
+      options={[
+        { value: "", label: t("allStatuses") },
+        ...(view === "orders"
+          ? ORDER_PAYMENTS.map((value) => ({
+              value,
+              label: t(`pay.${value}`),
+            }))
+          : SHIPMENT_STATUSES.map((value) => ({
+              value,
+              label: value === "awaiting_payment" ? t("notPaid") : ts(value),
+            }))),
+      ]}
+      className="shrink-0 max-md:h-11 max-md:min-w-0 max-md:flex-1 md:w-[180px]"
+    />
+  );
+  const storeSelect = view === "shipments" && (
+    <ResponsiveSelect
+      size="sm"
+      label={t("store")}
+      value={store}
+      onValueChange={(next) =>
+        void setParams({ store: next || null, page: null })
+      }
+      options={[
+        { value: "", label: t("allStores") },
+        ...(meta?.stores ?? []).map((s) => ({ value: s.id, label: s.name })),
+      ]}
+      className="shrink-0 max-md:h-11 max-md:min-w-0 max-md:flex-1 md:w-[180px]"
+    />
+  );
+  const search = (
+    <Search
+      q={q}
+      busy={!!q && isFetching}
+      label={t("search")}
+      onSearch={(next) => void setParams({ q: next || null, page: null })}
+      className="max-md:min-w-0 max-md:flex-1"
+    />
   );
 
   return (
@@ -137,6 +160,7 @@ export function AdminOrdersView() {
             void setParams({
               view: value === "orders" ? null : value,
               store: null,
+              status: null,
               page: null,
             })
           }
@@ -162,12 +186,38 @@ export function AdminOrdersView() {
                 className="bg-brand absolute bottom-0 h-0.5 rounded-full transition-[left,width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] [--tab-inset:8px] motion-reduce:transition-none md:[--tab-inset:12px]"
               />
             </TabsList>
-            {filters("ms-auto self-center max-md:hidden")}
+            <div className="ms-auto flex items-center gap-2 self-center max-md:hidden">
+              {search}
+              {storeSelect}
+              {statusSelect}
+            </div>
           </div>
         </Tabs>
-        <div className="mx-4 my-3 md:hidden">{filters("w-full")}</div>
+        {/* Phones: search and one select share a row; two selects get
+            their own (PRD §12.8). */}
+        <div className="mx-4 my-3 flex flex-col gap-2 md:hidden">
+          {storeSelect ? (
+            <>
+              {/* Its own row: `flex-1` would squash it in the column. */}
+              <div className="flex">{search}</div>
+              <div className="flex gap-2">
+                {storeSelect}
+                {statusSelect}
+              </div>
+            </>
+          ) : (
+            <div className="flex gap-2">
+              {search}
+              <div className="w-[136px] shrink-0 [&>*]:w-full">
+                {statusSelect}
+              </div>
+            </div>
+          )}
+        </div>
 
-        <Swap id={`${view}-${q}-${store}-${phone ? "" : page}-${state}`}>
+        <Swap
+          id={`${view}-${q}-${store}-${status}-${phone ? "" : page}-${state}`}
+        >
           {state === "loading" && <RowsSkeleton />}
           {state === "error" && (
             <EmptyState
@@ -186,8 +236,10 @@ export function AdminOrdersView() {
           {state === "empty" && (
             <EmptyState
               icon={Invoice01Icon}
-              title={q || store ? t("noMatch") : t("empty")}
-              description={q || store ? t("noMatchText") : t("emptyText")}
+              title={q || store || status ? t("noMatch") : t("empty")}
+              description={
+                q || store || status ? t("noMatchText") : t("emptyText")
+              }
             />
           )}
           {state === "ready" &&
@@ -332,7 +384,8 @@ function Row({
   );
 }
 
-/** A phone row: title and total, a grey line, the status pill. */
+/** A phone row: title and total, a grey line, the status pill, and the
+ * chevron that says it opens (owner, 2026-12-24). */
 function PhoneRow({
   orderId,
   title,
@@ -350,23 +403,31 @@ function PhoneRow({
     <li className="border-border border-t first:border-t-0">
       <Link
         href={orderHref(orderId)}
-        className="focus-visible:ring-ring relative flex flex-col gap-1.5 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="focus-visible:ring-ring relative flex items-center gap-3 py-3.5 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         <Ripple />
-        <span className="flex items-center justify-between gap-3">
-          <b className="truncate text-sm font-semibold">{title}</b>
-          <AnimatedNumber
-            value={amount}
-            money
-            className="font-price shrink-0 text-sm font-bold"
-          />
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="flex items-center justify-between gap-3">
+            <b className="truncate text-sm font-semibold">{title}</b>
+            <AnimatedNumber
+              value={amount}
+              money
+              className="font-price shrink-0 text-sm font-bold"
+            />
+          </span>
+          <span className="flex items-center justify-between gap-3">
+            <small className="text-muted-foreground truncate text-[13px]">
+              {sub}
+            </small>
+            {badge}
+          </span>
         </span>
-        <span className="flex items-center justify-between gap-3">
-          <small className="text-muted-foreground truncate text-[13px]">
-            {sub}
-          </small>
-          {badge}
-        </span>
+        <Icon
+          icon={ArrowRight01Icon}
+          size={18}
+          flip
+          className="text-faint shrink-0"
+        />
       </Link>
     </li>
   );

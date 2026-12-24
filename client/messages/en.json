@@ -2678,7 +2678,9 @@
         "checking": "Vendora shipment: checking",
         "sending": "Vendora shipment: sending",
         "delivered": "Vendora shipment: delivered"
-      }
+      },
+      "status": "Status",
+      "allStatuses": "All statuses"
     }
   }
 }

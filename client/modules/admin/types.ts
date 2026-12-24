@@ -51,6 +51,23 @@ export type AdminDashboard = {
   }[];
 };
 
+/** The payment pill an order shows, and its filter. */
+export const ORDER_PAYMENTS = [
+  "paid",
+  "pending",
+  "expired",
+  "refunded",
+] as const;
+
+export const SHIPMENT_STATUSES = [
+  "awaiting_payment",
+  "paid",
+  "checking",
+  "sending",
+  "delivered",
+  "cancelled",
+] as const;
+
 export const ORDER_VIEWS = ["orders", "shipments"] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
 

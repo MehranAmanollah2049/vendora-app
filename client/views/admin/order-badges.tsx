@@ -2,13 +2,17 @@
 
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { useT } from "~/i18n/use-t";
-import type { AdminOrderRow, AdminShipmentRow } from "~/modules/admin/types";
+import type {
+  AdminOrderRow,
+  AdminShipmentRow,
+  ORDER_PAYMENTS,
+} from "~/modules/admin/types";
 import { SHIP_TONE } from "~/modules/orders/components/order-card";
 
 /** The board's payment pill: a cancelled order was paid and refunded. */
 const PAYMENT: Record<
   AdminOrderRow["status"],
-  ["paid" | "pending" | "expired" | "refunded", StatusTone]
+  [(typeof ORDER_PAYMENTS)[number], StatusTone]
 > = {
   paid: ["paid", "ok"],
   completed: ["paid", "ok"],

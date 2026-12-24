@@ -2678,7 +2678,9 @@
         "checking": "شحنة Vendora: قيد الفحص",
         "sending": "شحنة Vendora: قيد الإرسال",
         "delivered": "شحنة Vendora: تم التسليم"
-      }
+      },
+      "status": "الحالة",
+      "allStatuses": "كل الحالات"
     }
   }
 }

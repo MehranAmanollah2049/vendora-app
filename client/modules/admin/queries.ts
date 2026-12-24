@@ -30,8 +30,9 @@ export const adminKeys = {
     view: OrderView,
     q: string,
     store: string,
+    status: string,
     page: number | "all",
-  ) => ["admin", "orders", "list", view, q, store, page] as const,
+  ) => ["admin", "orders", "list", view, q, store, status, page] as const,
   order: (id: string, locale: string) =>
     ["admin", "orders", "one", locale, id] as const,
 };
@@ -77,11 +78,12 @@ export function useAdminOrders<V extends OrderView>(
   view: V,
   q: string,
   store: string,
+  status: string,
   page: number | null,
   on: boolean,
 ) {
   return useInfiniteQuery({
-    queryKey: adminKeys.orderList(view, q, store, page ?? "all"),
+    queryKey: adminKeys.orderList(view, q, store, status, page ?? "all"),
     queryFn: ({ pageParam, signal }) =>
       api.list<
         V extends "orders" ? AdminOrderRow : AdminShipmentRow,
@@ -90,6 +92,7 @@ export function useAdminOrders<V extends OrderView>(
         `/admin/${view}?${new URLSearchParams({
           ...(q && { q }),
           ...(view === "shipments" && store && { store }),
+          ...(status && { status }),
           page: String(pageParam),
         })}`,
         { signal },

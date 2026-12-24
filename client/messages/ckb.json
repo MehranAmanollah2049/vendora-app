@@ -2678,7 +2678,9 @@
         "checking": "باری Vendora: لە پشکنیندایە",
         "sending": "باری Vendora: لە ناردندایە",
         "delivered": "باری Vendora: گەیەندرا"
-      }
+      },
+      "status": "دۆخ",
+      "allStatuses": "هەموو دۆخەکان"
     }
   }
 }
