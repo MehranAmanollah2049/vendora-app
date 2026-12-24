@@ -429,6 +429,14 @@ function ColorsAndText({ product: p }: { product: AdminProduct }) {
                 key={c.value}
                 className="border-badge-border pill-center h-8 gap-2 rounded-full border px-3 text-[13px] font-medium"
               >
+                {c.image && (
+                  // eslint-disable-next-line @next/next/no-img-element -- a seller's upload
+                  <img
+                    src={c.image}
+                    alt=""
+                    className="-ms-1.5 size-6 shrink-0 object-contain"
+                  />
+                )}
                 <span
                   aria-hidden
                   className="border-border size-3.5 rounded-full border"
@@ -448,6 +456,14 @@ function ColorsAndText({ product: p }: { product: AdminProduct }) {
                 className="bg-muted flex items-center gap-3 rounded-xl px-3 py-2.5 max-md:flex-col max-md:items-stretch"
               >
                 <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+                  {c.image && (
+                    // eslint-disable-next-line @next/next/no-img-element -- a seller's upload
+                    <img
+                      src={c.image}
+                      alt=""
+                      className="size-10 shrink-0 object-contain"
+                    />
+                  )}
                   <span
                     aria-hidden
                     className="border-border size-4 shrink-0 rounded-full border"

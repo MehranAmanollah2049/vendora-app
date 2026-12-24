@@ -130,6 +130,8 @@ export type SellProduct = ProductHead & {
 export type NewVariant = {
   attrs: Record<string, string>;
   color?: { name: string; hex: string };
+  /** The color's photo, when no variant has its color yet (PRD §4.1.1). */
+  image?: string;
 };
 
 /** One of `POST /seller/offers`'s `offers`. */
@@ -182,6 +184,9 @@ export type NewProduct = {
   images: string[];
   specs: Record<string, string | number | boolean | string[]>;
   colors: { name: string; hex: string }[];
+  /** A photo per color the variants use, by the color as `attrs.color`
+   * names it (PRD §4.1.1). */
+  colorImages: Record<string, string>;
   variants: (Omit<NewOffer, "variantId"> & {
     /** A new color goes by its name. */
     attrs: Record<string, string>;

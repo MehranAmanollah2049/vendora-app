@@ -351,3 +351,115 @@ export function ProductPhotos({
     </div>
   );
 }
+
+/**
+ * A color's own photo (PRD §4.1.1): one transparent PNG or WebP beside the
+ * color's swatch and name, uploaded at once. Color is the one variant axis
+ * that changes the look, so each color a product sells in shows its own.
+ */
+export function ColorPhoto({
+  name,
+  hex,
+  value,
+  onChange,
+  upload,
+  errorOf,
+  invalid,
+}: {
+  name: string;
+  hex: string | null;
+  value: string | null;
+  onChange: (url: string) => void;
+  upload: (file: File) => Promise<string>;
+  errorOf: (error: unknown) => string;
+  invalid?: boolean;
+}) {
+  const t = useT("upload");
+  const errorId = useId();
+  const [error, setError] = useState<string>();
+  const [sending, setSending] = useState<string | null>(null);
+
+  const take = (file: File | undefined) => {
+    if (!file) return;
+    if (!PHOTO_TYPES.test(file.type) || file.size > MAX_BYTES) {
+      setError(
+        PHOTO_TYPES.test(file.type)
+          ? t("tooBig", {
+              name: file.name,
+              size: `${(file.size / 1024 / 1024).toFixed(1)} MB`,
+            })
+          : t("photoType", { name: file.name }),
+      );
+      return;
+    }
+    setError(undefined);
+    const preview = URL.createObjectURL(file);
+    setSending(preview);
+    upload(file)
+      .then(onChange)
+      .catch((e: unknown) => setError(errorOf(e)))
+      .finally(() => {
+        URL.revokeObjectURL(preview);
+        setSending(null);
+      });
+  };
+  const shown = sending ?? value;
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div
+        className={cn(
+          "border-border flex min-w-0 items-center gap-3.5 rounded-xl border p-3",
+          (invalid || error) && !value && "border-brand",
+        )}
+      >
+        <span
+          className={cn(
+            "border-border text-faint relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-[10px] border",
+            CHECKERS,
+          )}
+        >
+          {shown ? (
+            // eslint-disable-next-line @next/next/no-img-element -- an upload
+            <img src={shown} alt="" className="size-full object-contain p-1" />
+          ) : (
+            <Icon icon={Image01Icon} size={20} />
+          )}
+          {sending && (
+            <span className="bg-background/70 absolute inset-0 grid place-items-center">
+              <Spinner />
+            </span>
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {hex && (
+            <span
+              className="size-4 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+              style={{ background: hex }}
+            />
+          )}
+          <span className="truncate text-sm font-semibold">{name}</span>
+        </span>
+        <label className={BUTTON}>
+          <Ripple />
+          <Icon icon={value ? RefreshIcon : ImageUpload01Icon} size={16} />
+          <span className="max-md:sr-only">
+            {value ? t("replace") : t("addPhoto")}
+          </span>
+          <input
+            type="file"
+            accept="image/png,image/webp"
+            aria-label={t("colorPhoto", { name })}
+            aria-describedby={errorId}
+            disabled={Boolean(sending)}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+              take(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+            className="sr-only"
+          />
+        </label>
+      </div>
+      <FieldError id={errorId} message={error} />
+    </div>
+  );
+}

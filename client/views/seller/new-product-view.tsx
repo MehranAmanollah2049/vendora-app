@@ -378,6 +378,7 @@ function Wizard({
             )}
             {step === 4 && (
               <PhotosStep
+                form={form}
                 draft={draft}
                 tried={tried}
                 setDraft={setDraft}

@@ -198,6 +198,8 @@ export type AdminProduct = Omit<
     hex: string | null;
     status: "pending" | "approved";
     store: string | null;
+    /** Its photo (PRD §4.1.1); `null` on an older product without one. */
+    image: string | null;
   }[];
   description: string;
   languages: Locale[];
@@ -214,6 +216,8 @@ export type AdminProduct = Omit<
     title: L10nValue;
     description: L10nValue;
     images: string[];
+    /** Each color's photo, by color value. */
+    colorImages: Record<string, string>;
     specs: Record<string, string | number | boolean | string[]>;
   };
 };
@@ -222,7 +226,10 @@ export type AdminProduct = Omit<
 export type ProductEdit = Pick<
   NewProduct,
   "brand" | "title" | "description" | "images" | "specs"
->;
+> & {
+  /** Only the colors whose photo changes. */
+  colorImages?: Record<string, string>;
+};
 
 /** Edit suggestions' tabs: In review first (PRD §12.8). */
 export const SUGGESTION_TABS = ["pending", "approved", "rejected"] as const;

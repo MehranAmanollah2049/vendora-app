@@ -73,6 +73,12 @@ const draft: Draft = {
     { name: "Unused", hex: "#000000" },
   ],
   photos: ["/api/v1/uploads/a.webp"],
+  colorPhotos: {
+    black: "/api/v1/uploads/black.webp",
+    [`${NEW}Forest Green`]: "/api/v1/uploads/green.webp",
+    // A color picked once, then dropped.
+    white: "/api/v1/uploads/white.webp",
+  },
 };
 
 describe("variantsOf", () => {
@@ -112,6 +118,10 @@ describe("stepProblem", () => {
     expect(
       stepProblem(3, { ...draft, picks: { color: ["black"] } }, form, 0),
     ).toBe("pickEach");
+    expect(stepProblem(4, draft, form, 0)).toBeNull();
+    expect(
+      stepProblem(4, { ...draft, colorPhotos: { black: "/b.webp" } }, form, 0),
+    ).toBe("addColorPhotos");
     expect(stepProblem(6, draft, form, 0)).toBe("offerFields");
     expect(stepProblem(7, draft, form, 2)).toBe("confirmDifferent");
     expect(stepProblem(7, { ...draft, different: true }, form, 2)).toBeNull();
@@ -128,6 +138,10 @@ describe("toBody", () => {
     expect(body.specs).toEqual({ weight: 180, organic: false });
     expect(body.title).toEqual({ en: "Acme Tee" });
     expect(body.colors).toEqual([{ name: "Forest Green", hex: "#2E6B4F" }]);
+    expect(body.colorImages).toEqual({
+      black: "/api/v1/uploads/black.webp",
+      "Forest Green": "/api/v1/uploads/green.webp",
+    });
     expect(body.variants).toHaveLength(4);
     expect(body.variants[2]).toMatchObject({
       attrs: { color: "Forest Green", size: "S" },
@@ -143,6 +157,7 @@ describe("toBody", () => {
     expect(stepOfField("specs.weight")).toBe(2);
     expect(stepOfField("variants.0.attrs")).toBe(3);
     expect(stepOfField("images.0")).toBe(4);
+    expect(stepOfField("colorImages.black")).toBe(4);
   });
 });
 
