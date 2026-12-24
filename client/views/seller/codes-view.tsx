@@ -22,6 +22,7 @@ import { toast } from "sonner";
 
 import { DateField } from "~/components/date-field";
 import { EmptyState } from "~/components/empty-state";
+import { LoadingNumber } from "~/components/loading-number";
 import { SwitchTrack } from "~/components/filter-controls";
 import {
   ResponsiveDialog,
@@ -50,7 +51,13 @@ import {
   useSellerCodes,
   useSellerSummary,
 } from "~/modules/seller/queries";
-import type { CodeStatus, ScopeItem, SellerCode } from "~/modules/seller/types";
+import { useSellerScope } from "~/modules/seller/scope";
+import type {
+  CodesMeta,
+  CodeStatus,
+  ScopeItem,
+  SellerCode,
+} from "~/modules/seller/types";
 import { Button } from "~/ui/button";
 import {
   Command,
@@ -95,6 +102,19 @@ const TONE: Record<CodeStatus, StatusTone> = {
   used_up: "off",
 };
 
+/** The admin's platform codes (10L) are this page in the `vendora` scope:
+ * `admin.codes` rewords the lines about who pays and who hears of it. */
+function useCodesT() {
+  const t = useT("seller.codes");
+  const platform = useT("admin.codes");
+  if (useSellerScope() !== "vendora") return t;
+  return Object.assign(
+    (key: string, values?: Parameters<typeof t>[1]) =>
+      platform.has(key) ? platform(key, values) : t(key, values),
+    t,
+  ) as typeof t;
+}
+
 type Dialog =
   | { kind: "form"; code: SellerCode | null }
   | { kind: "announce" | "delete"; code: SellerCode };
@@ -106,7 +126,7 @@ type Dialog =
  * Edit, Pause, Announce to buyers and Delete.
  */
 export function SellerCodesView() {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const [{ page }, setParams] = useQueryStates(params);
   const phone = useMediaQuery(PANEL_PHONE);
   const query = useSellerCodes(phone ? null : page, phone !== null);
@@ -123,6 +143,7 @@ export function SellerCodesView() {
   const [menu, setMenu] = useState<SellerCode | null>(null);
   const panel = useRef<HTMLElement>(null);
   const hydrated = useHydrated();
+  const platform = useSellerScope() === "vendora";
   const newCode = () => setDialog({ kind: "form", code: null });
   const actions: RowActions = {
     onEdit: (code) => setDialog({ kind: "form", code }),
@@ -133,7 +154,7 @@ export function SellerCodesView() {
   return (
     <PanelPage
       title={t("title")}
-      back="/seller"
+      back={platform ? "/admin" : "/seller"}
       heading={
         <div className="flex items-start justify-between gap-4 max-md:hidden">
           <div>
@@ -160,10 +181,11 @@ export function SellerCodesView() {
         </Button>
       }
     >
+      {platform && <Stats stats={meta?.stats} />}
       <section
         ref={panel}
         aria-label={t("title")}
-        className="bg-background md:border-border md:mt-5 md:rounded-2xl md:border"
+        className="bg-background md:border-border max-md:border-muted md:mt-5 md:rounded-2xl md:border"
       >
         <Swap id={`${phone ? "" : page}-${state}`}>
           {state === "loading" && <CodesSkeleton />}
@@ -241,6 +263,28 @@ export function SellerCodesView() {
   );
 }
 
+/** The platform codes' usage over the table (board `AdminCodes`). */
+function Stats({ stats }: { stats: CodesMeta["stats"] | undefined }) {
+  const t = useT("admin.codes.stats");
+  return (
+    <div className="max-md:border-muted grid grid-cols-3 gap-3 px-4 pt-4 pb-4 max-md:border-b-8 md:mt-5 md:gap-4 md:p-0">
+      {(["redemptions", "given", "active"] as const).map((key) => (
+        <div
+          key={key}
+          className="border-border bg-background flex min-w-0 flex-col gap-1.5 rounded-2xl border p-3.5 md:px-[18px] md:py-4"
+        >
+          <span className="text-muted-foreground truncate text-xs font-medium md:text-[13px]">
+            {t(key)}
+          </span>
+          <strong className="text-[17px] leading-tight font-extrabold whitespace-nowrap md:text-[22px]">
+            <LoadingNumber value={stats?.[key]} money={key === "given"} />
+          </strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type RowActions = {
   onEdit: (code: SellerCode) => void;
   onAnnounce: (code: SellerCode) => void;
@@ -249,7 +293,7 @@ type RowActions = {
 
 /** "10% off · up to $30", "$25 off". */
 function useOffText() {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const locale = useLocale() as Locale;
   const money = (cents: number) =>
     formatMoney(cents, locale, { minimumFractionDigits: cents % 100 ? 2 : 0 });
@@ -269,7 +313,7 @@ function useOffText() {
 }
 
 function useRowText() {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const locale = useLocale() as Locale;
   const day = (iso: string) => formatDayMonth(iso, locale);
   return {
@@ -324,9 +368,10 @@ function CodesTable({
   codes,
   ...actions
 }: { codes: SellerCode[] } & RowActions) {
-  const t = useT("seller.codes");
-  const { off, min } = useOffText();
+  const t = useCodesT();
+  const { off, min, money } = useOffText();
   const text = useRowText();
+  const platform = useSellerScope() === "vendora";
   return (
     <table className="w-full table-fixed border-collapse">
       <thead>
@@ -373,7 +418,14 @@ function CodesTable({
             <td className={cn(TD, "text-sm")}>{text.period(c)}</td>
             <td className={TD}>
               <span className="flex flex-col gap-1.5">
-                <b className="text-sm font-bold">{text.used(c)}</b>
+                <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                  <b className="text-sm font-bold">{text.used(c)}</b>
+                  {platform && (
+                    <small className="text-muted-foreground truncate text-xs">
+                      · {t("given", { amount: money(c.given) })}
+                    </small>
+                  )}
+                </span>
                 {c.totalLimit ? (
                   <span className="bg-border block h-1 w-full max-w-[110px] overflow-hidden rounded-full">
                     <span
@@ -411,7 +463,7 @@ function PhoneRow({
   code: SellerCode;
   onMenu: (code: SellerCode) => void;
 }) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const hydrated = useHydrated();
   const { off, min } = useOffText();
   const text = useRowText();
@@ -450,7 +502,7 @@ function MenuItems({
   onAnnounce,
   onDelete,
 }: { code: SellerCode; onPick: () => void } & RowActions) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const errorText = useErrorText();
   const action = useCodeAction();
   const ended = code.status === "expired";
@@ -508,7 +560,7 @@ function MenuItems({
 }
 
 function RowMenu({ code, ...actions }: { code: SellerCode } & RowActions) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const label = t("menu", { code: code.code });
@@ -583,7 +635,7 @@ function CodeDialog({
   code: { code: SellerCode | null } | null;
   onClose: () => void;
 }) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   // The form stays while it closes.
   const [shown, setShown] = useState(code);
   if (code && code !== shown) setShown(code);
@@ -618,11 +670,12 @@ function CodeFormBody({
   code: SellerCode | null;
   onDone: () => void;
 }) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
   const action = useCodeAction();
-  const store = useSellerSummary().data?.store;
+  const ownStore = useSellerSummary().data?.store.name;
+  const storeName = useSellerScope() === "vendora" ? "Vendora" : ownStore;
   const [now] = useState(Date.now);
   const [form, setForm] = useState(() => formOf(code, now));
   const [tried, setTried] = useState(false);
@@ -719,7 +772,7 @@ function CodeFormBody({
                 icon={<Icon icon={MagicWand01Icon} size={18} />}
                 onClick={() => {
                   setTaken(false);
-                  set("code")(makeCode(store?.name));
+                  set("code")(makeCode(storeName));
                 }}
                 className="h-auto shrink-0"
               >
@@ -952,7 +1005,7 @@ function ScopePicker({
   onChange: (value: ScopeItem[]) => void;
 }) {
   const t = useT(`seller.codes.scope.${kind}`);
-  const tc = useT("seller.codes");
+  const tc = useCodesT();
   const phone = useMediaQuery(PHONE_QUERY) === true;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -1090,7 +1143,7 @@ function AnnounceDialog({
   code: SellerCode | null;
   onClose: () => void;
 }) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
   const action = useCodeAction();
@@ -1163,7 +1216,7 @@ function DeleteDialog({
   code: SellerCode | null;
   onClose: () => void;
 }) {
-  const t = useT("seller.codes");
+  const t = useCodesT();
   const errorText = useErrorText();
   const action = useCodeAction();
   const [shown, setShown] = useState(code);

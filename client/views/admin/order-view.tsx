@@ -44,9 +44,11 @@ import { PaymentBadge, ShipmentBadge } from "./order-badges";
 
 type Shipment = AdminOrder["shipments"][number];
 
-const PANEL =
+/** A detail page's white panel and its title row (the user and store
+ * pages share them). */
+export const PANEL =
   "bg-background max-md:border-muted md:border-border min-w-0 max-md:border-t-8 md:rounded-2xl md:border";
-const HEAD =
+export const HEAD =
   "md:border-border flex items-center gap-2.5 px-4 pt-4 pb-3 text-[15px] font-bold md:min-h-[60px] md:border-b md:px-5 md:py-0 md:text-[17px]";
 const isOpen = (status: string): status is keyof typeof NEXT => status in NEXT;
 

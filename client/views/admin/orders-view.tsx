@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight01Icon, Invoice01Icon } from "@hugeicons/core-free-icons";
+import { Invoice01Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import {
   parseAsInteger,
@@ -8,7 +8,7 @@ import {
   parseAsStringLiteral,
   useQueryStates,
 } from "nuqs";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
@@ -16,13 +16,11 @@ import { ResponsiveSelect } from "~/components/responsive-select";
 import { Swap } from "~/components/swap";
 import { ADMIN_NAV } from "~/config/nav";
 import { useMediaQuery } from "~/hooks/use-media-query";
-import { Link, useRouter } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatDayMonth } from "~/lib/dates";
 import { scrollToTop } from "~/lib/scroll-to-top";
 import { cn } from "~/lib/utils";
-import { Initials } from "~/modules/auth/components/initials";
 import { useAdminOrders } from "~/modules/admin/queries";
 import {
   ORDER_PAYMENTS,
@@ -34,15 +32,22 @@ import {
 } from "~/modules/admin/types";
 import { StoreLogo } from "~/modules/stores/components/store-logo";
 import { Button } from "~/ui/button";
-import { Icon } from "~/ui/icon";
-import { Ripple } from "~/ui/ripple";
 import { Tabs, TabsIndicator, TabsList } from "~/ui/tabs";
 import { Search } from "~/views/account/orders-view";
 import { RowsSkeleton, TabButton } from "~/views/seller/shipments-view";
 import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
+import { Cell, Person, PhoneRow, Row, Table, TD } from "./admin-parts";
 import { PaymentBadge, ShipmentBadge } from "./order-badges";
+
+const Money = ({ value }: { value: number }) => (
+  <AnimatedNumber
+    value={value}
+    money
+    className="font-price shrink-0 text-sm font-bold"
+  />
+);
 
 const params = {
   view: parseAsStringLiteral(ORDER_VIEWS).withDefault("orders"),
@@ -53,8 +58,6 @@ const params = {
 };
 /** The panel's own breakpoint, as the seller's shipments. */
 const PANEL_PHONE = "(max-width: 767.98px)";
-const TH = "text-muted-foreground h-11 px-3 text-start text-xs font-medium";
-const TD = "border-border h-[72px] border-t px-3 align-middle";
 const orderHref = (id: string) => `${ADMIN_NAV.orders.href}/${id}`;
 
 /**
@@ -279,165 +282,6 @@ export function AdminOrdersView() {
   );
 }
 
-/** Two lines in a cell: the main text and a grey one under it. */
-function Cell({
-  main,
-  sub,
-  bold,
-}: {
-  main: ReactNode;
-  sub: ReactNode;
-  bold?: boolean;
-}) {
-  return (
-    <>
-      <span className={cn("block truncate text-sm", bold && "font-semibold")}>
-        {main}
-      </span>
-      <small className="text-muted-foreground block truncate text-[13px]">
-        {sub}
-      </small>
-    </>
-  );
-}
-
-function Person({
-  name,
-  src,
-  sub,
-}: {
-  name: string;
-  src: string | null;
-  sub: string;
-}) {
-  return (
-    <span className="flex min-w-0 items-center gap-2.5">
-      <Initials name={name} src={src} className="size-8 text-[11px]" />
-      <span className="min-w-0">
-        <Cell main={name} sub={sub} />
-      </span>
-    </span>
-  );
-}
-
-function Table({
-  cols,
-  children,
-}: {
-  /** Name and width class; the last is the total, at the end. */
-  cols: [string, string?][];
-  children: ReactNode;
-}) {
-  const t = useT("admin.orders");
-  return (
-    <table className="w-full table-fixed border-collapse">
-      <thead>
-        <tr>
-          {cols.map(([name, width], i) => (
-            <th
-              key={name}
-              scope="col"
-              className={cn(
-                TH,
-                width,
-                i === 0 && "ps-5",
-                i === cols.length - 1 && "text-end",
-              )}
-            >
-              {name}
-            </th>
-          ))}
-          <th scope="col" className={cn(TH, "w-[64px] pe-5")}>
-            <span className="sr-only">{t("cols.open")}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
-  );
-}
-
-/** A desktop row that opens the order, ending with the chevron column. */
-function Row({
-  orderId,
-  number,
-  children,
-}: {
-  orderId: string;
-  number: string;
-  children: ReactNode;
-}) {
-  const t = useT("admin.orders");
-  const router = useRouter();
-  return (
-    <tr
-      onClick={() => router.push(orderHref(orderId))}
-      className="group/row hover:bg-muted/60 cursor-pointer transition-colors duration-200"
-    >
-      {children}
-      <td className={cn(TD, "pe-5")}>
-        <Link
-          href={orderHref(orderId)}
-          aria-label={t("open", { number })}
-          onClick={(e) => e.stopPropagation()}
-          className="text-faint group-hover/row:text-foreground focus-visible:ring-ring grid size-9 place-items-center rounded-[10px] transition-[color,translate] duration-200 outline-none group-hover/row:translate-x-[3px] focus-visible:ring-2 rtl:group-hover/row:-translate-x-[3px]"
-        >
-          <Icon icon={ArrowRight01Icon} size={18} flip />
-        </Link>
-      </td>
-    </tr>
-  );
-}
-
-/** A phone row: title and total, a grey line, the status pill, and the
- * chevron that says it opens (owner, 2026-12-24). */
-function PhoneRow({
-  orderId,
-  title,
-  sub,
-  amount,
-  badge,
-}: {
-  orderId: string;
-  title: ReactNode;
-  sub: ReactNode;
-  amount: number;
-  badge: ReactNode;
-}) {
-  return (
-    <li className="border-border border-t first:border-t-0">
-      <Link
-        href={orderHref(orderId)}
-        className="focus-visible:ring-ring relative flex items-center gap-3 py-3.5 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
-      >
-        <Ripple />
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex items-center justify-between gap-3">
-            <b className="truncate text-sm font-semibold">{title}</b>
-            <AnimatedNumber
-              value={amount}
-              money
-              className="font-price shrink-0 text-sm font-bold"
-            />
-          </span>
-          <span className="flex items-center justify-between gap-3">
-            <small className="text-muted-foreground truncate text-[13px]">
-              {sub}
-            </small>
-            {badge}
-          </span>
-        </span>
-        <Icon
-          icon={ArrowRight01Icon}
-          size={18}
-          flip
-          className="text-faint shrink-0"
-        />
-      </Link>
-    </li>
-  );
-}
-
 function OrderRows({ rows, phone }: { rows: AdminOrderRow[]; phone: boolean }) {
   const t = useT("admin.orders");
   const locale = useLocale() as Locale;
@@ -447,7 +291,7 @@ function OrderRows({ rows, phone }: { rows: AdminOrderRow[]; phone: boolean }) {
         {rows.map((o) => (
           <PhoneRow
             key={o.id}
-            orderId={o.id}
+            href={orderHref(o.id)}
             title={o.number}
             sub={
               <>
@@ -455,7 +299,7 @@ function OrderRows({ rows, phone }: { rows: AdminOrderRow[]; phone: boolean }) {
                 {formatDayMonth(o.createdAt, locale)}
               </>
             }
-            amount={o.total}
+            end={<Money value={o.total} />}
             badge={<PaymentBadge status={o.status} />}
           />
         ))}
@@ -473,7 +317,11 @@ function OrderRows({ rows, phone }: { rows: AdminOrderRow[]; phone: boolean }) {
       ]}
     >
       {rows.map((o) => (
-        <Row key={o.id} orderId={o.id} number={o.number}>
+        <Row
+          key={o.id}
+          href={orderHref(o.id)}
+          label={t("open", { number: o.number })}
+        >
           <td className={cn(TD, "ps-5")}>
             <Cell
               bold
@@ -532,7 +380,7 @@ function ShipmentRows({
         {rows.map((s) => (
           <PhoneRow
             key={s.id}
-            orderId={s.orderId}
+            href={orderHref(s.orderId)}
             title={
               <>
                 {s.orderNumber} · <bdi>{s.store.name}</bdi>
@@ -544,7 +392,7 @@ function ShipmentRows({
                 {formatDayMonth(s.createdAt, locale)}
               </>
             }
-            amount={s.subtotal}
+            end={<Money value={s.subtotal} />}
             badge={<ShipmentBadge status={s.status} />}
           />
         ))}
@@ -562,7 +410,11 @@ function ShipmentRows({
       ]}
     >
       {rows.map((s) => (
-        <Row key={s.id} orderId={s.orderId} number={s.orderNumber}>
+        <Row
+          key={s.id}
+          href={orderHref(s.orderId)}
+          label={t("open", { number: s.orderNumber })}
+        >
           <td className={cn(TD, "ps-5")}>
             <Cell
               bold

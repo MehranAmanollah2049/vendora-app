@@ -43,6 +43,12 @@ import type {
   ModerationType,
   OrderView,
   SuggestionTab,
+  AdminStore,
+  AdminStoreRow,
+  AdminStoresMeta,
+  AdminUser,
+  AdminUserRow,
+  StoreTab,
 } from "./types";
 
 export const adminKeys = {
@@ -90,6 +96,16 @@ export const adminKeys = {
   ) => ["admin", "requests", type, status, page] as const,
   suggestionList: (tab: SuggestionTab, page: number | "all", locale: string) =>
     ["admin", "suggestions", tab, page, locale] as const,
+  users: ["admin", "users"] as const,
+  userList: (q: string, role: string, page: number | "all") =>
+    ["admin", "users", "list", q, role, page] as const,
+  user: (id: string) => ["admin", "users", "one", id] as const,
+  userOrders: (id: string, page: number | "all") =>
+    ["admin", "users", "orders", id, page] as const,
+  stores: ["admin", "stores"] as const,
+  storeList: (tab: StoreTab, page: number | "all") =>
+    ["admin", "stores", "list", tab, page] as const,
+  store: (id: string) => ["admin", "stores", "one", id] as const,
 };
 
 /** Only admins may ask (PRD §2). */
@@ -512,6 +528,126 @@ export function useRequestAction(id: string) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: adminKeys.requests }),
         queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
+      ]),
+  });
+}
+
+/** Users: a page on desktop, every page so far on phones (`null`). */
+export function useAdminUsers(
+  q: string,
+  role: string,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.userList(q, role, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminUserRow, PageMeta>(
+        `/admin/users?${new URLSearchParams({
+          ...(q && { q }),
+          ...(role && { role }),
+          page: String(pageParam),
+        })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminUser(id: string) {
+  const query = useQuery({
+    queryKey: adminKeys.user(id),
+    queryFn: ({ signal }) =>
+      api.get<AdminUser>(`/admin/users/${id}`, { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** One buyer's orders, as the Orders page lists them. */
+export function useUserOrders(id: string, page: number | null, on: boolean) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.userOrders(id, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminOrderRow, AdminOrdersMeta>(
+        `/admin/orders?buyer=${id}&page=${pageParam}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The admin role or sign-in access of one user. */
+export function useUserAction(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: {
+      role?: "user" | "admin";
+      status?: AdminUserRow["status"];
+    }) => api.patch<void>(`/admin/users/${id}`, patch),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: adminKeys.users }),
+  });
+}
+
+/** Stores: a page on desktop, every page so far on phones (`null`). */
+export function useAdminStores(
+  tab: StoreTab,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.storeList(tab, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminStoreRow, AdminStoresMeta>(
+        `/admin/stores?${new URLSearchParams({
+          ...(tab !== "all" && { status: tab }),
+          page: String(pageParam),
+        })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminStore(id: string) {
+  const query = useQuery({
+    queryKey: adminKeys.store(id),
+    queryFn: ({ signal }) =>
+      api.get<AdminStore>(`/admin/stores/${id}`, { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** Suspend (with the reason) or activate; the storefront refetches too. */
+export function useStoreAction(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      patch: { status: "suspended"; reason: string } | { status: "active" },
+    ) => api.patch<void>(`/admin/stores/${id}`, patch),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.stores }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.users }),
       ]),
   });
 }

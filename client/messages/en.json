@@ -1273,6 +1273,12 @@
           "title": "{kind, select, seller {Your seller request was not approved} admin {Your admin request was not approved} other {Your store stays open}}",
           "body": "{reason}"
         }
+      },
+      "role": {
+        "changed": {
+          "title": "{role, select, admin {You're an admin now} other {You're no longer an admin}}",
+          "body": "{role, select, admin {The admin panel is in your account menu.} other {An admin changed your role. Your account works as before.}}"
+        }
       }
     }
   },
@@ -1408,7 +1414,10 @@
       "telegramNotLinked": "No account uses this Telegram yet. Sign in another way, then connect it in your profile.",
       "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again.",
       "storeBusy": "This store still has shipments to finish.",
-      "featuredFull": "16 brands are featured already. Remove one first."
+      "featuredFull": "16 brands are featured already. Remove one first.",
+      "ownAccount": "You can't change your own role or access.",
+      "lastAdmin": "This is the last active admin. Make someone else an admin first.",
+      "storeSuspended": "Your store is suspended, so its panel is read-only."
     },
     "emailChanged": {
       "pageTitle": "Confirm your email · Vendora",
@@ -2171,7 +2180,8 @@
       "nonePaused": "Nothing ticked is paused",
       "selectMode": "Select",
       "done": "Done",
-      "pickFirst": "Tick offers first"
+      "pickFirst": "Tick offers first",
+      "suspended": "Store suspended"
     },
     "products": {
       "title": "My products",
@@ -2708,8 +2718,7 @@
         "total": "Total",
         "shipment": "Shipment",
         "store": "Store",
-        "status": "Status",
-        "open": "Open"
+        "status": "Status"
       },
       "open": "Open {number}",
       "shipmentCount": "{count, plural, one {# shipment} other {# shipments}}",
@@ -3236,6 +3245,152 @@
         "store": "Store",
         "decision": "Decision",
         "decided": "Decided"
+      }
+    },
+    "openCol": "Open",
+    "users": {
+      "title": "Users",
+      "intro": "Everyone with an account. Sellers and admins are users too.",
+      "search": "Search name or email",
+      "role": "Role",
+      "allRoles": "All roles",
+      "roles": {
+        "user": "User",
+        "seller": "Seller",
+        "admin": "Admin"
+      },
+      "rolesPlural": {
+        "user": "Users",
+        "seller": "Sellers",
+        "admin": "Admins"
+      },
+      "active": "Active",
+      "deactivated": "Deactivated",
+      "empty": "No users yet",
+      "emptyText": "New accounts show up here.",
+      "noMatch": "No users match",
+      "noMatchText": "Try another name, email or role.",
+      "you": "{name} (you)",
+      "open": "Open {name}",
+      "cols": {
+        "user": "User",
+        "role": "Role",
+        "joined": "Joined",
+        "status": "Status",
+        "orders": "Orders",
+        "wallet": "Wallet"
+      },
+      "one": "User",
+      "all": "All users",
+      "loadFailedOne": "Couldn't load this user",
+      "retry": "Try again",
+      "joined": "Joined {date}",
+      "orders": "Orders",
+      "orderCount": "{count, plural, one {# order} other {# orders}}",
+      "ordersFailed": "Couldn't load the orders",
+      "noOrders": "No orders yet.",
+      "store": "Store",
+      "storeLine": "{city} · {count, plural, one {# sale} other {# sales}}",
+      "wallet": "Wallet",
+      "access": "Access",
+      "admin": "Admin",
+      "adminHint": "Full access to this panel",
+      "remove": "Remove",
+      "makeAdmin": "Make admin",
+      "removeAdmin": "Remove admin",
+      "canSignIn": "Can sign in",
+      "ownGuard": "You can't remove your own admin role or deactivate yourself.",
+      "deactivate": "Deactivate",
+      "activate": "Let them sign in",
+      "confirm": {
+        "makeTitle": "Make {name} an admin?",
+        "makeText": "They get full access to this panel at once.",
+        "removeTitle": "Remove {name} as admin?",
+        "removeText": "They lose access to this panel at once.",
+        "offTitle": "Deactivate {name}?",
+        "offText": "They're signed out everywhere and can't sign in until you allow it again.",
+        "onTitle": "Let {name} sign in?",
+        "onText": "They can sign in again with their usual details."
+      },
+      "madeToast": "{name} is an admin now",
+      "removedToast": "{name} is no longer an admin",
+      "offToast": "{name} is deactivated and signed out everywhere",
+      "onToast": "{name} can sign in again"
+    },
+    "stores": {
+      "title": "Stores",
+      "intro": "A suspended store's offers leave the store; its owner sees the seller panel read-only.",
+      "tabsLabel": "Store status",
+      "tabs": {
+        "all": "All",
+        "active": "Active",
+        "suspended": "Suspended"
+      },
+      "active": "Active",
+      "suspended": "Suspended",
+      "platform": "Platform store · all admins",
+      "noRatings": "No ratings",
+      "ratings": "{count, plural, one {# rating} other {# ratings}}",
+      "sales": "{count, plural, one {# sale} other {# sales}}",
+      "pending": "{amount} pending",
+      "pendingRich": "<n></n> pending",
+      "empty": "No stores here",
+      "emptyText": "Stores open when you approve seller requests.",
+      "open": "Open {name}",
+      "cols": {
+        "store": "Store",
+        "rating": "Rating",
+        "status": "Status",
+        "sales": "Sales",
+        "balance": "Balance"
+      },
+      "one": "Store",
+      "all": "All stores",
+      "loadFailedOne": "Couldn't load this store",
+      "retry": "Try again",
+      "numbers": "Numbers",
+      "products": "Products",
+      "offers": "Offers",
+      "contact": "Contact",
+      "email": "Email",
+      "phone": "Phone",
+      "balance": "Balance",
+      "owner": "Owner",
+      "status": "Status",
+      "platformNote": "Vendora is the platform's own store; it can't be suspended.",
+      "activeNote": "Its offers are in the store.",
+      "suspendedNote": "Its offers are hidden. Reason: {reason}",
+      "suspend": "Suspend store",
+      "activate": "Activate store",
+      "view": "View store page",
+      "suspendTitle": "Suspend {name}?",
+      "suspendText": "Its offers leave the store at once. The owner reads your reason.",
+      "presets": {
+        "fake": "Fake reviews on several products.",
+        "shipping": "Orders keep shipping late or not at all.",
+        "listings": "Listings break the selling rules."
+      },
+      "suspendedToast": "{name} is suspended. Its offers left the store.",
+      "activateTitle": "Activate {name}?",
+      "activateText": "Its offers come back to the store at once.",
+      "activatedToast": "{name} is active again. Its offers are back."
+    },
+    "codes": {
+      "intro": "Platform codes work on every store. Vendora pays the discount, never the seller.",
+      "loadFailed": "Couldn't load the codes",
+      "emptyTitle": "No platform codes yet",
+      "emptyText": "Create one for a sale or for new buyers.",
+      "allProducts": "Every store's products",
+      "audience": "{count, plural, one {# buyer} other {# buyers}} with promotions on get it in their notifications.",
+      "audienceLater": "{count, plural, one {# buyer} other {# buyers}} with promotions on get it in their notifications on {date}.",
+      "announceText": "{count, plural, one {# buyer} other {# buyers}} who turned on promotions get it in their notifications. You can announce a code once.",
+      "announceTextLater": "{count, plural, one {# buyer} other {# buyers}} who turned on promotions get it in their notifications on {date}, when the code starts. You can announce a code once.",
+      "fine": "The code works on every store, and Vendora pays for the discount.",
+      "given": "{amount} given",
+      "stats": {
+        "redemptions": "Redemptions, 30 days",
+        "given": "Discount given",
+        "active": "Active codes"
       }
     }
   }

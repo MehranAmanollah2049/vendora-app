@@ -533,7 +533,9 @@ function OfferStatus({ offer, size }: { offer: SellerOffer; size?: "sm" }) {
       ? (["ok", "active"] as const)
       : offer.status === "paused"
         ? (["off", "paused"] as const)
-        : (["wait", "inReview"] as const);
+        : offer.status === "suspended"
+          ? (["off", "suspended"] as const)
+          : (["wait", "inReview"] as const);
   return (
     <StatusBadge tone={tone} size={size}>
       {t(key)}

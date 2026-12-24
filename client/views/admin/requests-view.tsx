@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight01Icon,
   InformationCircleIcon,
   SecurityCheckIcon,
   UserCheck01Icon,
@@ -12,6 +13,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "~/components/empty-state";
 import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
+import { Link } from "~/i18n/navigation";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -30,6 +32,7 @@ import { StoreLogo } from "~/modules/stores/components/store-logo";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
+import { Ripple } from "~/ui/ripple";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { RowsSkeleton } from "~/views/seller/shipments-view";
 import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
@@ -41,9 +44,11 @@ import {
   LoadError,
   Panel,
   PanelTabs,
+  Row,
 } from "./admin-parts";
 import { ReasonDialog, useConfirm } from "./product-parts";
 import { PANEL_PHONE } from "./suggestions-view";
+import { userHref } from "./users-view";
 
 const params = {
   type: parseAsStringLiteral(REQUEST_TYPES).withDefault("seller"),
@@ -390,6 +395,8 @@ function DecidedTable({
   type: RequestType;
 }) {
   const t = useT("admin.requests");
+  const ta = useT("admin");
+  const tu = useT("admin.users");
   const d = useDecision();
   return (
     <table className="w-full table-fixed border-collapse">
@@ -404,14 +411,21 @@ function DecidedTable({
           <th scope="col" className={cn(TH, "w-[300px]")}>
             {t("cols.decision")}
           </th>
-          <th scope="col" className={cn(TH, "w-[170px] pe-5")}>
+          <th scope="col" className={cn(TH, "w-[170px]")}>
             {t("cols.decided")}
+          </th>
+          <th scope="col" className={cn(TH, "w-[64px] pe-5")}>
+            <span className="sr-only">{ta("openCol")}</span>
           </th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.id}>
+          <Row
+            key={r.id}
+            href={userHref(r.user.id)}
+            label={tu("open", { name: r.user.name })}
+          >
             <td className={cn(TD, "ps-5")}>
               <Person request={r} sub={r.user.email} />
             </td>
@@ -426,13 +440,13 @@ function DecidedTable({
                 )}
               </span>
             </td>
-            <td className={cn(TD, "pe-5")}>
+            <td className={TD}>
               <span className="block truncate text-sm">{d.when(r)}</span>
               <small className="text-muted-foreground block truncate text-[13px]">
                 {d.by(r)}
               </small>
             </td>
-          </tr>
+          </Row>
         ))}
       </tbody>
     </table>
@@ -442,26 +456,38 @@ function DecidedTable({
 function DecidedRow({ request: r }: { request: AdminRequest }) {
   const d = useDecision();
   return (
-    <li className="border-border flex items-center gap-3 border-t px-4 py-3">
-      <Initials
-        name={r.user.name}
-        src={r.user.avatarUrl}
-        className="size-10 shrink-0 text-[13px]"
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-center justify-between gap-3">
-          <b className="truncate text-sm font-semibold">{r.user.name}</b>
-          {d.badge(r)}
-        </span>
-        <small className="text-muted-foreground truncate text-[13px]">
-          {d.what(r)} · {d.by(r)}
-        </small>
-        {r.reason && (
-          <small className="text-muted-foreground truncate text-xs">
-            {r.reason}
+    <li className="border-border border-t">
+      <Link
+        href={userHref(r.user.id)}
+        className="focus-visible:ring-ring relative flex items-center gap-3 py-3 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      >
+        <Ripple />
+        <Initials
+          name={r.user.name}
+          src={r.user.avatarUrl}
+          className="size-10 shrink-0 text-[13px]"
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-center justify-between gap-3">
+            <b className="truncate text-sm font-semibold">{r.user.name}</b>
+            {d.badge(r)}
+          </span>
+          <small className="text-muted-foreground truncate text-[13px]">
+            {d.what(r)} · {d.by(r)}
           </small>
-        )}
-      </span>
+          {r.reason && (
+            <small className="text-muted-foreground truncate text-xs">
+              {r.reason}
+            </small>
+          )}
+        </span>
+        <Icon
+          icon={ArrowRight01Icon}
+          size={18}
+          flip
+          className="text-faint shrink-0"
+        />
+      </Link>
     </li>
   );
 }

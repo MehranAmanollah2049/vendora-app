@@ -406,3 +406,69 @@ export type AdminRequest = {
 export type AdminRequestsMeta = PageMeta & {
   counts: Record<RequestType, number>;
 };
+
+/** A row of `GET /admin/users` (10J). */
+export type AdminUserRow = {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  /** `seller`: a user with a store; an admin with one is an admin. */
+  role: UserRole;
+  status: "active" | "deactivated";
+  store: { id: string; name: string } | null;
+  /** Orders they paid for (refunded ones too). */
+  orders: number;
+  /** Wallet balance, cents. */
+  wallet: number;
+  createdAt: string;
+  /** The admin asking. */
+  me: boolean;
+};
+
+export const USER_ROLES = ["user", "seller", "admin"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+/** `GET /admin/users/:id`. */
+export type AdminUser = Omit<AdminUserRow, "store"> & {
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    logo: string | null;
+    city: string;
+    salesCount: number;
+    status: "active" | "suspended";
+  } | null;
+};
+
+export const STORE_TABS = ["all", "active", "suspended"] as const;
+export type StoreTab = (typeof STORE_TABS)[number];
+
+/** A row of `GET /admin/stores` (10K). */
+export type AdminStoreRow = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  isPlatform: boolean;
+  status: "active" | "suspended";
+  /** Why it was suspended. */
+  reason: string | null;
+  owner: { id: string; name: string; avatarUrl: string | null } | null;
+  city: string;
+  rating: { avg: number; count: number };
+  salesCount: number;
+  /** Cents; `null` for Vendora. */
+  balance: { available: number; pending: number } | null;
+  createdAt: string;
+};
+
+export type AdminStoresMeta = PageMeta & { counts: Record<StoreTab, number> };
+
+/** `GET /admin/stores/:id`. */
+export type AdminStore = AdminStoreRow & {
+  contact: { email: string; phone: string };
+  productCount: number;
+  offerCount: number;
+};
