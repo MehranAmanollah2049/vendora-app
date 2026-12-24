@@ -43,6 +43,8 @@ const productSchema = new Schema<ProductFields>(
       storeId: { type: Schema.Types.ObjectId, default: null },
     },
     rejectReason: String,
+    /** When auto-process moves it on (PRD §4.13). */
+    autoAt: Date,
     mergedInto: Schema.Types.ObjectId,
     stats: {
       ratingAvg: count,

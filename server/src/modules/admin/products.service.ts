@@ -12,6 +12,7 @@ import {
 } from "../../lib/errors.js";
 import { LOCALES, localize, type Locale } from "../../lib/locale.js";
 import { searchTextOf, wordPatterns } from "../../lib/search.js";
+import { scheduleAuto, waitingAt } from "../autoprocess/auto-schedule.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { Offer } from "../catalog/offer.model.js";
@@ -138,7 +139,7 @@ export async function listAdminProducts(
   const [products, counts, senders] = await Promise.all([
     Product.find({ ...TAB_FILTER[tab], ...narrow })
       .select(
-        "slug title images brandId categoryId stats status rejectReason createdBy colors createdAt",
+        "slug title images brandId categoryId stats status rejectReason createdBy colors createdAt autoAt",
       )
       .sort({ createdAt: order, _id: order })
       .skip((page - 1) * ADMIN_PRODUCTS_PER_PAGE)
@@ -183,6 +184,7 @@ export async function listAdminProducts(
         newColors: p.colors.filter((c) => c.status === "pending").length,
         offerCount: offers.find((o) => o._id.equals(p._id))?.n ?? 0,
         createdAt: p.createdAt.toISOString(),
+        autoAt: waitingAt(p),
       };
     }),
     total: counts[tab],
@@ -255,6 +257,7 @@ export async function getAdminProduct(
   return {
     ...head(product),
     status: product.status,
+    autoAt: waitingAt(product),
     reason:
       product.status === "rejected" ? (product.rejectReason ?? null) : null,
     category: path.map((c) => name(c.name)),
@@ -436,6 +439,7 @@ export async function reopenProduct(id: string): Promise<void> {
     }
     tellStore(session, product);
   });
+  await scheduleAuto("product", product._id);
 }
 
 /** Hides a live product from the store, or shows it again. */

@@ -76,8 +76,18 @@ describe("parseEnv", () => {
     ]);
   });
 
-  it("refuses a driver that isn't built yet", () => {
+  it("needs the QStash keys and the server's address for the qstash driver", () => {
     expect(problemsFor({ ...TEST_ENV, JOB_DRIVER: "qstash" })).toEqual([
+      expect.stringMatching(/^SERVER_URL:/),
+      expect.stringMatching(/^QSTASH_URL:/),
+      expect.stringMatching(/^QSTASH_TOKEN:/),
+      expect.stringMatching(/^QSTASH_CURRENT_SIGNING_KEY:/),
+      expect.stringMatching(/^QSTASH_NEXT_SIGNING_KEY:/),
+    ]);
+  });
+
+  it("refuses a driver that isn't built", () => {
+    expect(problemsFor({ ...TEST_ENV, JOB_DRIVER: "cron" })).toEqual([
       expect.stringMatching(/^JOB_DRIVER:/),
     ]);
   });

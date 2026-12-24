@@ -23,6 +23,7 @@
     "db:seed:demo": "tsx seed/run.ts"
   },
   "dependencies": {
+    "@upstash/qstash": "^2.13.0",
     "@vercel/functions": "3.13.0",
     "argon2": "0.45.2",
     "cookie-parser": "1.4.7",

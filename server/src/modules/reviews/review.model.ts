@@ -30,6 +30,7 @@ export type ReviewFields = PostTranslations<{
   status: "pending" | "approved" | "rejected" | "hidden";
   /** Why an admin rejected or hid it. */
   reason?: string;
+  autoAt?: Date;
   /** Who decided last (an admin, or auto-process) and when (PRD §12.8). */
   decidedBy?: Types.ObjectId | "auto";
   decidedAt?: Date;
@@ -60,6 +61,8 @@ const reviewSchema = new Schema<ReviewFields>(
       default: "pending",
     },
     reason: String,
+    /** When auto-process moves it on (PRD §4.13). */
+    autoAt: Date,
     decidedBy: Schema.Types.Mixed,
     decidedAt: Date,
   },

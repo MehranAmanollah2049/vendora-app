@@ -31,6 +31,7 @@ import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
 import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
 import { storeRoutes } from "./modules/stores/store.routes.js";
+import { jobRoutes } from "./modules/autoprocess/jobs.routes.js";
 import { webhookRoutes } from "./modules/payments/webhook.routes.js";
 import { uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { listRoutes } from "./modules/lists/list.routes.js";
@@ -73,12 +74,23 @@ export function createApp() {
     res.setHeader("X-API-Version", String(API_VERSION));
     next();
   });
-  app.use(express.json({ limit: "100kb" }));
+  app.use(
+    express.json({
+      limit: "100kb",
+      // QStash signs the body as sent (PRD §6).
+      verify: (req, _res, buf) => {
+        if (req.url?.includes("/internal/jobs/")) {
+          (req as express.Request).rawBody = buf.toString("utf8");
+        }
+      },
+    }),
+  );
   app.use(cookieParser());
 
   const api = express.Router();
   // Called by machines, which prove who they are themselves.
   api.use(webhookRoutes);
+  api.use(jobRoutes);
   // Every state-changing request must come from the client (PRD §6).
   api.use(checkOrigin);
   // Health reports a down database itself instead of failing here.

@@ -18,6 +18,7 @@ export type AnswerFields = PostTranslations<{ body: string }> & {
   status: QuestionFields["status"];
   /** Why an admin rejected or hid it. */
   reason?: string;
+  autoAt?: Date;
   /** Who decided last (an admin, or auto-process) and when (PRD §12.8). */
   decidedBy?: Types.ObjectId | "auto";
   decidedAt?: Date;
@@ -37,6 +38,8 @@ const answerSchema = new Schema<AnswerFields>(
     dislikes: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: POST_STATUSES, default: "pending" },
     reason: String,
+    /** When auto-process moves it on (PRD §4.13). */
+    autoAt: Date,
     decidedBy: Schema.Types.Mixed,
     decidedAt: Date,
   },

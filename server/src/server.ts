@@ -19,6 +19,9 @@ const { resumeExpiries } = await import("./modules/orders/order.service.js");
 const { resumeAnnouncements } =
   await import("./modules/seller/codes.service.js");
 const { logger } = await import("./lib/logger.js");
+const { rescheduleAll } =
+  await import("./modules/autoprocess/autoprocess.service.js");
+const { readSettings } = await import("./modules/settings/settings.service.js");
 
 const env = getEnv();
 
@@ -27,6 +30,8 @@ try {
   logger.info("connected to MongoDB");
   await resumeExpiries();
   await resumeAnnouncements();
+  // The local driver's timers ended with the last process (PRD §8.2).
+  if (env.JOB_DRIVER === "local") await rescheduleAll(await readSettings());
 } catch (error) {
   // Keep serving: GET /health reports db "down" and retries the connection.
   logger.error(

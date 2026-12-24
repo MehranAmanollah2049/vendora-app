@@ -6,6 +6,8 @@ declare global {
     interface Request {
       /** Set by `authenticate`; read it through `authOf(req)`. */
       auth?: { user: UserDocument; session: SessionDocument };
+      /** The body as sent, for the QStash signature (only on `/internal/`). */
+      rawBody?: string;
     }
   }
 }

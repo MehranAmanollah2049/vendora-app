@@ -19,26 +19,35 @@ const TOP_STORES = 5;
 
 /** The waiting items of some collections, as one queue. */
 async function queue(
-  models: Model<{ createdAt: Date }>[],
+  models: Model<{ createdAt: Date; autoAt?: Date }>[],
   waiting: Record<string, unknown> = { status: "pending" },
 ): Promise<Queue> {
   const parts = await Promise.all(
     models.map(async (m) => {
-      const [count, oldest] = await Promise.all([
+      const [count, oldest, next] = await Promise.all([
         m.countDocuments(waiting),
         m.findOne(waiting).sort({ createdAt: 1 }).select("createdAt").lean(),
+        m
+          .findOne({ ...waiting, autoAt: trusted({ $exists: true }) })
+          .sort({ autoAt: 1 })
+          .select("autoAt")
+          .lean(),
       ]);
-      return { count, oldest: oldest?.createdAt };
+      return { count, oldest: oldest?.createdAt, next: next?.autoAt };
     }),
   );
-  const dates = parts.flatMap((p) => (p.oldest ? [p.oldest.getTime()] : []));
+  const first = (dates: (Date | undefined)[]) => {
+    const times = dates.flatMap((d) => (d ? [d.getTime()] : []));
+    return times.length ? new Date(Math.min(...times)).toISOString() : null;
+  };
   return {
     count: parts.reduce((sum, p) => sum + p.count, 0),
-    oldest: dates.length ? new Date(Math.min(...dates)).toISOString() : null,
+    oldest: first(parts.map((p) => p.oldest)),
+    next: first(parts.map((p) => p.next)),
   };
 }
 
-const as = (m: unknown) => m as Model<{ createdAt: Date }>;
+const as = (m: unknown) => m as Model<{ createdAt: Date; autoAt?: Date }>;
 
 /** The admin panel frame (PRD §12.8): the Auto-process strip and the counts
  * of the queues in the nav and in "Waiting for you". */

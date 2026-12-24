@@ -6,6 +6,7 @@ import { trusted, Types, type ClientSession, type Model } from "mongoose";
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { AppError, NotFoundError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
+import { scheduleAuto, waitingAt } from "../autoprocess/auto-schedule.js";
 import { Product } from "../catalog/product.model.js";
 import { notify } from "../notifications/notification.service.js";
 import type { NotificationContent } from "../notifications/notification.types.js";
@@ -196,6 +197,7 @@ export async function listModeration(
             };
           }),
         createdAt: p.createdAt.toISOString(),
+        autoAt: waitingAt(p),
       },
     ];
   });
@@ -393,6 +395,7 @@ export async function reopenPost(
     $set: { status: "pending" },
     $unset: { reason: 1, decidedBy: 1, decidedAt: 1 },
   });
+  await scheduleAuto(type, oid(id));
 }
 
 const oid = (id: string) => new Types.ObjectId(id);

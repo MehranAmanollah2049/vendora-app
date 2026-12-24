@@ -2,10 +2,13 @@ import type { RequestHandler } from "express";
 
 import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
+import {
+  saveSettings,
+  sweepOverdue,
+} from "../autoprocess/autoprocess.service.js";
 import { createProduct } from "../seller/new-product.service.js";
 import {
   readSettings,
-  updateSettings,
   type Settings,
   type SettingsPatch,
 } from "../settings/settings.service.js";
@@ -498,8 +501,11 @@ export const settingsController: RequestHandler = async (_req, res) => {
 };
 export const updateSettingsController: RequestHandler = async (req, res) => {
   res.json({
-    data: settingsOf(await updateSettings(req.body as SettingsPatch)),
+    data: settingsOf(await saveSettings(req.body as SettingsPatch)),
   });
+};
+export const sweepController: RequestHandler = async (_req, res) => {
+  res.json({ data: { moved: await sweepOverdue() } });
 };
 export const demoResetController = done(() => resetDemo());
 

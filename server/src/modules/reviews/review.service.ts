@@ -8,6 +8,7 @@ import {
 } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { pageOf, rankItems } from "../../lib/ranked-page.js";
+import { scheduleAuto } from "../autoprocess/auto-schedule.js";
 import { refreshRating } from "../catalog/product-stats.service.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
@@ -434,6 +435,9 @@ export async function saveReview(
         afterCommit(session, "review translation", () =>
           translatePost("review", review!._id),
         );
+        afterCommit(session, "auto-process", () =>
+          scheduleAuto("review", review!._id),
+        );
         return { id: review!.id, status: "pending", created: true };
       }
       // A store's page only offers what has no review: its list was old.
@@ -453,6 +457,9 @@ export async function saveReview(
       await own.save({ session });
       afterCommit(session, "review translation", () =>
         translatePost("review", own._id),
+      );
+      afterCommit(session, "auto-process", () =>
+        scheduleAuto("review", own._id),
       );
       if (wasPublic) await refreshRatings(own, session);
       return { id: own.id, status: "pending", created: false };

@@ -30,6 +30,7 @@ export type ProductFields = {
   status: (typeof PRODUCT_STATUSES)[number];
   createdBy: { userId: Types.ObjectId; storeId?: Types.ObjectId | null };
   rejectReason?: string;
+  autoAt?: Date;
   mergedInto?: Types.ObjectId;
   /** Cached (PRD §4.5). */
   stats: {

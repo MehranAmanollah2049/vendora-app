@@ -10,6 +10,7 @@ import {
   NotFoundError,
 } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
+import { autoLater } from "../autoprocess/auto-schedule.js";
 import { userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import type { UserFields } from "../users/user.types.js";
@@ -140,6 +141,7 @@ export async function sendRequest(
     });
     const saved = request.toObject();
     announce(saved);
+    autoLater("request", saved._id);
     return toPublicRequest(saved);
   } catch (error) {
     if (isDuplicateKeyError(error)) {

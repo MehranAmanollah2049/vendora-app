@@ -169,6 +169,7 @@ export async function listAdminShipments({
       orderNumber: order?.number ?? "",
       createdAt: s.createdAt.toISOString(),
       status: s.status,
+      autoAt: s.autoAt?.toISOString() ?? null,
       store: {
         id: s.storeId.toHexString(),
         name: shop?.name ?? "",

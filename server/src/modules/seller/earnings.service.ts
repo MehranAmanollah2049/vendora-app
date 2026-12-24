@@ -5,6 +5,7 @@ import { trusted, type Types } from "mongoose";
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { realtime } from "../../lib/drivers/realtime.js";
 import { isDuplicateKeyError } from "../../lib/errors.js";
+import { scheduleAuto } from "../autoprocess/auto-schedule.js";
 import { Order } from "../orders/order.model.js";
 import { Shipment } from "../orders/shipment.model.js";
 import { storeChannel } from "../realtime/realtime.service.js";
@@ -181,6 +182,9 @@ export async function requestWithdrawal(
         kind: "withdrawal",
         ref: { withdrawalId: withdrawal!._id },
       });
+      afterCommit(session, "auto-process", () =>
+        scheduleAuto("withdrawal", withdrawal!._id),
+      );
       afterCommit(session, "withdrawal event", () =>
         realtime().publish(storeChannel(storeId), "withdrawal.updated", {
           id: withdrawal!._id.toHexString(),

@@ -7,6 +7,7 @@ import { realtime } from "../../lib/drivers/realtime.js";
 import { NotFoundError } from "../../lib/errors.js";
 import { localePath, type Locale } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
+import { scheduleAuto } from "../autoprocess/auto-schedule.js";
 import { Cart } from "../cart/cart.model.js";
 import { sellStock } from "../catalog/offer-stock.service.js";
 import { addSales } from "../catalog/product-stats.service.js";
@@ -105,6 +106,11 @@ export async function payOrder(
     .lean();
   const params = { number: order.number };
   const link = orderLink(orderId);
+  for (const s of shipments) {
+    afterCommit(session, "auto-process", () =>
+      scheduleAuto("shipment", s._id, "paid"),
+    );
+  }
   afterCommit(session, "order event", async () => {
     await realtime().publish(userChannel(userId), "order.updated", {
       id: orderId.toHexString(),

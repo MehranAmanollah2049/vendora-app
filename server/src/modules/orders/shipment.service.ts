@@ -6,6 +6,7 @@ import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { sendMail } from "../../lib/drivers/mail.js";
 import { orderShippedEmail } from "../../lib/email-templates.js";
 import { AppError, ConflictError, NotFoundError } from "../../lib/errors.js";
+import { scheduleAuto } from "../autoprocess/auto-schedule.js";
 import { notify } from "../notifications/notification.service.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
@@ -94,9 +95,10 @@ export async function advanceShipment(
     // Someone else moved it meanwhile (the buyer cancelled, auto-process).
     if (!s) throw invalid();
     let orderStatus = "paid" as Awaited<ReturnType<typeof settleOrder>>;
+    let releasedTo: Types.ObjectId | null = null;
     if (status === "delivered") {
       const store = await Store.findById(storeId)
-        .select("isPlatform")
+        .select("isPlatform ownerId")
         .session(session)
         .lean();
       const owner = store?.isPlatform
@@ -125,6 +127,8 @@ export async function advanceShipment(
         { session },
       );
       orderStatus = await settleOrder(s.orderId, session);
+      // The seller didn't do it, so tell them (PRD §4.13, §4.19).
+      if (actor.by === "auto") releasedTo = store?.ownerId ?? null;
     }
     const order = (await Order.findById(s.orderId)
       .select("userId number totals")
@@ -138,6 +142,13 @@ export async function advanceShipment(
         order: { id: order._id, userId: order.userId, status: orderStatus },
       }),
     );
+    // A step by hand cancels the pending job (it no-ops) and starts the
+    // next timer from now (PRD §4.13).
+    afterCommit(session, "auto-process", () =>
+      status === "delivered"
+        ? Promise.resolve()
+        : scheduleAuto("shipment", s._id, status),
+    );
     afterCommit(session, "shipment notice", async () => {
       const params = { number: order.number };
       const link = `/account/orders/${order._id.toHexString()}`;
@@ -148,6 +159,14 @@ export async function advanceShipment(
         link,
       });
       if (status === "sending") await mailShipped(s, order);
+      if (releasedTo) {
+        await notify(releasedTo, {
+          category: "seller",
+          type: "shipment.released",
+          params,
+          link: `/seller/shipments/${s._id.toHexString()}`,
+        });
+      }
     });
   });
 }

@@ -110,7 +110,7 @@ describe("GET /api/v1/admin/summary", () => {
     expect(autoProcess).toEqual({ enabled: true, intervalSec: 10 });
     expect(waiting.requests.count).toBe(1);
     expect(waiting.products.count).toBe(1);
-    expect(waiting.suggestions).toEqual({ count: 0, oldest: null });
+    expect(waiting.suggestions).toEqual({ count: 0, oldest: null, next: null });
     expect(waiting.moderation.count).toBe(2);
     expect(Date.parse(waiting.moderation.oldest!)).toBeLessThan(
       daysAgo(3.9).getTime(),
