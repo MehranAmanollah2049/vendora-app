@@ -1263,6 +1263,16 @@
           "title": "New report",
           "body": "{store} reported a post on {product}."
         }
+      },
+      "request": {
+        "approved": {
+          "title": "{kind, select, seller {Your store is open} admin {You're an admin now} other {Your store is closed}}",
+          "body": "{kind, select, seller {Open the seller panel to add your first offers.} admin {The admin panel is in your account menu.} other {Your past orders stay in your account.}}"
+        },
+        "rejected": {
+          "title": "{kind, select, seller {Your seller request was not approved} admin {Your admin request was not approved} other {Your store stays open}}",
+          "body": "{reason}"
+        }
       }
     }
   },
@@ -1396,7 +1406,9 @@
       "generic": "Something went wrong. Try again.",
       "googleFailed": "Google sign-in didn't work. Try again.",
       "telegramNotLinked": "No account uses this Telegram yet. Sign in another way, then connect it in your profile.",
-      "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again."
+      "popupBlocked": "Your browser blocked the Telegram window. Allow pop-ups and try again.",
+      "storeBusy": "This store still has shipments to finish.",
+      "featuredFull": "16 brands are featured already. Remove one first."
     },
     "emailChanged": {
       "pageTitle": "Confirm your email · Vendora",
@@ -3094,6 +3106,137 @@
         "deleteAttrText": "It leaves this category and everything under it."
       },
       "menu": "More for {name}"
+    },
+    "brands": {
+      "title": "Brands",
+      "intro": "Up to 16 featured brands show on the home page, in your order.",
+      "add": "Add a brand",
+      "search": "Find a brand",
+      "comma": ", ",
+      "noProducts": "No products yet",
+      "onHome": "#{n} on home",
+      "active": "Active",
+      "hidden": "Hidden",
+      "productCount": "{count, plural, one {# product} other {# products}}",
+      "cols": {
+        "brand": "Brand",
+        "categories": "Categories",
+        "products": "Products",
+        "featured": "Featured",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "menu": "Actions for {name}",
+      "edit": "Edit",
+      "feature": "Feature on home",
+      "unfeature": "Remove from home",
+      "hide": "Hide",
+      "show": "Show",
+      "delete": "Delete",
+      "confirm": {
+        "featureTitle": "Feature this brand?",
+        "featureText": "{name} joins the end of the Featured brands row on the home page.",
+        "unfeatureTitle": "Remove from home?",
+        "unfeatureText": "{name} leaves the Featured brands row. The others move up.",
+        "hideTitle": "Hide this brand?",
+        "hideText": "{name} leaves the brands pages and sellers can't pick it for new products.",
+        "showTitle": "Show this brand?",
+        "showText": "{name} shows on the brands pages again once it has live products.",
+        "deleteTitle": "Delete this brand?",
+        "deleteText": "{name} is deleted for good. This can't be undone.",
+        "deleteUsed": "{name} has {count, plural, one {# product} other {# products}}, so it can't be deleted. Hide it instead."
+      },
+      "featured": "{name} is on the home page",
+      "unfeatured": "{name} left the home page",
+      "hiddenDone": "{name} is hidden",
+      "shown": "{name} is shown",
+      "deleted": "{name} was deleted",
+      "empty": "No brands yet",
+      "emptyText": "Add the brands sellers can pick for their products.",
+      "noMatch": "No brands match",
+      "noMatchText": "Try another name.",
+      "addTitle": "Add a brand",
+      "editTitle": "Edit brand",
+      "name": "Name",
+      "description": "Description",
+      "logo": "Logo",
+      "activeText": "Sellers can pick it, and buyers see it once it has live products.",
+      "nameEmpty": "Enter the brand's name",
+      "slugTaken": "Another brand has this name",
+      "saved": "Brand saved",
+      "created": "Brand added",
+      "save": "Save changes"
+    },
+    "requests": {
+      "title": "Requests",
+      "intro": "People who want to sell on Vendora or help run it.",
+      "tabsLabel": "Request type",
+      "tabs": {
+        "seller": "Seller requests",
+        "admin": "Admin requests",
+        "close_store": "Close store"
+      },
+      "empty": "No requests waiting",
+      "emptyText": "New requests show up here, and in your notifications.",
+      "decided": "Decided",
+      "asked": "{email} · asked {at}",
+      "business": "Business",
+      "businessTypes": {
+        "individual": "Individual",
+        "company": "Company"
+      },
+      "phone": "Phone",
+      "location": "Location",
+      "comma": ", ",
+      "adminNote": "Admins can change every setting, approve requests and manage every store. All admins are equal.",
+      "openShipments": "{count, plural, one {# shipment is} other {# shipments are}} still open. The store can close once they are delivered or cancelled.",
+      "closeNote": "Its offers, codes and the products only it sells leave the site. Past orders stay.",
+      "busyTip": "Wait until its shipments are delivered or cancelled",
+      "reject": "Reject",
+      "approve": "Approve",
+      "closeStore": "Close store",
+      "confirm": {
+        "sellerTitle": "Open this store?",
+        "sellerText": "{store} opens now and {name} can start selling.",
+        "adminTitle": "Make them an admin?",
+        "adminText": "{name} gets the admin panel and every admin right.",
+        "close_storeTitle": "Close this store?",
+        "close_storeText": "{store} is deleted with its offers, discount codes, likes and the products only it sells, with their reviews and questions. Past orders stay. This can't be undone."
+      },
+      "approved": {
+        "seller": "{store} is open. {name} can sell now.",
+        "admin": "{name} is an admin now.",
+        "close_store": "{store} is closed."
+      },
+      "rejectTitle": "Reject this request?",
+      "presets": {
+        "seller": {
+          "a": "The store name looks like a copy of another brand.",
+          "b": "The details aren't complete. Fill them in and send it again."
+        },
+        "admin": {
+          "a": "We have enough admins for now.",
+          "b": "We can't confirm who you are yet."
+        },
+        "close_store": {
+          "a": "Some orders still need your help. Try again once they're settled.",
+          "b": "Your balance needs to be paid out first."
+        }
+      },
+      "rejected": "Rejected. They get your reason by notification.",
+      "status": {
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "by": "by {name}",
+      "auto": "Auto-process",
+      "cols": {
+        "person": "Person",
+        "asked": "Asked",
+        "store": "Store",
+        "decision": "Decision",
+        "decided": "Decided"
+      }
     }
   }
 }

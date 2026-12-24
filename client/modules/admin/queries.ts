@@ -29,6 +29,12 @@ import type {
   AdminSummary,
   AdminSuggestion,
   AdminSuggestionsMeta,
+  AdminBrand,
+  AdminRequest,
+  AdminRequestsMeta,
+  BrandInput,
+  PageMeta,
+  RequestType,
   ModerationItem,
   AdminCategory,
   CategoryInput,
@@ -73,6 +79,15 @@ export const adminKeys = {
     page: number | "all",
     locale: string,
   ) => ["admin", "moderation", type, tab, q, page, locale] as const,
+  brands: ["admin", "brands"] as const,
+  brandList: (q: string, page: number | "all", locale: string) =>
+    ["admin", "brands", q, page, locale] as const,
+  requests: ["admin", "requests"] as const,
+  requestList: (
+    type: RequestType,
+    status: "pending" | "decided",
+    page: number | "all",
+  ) => ["admin", "requests", type, status, page] as const,
   suggestionList: (tab: SuggestionTab, page: number | "all", locale: string) =>
     ["admin", "suggestions", tab, page, locale] as const,
 };
@@ -391,6 +406,112 @@ export function useCategoryAction() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: adminKeys.categories }),
         queryClient.invalidateQueries({ queryKey: ["categories"] }),
+      ]),
+  });
+}
+
+/** Catalog → Brands: a page on desktop, every page so far on phones
+ * (`null`), as the products. */
+export function useAdminBrands(q: string, page: number | null, on: boolean) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.brandList(q, page ?? "all", useLocale()),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminBrand, PageMeta>(
+        `/admin/brands?${new URLSearchParams({
+          page: String(pageParam),
+          ...(q && { q }),
+        })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type BrandAction =
+  | { kind: "create"; input: BrandInput; logoFile?: File }
+  | { kind: "update"; id: string; input: BrandInput; logoFile?: File }
+  | { kind: "delete"; id: string };
+
+/** A change to a brand (a new logo file is uploaded first); the list, the
+ * home page and the brand pages refetch. */
+export function useBrandAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: BrandAction): Promise<unknown> => {
+      const path = "/admin/brands";
+      if (action.kind === "delete") {
+        return api.delete<void>(`${path}/${action.id}`);
+      }
+      const input = action.logoFile
+        ? {
+            ...action.input,
+            logo: (
+              await api.upload<{ url: string }>(
+                "/uploads/images?kind=logo",
+                action.logoFile,
+              )
+            ).url,
+          }
+        : action.input;
+      return action.kind === "create"
+        ? api.post<{ id: string }>(path, input)
+        : api.patch<void>(`${path}/${action.id}`, input);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.brands }),
+        queryClient.invalidateQueries({ queryKey: ["brands"] }),
+        queryClient.invalidateQueries({ queryKey: ["home"] }),
+      ]),
+  });
+}
+
+/** One type of request, waiting or decided: a page on desktop, every page
+ * so far on phones (`null`). */
+export function useAdminRequests(
+  type: RequestType,
+  status: "pending" | "decided",
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.requestList(type, status, page ?? "all"),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminRequest, AdminRequestsMeta>(
+        `/admin/requests?type=${type}&status=${status}&page=${pageParam}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === type ? previous : undefined,
+  });
+}
+
+export type RequestAction =
+  { kind: "approve" | "reopen" } | { kind: "reject"; reason: string };
+
+/** A decision on one request; the queue and the frame's counts refetch. */
+export function useRequestAction(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: RequestAction) =>
+      api.post<void>(
+        `/admin/requests/${id}/${action.kind}`,
+        action.kind === "reject" ? { reason: action.reason } : undefined,
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.requests }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
       ]),
   });
 }

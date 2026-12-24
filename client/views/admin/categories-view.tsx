@@ -66,7 +66,7 @@ const FLAGS = [
   "isIdentity",
 ] as const;
 const LISTED = ["select", "multiselect", "color"];
-const MENU_ROW =
+export const MENU_ROW =
   "hover:bg-muted focus-visible:ring-ring relative flex h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-9 md:text-[13px]";
 
 /** "Space Gray" → space_gray, as the seed makes option values and keys. */
@@ -703,7 +703,7 @@ function CategoryDialog({
 }
 
 /** "Translate all" for some English fields; answers whether it did. */
-async function translateTo<K extends string>(
+export async function translateTo<K extends string>(
   form: Record<K, L10nValue>,
   keys: K[],
   set: (next: Partial<Record<K, L10nValue>>) => void,
@@ -735,7 +735,7 @@ async function translateTo<K extends string>(
 }
 
 /** "Translation is busy" when Gemini can't, else the error's own text. */
-function useTranslateFail() {
+export function useTranslateFail() {
   const tn = useT("seller.new.description");
   const errorText = useErrorText();
   return (error: unknown) =>
@@ -747,7 +747,7 @@ function useTranslateFail() {
     );
 }
 
-function SwitchField({
+export function SwitchField({
   label,
   text,
   checked,
