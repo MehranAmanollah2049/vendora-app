@@ -7,9 +7,9 @@
 
 ---
 
-## Task 12A: Digikala catalog as the demo seed
+## Task 12A: The 8-category demo catalog with a photo per color
 
-Branch `feat/12a-digikala-seed` · PR `Replace the demo catalog with Digikala's categories and products`
+Branch `feat/12a-catalog-seed` · PR `Rebuild the demo catalog on 8 top categories with a photo per color`
 
 Owner request, 2026-12-19. **Seed data only: no change to logic, models, API or UI.** Everything comes from **digikala.com** (categories, products, specs, prices, photos); brand sites don't need checking.
 
@@ -35,7 +35,11 @@ Top categories, in this order:
 - [ ] **12A.4** `seed`: Everything that points at the old catalog: offers, price history, sales, stores, banners, community data, visits. Remove the old products and their images.
 - [ ] **12A.5** `docs`: Update the seed checks and the tests that name old products or counts, PRD §18.3 and §19.3 q3 (photo source), and the README.
 
-**Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only Digikala products, with no missing or badly cut photo; both apps' checks pass.
+  > **Note (owner, 2026-12-24): source changed back to brand sites.** digikala.com refuses this machine (API 403/404), so products and photos come from the brands' own sites as before. Keep the 8 top categories above (the current tree's style, our own subcategories); drop books, toys and sports; keep the current products that fit and add new ones (laptops, laptop accessories, gold & silver) to reach about the same count. A product's colors are the real colors its brand sells with a photo, so some products end up with one color.
+
+- [ ] **12A.6** `server` `client`: **A photo per color in the panels** (owner, 2026-12-24). Color is the only variant axis that changes the look, so it is the only one that needs its own photo. The seller's new-product wizard asks for a photo for every color its variants use (`POST /seller/products` takes `colorImages`), Add variant asks for one when it brings a new color (`image`), and the admin's product edit can replace or add a color's photo (`PATCH /admin/products/:id` takes `colorImages`). The server sets each variant's `image` from it. PRD §4.1, §4.2, §7.
+
+**Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only the new catalog, with no missing or badly cut photo and each color showing its own; both apps' checks pass.
 
 ---
 
