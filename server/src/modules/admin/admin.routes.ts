@@ -3,9 +3,35 @@ import { Router } from "express";
 import { authenticate } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { validate } from "../../middleware/validate.js";
-import { dashboardQuery } from "../seller/seller.schemas.js";
-import { dashboardController, summaryController } from "./admin.controller.js";
-import { requireAdmin } from "./admin.guard.js";
+import {
+  sellerCancelController,
+  shipmentController,
+  shipmentStatusController,
+  shipmentsController as vendoraShipmentsController,
+  trackingController,
+  trackingNumberController,
+} from "../seller/seller.controller.js";
+import {
+  dashboardQuery,
+  sellerCancelBody,
+  shipmentParams,
+  shipmentsQuery,
+  shipmentStatusBody,
+  trackingBody,
+} from "../seller/seller.schemas.js";
+import {
+  adminOrdersQuery,
+  adminShipmentsQuery,
+  orderParams,
+} from "./admin.schemas.js";
+import {
+  dashboardController,
+  orderController,
+  ordersController,
+  shipmentsController,
+  summaryController,
+} from "./admin.controller.js";
+import { asVendora, requireAdmin } from "./admin.guard.js";
 
 /** The admin panel API (PRD §7.3): signed in as an admin. */
 export const adminRoutes = Router();
@@ -18,4 +44,70 @@ adminRoutes.get(
   ...admin,
   validate({ query: dashboardQuery }),
   dashboardController,
+);
+
+adminRoutes.get(
+  "/admin/orders",
+  ...admin,
+  validate({ query: adminOrdersQuery }),
+  ordersController,
+);
+
+adminRoutes.get(
+  "/admin/orders/:id",
+  ...admin,
+  validate({ params: orderParams }),
+  orderController,
+);
+
+adminRoutes.get(
+  "/admin/shipments",
+  ...admin,
+  validate({ query: adminShipmentsQuery }),
+  shipmentsController,
+);
+
+// Vendora's own shipments: the seller's endpoints (9F) for the platform store.
+const vendora = [...admin, asVendora];
+const V = "/admin/vendora/shipments";
+
+adminRoutes.get(
+  V,
+  ...vendora,
+  validate({ query: shipmentsQuery }),
+  vendoraShipmentsController,
+);
+
+adminRoutes.get(
+  `${V}/:id`,
+  ...vendora,
+  validate({ params: shipmentParams }),
+  shipmentController,
+);
+
+adminRoutes.post(
+  `${V}/:id/status`,
+  ...vendora,
+  validate({ params: shipmentParams, body: shipmentStatusBody }),
+  shipmentStatusController,
+);
+
+adminRoutes.patch(
+  `${V}/:id/tracking`,
+  ...vendora,
+  validate({ params: shipmentParams, body: trackingBody }),
+  trackingController,
+);
+
+adminRoutes.post(
+  `${V}/:id/cancel`,
+  ...vendora,
+  validate({ params: shipmentParams, body: sellerCancelBody }),
+  sellerCancelController,
+);
+
+adminRoutes.get(
+  "/admin/vendora/tracking-number",
+  ...admin,
+  trackingNumberController,
 );

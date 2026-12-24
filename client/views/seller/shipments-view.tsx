@@ -122,6 +122,7 @@ export function SellerShipmentsView() {
                   key={value}
                   value={value}
                   count={meta?.counts[value]}
+                  label={t(`tabs.${value}`)}
                 />
               ))}
               <TabsIndicator
@@ -196,15 +197,17 @@ export function SellerShipmentsView() {
   );
 }
 
-function TabButton({
+/** A panel tab with its count, shared with the admin's Orders. */
+export function TabButton({
   value,
   count,
+  label,
 }: {
-  value: ShipmentTab;
+  value: string;
   /** Missing while loading: a skeleton pill. */
   count: number | undefined;
+  label: string;
 }) {
-  const t = useT("seller.shipments.tabs");
   const hydrated = useHydrated();
   return (
     <TabsTrigger
@@ -212,7 +215,7 @@ function TabButton({
       disabled={!hydrated}
       className="text-muted-foreground hover:text-foreground data-active:text-foreground focus-visible:ring-ring relative flex h-12 shrink-0 items-center justify-center gap-[5px] rounded-sm px-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 md:h-[52px] md:gap-2 md:px-3 md:text-sm"
     >
-      {t(value)}
+      {label}
       {count === undefined ? (
         <span className="skeleton size-[18px] shrink-0 rounded-full md:size-5" />
       ) : (
@@ -378,7 +381,7 @@ function PhoneRow({ shipment: s }: { shipment: SellerShipmentRow }) {
   );
 }
 
-function RowsSkeleton() {
+export function RowsSkeleton() {
   return (
     <ul aria-hidden className="flex flex-col">
       {[0, 1, 2].map((i) => (

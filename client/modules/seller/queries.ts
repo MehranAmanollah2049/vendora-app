@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { api } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
+import { adminKeys, useIsAdmin } from "~/modules/admin/queries";
 import { useMe } from "~/modules/auth/queries";
 
 import type {
@@ -472,19 +473,27 @@ export function useSellerShipments(
   });
 }
 
-export function useSellerShipment(id: string) {
+/** Whose shipments (PRD §7.3): the seller's store, or Vendora's in the
+ * admin panel (the same endpoints under `/admin/vendora`). */
+export type ShipmentScope = "seller" | "vendora";
+const shipmentsPath = (scope: ShipmentScope) =>
+  scope === "vendora" ? "/admin/vendora/shipments" : "/seller/shipments";
+
+export function useSellerShipment(id: string, scope: ShipmentScope = "seller") {
+  const hasStore = useHasStore();
+  const isAdmin = useIsAdmin();
   const query = useQuery({
     queryKey: sellerKeys.shipment(id, useLocale()),
     queryFn: ({ signal }) =>
-      api.get<SellerShipment>(`/seller/shipments/${id}`, { signal }),
-    enabled: useHasStore(),
+      api.get<SellerShipment>(`${shipmentsPath(scope)}/${id}`, { signal }),
+    enabled: scope === "vendora" ? isAdmin : hasStore,
     meta: PERSONAL,
   });
   return useHydrationSafe(query);
 }
 
 /** The shipment actions: each answers with the shipment as it is now. */
-export function useShipmentAction(id: string) {
+export function useShipmentAction(id: string, scope: ShipmentScope = "seller") {
   const queryClient = useQueryClient();
   const locale = useLocale();
   return useMutation({
@@ -498,7 +507,7 @@ export function useShipmentAction(id: string) {
         | { kind: "tracking"; trackingNumber: string }
         | { kind: "cancel"; reason: SellerCancelReason },
     ) => {
-      const path = `/seller/shipments/${id}`;
+      const path = `${shipmentsPath(scope)}/${id}`;
       if (action.kind === "tracking") {
         return api.patch<SellerShipment>(`${path}/tracking`, {
           trackingNumber: action.trackingNumber,
@@ -511,14 +520,21 @@ export function useShipmentAction(id: string) {
       queryClient.setQueryData(sellerKeys.shipment(id, locale), shipment);
       // The lists, the tab counts and the sidebar badge.
       void queryClient.invalidateQueries({ queryKey: sellerKeys.all });
+      if (scope === "vendora") {
+        void queryClient.invalidateQueries({ queryKey: adminKeys.orders });
+      }
     },
   });
 }
 
 /** A fresh number to prefill the tracking dialog with. */
-export const fetchTrackingNumber = () =>
+export const fetchTrackingNumber = (scope: ShipmentScope = "seller") =>
   api
-    .get<{ trackingNumber: string }>("/seller/tracking-number")
+    .get<{ trackingNumber: string }>(
+      scope === "vendora"
+        ? "/admin/vendora/tracking-number"
+        : "/seller/tracking-number",
+    )
     .then((d) => d.trackingNumber);
 
 export function useSellerEarnings() {

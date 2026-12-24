@@ -26,8 +26,10 @@ Branch `feat/10b-admin-orders` · PR `Orders and shipments`
 
 Boards: `AdminOrders`, `AdminOrdersEmpty`, `AdminOrder`, `MobileAdminOrders`, `MobileAdminOrdersEmpty`, `MobileAdminOrder`
 
-- [ ] **10B.1** `server`: `GET /admin/orders`, shipments, order detail; Vendora shipments through the 9F endpoints under `/admin/vendora/shipments`.
-- [ ] **10B.2** `client`: Orders / Shipments tabs, search, read-only detail; seller actions on Vendora's own shipments.
+- [x] **10B.1** `server`: `GET /admin/orders`, shipments, order detail; Vendora shipments through the 9F endpoints under `/admin/vendora/shipments`.
+- [x] **10B.2** `client`: Orders / Shipments tabs, search, read-only detail; seller actions on Vendora's own shipments.
+- [ ] `client`: Cancel on Vendora's own shipment from the order page (the API has it under `/admin/vendora/shipments/:id/cancel`; the boards show only the next-step button, so 10B left it out).
+- [ ] `client`: The order page doesn't update live when a store or auto-process moves a shipment (it refetches on entry and after the admin's own action); add an admin realtime event with 11A.
 
 **Done when:** an admin ships a Vendora shipment like a seller does.
 

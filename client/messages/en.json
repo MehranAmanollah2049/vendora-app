@@ -2614,6 +2614,73 @@
       "commission": "<n></n> commission",
       "noTop": "No sales yet",
       "noTopText": "Stores show up here once they sell."
+    },
+    "orders": {
+      "title": "Orders",
+      "intro": "Every order on Vendora. Stores move their own shipments; you move Vendora's.",
+      "tabsLabel": "Orders or shipments",
+      "tabs": {
+        "orders": "Orders",
+        "shipments": "Shipments"
+      },
+      "search": "Order number or buyer",
+      "store": "Store",
+      "allStores": "All stores",
+      "cols": {
+        "order": "Order",
+        "buyer": "Buyer",
+        "stores": "Stores",
+        "payment": "Payment",
+        "total": "Total",
+        "shipment": "Shipment",
+        "store": "Store",
+        "status": "Status",
+        "open": "Open"
+      },
+      "open": "Open {number}",
+      "shipmentCount": "{count, plural, one {# shipment} other {# shipments}}",
+      "platform": "Platform store",
+      "pay": {
+        "paid": "Paid",
+        "pending": "Awaiting payment",
+        "expired": "Expired",
+        "refunded": "Refunded"
+      },
+      "method": {
+        "wallet": "Wallet",
+        "gateway": "Card"
+      },
+      "notPaid": "Not paid",
+      "empty": "No orders yet",
+      "emptyText": "Orders show up here as soon as a buyer checks out.",
+      "noMatch": "No orders match",
+      "noMatchText": "Search by order number or buyer name.",
+      "loadFailed": "Couldn't load orders",
+      "loadFailedOne": "Couldn't load this order",
+      "retry": "Try again",
+      "all": "All orders",
+      "one": "Order",
+      "order": "Order {number}",
+      "line": "{date} · {buyer}, {city}",
+      "fromStore": "Shipment from {store}",
+      "readOnly": "Only {store} moves this shipment.",
+      "readOnlyAuto": "Only {store} moves this shipment. Auto-process is on.",
+      "yours": "This is a Vendora shipment, so you are its seller.",
+      "buyer": "Buyer",
+      "payment": "Payment",
+      "items": "Items",
+      "shipping": "Shipping",
+      "free": "Free",
+      "discount": "Discount",
+      "total": "Total",
+      "commission": "Commission to Vendora",
+      "toasts": {
+        "checking": "Vendora shipment: checking",
+        "sending": "Vendora shipment: sending",
+        "delivered": "Vendora shipment: delivered"
+      },
+      "status": "Status",
+      "allStatuses": "All statuses"
     }
   }
 }
