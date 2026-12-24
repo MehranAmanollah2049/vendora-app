@@ -1,12 +1,16 @@
 import { trusted, type Types } from "mongoose";
 
 import type { Locale } from "../../lib/locale.js";
-import { Order } from "../orders/order.model.js";
+import { Order, type OrderFields } from "../orders/order.model.js";
 import { getOrder } from "../orders/order.service.js";
 import { Shipment } from "../orders/shipment.model.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
-import type { AdminOrdersQuery, AdminShipmentsQuery } from "./admin.schemas.js";
+import type {
+  AdminOrdersQuery,
+  AdminShipmentsQuery,
+  ORDER_PAYMENTS,
+} from "./admin.schemas.js";
 import type {
   AdminOrder,
   AdminOrderRow,
@@ -45,9 +49,24 @@ async function buyersOf(userIds: Types.ObjectId[]) {
   return (id: Types.ObjectId) => users.find((u) => u._id.equals(id));
 }
 
+/** The order statuses behind each payment pill: a cancelled order was paid
+ * and refunded. */
+const PAYMENT_STATUSES: Record<
+  (typeof ORDER_PAYMENTS)[number],
+  OrderFields["status"][]
+> = {
+  paid: ["paid", "completed"],
+  pending: ["pending_payment"],
+  expired: ["expired"],
+  refunded: ["cancelled"],
+};
+
 /** One page of every order, newest first (PRD §12.8). */
-export async function listAdminOrders({ q, page }: AdminOrdersQuery) {
-  const filter = await orderFilter(q);
+export async function listAdminOrders({ q, status, page }: AdminOrdersQuery) {
+  const filter = {
+    ...(await orderFilter(q)),
+    ...(status && { status: trusted({ $in: PAYMENT_STATUSES[status] }) }),
+  };
   const [orders, total, all] = await Promise.all([
     Order.find(filter)
       .sort({ createdAt: -1, _id: -1 })
@@ -98,6 +117,7 @@ export async function listAdminOrders({ q, page }: AdminOrdersQuery) {
 export async function listAdminShipments({
   q,
   store,
+  status,
   page,
 }: AdminShipmentsQuery) {
   const matching = q
@@ -107,6 +127,7 @@ export async function listAdminShipments({
     : null;
   const filter = {
     ...(store && { storeId: store }),
+    ...(status && { status }),
     ...(matching && { orderId: trusted({ $in: matching.map((o) => o._id) }) }),
   };
   const [shipments, total, all, everyStore] = await Promise.all([

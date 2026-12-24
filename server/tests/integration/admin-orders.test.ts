@@ -89,6 +89,17 @@ describe("admin orders", () => {
     expect(await get(`/admin/orders?q=${number}`)).toHaveLength(1);
     expect(await get("/admin/orders?q=test%20pers")).toHaveLength(1);
     expect(await get("/admin/orders?q=nobody(")).toHaveLength(0);
+    expect(await get(`/admin/orders?q=${number}&status=paid`)).toHaveLength(1);
+    expect(await get(`/admin/orders?q=${number}&status=refunded`)).toHaveLength(
+      0,
+    );
+    await send(admin, "get", "/admin/orders?status=completed", {}).expect(422);
+    expect(await get(`/admin/shipments?q=${number}&status=paid`)).toHaveLength(
+      2,
+    );
+    expect(
+      await get(`/admin/shipments?q=${number}&status=delivered`),
+    ).toHaveLength(0);
 
     const res = await send(
       admin,
