@@ -208,8 +208,8 @@ Branch `feat/10m-admin-finance` · PR `Finance`
 
 Boards: `AdminFinance`, `AdminFinanceEmpty`, `MobileAdminFinance`, `MobileAdminFinanceEmpty`
 
-- [ ] **10M.1** `server`: Summary + charts, ledger explorer, withdrawals approve / reject, adjustments (§4.25).
-- [ ] **10M.2** `client`: Summary cards and charts, ledger, withdrawals queue, adjustment dialog.
+- [x] **10M.1** `server`: Summary + charts, ledger explorer, withdrawals approve / reject, adjustments (§4.25).
+- [x] **10M.2** `client`: Summary cards and charts, ledger, withdrawals queue, adjustment dialog.
 
 **Done when:** a seller's withdrawal from 9G is approved and the ledger balances.
 
@@ -221,8 +221,8 @@ Branch `feat/10n-admin-home-content` · PR `Home banners`
 
 Boards: `AdminHomeContent`, `AdminHomeContentEmpty`, `MobileAdminHomeContent`, `MobileAdminHomeContentEmpty`
 
-- [ ] **10N.1** `server`: Banners CRUD + reorder, placements (home, search).
-- [ ] **10N.2** `client`: Banner rows with switch, ⋯ and drag reorder; banner form with upload.
+- [x] **10N.1** `server`: Banners CRUD + reorder, placements (home, search).
+- [x] **10N.2** `client`: Banner rows with switch, ⋯ and drag reorder; banner form with upload.
 
 **Done when:** banner changes show on the home page and in the search panel.
 
@@ -234,8 +234,8 @@ Branch `feat/10o-admin-settings` · PR `Settings and Vendora store`
 
 Boards: `AdminSettings`, `MobileAdminSettings`
 
-- [ ] **10O.1** `server`: `GET|PATCH /admin/settings` (auto-process switch + interval saved, commission, shipping fee, free-shipping threshold, payment timeout), Vendora store settings, `POST /admin/demo/reset`.
-- [ ] **10O.2** `client`: Settings sections, Save changes at the top (bottom bar on phones), Reset demo data with the confirm phrase.
+- [x] **10O.1** `server`: `GET|PATCH /admin/settings` (auto-process switch + interval saved, commission, shipping fee, free-shipping threshold, payment timeout), Vendora store settings, `POST /admin/demo/reset`.
+- [x] **10O.2** `client`: Settings sections, Save changes at the top (bottom bar on phones), Reset demo data with the confirm phrase.
 
 **Done when:** fee changes apply at checkout; Reset demo data restores the seed.
 
@@ -247,7 +247,7 @@ Branch `feat/10p-admin-audit` · PR `Audit log`
 
 Boards: `AdminAudit`, `AdminAuditEmpty`, `MobileAdminAudit`, `MobileAdminAuditEmpty`
 
-- [ ] **10P.1** `server`: Audit entries for every admin action, filters.
-- [ ] **10P.2** `client`: Filterable list.
+- [x] **10P.1** `server`: Audit entries for every admin action, filters.
+- [x] **10P.2** `client`: Filterable list.
 
 **Done when:** every admin action of this phase appears in the log.

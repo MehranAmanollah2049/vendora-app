@@ -39,7 +39,7 @@ Every task lists:
 | 07  | [Cart and checkout](07-cart-checkout/task.md)        | 7A–7E   | In progress (7D.1, owner) |
 | 08  | [User panel](08-user-panel/task.md)                  | 8A–8L   | In progress (8A–8L done)  |
 | 09  | [Seller panel](09-seller-panel/task.md)              | 9A–9J   | Done                      |
-| 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | In progress               |
+| 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Done                      |
 | 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Not started               |
 | 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A–12B | Not started               |
 | 13  | [Deploy](13-deploy/task.md)                          | 13A–13D | Not started               |
