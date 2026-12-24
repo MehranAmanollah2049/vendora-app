@@ -15,6 +15,7 @@ Boards: `Admin` (Auto-process strip), `AdminSettings`, `AdminProducts`, `AdminMo
 - [ ] **11A.2** `server`: `autoAt` + QStash scheduling on entering a waiting state, `POST /internal/jobs/advance` (re-checks, idempotent, same service functions with `by: "auto"`), rescheduling when the switch or interval changes.
 - [ ] **11A.3** `client`: Live "Auto-approval in m:ss" pills in the admin queues and the strip's on/off state.
 - [ ] **11A.4** `server` + `client`: The dashboard's "Waiting for you" cards say "Next in m:ss" while auto-process is on (10A shows "Oldest …"), and `queue.updated` on `private-admins` refreshes the nav counts live (10A refetches them on every admin page).
+- [ ] **11A.5** `client`: The admin Shipments tab shows "Next step in m:ss" under an open shipment's status while auto-process is on (board `AdminOrders`; 10B shows the status alone).
 
 **Done when:** turning the switch on and off reschedules or cancels waiting items correctly.
 
