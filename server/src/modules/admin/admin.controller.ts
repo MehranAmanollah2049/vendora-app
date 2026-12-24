@@ -30,6 +30,8 @@ import {
   listAdminProducts,
   mergeProduct,
   rejectProduct,
+  reopenColor,
+  reopenProduct,
   setHidden,
 } from "./products.service.js";
 
@@ -68,11 +70,12 @@ export const orderController: RequestHandler = async (req, res) => {
 };
 
 export const productsController: RequestHandler = async (req, res) => {
-  const { status, page } = req.query as unknown as AdminProductsQuery;
-  const { data, total, counts } = await listAdminProducts(
+  const { status, page, q, store } = req.query as unknown as AdminProductsQuery;
+  const { data, total, counts, stores } = await listAdminProducts(
     status,
     page,
     requestLocale(req),
+    { q, store },
   );
   res.json({
     data,
@@ -82,6 +85,7 @@ export const productsController: RequestHandler = async (req, res) => {
       total,
       totalPages: Math.ceil(total / ADMIN_PRODUCTS_PER_PAGE),
       counts,
+      stores,
     },
   });
 };
@@ -140,4 +144,8 @@ export const approveColorController = done((req) =>
 );
 export const rejectColorController = done((req) =>
   decideColor(idOf(req), req.params.value as string, false),
+);
+export const reopenProductController = done((req) => reopenProduct(idOf(req)));
+export const reopenColorController = done((req) =>
+  reopenColor(idOf(req), req.params.value as string),
 );

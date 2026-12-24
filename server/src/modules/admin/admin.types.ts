@@ -1,4 +1,5 @@
-import type { Locale } from "../../lib/locale.js";
+import type { L10n, Locale } from "../../lib/locale.js";
+import type { ProductFields } from "../catalog/product.types.js";
 import type { PublicSpec } from "../catalog/product-detail.types.js";
 import type { OrderFields } from "../orders/order.model.js";
 import type { OrderDetail } from "../orders/order.types.js";
@@ -156,4 +157,19 @@ export type AdminProduct = Omit<
   /** The offers waiting or live on it: variants, lowest price, units. */
   offers: { variants: number; price: number | null; stock: number };
   duplicates: (ProductHead & { match: number })[];
+  /** Its variants, for the merge preview: equal `attrs` map to each other. */
+  variants: {
+    attrs: Record<string, string>;
+    label: string;
+    hex: string | null;
+  }[];
+  /** What the edit form starts from (`PATCH`), in full. */
+  editable: {
+    category: string;
+    brand: string | null;
+    title: L10n;
+    description: L10n;
+    images: string[];
+    specs: ProductFields["specs"];
+  };
 };

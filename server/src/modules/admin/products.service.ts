@@ -11,7 +11,7 @@ import {
   ValidationError,
 } from "../../lib/errors.js";
 import { LOCALES, localize, type Locale } from "../../lib/locale.js";
-import { searchTextOf } from "../../lib/search.js";
+import { searchTextOf, wordPatterns } from "../../lib/search.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { Offer } from "../catalog/offer.model.js";
@@ -58,12 +58,37 @@ const TAB_FILTER: Record<AdminProductTab, Record<string, unknown>> = {
 };
 export const IN_REVIEW = TAB_FILTER.pending;
 
-const tabCounts = async () =>
+/** The search and the store that sent it (`admin`: an admin's own). */
+export type ProductFilters = { q?: string; store?: string };
+
+function filtersOf({ q, store }: ProductFilters): Record<string, unknown> {
+  return {
+    ...(q && { searchText: trusted({ $all: wordPatterns(q) }) }),
+    ...(store === "admin" && { "createdBy.storeId": null }),
+    ...(store &&
+      store !== "admin" && {
+        $and: [
+          {
+            $or: [
+              { "createdBy.storeId": new Types.ObjectId(store) },
+              { "colors.storeId": new Types.ObjectId(store) },
+            ],
+          },
+        ],
+      }),
+  };
+}
+
+/** Each tab's count under the same search and store. */
+const tabCounts = async (filters: Record<string, unknown>) =>
   Object.fromEntries(
     await Promise.all(
       Object.entries(TAB_FILTER).map(
         async ([tab, filter]) =>
-          [tab, await Product.countDocuments(filter)] as const,
+          [
+            tab,
+            await Product.countDocuments({ ...filter, ...filters }),
+          ] as const,
       ),
     ),
   ) as Record<AdminProductTab, number>;
@@ -95,19 +120,23 @@ async function storesOf(ids: (Types.ObjectId | null)[]) {
 
 type ListedStatus = AdminProductRow["status"];
 
-/** One tab's page: the queue oldest first, the rest newest first. */
+/** One tab's page: the queue oldest first, the rest newest first. `stores`:
+ * the stores that sent products, for the filter. */
 export async function listAdminProducts(
   tab: AdminProductTab,
   page: number,
   locale: Locale,
+  filters: ProductFilters = {},
 ): Promise<{
   data: AdminProductRow[];
   total: number;
   counts: Record<AdminProductTab, number>;
+  stores: { id: string; name: string }[];
 }> {
   const order = tab === "pending" ? 1 : -1;
-  const [products, counts] = await Promise.all([
-    Product.find(TAB_FILTER[tab])
+  const narrow = filtersOf(filters);
+  const [products, counts, senders] = await Promise.all([
+    Product.find({ ...TAB_FILTER[tab], ...narrow })
       .select(
         "slug title images brandId categoryId stats status rejectReason createdBy colors createdAt",
       )
@@ -115,8 +144,15 @@ export async function listAdminProducts(
       .skip((page - 1) * ADMIN_PRODUCTS_PER_PAGE)
       .limit(ADMIN_PRODUCTS_PER_PAGE)
       .lean(),
-    tabCounts(),
+    tabCounts(narrow),
+    Product.distinct("createdBy.storeId", {
+      "createdBy.storeId": trusted({ $ne: null }),
+    }),
   ]);
+  const stores = await Store.find({ _id: trusted({ $in: senders }) })
+    .select("name")
+    .sort({ name: 1 })
+    .lean();
   const [head, store, offers] = await Promise.all([
     headsOf(products, locale),
     storesOf(products.map(senderOf)),
@@ -151,6 +187,7 @@ export async function listAdminProducts(
     }),
     total: counts[tab],
     counts,
+    stores: stores.map((st) => ({ id: st._id.toHexString(), name: st.name })),
   };
 }
 
@@ -172,9 +209,12 @@ export async function getAdminProduct(
       .select("name slug ancestors attributes")
       .lean(),
     product.brandId
-      ? Brand.findById(product.brandId).select("name").lean()
+      ? Brand.findById(product.brandId).select("name slug").lean()
       : null,
-    Variant.find({ productId: product._id }).select("attrs").lean(),
+    Variant.find({ productId: product._id })
+      .select("attrs")
+      .sort({ sku: 1 })
+      .lean(),
     Offer.find({
       productId: product._id,
       status: trusted({ $in: ["active", "pending"] }),
@@ -197,6 +237,7 @@ export async function getAdminProduct(
     Boolean,
   );
   const head = await headsOf([product], locale);
+  const brandSlug = brand?.slug ?? null;
   const name = (text: Parameters<typeof localize>[0]) => localize(text, locale);
   const duplicates = brand
     ? await findDuplicates(
@@ -256,6 +297,28 @@ export async function getAdminProduct(
       stock: offers.reduce((sum, o) => sum + o.stock, 0),
     },
     duplicates,
+    variants: variants.map((v) => {
+      const options = product.variantAxes.map((key) => {
+        const value = v.attrs[key] ?? "";
+        const option =
+          defs.get(key)?.options?.find((o) => o.value === value) ??
+          product.colors.find((c) => c.value === value);
+        return { label: option ? name(option.label) : value, hex: option?.hex };
+      });
+      return {
+        attrs: v.attrs,
+        label: options.map((o) => o.label).join(" · "),
+        hex: options.find((o) => o.hex)?.hex ?? null,
+      };
+    }),
+    editable: {
+      brand: brandSlug,
+      title: product.title,
+      description: product.description,
+      images: product.images.map((i) => i.url),
+      specs: product.specs,
+      category: category.slug,
+    },
     createdAt: product.createdAt.toISOString(),
   };
 }
@@ -335,6 +398,37 @@ export async function rejectProduct(id: string, reason: string): Promise<void> {
   });
 }
 
+/**
+ * "Undo" of a decision: an approved or rejected product goes back to review.
+ * An approved one's offers from the store that sent it wait again.
+ * shortcut: the seller's "approved" or "rejected" notification stays; send a
+ * correction if undos turn out common.
+ */
+export async function reopenProduct(id: string): Promise<void> {
+  const product = await productOf(id);
+  if (product.status !== "approved" && product.status !== "rejected") {
+    throw refuse();
+  }
+  await inTransaction(async (session) => {
+    const { modifiedCount } = await Product.updateOne(
+      { _id: product._id, status: product.status },
+      { $set: { status: "pending" }, $unset: { rejectReason: 1 } },
+      { session },
+    );
+    if (!modifiedCount) throw refuse();
+    const { storeId } = product.createdBy;
+    if (product.status === "approved" && storeId) {
+      await Offer.updateMany(
+        { productId: product._id, storeId, status: "active" },
+        { $set: { status: "pending" } },
+        { session },
+      );
+      await refreshOfferStats(product._id, session);
+    }
+    tellStore(session, product);
+  });
+}
+
 /** Hides a live product from the store, or shows it again. */
 export async function setHidden(id: string, hidden: boolean): Promise<void> {
   const product = await productOf(id);
@@ -392,6 +486,45 @@ export async function decideColor(
       await refreshOfferStats(product._id, session);
     }
     afterCommit(session, "color decided", () =>
+      realtime().publish(storeChannel(color.storeId), "product.updated", {}),
+    );
+  });
+}
+
+/** "Undo" of a color's approval: it waits again, with the store's offers
+ * on it. */
+export async function reopenColor(id: string, value: string): Promise<void> {
+  const product = await productOf(id);
+  const color = product.colors.find(
+    (c) => c.value === value && c.status === "approved",
+  );
+  if (!color) throw new NotFoundError("Color not found");
+  await inTransaction(async (session) => {
+    const { modifiedCount } = await Product.updateOne(
+      { _id: product._id, "colors.value": value },
+      { $set: { "colors.$[c].status": "pending" } },
+      { session, arrayFilters: [{ "c.value": value, "c.status": "approved" }] },
+    );
+    if (!modifiedCount) throw refuse();
+    const variants = await Variant.find({
+      productId: product._id,
+      "attrs.color": value,
+    })
+      .select("_id")
+      .session(session)
+      .lean();
+    await Offer.updateMany(
+      {
+        productId: product._id,
+        storeId: color.storeId,
+        status: "active",
+        variantId: trusted({ $in: variants.map((v) => v._id) }),
+      },
+      { $set: { status: "pending" } },
+      { session },
+    );
+    await refreshOfferStats(product._id, session);
+    afterCommit(session, "color reopened", () =>
       realtime().publish(storeChannel(color.storeId), "product.updated", {}),
     );
   });

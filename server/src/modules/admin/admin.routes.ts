@@ -46,6 +46,8 @@ import {
   productsController,
   rejectColorController,
   rejectProductController,
+  reopenColorController,
+  reopenProductController,
   unhideProductController,
   orderController,
   ordersController,
@@ -178,6 +180,7 @@ for (const [action, handler, body] of [
   ["hide", hideProductController],
   ["unhide", unhideProductController],
   ["merge", mergeProductController, mergeBody],
+  ["reopen", reopenProductController],
 ] as const) {
   adminRoutes.post(
     `${P}/:id/${action}`,
@@ -199,4 +202,11 @@ adminRoutes.post(
   ...admin,
   validate({ params: colorParams }),
   rejectColorController,
+);
+
+adminRoutes.post(
+  `${P}/:id/colors/:value/reopen`,
+  ...admin,
+  validate({ params: colorParams }),
+  reopenColorController,
 );

@@ -43,6 +43,12 @@ export const orderParams = z.strictObject({
 
 export const adminProductsQuery = z.strictObject({
   status: z.enum(ADMIN_PRODUCT_TABS).default("pending"),
+  q,
+  /** A store's id, or `admin` for admins' own products. */
+  store: z
+    .string()
+    .regex(/^([0-9a-f]{24}|admin)$/i, "Must be a store id")
+    .optional(),
   page,
 });
 export type AdminProductsQuery = z.infer<typeof adminProductsQuery>;
@@ -52,7 +58,7 @@ export const rejectBody = z.strictObject({
   reason: z
     .string()
     .trim()
-    .min(3, "Use at least 3 characters")
+    .min(10, "Use at least 10 characters")
     .max(300, "Use at most 300 characters"),
 });
 export type RejectInput = z.infer<typeof rejectBody>;

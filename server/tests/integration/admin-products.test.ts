@@ -198,6 +198,45 @@ describe("admin products", () => {
     expect((await rows()).map((r) => r.id)).not.toContain(id);
   });
 
+  it("filters by words and by the store that sent it", async () => {
+    const { id } = await submit();
+    const get = async (query: string) =>
+      (await send(admin, "get", `/admin/products?${query}`).expect(200))
+        .body as {
+        data: AdminProductRow[];
+        meta: { counts: Record<string, number>; stores: { id: string }[] };
+      };
+    const found = await get("q=orbit%20mini");
+    expect(found.data.map((r) => r.id)).toEqual([id]);
+    expect(found.meta.counts.approved).toBe(0);
+    expect(found.meta.stores.map((st) => st.id)).toContain(String(storeId));
+    expect(
+      (await get(`store=${String(storeId)}`)).data.map((r) => r.id),
+    ).toEqual([id]);
+    expect((await get("store=admin")).data.map((r) => r.id)).not.toContain(id);
+    await send(admin, "get", "/admin/products?store=nope").expect(422);
+  });
+
+  it("undoes a decision: back to review, offers waiting again", async () => {
+    const { id } = await submit();
+    await send(admin, "post", `/admin/products/${id}/reopen`).expect(409);
+    await send(admin, "post", `/admin/products/${id}/approve`).expect(204);
+    await send(admin, "post", `/admin/products/${id}/reopen`).expect(204);
+    expect(await Product.findById(id).lean()).toMatchObject({
+      status: "pending",
+    });
+    expect(
+      await Offer.countDocuments({ productId: id, status: "pending" }),
+    ).toBe(2);
+    await send(admin, "post", `/admin/products/${id}/reject`, {
+      reason: "Use a photo of the phone itself",
+    }).expect(204);
+    await send(admin, "post", `/admin/products/${id}/reopen`).expect(204);
+    const back = await Product.findById(id).lean();
+    expect(back!.status).toBe("pending");
+    expect(back!.rejectReason).toBeUndefined();
+  });
+
   it("rejects with a reason the seller sees; the offers keep waiting", async () => {
     const { id } = await submit();
     await send(admin, "post", `/admin/products/${id}/reject`, {}).expect(422);
@@ -296,6 +335,12 @@ describe("admin products", () => {
     expect(await Offer.findOne({ variantId: green }).lean()).toMatchObject({
       status: "active",
     });
+    // Undo puts it back in review with its offer.
+    await send(admin, "post", `${path}/forest-green/reopen`).expect(204);
+    expect(await Offer.findOne({ variantId: green }).lean()).toMatchObject({
+      status: "pending",
+    });
+    await send(admin, "post", `${path}/forest-green/approve`).expect(204);
     await send(admin, "post", `${path}/bubble-pink/reject`).expect(204);
     expect(await Variant.exists({ _id: pink })).toBeNull();
     expect(await Offer.exists({ variantId: pink })).toBeNull();
