@@ -297,3 +297,54 @@ export type ModerationMeta = {
   totalPages: number;
   counts: Record<ModerationType, number>;
 };
+
+export const ATTRIBUTE_TYPES = [
+  "text",
+  "number",
+  "select",
+  "multiselect",
+  "boolean",
+  "color",
+] as const;
+export type AttributeType = (typeof ATTRIBUTE_TYPES)[number];
+
+/** PRD §3.3 AttributeDef, as the builder edits it. */
+export type AttributeDef = {
+  key: string;
+  name: L10nValue;
+  group: L10nValue;
+  type: AttributeType;
+  unit?: string;
+  min?: number;
+  max?: number;
+  options?: { value: string; label: L10nValue; hex?: string }[];
+  isRequired: boolean;
+  isFilterable: boolean;
+  isVariant: boolean;
+  isIdentity: boolean;
+  better: "higher" | "lower" | null;
+};
+
+/** `GET /admin/categories`: `productCount` counts products in it and below. */
+export type AdminCategory = {
+  id: string;
+  slug: string;
+  name: L10nValue;
+  shortName?: L10nValue;
+  parentId: string | null;
+  icon?: string;
+  image?: string;
+  attributes: AttributeDef[];
+  order: number;
+  isActive: boolean;
+  productCount: number;
+};
+
+/** `POST /admin/categories`, and `PATCH` (no `parentId`, plus `attributes`). */
+export type CategoryInput = {
+  name?: L10nValue;
+  shortName?: L10nValue | null;
+  parentId?: string | null;
+  isActive?: boolean;
+  attributes?: AttributeDef[];
+};

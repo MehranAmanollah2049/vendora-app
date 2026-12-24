@@ -2992,6 +2992,108 @@
       "emptyText": "Try another filter.",
       "noMatch": "Nothing matches",
       "noMatchText": "Try another search."
+    },
+    "categories": {
+      "title": "Categories",
+      "intro": "The tree sellers pick from, up to 3 levels. Drag to reorder.",
+      "add": "Add category",
+      "find": "Find a category",
+      "treeLabel": "Category tree",
+      "drag": "Drag {name}",
+      "open": "Open {name}",
+      "noMatch": "No category matches",
+      "products": "{count, plural, one {# product} other {# products}}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "name": "Name",
+      "link": "Link",
+      "status": "Status",
+      "hidden": "Hidden",
+      "attributes": "Attributes",
+      "attributesText": "Specs, filters and variant options for this category and everything under it.",
+      "addAttribute": "Add attribute",
+      "from": "From {name}",
+      "noFlags": "No flags",
+      "noOwn": "No own attributes",
+      "noOwnText": "It uses the ones it inherits. Add one for specs only this category has.",
+      "empty": "No categories yet",
+      "emptyText": "Sellers need at least one category to list a product. Start with a top level, like Electronics.",
+      "types": {
+        "text": "Text",
+        "number": "Number",
+        "select": "Select",
+        "multiselect": "Multi-select",
+        "boolean": "Yes / No",
+        "color": "Color"
+      },
+      "flags": {
+        "isRequired": {
+          "name": "Required",
+          "text": "Needed to create a product"
+        },
+        "isFilterable": {
+          "name": "Filterable",
+          "text": "Shown in the product list filters"
+        },
+        "isVariant": {
+          "name": "Variant",
+          "text": "Buyers pick it; each option is a variant"
+        },
+        "isIdentity": {
+          "name": "Identity",
+          "text": "Changing it makes a different product"
+        }
+      },
+      "on": "On",
+      "off": "Off",
+      "options": "{count, plural, one {# option} other {# options}}",
+      "key": "Key",
+      "type": "Type",
+      "group": "Group",
+      "unit": "Unit",
+      "min": "Minimum",
+      "max": "Maximum",
+      "better": "Best value",
+      "betterOptions": {
+        "none": "Never marked",
+        "higher": "Higher is better",
+        "lower": "Lower is better"
+      },
+      "optionsLabel": "Options",
+      "optionName": "Option",
+      "colorName": "Color name",
+      "hex": "Color",
+      "addOption": "Add",
+      "removeOption": "Remove {name}",
+      "addTitle": "New category",
+      "editTitle": "Edit category",
+      "parent": "Parent",
+      "topLevel": "Top level",
+      "shortName": "Short name",
+      "active": "Shown in the store",
+      "activeText": "A hidden one leaves the menu with everything under it.",
+      "save": "Save",
+      "attrAdd": "New attribute",
+      "attrEdit": "Edit attribute",
+      "inUse": "Products use it: its type, variant flag and options stay.",
+      "required": "Fill this in",
+      "keyBad": "Use a–z, 0–9 and _, starting with a letter",
+      "keyTaken": "Another attribute here has this key",
+      "optionsNeeded": "Add at least one option",
+      "nameShort": "Use at least 2 characters",
+      "slugTaken": "Another category has this name",
+      "created": "Category added",
+      "saved": "Changes saved",
+      "deleted": "Category deleted",
+      "reordered": "Order saved",
+      "attrSaved": "Attribute saved",
+      "attrDeleted": "Attribute deleted",
+      "confirm": {
+        "deleteTitle": "Delete {name}?",
+        "deleteText": "It leaves the tree for good.",
+        "deleteAttrText": "It leaves this category and everything under it."
+      },
+      "menu": "More for {name}"
     }
   }
 }

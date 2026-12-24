@@ -100,8 +100,11 @@ Branch `feat/10f-admin-categories` · PR `Category tree and attribute builder`
 
 Boards: `AdminCategories`, `AdminCategoriesEmpty`, `MobileAdminCategories`, `MobileAdminCategoriesEmpty`
 
-- [ ] **10F.1** `server`: Categories CRUD + reorder, attribute builder (types, options, units, flags, groups), safe edits for categories in use.
-- [ ] **10F.2** `client`: Tree with drag reorder, attribute builder, "Start the tree" empty state.
+- [x] **10F.1** `server`: Categories CRUD + reorder, attribute builder (types, options, units, flags, groups), safe edits for categories in use.
+- [x] **10F.2** `client`: Tree with drag reorder, attribute builder, "Start the tree" empty state.
+
+- [ ] `client`: a category's icon and photo can't be set from the page yet (the API takes `icon` and `image`); add an icon picker and the photo upload when Home content (10K) needs them.
+- [ ] `client`: drag moves a category among its siblings only; moving it to another parent isn't offered.
 
 **Done when:** a new attribute appears in the 4B filters and the 9C wizard.
 

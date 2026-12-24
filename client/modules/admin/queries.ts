@@ -30,6 +30,8 @@ import type {
   AdminSuggestion,
   AdminSuggestionsMeta,
   ModerationItem,
+  AdminCategory,
+  CategoryInput,
   ModerationMeta,
   ModerationTab,
   ModerationType,
@@ -63,6 +65,7 @@ export const adminKeys = {
     ["admin", "products", "one", id, locale] as const,
   suggestions: ["admin", "suggestions"] as const,
   moderation: ["admin", "moderation"] as const,
+  categories: ["admin", "categories"] as const,
   moderationList: (
     type: ModerationType,
     tab: ModerationTab,
@@ -346,6 +349,48 @@ export function useModerationAction(type: ModerationType, id: string) {
         queryClient.invalidateQueries({ queryKey: adminKeys.moderation }),
         queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]),
+  });
+}
+
+/** Every category, siblings in order (PRD §3.3); the page builds the tree. */
+export function useAdminCategories() {
+  return useQuery({
+    queryKey: adminKeys.categories,
+    queryFn: ({ signal }) =>
+      api.get<AdminCategory[]>("/admin/categories", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+}
+
+export type CategoryAction =
+  | { kind: "create"; input: CategoryInput }
+  | { kind: "update"; id: string; input: CategoryInput }
+  | { kind: "delete"; id: string }
+  | { kind: "reorder"; ids: string[] };
+
+/** A change to the tree; the tree, the storefront menu and filters refetch. */
+export function useCategoryAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: CategoryAction): Promise<unknown> => {
+      const path = "/admin/categories";
+      switch (action.kind) {
+        case "create":
+          return api.post<{ id: string }>(path, action.input);
+        case "update":
+          return api.patch<void>(`${path}/${action.id}`, action.input);
+        case "delete":
+          return api.delete<void>(`${path}/${action.id}`);
+        case "reorder":
+          return api.post<void>(`${path}/reorder`, { ids: action.ids });
+      }
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.categories }),
+        queryClient.invalidateQueries({ queryKey: ["categories"] }),
       ]),
   });
 }
