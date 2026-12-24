@@ -137,6 +137,16 @@ export function buildSubmissions(
       2,
     ),
     suggestion(
+      first!,
+      4,
+      {
+        field: "title",
+        text: `${first!.title.en} with charging case`,
+        status: "pending",
+      },
+      1,
+    ),
+    suggestion(
       second!,
       2,
       {

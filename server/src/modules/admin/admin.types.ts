@@ -173,3 +173,23 @@ export type AdminProduct = Omit<
     specs: ProductFields["specs"];
   };
 };
+
+/** Edit suggestions' tabs (PRD §12.8). */
+export const SUGGESTION_TABS = ["pending", "approved", "rejected"] as const;
+export type SuggestionTab = (typeof SUGGESTION_TABS)[number];
+export type SuggestionCounts = Record<SuggestionTab, number>;
+
+/** One card of `GET /admin/suggestions`. `now`: the English text the page
+ * has (before the approval, on approved ones); `null` on a photos or specs
+ * note. */
+export type AdminSuggestion = {
+  id: string;
+  product: { id: string; slug: string; title: string; image: string | null };
+  store: { id: string; name: string; logo: string | null } | null;
+  field: "title" | "description" | "images" | "specs";
+  now: string | null;
+  text: string;
+  status: SuggestionTab;
+  reason: string | null;
+  createdAt: string;
+};

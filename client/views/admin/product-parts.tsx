@@ -102,8 +102,7 @@ export function ProductBadge({
 const PRESETS = ["watermark", "duplicate", "specs"] as const;
 const MIN_REASON = 10;
 
-/** "Reject this product?" (board `Admin`): a reason the seller reads, from
- * a preset or written. */
+/** "Reject this product?" (board `Admin`). */
 export function RejectDialog({
   id,
   open,
@@ -114,53 +113,98 @@ export function RejectDialog({
   onClose: () => void;
 }) {
   const t = useT("admin.products.reject");
-  const errorText = useErrorText();
   const action = useProductAction(id);
+  return (
+    <ReasonDialog
+      open={open}
+      onClose={onClose}
+      title={t("title")}
+      presets={PRESETS.map((key) => t(`presets.${key}`))}
+      run={(reason) => action.mutateAsync({ kind: "reject", reason })}
+      done={t("done")}
+      undo={() => action.mutateAsync({ kind: "reopen" })}
+    />
+  );
+}
+
+/**
+ * A decision that needs a reason the other side reads (board `Admin`):
+ * presets to start from or free text, at least 10 characters. Rejecting a
+ * product, a suggestion, a post, a request or a withdrawal; suspending a
+ * store. Its toast has Undo when `undo` is given.
+ */
+export function ReasonDialog({
+  open,
+  onClose,
+  title,
+  text,
+  presets,
+  ok,
+  run,
+  done,
+  undo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  /** The line under the title; "Tell them why…" by default. */
+  text?: string;
+  presets: string[];
+  /** The red button; "Reject" by default. */
+  ok?: string;
+  run: (reason: string) => Promise<unknown>;
+  done: string;
+  undo?: () => Promise<unknown>;
+}) {
+  const t = useT("admin.products.reject");
+  const errorText = useErrorText();
   const undoOf = useUndo();
   const [why, setWhy] = useState("");
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
   const bad = why.trim().length < MIN_REASON;
   const close = () => {
-    if (action.isPending) return;
+    if (busy) return;
     onClose();
     setWhy("");
     setTried(false);
   };
   const confirm = () => {
-    if (action.isPending) return;
+    if (busy) return;
     if (bad) return setTried(true);
-    action.mutate(
-      { kind: "reject", reason: why.trim() },
-      {
-        onSuccess: () => {
-          toast.success(
-            t("done"),
-            undoOf(() => action.mutateAsync({ kind: "reopen" })),
-          );
-          close();
-        },
-        onError: (e) => toast.error(errorText(e), { duration: TOAST_MS.error }),
+    setBusy(true);
+    run(why.trim()).then(
+      () => {
+        toast.success(done, undo && undoOf(undo));
+        setBusy(false);
+        onClose();
+        setWhy("");
+        setTried(false);
+      },
+      (e: Error) => {
+        setBusy(false);
+        toast.error(errorText(e), { duration: TOAST_MS.error });
       },
     );
   };
   return (
     <ResponsiveDialog open={open} onOpenChange={(o) => !o && close()}>
       <ResponsiveDialogContent>
-        <ResponsiveDialogHeader title={t("title")} />
+        <ResponsiveDialogHeader title={title} />
         <ResponsiveDialogBody className="gap-4 py-5">
           <p className="text-muted-foreground text-sm leading-normal">
-            {t("text")}
+            {text ?? t("text")}
           </p>
           <div className="flex flex-wrap gap-2">
-            {PRESETS.map((key) => (
+            {presets.map((preset) => (
               <Button
-                key={key}
+                key={preset}
                 variant="chip"
                 size="sm"
-                onClick={() => setWhy(t(`presets.${key}`))}
+                onClick={() => setWhy(preset)}
                 className="h-auto min-h-8 py-1.5 text-start whitespace-normal"
               >
-                {t(`presets.${key}`)}
+                {preset}
               </Button>
             ))}
           </div>
@@ -189,14 +233,14 @@ export function RejectDialog({
           <Button
             size="lg"
             variant="destructive"
-            loading={action.isPending}
+            loading={busy}
             onClick={confirm}
           >
-            {t("ok")}
+            {ok ?? t("ok")}
           </Button>
           <Button
             variant="ghost"
-            disabled={action.isPending}
+            disabled={busy}
             onClick={close}
             className="font-semibold"
           >

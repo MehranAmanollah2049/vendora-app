@@ -54,6 +54,8 @@
   --color-best-line: var(--best-line);
   --color-best-soft: var(--best-soft);
   --color-best-strong: var(--best-strong);
+  --color-suggested: var(--suggested);
+  --color-suggested-text: var(--suggested-text);
   --color-specs: var(--specs);
   --color-sales: var(--sales);
   --color-rail: var(--rail);
@@ -144,6 +146,9 @@
   --best-line: #bfe3cc;
   --best-soft: #eff8f2;
   --best-strong: #0f5f2e;
+  /* An edit suggestion's new text, beside the grey "Now" (§12.8). */
+  --suggested: #e8f5ee;
+  --suggested-text: #0b4f31;
   --specs: #7a4bc2;
   --sales: #2c5fb8;
   /* AI content: the review summary pill and card (PRD §12.4). */
