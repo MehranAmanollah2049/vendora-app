@@ -122,8 +122,9 @@ Branch `feat/10h-admin-vendora-offers` · PR `Vendora offers`
 
 Boards: `AdminVendoraOffers`, `AdminVendoraOffersEmpty`, `MobileAdminVendoraOffers`, `MobileAdminVendoraOffersEmpty`
 
-- [ ] **10H.1** `server`: The 9D offer endpoints for the platform store.
-- [ ] **10H.2** `client`: The 9D page in the admin shell.
+- [x] **10H.1** `server`: The 9D offer endpoints for the platform store.
+- [x] **10H.3** (owner, 2026-12-24): "Sell a product" opens the 9B Sell flow for Vendora (`/admin/offers/sell`), with its endpoints under `/admin/vendora`; Vendora's new colors are approved at once; "Edit product" replaces "Suggest an edit". The page is the 9D page with the board's title, intro and empty state (no KPI tiles).
+- [x] **10H.2** `client`: The 9D page in the admin shell.
 
 **Done when:** admins manage Vendora's offers like a seller.
 
