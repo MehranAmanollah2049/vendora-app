@@ -40,6 +40,7 @@ export function ResponsiveSelect({
   label,
   placeholder,
   size = "md",
+  sheet = false,
   className,
 }: {
   value: string | null;
@@ -49,13 +50,15 @@ export function ResponsiveSelect({
   label: string;
   placeholder?: string;
   size?: "sm" | "md";
+  /** Always a bottom sheet on phones, so filters in one row match. */
+  sheet?: boolean;
   className?: string;
 }) {
   const phone = useMediaQuery(PHONE_QUERY) === true;
   const [open, setOpen] = useState(false);
   const current = options.find((option) => option.value === value);
 
-  if (!phone || options.length < SHEET_FROM) {
+  if (!phone || (!sheet && options.length < SHEET_FROM)) {
     return (
       <Select<string>
         value={value}

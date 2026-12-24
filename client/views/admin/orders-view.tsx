@@ -93,6 +93,7 @@ export function AdminOrdersView() {
   const statusSelect = (
     <ResponsiveSelect
       size="sm"
+      sheet
       label={t("status")}
       value={status}
       onValueChange={(next) =>
@@ -116,6 +117,7 @@ export function AdminOrdersView() {
   const storeSelect = view === "shipments" && (
     <ResponsiveSelect
       size="sm"
+      sheet
       label={t("store")}
       value={store}
       onValueChange={(next) =>
