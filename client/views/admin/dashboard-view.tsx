@@ -29,7 +29,11 @@ import { useT } from "~/i18n/use-t";
 import { formatWhen } from "~/lib/dates";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
-import { useAdminDashboard, useAdminSummary } from "~/modules/admin/queries";
+import {
+  useAdminDashboard,
+  useAdminSummary,
+  useSweep,
+} from "~/modules/admin/queries";
 import {
   QUEUES,
   type AdminDashboard,
@@ -43,6 +47,8 @@ import { Skeleton } from "~/ui/skeleton";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 import { useWaitingCount } from "~/widgets/admin-shell/auto-process";
 import { SalesChart } from "~/widgets/seller-dashboard/sales-chart";
+
+import { AutoTimer, useAutoOn } from "./admin-parts";
 
 /** A white panel on desktop; on phones a section under an 8px grey band. */
 export const PANEL =
@@ -80,6 +86,7 @@ export function AdminDashboardView() {
   const [days, setDays] = useQueryState("days", daysParser);
   const { data, isPlaceholderData } = useAdminDashboard(days);
   const waiting = useWaitingCount();
+  useSweep();
 
   return (
     <PanelPage
@@ -147,6 +154,7 @@ function Waiting() {
   const tn = useT("admin");
   const locale = useLocale() as Locale;
   const waiting = useAdminSummary().data?.waiting;
+  const on = useAutoOn();
   return (
     <section
       aria-label={t("waiting")}
@@ -194,15 +202,19 @@ function Waiting() {
                     busy ? "text-wait-text" : "text-ok",
                   )}
                 >
-                  <LoadingText
-                    text={
-                      q &&
-                      (q.count && q.oldest
-                        ? t("oldest", { at: formatWhen(q.oldest, locale) })
-                        : t("allDone"))
-                    }
-                    className="w-20"
-                  />
+                  {q?.count && on && q.next ? (
+                    <AutoTimer at={q.next} label="nextIn" className="inline" />
+                  ) : (
+                    <LoadingText
+                      text={
+                        q &&
+                        (q.count && q.oldest
+                          ? t("oldest", { at: formatWhen(q.oldest, locale) })
+                          : t("allDone"))
+                      }
+                      className="w-20"
+                    />
+                  )}
                 </span>
               </span>
             </Link>

@@ -4,6 +4,7 @@ import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 
 import { accountKeys } from "~/modules/account/queries";
+import { adminKeys } from "~/modules/admin/queries";
 import { authKeys } from "~/modules/auth/queries";
 import { cartKeys } from "~/modules/cart/queries";
 import { orderKeys } from "~/modules/orders/keys";
@@ -23,6 +24,9 @@ const STALE: Record<string, readonly QueryKey[]> = {
   // The author's post was translated: "Translated · Show original" shows up.
   "review.updated": [["reviews"]],
   "qa.updated": [["questions"], reviewKeys.mine()],
+  // An admin or auto-process decided the author's post: their lists and the
+  // product page, even with that notification category off (PRD §4.13).
+  "post.updated": [["reviews"], ["questions"], reviewKeys.mine()],
   "wallet.updated": [walletKeys.all, accountKeys.summary],
   // Paid: what was bought has left the cart.
   "order.updated": [cartKeys.all, orderKeys.all, accountKeys.summary],
@@ -34,8 +38,12 @@ const STALE: Record<string, readonly QueryKey[]> = {
   "shipment.updated": [sellerKeys.all],
   // A withdrawal made or decided (9G, 10M).
   "withdrawal.updated": [sellerKeys.all],
+  // A product or an edit suggestion of the store's was decided (10C, 10D).
+  "product.updated": [sellerKeys.all],
   // Suspended or active again (10K): the panel and its offers.
   "store.updated": [sellerKeys.all, authKeys.me()],
+  // `private-admins`: a queue item came, moved or left, by anyone (PRD §4.13).
+  "queue.updated": [adminKeys.all],
 };
 
 /** Keeps the cache fresh from a channel's events; `null` listens to nothing.

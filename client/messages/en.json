@@ -1211,6 +1211,10 @@
           "title": "Order {number} was delivered",
           "body": "Enjoy! You can now review what you got."
         },
+        "released": {
+          "title": "Order {number} was delivered",
+          "body": "Your earnings from it are available now."
+        },
         "cancelled": {
           "title": "A shipment of order {number} was cancelled",
           "body": "The store cancelled it. Your money is back in your wallet."
@@ -1278,6 +1282,16 @@
         "changed": {
           "title": "{role, select, admin {You're an admin now} other {You're no longer an admin}}",
           "body": "{role, select, admin {The admin panel is in your account menu.} other {An admin changed your role. Your account works as before.}}"
+        }
+      },
+      "withdrawal": {
+        "approved": {
+          "title": "Your withdrawal was approved",
+          "body": "The money is on its way to your bank."
+        },
+        "rejected": {
+          "title": "Your withdrawal was declined",
+          "body": "The amount is back in your balance."
         }
       }
     }
@@ -2644,7 +2658,10 @@
       "off": "Off",
       "change": "Change",
       "moving": "{count, plural, one {# waiting item moves by itself} other {# waiting items move by themselves}}",
-      "waiting": "Waiting items wait for you"
+      "waiting": "Waiting items wait for you",
+      "approvalIn": "Auto-approval in {time}",
+      "stepIn": "Next step in {time}",
+      "nextIn": "Next in {time}"
     },
     "forbidden": {
       "title": "Admins only",

@@ -55,6 +55,7 @@ import {
   useConfirm,
   useProductConfirms,
 } from "./product-parts";
+import { AutoTimer, useAutoOn } from "./admin-parts";
 
 const params = {
   tab: parseAsStringLiteral(PRODUCT_TABS).withDefault("pending"),
@@ -321,6 +322,7 @@ function DesktopTable({
   const router = useRouter();
   const byLine = useByLine();
   const note = useStatusNote();
+  const on = useAutoOn();
   return (
     <table className="w-full table-fixed border-collapse">
       <thead>
@@ -382,7 +384,12 @@ function DesktopTable({
               </td>
               <td className={TD}>
                 <span className="flex min-w-0 flex-col items-start gap-1">
-                  <ProductBadge status={p.status} newColors={p.newColors} />
+                  <ProductBadge
+                    status={p.status}
+                    newColors={p.newColors}
+                    live={on && !!p.autoAt}
+                  />
+                  <AutoTimer at={p.autoAt} />
                   {sub && (
                     <small className="text-muted-foreground block max-w-full truncate text-[13px]">
                       {sub}
@@ -494,6 +501,7 @@ function PhoneRow({ product: p }: { product: AdminProductRow }) {
   const locale = useLocale() as Locale;
   const byLine = useByLine();
   const note = useStatusNote()(p);
+  const on = useAutoOn();
   const right: ReactNode =
     p.status === "pending" ? null : (
       <span className="text-muted-foreground shrink-0 text-[13px]">
@@ -517,8 +525,13 @@ function PhoneRow({ product: p }: { product: AdminProductRow }) {
             <small className="text-muted-foreground truncate text-[13px]">
               <bdi>{byLine(p)}</bdi> · {formatDayMonth(p.createdAt, locale)}
             </small>
-            <ProductBadge status={p.status} newColors={p.newColors} />
+            <ProductBadge
+              status={p.status}
+              newColors={p.newColors}
+              live={on && !!p.autoAt}
+            />
           </span>
+          <AutoTimer at={p.autoAt} />
           {note && (
             <small className="text-muted-foreground truncate text-xs">
               {note}

@@ -44,6 +44,7 @@ import {
   useConfirm,
   useProductConfirms,
 } from "./product-parts";
+import { AutoTimer } from "./admin-parts";
 
 const PANEL =
   "bg-background max-md:border-muted md:border-border min-w-0 max-md:border-t-8 md:rounded-2xl md:border";
@@ -108,7 +109,12 @@ export function AdminProductView({ id }: { id: string }) {
                 <LoadingText text={line} className="w-64" />
               </span>
             </div>
-            {p && <ProductBadge status={p.status} newColors={p.newColors} />}
+            {p && (
+              <span className="flex items-center gap-2">
+                <AutoTimer at={p.autoAt} variant="pill" />
+                <ProductBadge status={p.status} newColors={p.newColors} />
+              </span>
+            )}
           </div>
         </div>
       }
@@ -131,6 +137,7 @@ export function AdminProductView({ id }: { id: string }) {
             <div className="flex flex-wrap items-center gap-2 px-4 pt-3.5 md:hidden">
               <ProductBadge status={p.status} newColors={p.newColors} />
               <span className="text-muted-foreground text-[13px]">{line}</span>
+              <AutoTimer at={p.autoAt} variant="pill" />
             </div>
             {pending && p.duplicates.some((d) => d.match >= LIKELY) && (
               <p className="bg-brand-soft text-link-hover mx-4 mt-3.5 flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-normal md:mx-0 md:mt-5">

@@ -85,15 +85,18 @@ const TONE: Record<AdminProduct["status"], [StatusTone, string]> = {
 export function ProductBadge({
   status,
   newColors,
+  live,
 }: {
   status: AdminProduct["status"];
   newColors: number;
+  /** Auto-process moves it on soon: the dot pulses. */
+  live?: boolean;
 }) {
   const t = useT("admin.products.status");
   const [tone, key] =
     status === "approved" && newColors ? TONE.pending : TONE[status];
   return (
-    <StatusBadge tone={tone}>
+    <StatusBadge tone={tone} live={live}>
       {t(status === "approved" && newColors ? "newColor" : key)}
     </StatusBadge>
   );

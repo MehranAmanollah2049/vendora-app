@@ -18,8 +18,15 @@ export function useWaitingCount() {
   return waiting && QUEUES.reduce((sum, q) => sum + waiting[q].count, 0);
 }
 
-/** "On · 10 s" with a green dot, or "Off" with a grey one. */
-export function AutoState({ className }: { className?: string }) {
+/** "On · 10 s" with a green dot, or "Off" with a grey one. `dark`: on the
+ * black strip, so its skeleton is a light-on-dark one. */
+export function AutoState({
+  className,
+  dark = false,
+}: {
+  className?: string;
+  dark?: boolean;
+}) {
   const t = useT("admin.auto");
   const auto = useAdminSummary().data?.autoProcess;
   return (
@@ -38,7 +45,11 @@ export function AutoState({ className }: { className?: string }) {
           auto &&
           (auto.enabled ? t("on", { seconds: auto.intervalSec }) : t("off"))
         }
-        className="w-14"
+        className={cn(
+          "w-14",
+          dark &&
+            "[--skeleton-shine:rgb(255_255_255/0.2)] [--skeleton:rgb(255_255_255/0.1)]",
+        )}
       />
     </span>
   );
@@ -70,7 +81,7 @@ export function AutoStrip() {
     <div className="bg-foreground text-background mx-3 mb-3 flex items-center justify-between gap-3 rounded-xl py-3.5 ps-4 pe-3.5">
       <p className="flex flex-col gap-1">
         <span className="text-faint text-xs">{t("title")}</span>
-        <AutoState className="text-[15px] leading-none font-semibold" />
+        <AutoState dark className="text-[15px] leading-none font-semibold" />
       </p>
       <Link
         href={ADMIN_NAV.settings.href}

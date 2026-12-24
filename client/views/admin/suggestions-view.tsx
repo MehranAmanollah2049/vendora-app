@@ -34,6 +34,7 @@ import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import {
   AdminHeading,
+  AutoTimer,
   listState,
   LoadError,
   Panel,
@@ -176,13 +177,14 @@ function SuggestionCard({ suggestion: s }: { suggestion: AdminSuggestion }) {
     <li className="border-border flex flex-col gap-3 border-t p-4 first:border-t-0 md:px-5 md:py-[18px]">
       <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
         <Thumb src={s.product.image} size="xs" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-64px)]">
           <b className="truncate text-sm font-semibold">{s.product.title}</b>
           <small className="text-muted-foreground truncate text-[13px]">
             <bdi>{s.store?.name ?? t("unknownStore")}</bdi> ·{" "}
             {formatDayMonth(s.createdAt, locale)}
           </small>
         </span>
+        <AutoTimer at={s.autoAt} variant="pill" className="max-md:ms-[52px]" />
         {s.status === "pending" ? (
           <span className="flex gap-2 max-md:basis-full max-md:[&>*]:flex-1">
             <Button
