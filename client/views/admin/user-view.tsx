@@ -108,7 +108,7 @@ export function AdminUserView({ id }: { id: string }) {
                     <LoadingText text={line} className="w-56" />
                   </small>
                 </span>
-                <span className="flex flex-col items-end gap-1.5">
+                <span className="flex shrink-0 flex-col items-end gap-1.5 md:flex-row md:items-center md:gap-2">
                   <RoleBadge role={u.role} />
                   <AccessBadge status={u.status} />
                 </span>

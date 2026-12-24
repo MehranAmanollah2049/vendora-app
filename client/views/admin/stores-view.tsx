@@ -453,7 +453,7 @@ function StatusPanel({ store: s }: { store: AdminStore }) {
               ? t("activeNote")
               : t("suspendedNote", { reason: s.reason ?? "" })}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 md:grid md:grid-cols-2">
           {!s.isPlatform &&
             (on ? (
               <Button
@@ -487,7 +487,7 @@ function StatusPanel({ store: s }: { store: AdminStore }) {
               </Button>
             ))}
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             icon={<Icon icon={LinkSquare02Icon} />}
             render={<Link href={`/store/${s.slug}`} />}
