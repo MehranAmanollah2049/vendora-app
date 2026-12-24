@@ -54,7 +54,7 @@ async function viewOffers(
   const products = await Product.find({
     _id: trusted({ $in: offers.map((o) => o.productId) }),
   })
-    .select("slug title images categoryId variantAxes")
+    .select("slug title images categoryId variantAxes colors")
     .lean();
   const entries = offers.flatMap((offer) => {
     const product = products.find((p) => p._id.equals(offer.productId));

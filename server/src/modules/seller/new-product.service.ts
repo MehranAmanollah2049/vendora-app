@@ -3,7 +3,7 @@
 // that waits for an admin with its variants and the store's offers.
 import { trusted, type ClientSession, type Types } from "mongoose";
 
-import { inTransaction } from "../../lib/after-commit.js";
+import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { aiEnabled } from "../../lib/drivers/ai.js";
 import { reasonOf } from "../../lib/drivers/gemini.js";
 import { translator } from "../../lib/drivers/translate.js";
@@ -26,6 +26,8 @@ import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import type { AttributeDef } from "../catalog/category.types.js";
 import { Offer } from "../catalog/offer.model.js";
+import { recordPrices } from "../catalog/price-history.service.js";
+import { refreshOfferStats } from "../catalog/product-stats.service.js";
 import { withInherited } from "../catalog/product-detail.service.js";
 import { Product } from "../catalog/product.model.js";
 import type { ProductColor } from "../catalog/product.types.js";
@@ -41,7 +43,7 @@ const DAY = 86_400_000;
 const DUPLICATES = 5;
 
 /** An active leaf with its inherited attributes, else `404`. */
-async function leafOf(slug: string) {
+export async function leafOf(slug: string) {
   const category = await Category.findOne({ slug, isActive: true })
     .select("name slug ancestors attributes")
     .lean();
@@ -110,7 +112,10 @@ const rangeText = (def: AttributeDef) =>
 
 /** Checks every spec against its attribute (PRD §4.1.1); field errors are
  * keyed `specs.<key>`. */
-function checkSpecs(specs: NewProductInput["specs"], defs: AttributeDef[]) {
+export function checkSpecs(
+  specs: NewProductInput["specs"],
+  defs: AttributeDef[],
+) {
   const errors: Record<string, string> = {};
   const own = defs.filter((d) => !d.isVariant);
   for (const [key, value] of Object.entries(specs)) {
@@ -233,18 +238,24 @@ const sameSpec = (a: unknown, b: unknown) =>
  * Approved products of the same leaf that may be this one (PRD §4.1): the
  * same brand, and a similar title (two shared words besides the brand's, or
  * all of a shorter title's) or every identity attribute equal. Identity
- * attributes alone are too broad (screen size, headphone type).
+ * attributes alone are too broad (screen size, headphone type). `match` is
+ * how alike they are, in percent: the shared title words of the longer
+ * title, or 100 with every identity attribute equal.
  * shortcut: scans the leaf's approved products; use a text index when a
  * leaf holds thousands.
  */
-async function findDuplicates(
-  input: NewProductInput,
+export async function findDuplicates(
+  input: Pick<NewProductInput, "title" | "specs"> & { except?: Types.ObjectId },
   categoryId: Types.ObjectId,
   brand: { _id: Types.ObjectId; name: L10n },
   defs: AttributeDef[],
   locale: Locale,
-): Promise<ProductHead[]> {
-  const candidates = await Product.find({ categoryId, status: "approved" })
+): Promise<(ProductHead & { match: number })[]> {
+  const candidates = await Product.find({
+    categoryId,
+    status: "approved",
+    ...(input.except && { _id: trusted({ $ne: input.except }) }),
+  })
     .select("slug title images brandId categoryId stats specs")
     .lean();
   const brandWords = new Set(
@@ -258,32 +269,36 @@ async function findDuplicates(
     );
   const mine = wordsOf(input.title.en);
   const identity = defs.filter((d) => d.isIdentity && !d.isVariant);
+  /** The share of the longer title's words both have, 0 below the bar. */
   const sharedWith = (title: string) => {
     const theirs = wordsOf(title);
     const shared = [...mine].filter((w) => theirs.has(w)).length;
     return shared > 0 && shared >= Math.min(2, mine.size, theirs.size)
-      ? shared
+      ? Math.round((shared / Math.max(mine.size, theirs.size)) * 100)
       : 0;
   };
-  // The closest titles first.
+  const sameIdentity = (p: (typeof candidates)[number]) =>
+    identity.length > 0 &&
+    identity.every(
+      (d) =>
+        input.specs[d.key] !== undefined &&
+        sameSpec(input.specs[d.key], p.specs[d.key]),
+    );
+  // The closest first.
   const matches = candidates
-    .map((p) => ({ p, shared: sharedWith(p.title.en) }))
-    .filter(
-      ({ p, shared }) =>
-        brand._id.equals(p.brandId ?? undefined) &&
-        (shared > 0 ||
-          (identity.length > 0 &&
-            identity.every(
-              (d) =>
-                input.specs[d.key] !== undefined &&
-                sameSpec(input.specs[d.key], p.specs[d.key]),
-            ))),
-    )
-    .sort((a, b) => b.shared - a.shared)
-    .slice(0, DUPLICATES)
-    .map(({ p }) => p);
-  const head = await headsOf(matches, locale);
-  return matches.map(head);
+    .filter((p) => brand._id.equals(p.brandId ?? undefined))
+    .map((p) => ({
+      p,
+      match: sameIdentity(p) ? 100 : sharedWith(p.title.en),
+    }))
+    .filter(({ match }) => match > 0)
+    .sort((a, b) => b.match - a.match)
+    .slice(0, DUPLICATES);
+  const head = await headsOf(
+    matches.map(({ p }) => p),
+    locale,
+  );
+  return matches.map(({ p, match }) => ({ ...head(p), match }));
 }
 
 /** The title's slug, with `-2`, `-3`… when a product has it. */
@@ -382,13 +397,14 @@ function refuseDuplicates(
 }
 
 /** The submission's variants and the store's offer on each, `pending` until
- * an admin approves the product (10C). */
+ * an admin approves the product (10C), or `active` on an admin's own. */
 async function insertVariants(
   session: ClientSession,
   productId: Types.ObjectId,
   storeId: Types.ObjectId,
   input: NewProductInput,
   attrs: Record<string, string>[],
+  status: "pending" | "active" = "pending",
 ) {
   const now = new Date();
   const sku = (n: number) =>
@@ -413,7 +429,7 @@ async function insertVariants(
       warranty: { months: v.warrantyMonths },
       shipsInDays: v.shipsInDays,
       ...(v.note && { note: { en: v.note } }),
-      status: "pending",
+      status,
     })),
     { session },
   );
@@ -424,6 +440,8 @@ async function insertVariants(
  * its variants and the store's offer on each, which stay `pending` until the
  * product is approved. `dryRun` only checks the input and answers the
  * possible duplicates; a real submission with duplicates needs `different`.
+ * An admin's product (`byAdmin`, PRD §4.1) is `approved` at once, with
+ * Vendora's offers (`storeId`) live and `createdBy.storeId` null.
  * shortcut: auto-process doesn't pick submissions up yet; it joins with the
  * job runner (§4.13).
  */
@@ -433,8 +451,9 @@ export async function createProduct(
   input: NewProductInput,
   dryRun: boolean,
   locale: Locale,
+  byAdmin = false,
 ): Promise<{
-  product: { id: string; slug: string; status: "pending" } | null;
+  product: { id: string; slug: string; status: "pending" | "approved" } | null;
   possibleDuplicates: ProductHead[];
 }> {
   const { possibleDuplicates, variants, fields } = await checkSubmission(
@@ -446,12 +465,23 @@ export async function createProduct(
   refuseDuplicates(input, possibleDuplicates);
 
   const slug = await uniqueProductSlug(input.title.en);
+  const status = byAdmin ? ("approved" as const) : ("pending" as const);
   return inTransaction(async (session) => {
     let id: Types.ObjectId;
     try {
       id = (
         await Product.create(
-          [{ ...fields, slug, createdBy: { userId: user._id, storeId } }],
+          [
+            {
+              ...fields,
+              status,
+              slug,
+              createdBy: {
+                userId: user._id,
+                storeId: byAdmin ? null : storeId,
+              },
+            },
+          ],
           { session },
         )
       )[0]!._id;
@@ -462,9 +492,20 @@ export async function createProduct(
       }
       throw error;
     }
-    await insertVariants(session, id, storeId, input, variants);
+    await insertVariants(
+      session,
+      id,
+      storeId,
+      input,
+      variants,
+      byAdmin ? "active" : "pending",
+    );
+    if (byAdmin) {
+      await refreshOfferStats(id, session);
+      afterCommit(session, "price history", () => recordPrices(id));
+    }
     return {
-      product: { id: id.toHexString(), slug, status: "pending" as const },
+      product: { id: id.toHexString(), slug, status },
       possibleDuplicates,
     };
   });

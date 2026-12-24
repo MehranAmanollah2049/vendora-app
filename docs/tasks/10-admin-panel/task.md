@@ -41,10 +41,15 @@ Branch `feat/10c-admin-products` · PR `Products, review queue and merge`
 
 Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProducts`, `MobileAdminProductsEmpty`, `MobileAdminProduct`
 
-- [ ] **10C.1** `server`: Products by status, approve / reject (reason) / hide, admin create / edit with the 9C wizard, merge (§4.1).
-- [ ] **10C.3** `server` (from 9B): approve or reject a seller color (`Product.colors[].status`, PRD §4.2): approving sets it `approved` and its `pending` offers `active` (refresh the stats, record prices), and shows its label and hex on the product page and in filters (`product-detail`, `variant-label`, under the nearest category color by hue); rejecting removes the color, its variants and offers.
-- [ ] **10C.4** `server` (from 9C): approving a seller's submission (`createdBy.storeId`) sets the store's `pending` offers on it `active` (refresh the stats, record prices); its new colors came in `approved` with it. Rejecting keeps the offers `pending` and sets `rejectReason`, which the seller sees in My products and can edit and resubmit (`PATCH /seller/products/:id`, 9E).
-- [ ] **10C.2** `client`: Status tabs (In review first), product review page (duplicate check, specs, colors, description), Approve / Reject, merge dialog.
+- [x] **10C.1** `server`: Products by status, approve / reject (reason) / hide, admin create / edit with the 9C wizard, merge (§4.1).
+- [x] **10C.3** `server` (from 9B): approve or reject a seller color (`Product.colors[].status`, PRD §4.2): approving sets it `approved` and its `pending` offers `active` (refresh the stats, record prices), and shows its label and hex on the product page and in filters (`product-detail`, `variant-label`, under the nearest category color by hue); rejecting removes the color, its variants and offers.
+- [x] **10C.4** `server` (from 9C): approving a seller's submission (`createdBy.storeId`) sets the store's `pending` offers on it `active` (refresh the stats, record prices); its new colors came in `approved` with it. Rejecting keeps the offers `pending` and sets `rejectReason`, which the seller sees in My products and can edit and resubmit (`PATCH /seller/products/:id`, 9E).
+- [x] **10C.2** `client`: Status tabs (In review first), product review page (duplicate check, specs, colors, description), Approve / Reject, merge dialog.
+
+- [x] `server` + `client` (owner, 2026-12-24): search and an "Added by" filter on Products; every action asks first and its toast has Undo (`/reopen`, `/colors/:value/reopen`); merge and a rejected color can't be undone.
+- [ ] `client`: the amber "Auto-approval in m:ss" pill on queue rows and the review page (auto-process doesn't pick submissions up yet; with 11A).
+- [ ] `server`: Undo of an approval or rejection leaves the seller's notification as it was; send a correction if undos turn out common.
+- [ ] `client`: the other panels' own `TabButton` copies (user panel, seller offers, products, reviews) still widen while their counts roll up; reuse the reserved-width pill of `views/seller/shipments-view.tsx`.
 
 **Done when:** a seller's submission from 9C is approved and goes live.
 

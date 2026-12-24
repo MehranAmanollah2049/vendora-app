@@ -1,8 +1,19 @@
 import type { RequestHandler } from "express";
 
 import { requestLocale } from "../../lib/locale.js";
+import { authOf } from "../../middleware/authenticate.js";
+import { createProduct } from "../seller/new-product.service.js";
+import { storeOf } from "../seller/seller.guard.js";
+import type { NewProductInput } from "../seller/seller.schemas.js";
 import type { DashboardQuery } from "../seller/seller.schemas.js";
-import type { AdminOrdersQuery, AdminShipmentsQuery } from "./admin.schemas.js";
+import type {
+  AdminOrdersQuery,
+  AdminProductsQuery,
+  AdminShipmentsQuery,
+  MergeInput,
+  ProductEditInput,
+  RejectInput,
+} from "./admin.schemas.js";
 import { adminDashboard, adminSummary } from "./dashboard.service.js";
 import {
   ADMIN_ORDERS_PER_PAGE,
@@ -10,6 +21,19 @@ import {
   listAdminOrders,
   listAdminShipments,
 } from "./orders.service.js";
+import {
+  ADMIN_PRODUCTS_PER_PAGE,
+  approveProduct,
+  decideColor,
+  editProduct,
+  getAdminProduct,
+  listAdminProducts,
+  mergeProduct,
+  rejectProduct,
+  reopenColor,
+  reopenProduct,
+  setHidden,
+} from "./products.service.js";
 
 export const summaryController: RequestHandler = async (_req, res) => {
   res.json({ data: await adminSummary() });
@@ -44,3 +68,84 @@ export const orderController: RequestHandler = async (req, res) => {
     data: await getAdminOrder(req.params.id as string, requestLocale(req)),
   });
 };
+
+export const productsController: RequestHandler = async (req, res) => {
+  const { status, page, q, store } = req.query as unknown as AdminProductsQuery;
+  const { data, total, counts, stores } = await listAdminProducts(
+    status,
+    page,
+    requestLocale(req),
+    { q, store },
+  );
+  res.json({
+    data,
+    meta: {
+      page,
+      limit: ADMIN_PRODUCTS_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / ADMIN_PRODUCTS_PER_PAGE),
+      counts,
+      stores,
+    },
+  });
+};
+
+export const productController: RequestHandler = async (req, res) => {
+  res.json({
+    data: await getAdminProduct(req.params.id as string, requestLocale(req)),
+  });
+};
+
+/** An admin's product: the seller wizard's body, live at once with
+ * Vendora's offers (behind `asVendora`). `dryRun=1` as for sellers. */
+export const createProductController: RequestHandler = async (req, res) => {
+  const dryRun = req.query.dryRun === "1";
+  const { product, possibleDuplicates } = await createProduct(
+    authOf(req).user,
+    storeOf(req),
+    req.body as NewProductInput,
+    dryRun,
+    requestLocale(req),
+    true,
+  );
+  res
+    .status(dryRun ? 200 : 201)
+    .json({ data: product, meta: { possibleDuplicates } });
+};
+
+const done =
+  (
+    act: (req: Parameters<RequestHandler>[0]) => Promise<void>,
+  ): RequestHandler =>
+  async (req, res) => {
+    await act(req);
+    res.status(204).end();
+  };
+const idOf = (req: Parameters<RequestHandler>[0]) => req.params.id as string;
+
+export const editProductController = done((req) =>
+  editProduct(idOf(req), req.body as ProductEditInput),
+);
+export const approveProductController = done((req) =>
+  approveProduct(idOf(req)),
+);
+export const rejectProductController = done((req) =>
+  rejectProduct(idOf(req), (req.body as RejectInput).reason),
+);
+export const hideProductController = done((req) => setHidden(idOf(req), true));
+export const unhideProductController = done((req) =>
+  setHidden(idOf(req), false),
+);
+export const mergeProductController = done((req) =>
+  mergeProduct(idOf(req), (req.body as MergeInput).intoId),
+);
+export const approveColorController = done((req) =>
+  decideColor(idOf(req), req.params.value as string, true),
+);
+export const rejectColorController = done((req) =>
+  decideColor(idOf(req), req.params.value as string, false),
+);
+export const reopenProductController = done((req) => reopenProduct(idOf(req)));
+export const reopenColorController = done((req) =>
+  reopenColor(idOf(req), req.params.value as string),
+);

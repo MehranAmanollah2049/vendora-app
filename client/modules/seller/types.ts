@@ -188,7 +188,12 @@ export type NewProduct = {
   different?: boolean;
 };
 
-export type SubmittedProduct = { id: string; slug: string; status: "pending" };
+/** An admin's product is `approved` at once. */
+export type SubmittedProduct = {
+  id: string;
+  slug: string;
+  status: "pending" | "approved";
+};
 
 export const OFFER_TABS = ["all", "active", "paused", "low", "out"] as const;
 export type OfferTab = (typeof OFFER_TABS)[number];
