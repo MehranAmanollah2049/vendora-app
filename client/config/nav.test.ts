@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pageOf, sellerPageOf } from "./nav";
+import { adminPageOf, pageOf, sellerPageOf } from "./nav";
 
 describe("pageOf", () => {
   it("marks the page a path belongs to", () => {
@@ -21,5 +21,14 @@ describe("sellerPageOf", () => {
     expect(sellerPageOf("/seller/sell")).toBe("sell");
     expect(sellerPageOf("/seller/store")).toBe("store");
     expect(sellerPageOf("/account")).toBeUndefined();
+  });
+});
+
+describe("adminPageOf", () => {
+  it("marks the admin page a path belongs to", () => {
+    expect(adminPageOf("/admin")).toBe("dashboard");
+    expect(adminPageOf("/admin/orders/VD-1")).toBe("orders");
+    expect(adminPageOf("/admin/discount-codes")).toBe("codes");
+    expect(adminPageOf("/seller")).toBeUndefined();
   });
 });

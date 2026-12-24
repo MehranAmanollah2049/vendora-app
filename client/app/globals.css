@@ -43,8 +43,10 @@
   --color-badge-border: var(--badge-border);
   --color-badge-text: var(--badge-text);
   --color-ok: var(--ok);
+  --color-live: var(--live);
   --color-progress: var(--progress);
   --color-wait: var(--wait);
+  --color-wait-text: var(--wait-text);
   --color-danger: var(--danger);
   --color-off: var(--off);
   --color-like: var(--like);
@@ -122,8 +124,12 @@
   --badge-text: #3a3d44;
   /* Status dots (§14.6): only the dot carries the meaning. */
   --ok: #16a34a;
+  /* The Auto-process "on" dot, on black. */
+  --live: #3dd68c;
   --progress: #2563eb;
   --wait: #f59e0b;
+  /* Amber text on white (the dot color is too light to read). */
+  --wait-text: #9a4a06;
   --danger: #dc2626;
   --off: #9ca3af;
   --like: #0f7a4b;

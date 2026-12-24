@@ -2521,5 +2521,99 @@
     "translateFirst": "ترجم أولًا.",
     "translated": "تُرجم. راجع كل لغة.",
     "englishFirst": "املأ الإنجليزية أولًا."
+  },
+  "admin": {
+    "title": "لوحة الإدارة",
+    "short": "الإدارة",
+    "menu": "قائمة الإدارة",
+    "pages": "صفحات الإدارة",
+    "openStore": "فتح المتجر",
+    "backToAccount": "العودة إلى حسابي",
+    "groups": {
+      "overview": "نظرة عامة",
+      "catalog": "الكتالوج",
+      "people": "الأشخاص",
+      "marketing": "التسويق",
+      "system": "المال والنظام"
+    },
+    "nav": {
+      "dashboard": "لوحة التحكم",
+      "orders": "الطلبات",
+      "products": "المنتجات",
+      "suggestions": "اقتراحات التعديل",
+      "moderation": "التقييمات والأسئلة",
+      "categories": "الفئات",
+      "brands": "العلامات التجارية",
+      "offers": "عروض Vendora",
+      "requests": "الطلبات المقدمة",
+      "users": "المستخدمون",
+      "stores": "المتاجر",
+      "codes": "أكواد الخصم",
+      "home": "محتوى الرئيسية",
+      "finance": "المالية",
+      "settings": "الإعدادات",
+      "audit": "سجل النشاط"
+    },
+    "auto": {
+      "title": "المعالجة التلقائية",
+      "on": "تعمل · {seconds} ث",
+      "off": "متوقفة",
+      "change": "تغيير",
+      "moving": "{count, plural, one {عنصر منتظر يتقدم تلقائيًا} other {# عناصر منتظرة تتقدم تلقائيًا}}",
+      "waiting": "العناصر المنتظرة تنتظرك"
+    },
+    "forbidden": {
+      "title": "للمشرفين فقط",
+      "text": "هذه اللوحة لمشرفي Vendora، وحسابك لا يملك صلاحية الوصول.",
+      "action": "العودة إلى حسابي"
+    },
+    "dashboard": {
+      "title": "لوحة التحكم",
+      "period": "الفترة",
+      "days": "{count, plural, one {يوم} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+      "lastDays": "آخر {count, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
+      "waitingCount": "{count, plural, one {عنصر واحد بانتظارك} other {# عناصر بانتظارك}}",
+      "noneWaiting": "لا شيء بانتظارك",
+      "waiting": "بانتظارك",
+      "waitingText": "وافق أو ارفض. مع المعالجة التلقائية تُقبل تلقائيًا.",
+      "withdrawals": "السحوبات",
+      "oldest": "الأقدم {at}",
+      "allDone": "تم كل شيء",
+      "kpis": {
+        "gmv": "إجمالي المبيعات",
+        "revenue": "إيرادات المنصة",
+        "commissions": "العمولات",
+        "orders": "الطلبات",
+        "newUsers": "مستخدمون جدد"
+      },
+      "noSales": "لا مبيعات بعد",
+      "change": "<n></n> مقارنة بالفترة السابقة",
+      "allIncome": "كل دخل Vendora",
+      "ofStoreSales": "{rate} من مبيعات المتاجر",
+      "noSignups": "لا تسجيلات بعد",
+      "newSellers": "{count, plural, one {أصبح بائعًا} other {# أصبحوا بائعين}}",
+      "chart": "المبيعات في Vendora",
+      "chartHint": "المبيعات يوميًا. مرّر فوق عمود لرؤية اليوم.",
+      "chartHintTap": "المبيعات يوميًا. اضغط عمودًا لرؤية اليوم.",
+      "chartEmpty": "مبيعات كل المتاجر تظهر هنا.",
+      "finance": "المالية",
+      "revenue": {
+        "title": "إيرادات المنصة",
+        "commissions": "العمولات",
+        "commissionsText": "{rate} من كل بيع للمتاجر",
+        "vendoraSales": "مبيعات Vendora",
+        "vendoraSalesText": "ما باعه متجر Vendora",
+        "shipping": "رسوم الشحن",
+        "shippingText": "يدفعها المشترون دون حد الشحن المجاني",
+        "platformDiscounts": "خصومات المنصة",
+        "platformDiscountsText": "أكواد دفعت Vendora ثمنها",
+        "total": "الإيرادات"
+      },
+      "topStores": "أفضل المتاجر",
+      "allStores": "كل المتاجر",
+      "commission": "<n></n> عمولة",
+      "noTop": "لا مبيعات بعد",
+      "noTopText": "تظهر المتاجر هنا عندما تبيع."
+    }
   }
 }

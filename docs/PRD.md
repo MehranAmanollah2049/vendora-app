@@ -1055,7 +1055,8 @@ Built in 7B (checkout address):
 
 **Admin** (`/admin/*`)
 
-- `GET /admin/dashboard`
+- `GET /admin/summary` (10A; the panel frame on every admin page): `{ autoProcess: { enabled, intervalSec }, waiting: { requests, products, suggestions, moderation, withdrawals } }`, each queue `{ count, oldest }` (`oldest`: when its longest-waiting item came in, or `null`; `moderation` = pending reviews + questions + answers). The nav badges and the dashboard's "Waiting for you" read it.
+- `GET /admin/dashboard?days=7|30` (10A; default 30): `{ days, commissionRate, kpis: { gmv, previousGmv, revenue, commissions, orders, newUsers, newSellers }, chart: [{ date, sales, orders }] (one per UTC day, oldest first), revenue: { commissions, vendoraSales, shipping, platformDiscounts }, topStores: [{ id, name, slug, logo, isPlatform, status, sales, commission }] (≤ 5, most sales first) }`. Sales count as on the seller dashboard (`subtotal − sellerDiscount` of paid, not cancelled shipments) across every store; `revenue` = commissions + Vendora's own sales + shipping fees − platform discounts (§4.25); `orders` counts an order with several stores once; `newSellers` = stores opened in the period
 - Catalog: categories CRUD + reorder + attribute builder (`/admin/categories`), brands CRUD, products (`GET /admin/products?status`, `POST`, `PATCH`, `POST /:id/approve|reject|hide|unhide`, `POST /:id/merge { intoId }`), suggestions (`GET /admin/suggestions`, `POST /:id/approve|reject`), Vendora offers (`/admin/offers` = seller offer endpoints for the platform store)
 - Orders: `GET /admin/orders?…`, `GET /admin/orders/:id` (read-only for other stores' shipments); Vendora shipments use the seller shipment endpoints under `/admin/vendora/shipments`
 - Requests: `GET /admin/requests?type&status`, `POST /admin/requests/:id/approve|reject`

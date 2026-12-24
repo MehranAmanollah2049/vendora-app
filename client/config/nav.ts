@@ -1,5 +1,14 @@
 import {
   AddSquareIcon,
+  Audit01Icon,
+  Award01Icon,
+  Flag02Icon,
+  HierarchyIcon,
+  Image01Icon,
+  Invoice01Icon,
+  PencilEdit02Icon,
+  UserCheck01Icon,
+  UserMultipleIcon,
   BubbleChatIcon,
   CheckmarkBadge01Icon,
   Clock01Icon,
@@ -148,4 +157,50 @@ export function sellerPageOf(pathname: string): SellerPage | undefined {
   return SELLER_SIDEBAR.find((key) =>
     pathname.startsWith(SELLER_NAV[key].href),
   );
+}
+
+/** The admin panel (PRD §12.8, board `Admin`): the desktop sidebar and the
+ * phone menu in these groups. `/admin` is the dashboard on desktop and the
+ * menu on phones. Labels are `admin.nav.<key>` and `admin.groups.<group>`. */
+export const ADMIN_NAV = {
+  dashboard: { href: "/admin/dashboard", icon: DashboardSquare01Icon },
+  orders: { href: "/admin/orders", icon: Invoice01Icon },
+  products: { href: "/admin/products", icon: PackageIcon },
+  suggestions: { href: "/admin/suggestions", icon: PencilEdit02Icon },
+  moderation: { href: "/admin/moderation", icon: Flag02Icon },
+  categories: { href: "/admin/categories", icon: HierarchyIcon },
+  brands: { href: "/admin/brands", icon: Award01Icon },
+  offers: { href: "/admin/offers", icon: Tag01Icon },
+  requests: { href: "/admin/requests", icon: UserCheck01Icon },
+  users: { href: "/admin/users", icon: UserMultipleIcon },
+  stores: { href: "/admin/stores", icon: Store01Icon },
+  codes: { href: "/admin/discount-codes", icon: DiscountTag01Icon },
+  home: { href: "/admin/home-content", icon: Image01Icon },
+  finance: { href: "/admin/finance", icon: Coins01Icon },
+  settings: { href: "/admin/settings", icon: Settings02Icon },
+  audit: { href: "/admin/audit-log", icon: Audit01Icon },
+} as const;
+export type AdminPage = keyof typeof ADMIN_NAV;
+
+export const ADMIN_GROUPS = {
+  overview: ["dashboard", "orders"],
+  catalog: [
+    "products",
+    "suggestions",
+    "moderation",
+    "categories",
+    "brands",
+    "offers",
+  ],
+  people: ["requests", "users", "stores"],
+  marketing: ["codes", "home"],
+  system: ["finance", "settings", "audit"],
+} as const satisfies Record<string, readonly AdminPage[]>;
+
+const ADMIN_PAGES = Object.keys(ADMIN_NAV) as AdminPage[];
+
+/** The admin page a path belongs to: an order is under Orders. */
+export function adminPageOf(pathname: string): AdminPage | undefined {
+  if (pathname === "/admin") return "dashboard";
+  return ADMIN_PAGES.find((key) => pathname.startsWith(ADMIN_NAV[key].href));
 }

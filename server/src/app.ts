@@ -14,6 +14,7 @@ import { ensureDb } from "./middleware/ensure-db.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
+import { adminRoutes } from "./modules/admin/admin.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
 import { brandRoutes } from "./modules/catalog/brand.routes.js";
@@ -106,6 +107,7 @@ export function createApp() {
   api.use(walletRoutes);
   api.use(summaryRoutes);
   api.use(sellerRoutes);
+  api.use(adminRoutes);
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

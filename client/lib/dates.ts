@@ -54,6 +54,18 @@ export function formatDayTime(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
+/** "08:30" today, else the day ("Dec 12"): a when that fits a small card. */
+export function formatWhen(iso: string, locale: Locale, now = new Date()) {
+  const at = new Date(iso);
+  return isSameDay(at, now)
+    ? new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(at)
+    : formatDayMonth(iso, locale);
+}
+
 /** Both on the same calendar day, in the user's time zone. */
 export function isSameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
