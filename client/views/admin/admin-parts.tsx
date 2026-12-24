@@ -2,15 +2,19 @@
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { useEffect, type ReactNode } from "react";
 
 import { useNow } from "~/hooks/use-now";
 
 import { EmptyState } from "~/components/empty-state";
+import { RollingText } from "~/components/rolling-text";
 import { Link, useRouter } from "~/i18n/navigation";
+import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { api } from "~/lib/api-client";
+import { localizeDigits } from "~/lib/numbers";
 import { adminKeys, useAdminSummary } from "~/modules/admin/queries";
 import { Initials } from "~/modules/auth/components/initials";
 import { Button } from "~/ui/button";
@@ -408,12 +412,17 @@ function Countdown({
   className?: string;
 }) {
   const t = useT("admin.auto");
+  const locale = useLocale() as Locale;
   const time = useCountdown(at);
-  // Its time came: it is moving on now, not stuck at 0:00.
+  // Its time came: it is moving on now, not stuck at 0:00. The digits roll
+  // as every timer's do (PRD §14.1).
   const text =
     time === null
       ? t(label === "approvalIn" ? "approving" : "movingNow")
-      : t(label, { time });
+      : t.rich(label, {
+          time,
+          t: () => <RollingText text={localizeDigits(time, locale)} />,
+        });
   if (variant === "note") {
     return (
       <small

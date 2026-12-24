@@ -36,7 +36,10 @@ const show = (at: string | null) =>
 it("counts down to the item's time, then says it is moving on", () => {
   vi.useFakeTimers({ now: Date.parse("2026-12-24T10:00:00Z") });
   const { unmount } = show("2026-12-24T10:01:05Z");
-  expect(screen.getByRole("timer").textContent).toBe("Auto-approval in 1:05");
+  // The digits roll: screen readers read the plain time.
+  expect(screen.getByRole("timer").textContent).toContain(
+    "Auto-approval in 1:05",
+  );
   unmount();
   show("2026-12-24T09:59:00Z");
   expect(screen.getByRole("timer").textContent).toBe("Approving now…");
