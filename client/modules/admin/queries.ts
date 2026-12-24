@@ -27,7 +27,10 @@ import type {
   AdminOrdersMeta,
   AdminShipmentRow,
   AdminSummary,
+  AdminSuggestion,
+  AdminSuggestionsMeta,
   OrderView,
+  SuggestionTab,
 } from "./types";
 
 export const adminKeys = {
@@ -54,6 +57,9 @@ export const adminKeys = {
   ) => ["admin", "products", "list", tab, q, store, page, locale] as const,
   product: (id: string, locale: string) =>
     ["admin", "products", "one", id, locale] as const,
+  suggestions: ["admin", "suggestions"] as const,
+  suggestionList: (tab: SuggestionTab, page: number | "all", locale: string) =>
+    ["admin", "suggestions", tab, page, locale] as const,
 };
 
 /** Only admins may ask (PRD §2). */
@@ -221,6 +227,53 @@ export function useProductAction(id: string) {
         queryClient.invalidateQueries({ queryKey: adminKeys.products }),
         queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
         queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]),
+  });
+}
+
+/** One tab of Edit suggestions: a page on desktop, every page so far on
+ * phones (`null`), as the products. */
+export function useAdminSuggestions(
+  tab: SuggestionTab,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.suggestionList(tab, page ?? "all", useLocale()),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminSuggestion, AdminSuggestionsMeta>(
+        `/admin/suggestions?status=${tab}&page=${pageParam}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === tab ? previous : undefined,
+  });
+}
+
+export type SuggestionAction =
+  { kind: "approve" | "reopen" } | { kind: "reject"; reason: string };
+
+/** A decision on one suggestion; the queue, the frame's counts and the
+ * product refetch. */
+export function useSuggestionAction(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: SuggestionAction) =>
+      api.post<void>(
+        `/admin/suggestions/${id}/${action.kind}`,
+        action.kind === "reject" ? { reason: action.reason } : undefined,
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.suggestions }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.products }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
       ]),
   });

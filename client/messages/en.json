@@ -1215,6 +1215,16 @@
           "title": "Your product was not approved",
           "body": "See why in My products, fix {product} and send it again."
         }
+      },
+      "suggestion": {
+        "approved": {
+          "title": "Your edit suggestion was approved",
+          "body": "Thanks! {product} is updated."
+        },
+        "rejected": {
+          "title": "Your edit suggestion was not approved",
+          "body": "See why in My products. It was about {product}."
+        }
       }
     }
   },
@@ -2831,6 +2841,47 @@
         "saveText": "The product page shows them at once.",
         "saveApproveText": "It is saved and goes live with the seller's offers."
       }
+    },
+    "loadFailed": "We couldn't load this page",
+    "retry": "Try again",
+    "suggestions": {
+      "title": "Edit suggestions",
+      "intro": "Sellers suggest fixes to shared product pages. Compare and decide.",
+      "tabsLabel": "Suggestion status",
+      "tabs": {
+        "pending": "In review",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "status": {
+        "pending": "In review",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "emptyQueue": "No suggestions here",
+      "emptyQueueText": "When a seller suggests a fix to a product page, it shows up here.",
+      "empty": "Nothing here yet",
+      "emptyText": "Suggestions move here once they are decided.",
+      "unknownStore": "A closed store",
+      "reject": "Reject",
+      "approve": "Approve",
+      "now": "Now",
+      "suggested": "Suggested",
+      "note": "Seller's note",
+      "editProduct": "Edit the product",
+      "confirm": {
+        "approveTitle": "Approve this suggestion?",
+        "approveText": "The {field} of {name} changes to the suggested text at once.",
+        "approveNoteText": "Edit the product first if the note needs it. Approving tells the seller it's done."
+      },
+      "approved": "Suggestion approved. The product page is updated.",
+      "approvedNote": "Suggestion approved. The seller is told.",
+      "rejectTitle": "Reject this suggestion?",
+      "presets": {
+        "spec": "It doesn't match the maker's spec sheet.",
+        "correct": "The current text is already correct."
+      },
+      "rejected": "Rejected. They get your reason by notification."
     }
   }
 }
