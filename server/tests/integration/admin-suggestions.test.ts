@@ -47,28 +47,32 @@ let admin: Jar;
 let user: Jar;
 let titleId: string;
 let noteId: string;
-const sellerId = store.ownerId;
+const sellerId = store.ownerId!;
 beforeEach(async () => {
   await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   await Suggestion.deleteMany({});
   titleId = new Types.ObjectId().toHexString();
   noteId = new Types.ObjectId().toHexString();
-  await Suggestion.create([
+  await Suggestion.collection.insertMany([
     {
-      _id: titleId,
+      _id: new Types.ObjectId(titleId),
       productId: product._id,
       storeId: store._id,
       userId: sellerId,
       field: "title",
       text: "A better title",
+      status: "pending",
+      createdAt: new Date(Date.now() - 1000),
     },
     {
-      _id: noteId,
+      _id: new Types.ObjectId(noteId),
       productId: product._id,
       storeId: store._id,
       userId: sellerId,
       field: "specs",
       text: "The weight is 180 g, not 200 g.",
+      status: "pending",
+      createdAt: new Date(),
     },
   ]);
   await createUser({ email: "boss@example.com", role: "admin" });
