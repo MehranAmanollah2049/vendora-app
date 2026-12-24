@@ -66,6 +66,12 @@ export type NotificationContent =
       params: { product: string };
     }
   | {
+      /** To the seller who suggested an edit, once an admin decides (10D). */
+      category: "seller";
+      type: "suggestion.approved" | "suggestion.rejected";
+      params: { product: string };
+    }
+  | {
       /** To the owner of the store that sends it. */
       category: "seller";
       type: "shipment.created";

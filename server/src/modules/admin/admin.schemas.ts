@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 import { newProductBody } from "../seller/seller.schemas.js";
-import { ADMIN_PRODUCT_TABS } from "./admin.types.js";
+import { ADMIN_PRODUCT_TABS, SUGGESTION_TABS } from "./admin.types.js";
 
 const page = z
   .string()
@@ -83,3 +83,9 @@ export const productEditBody = newProductBody.pick({
   specs: true,
 });
 export type ProductEditInput = z.infer<typeof productEditBody>;
+
+export const adminSuggestionsQuery = z.strictObject({
+  status: z.enum(SUGGESTION_TABS).default("pending"),
+  page,
+});
+export type AdminSuggestionsQuery = z.infer<typeof adminSuggestionsQuery>;

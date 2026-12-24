@@ -28,6 +28,7 @@ import {
   adminOrdersQuery,
   adminProductsQuery,
   adminShipmentsQuery,
+  adminSuggestionsQuery,
   colorParams,
   mergeBody,
   orderParams,
@@ -36,6 +37,10 @@ import {
 } from "./admin.schemas.js";
 import {
   approveColorController,
+  approveSuggestionController,
+  rejectSuggestionController,
+  reopenSuggestionController,
+  suggestionsController,
   approveProductController,
   createProductController,
   dashboardController,
@@ -195,6 +200,10 @@ adminRoutes.post(
   ...admin,
   validate({ params: colorParams }),
   approveColorController,
+  approveSuggestionController,
+  rejectSuggestionController,
+  reopenSuggestionController,
+  suggestionsController,
 );
 
 adminRoutes.post(
@@ -210,3 +219,24 @@ adminRoutes.post(
   validate({ params: colorParams }),
   reopenColorController,
 );
+
+// Catalog → Edit suggestions (10D, PRD §4.1.2).
+adminRoutes.get(
+  "/admin/suggestions",
+  ...admin,
+  validate({ query: adminSuggestionsQuery }),
+  suggestionsController,
+);
+
+for (const [action, handler, body] of [
+  ["approve", approveSuggestionController],
+  ["reject", rejectSuggestionController, rejectBody],
+  ["reopen", reopenSuggestionController],
+] as const) {
+  adminRoutes.post(
+    `/admin/suggestions/:id/${action}`,
+    ...admin,
+    validate({ params: orderParams, ...(body && { body }) }),
+    handler,
+  );
+}

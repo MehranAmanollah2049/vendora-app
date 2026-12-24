@@ -10,10 +10,18 @@ import type {
   AdminOrdersQuery,
   AdminProductsQuery,
   AdminShipmentsQuery,
+  AdminSuggestionsQuery,
   MergeInput,
   ProductEditInput,
   RejectInput,
 } from "./admin.schemas.js";
+import {
+  ADMIN_SUGGESTIONS_PER_PAGE,
+  approveSuggestion,
+  listAdminSuggestions,
+  rejectSuggestion,
+  reopenSuggestion,
+} from "./suggestions.service.js";
 import { adminDashboard, adminSummary } from "./dashboard.service.js";
 import {
   ADMIN_ORDERS_PER_PAGE,
@@ -148,4 +156,33 @@ export const rejectColorController = done((req) =>
 export const reopenProductController = done((req) => reopenProduct(idOf(req)));
 export const reopenColorController = done((req) =>
   reopenColor(idOf(req), req.params.value as string),
+);
+
+export const suggestionsController: RequestHandler = async (req, res) => {
+  const { status, page } = req.query as unknown as AdminSuggestionsQuery;
+  const { data, total, counts } = await listAdminSuggestions(
+    status,
+    page,
+    requestLocale(req),
+  );
+  res.json({
+    data,
+    meta: {
+      page,
+      limit: ADMIN_SUGGESTIONS_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / ADMIN_SUGGESTIONS_PER_PAGE),
+      counts,
+    },
+  });
+};
+const adminOf = (req: Parameters<RequestHandler>[0]) => authOf(req).user._id;
+export const approveSuggestionController = done((req) =>
+  approveSuggestion(idOf(req), adminOf(req)),
+);
+export const rejectSuggestionController = done((req) =>
+  rejectSuggestion(idOf(req), (req.body as RejectInput).reason, adminOf(req)),
+);
+export const reopenSuggestionController = done((req) =>
+  reopenSuggestion(idOf(req)),
 );
