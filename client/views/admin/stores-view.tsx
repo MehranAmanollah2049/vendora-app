@@ -490,7 +490,8 @@ function StatusPanel({ store: s }: { store: AdminStore }) {
             variant="secondary"
             size="sm"
             icon={<Icon icon={LinkSquare02Icon} />}
-            render={<Link href={`/store/${s.slug}`} />}
+            nativeButton={false}
+            render={<Link href={`/stores/${s.slug}`} />}
           >
             {t("view")}
           </Button>
