@@ -27,8 +27,11 @@ export const topOf = (chart: SellerDashboard["chart"]) =>
  */
 export function SalesChart({
   chart,
+  emptyText,
 }: {
   chart: SellerDashboard["chart"] | undefined;
+  /** Under "No sales yet"; the seller's line by default. */
+  emptyText?: string;
 }) {
   const t = useT("seller.dashboard");
   const locale = useLocale() as Locale;
@@ -81,7 +84,7 @@ export function SalesChart({
           <span className="pointer-events-none absolute inset-0 z-[1] flex flex-col items-center justify-center gap-0.5 pb-[26px] text-center">
             <b className="text-sm font-semibold">{t("noSales")}</b>
             <small className="text-muted-foreground text-[13px]">
-              {t("chartEmptyText")}
+              {emptyText ?? t("chartEmptyText")}
             </small>
           </span>
         )}

@@ -2521,5 +2521,99 @@
     "translateFirst": "Translate first.",
     "translated": "Translated. Check each language.",
     "englishFirst": "Fill in English first."
+  },
+  "admin": {
+    "title": "Admin panel",
+    "short": "Admin",
+    "menu": "Admin menu",
+    "pages": "Admin pages",
+    "openStore": "Open the store",
+    "backToAccount": "Back to my account",
+    "groups": {
+      "overview": "Overview",
+      "catalog": "Catalog",
+      "people": "People",
+      "marketing": "Marketing",
+      "system": "Money and system"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "orders": "Orders",
+      "products": "Products",
+      "suggestions": "Edit suggestions",
+      "moderation": "Reviews & Q&A",
+      "categories": "Categories",
+      "brands": "Brands",
+      "offers": "Vendora offers",
+      "requests": "Requests",
+      "users": "Users",
+      "stores": "Stores",
+      "codes": "Discount codes",
+      "home": "Home content",
+      "finance": "Finance",
+      "settings": "Settings",
+      "audit": "Audit log"
+    },
+    "auto": {
+      "title": "Auto-process",
+      "on": "On · {seconds} s",
+      "off": "Off",
+      "change": "Change",
+      "moving": "{count, plural, one {# waiting item moves by itself} other {# waiting items move by themselves}}",
+      "waiting": "Waiting items wait for you"
+    },
+    "forbidden": {
+      "title": "Admins only",
+      "text": "This panel is for Vendora admins. Your account doesn't have access.",
+      "action": "Back to my account"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "period": "Period",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "lastDays": "Last {count, plural, one {# day} other {# days}}",
+      "waitingCount": "{count, plural, one {# item is waiting for you} other {# items are waiting for you}}",
+      "noneWaiting": "Nothing is waiting for you",
+      "waiting": "Waiting for you",
+      "waitingText": "Approve or reject. With Auto-process on, they approve themselves.",
+      "withdrawals": "Withdrawals",
+      "oldest": "Oldest {at}",
+      "allDone": "All done",
+      "kpis": {
+        "gmv": "GMV",
+        "revenue": "Platform revenue",
+        "commissions": "Commissions",
+        "orders": "Orders",
+        "newUsers": "New users"
+      },
+      "noSales": "No sales yet",
+      "change": "<n></n> vs last period",
+      "allIncome": "All Vendora income",
+      "ofStoreSales": "{rate} of store sales",
+      "noSignups": "No sign-ups yet",
+      "newSellers": "{count, plural, one {# became a seller} other {# became sellers}}",
+      "chart": "Sales across Vendora",
+      "chartHint": "GMV per day. Hover a bar to see the day.",
+      "chartHintTap": "GMV per day. Tap a bar to see the day.",
+      "chartEmpty": "Sales across all stores show up here.",
+      "finance": "Finance",
+      "revenue": {
+        "title": "Platform revenue",
+        "commissions": "Commissions",
+        "commissionsText": "{rate} of every store sale",
+        "vendoraSales": "Vendora sales",
+        "vendoraSalesText": "What the Vendora store sold",
+        "shipping": "Shipping fees",
+        "shippingText": "Paid by buyers under the free-shipping line",
+        "platformDiscounts": "Platform discounts",
+        "platformDiscountsText": "Codes Vendora paid for",
+        "total": "Revenue"
+      },
+      "topStores": "Top stores",
+      "allStores": "All stores",
+      "commission": "<n></n> commission",
+      "noTop": "No sales yet",
+      "noTopText": "Stores show up here once they sell."
+    }
   }
 }

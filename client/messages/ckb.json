@@ -2521,5 +2521,99 @@
     "translateFirst": "سەرەتا وەریبگێڕە.",
     "translated": "وەرگێڕدرا. هەر زمانێک بپشکنە.",
     "englishFirst": "سەرەتا ئینگلیزی پڕ بکەرەوە."
+  },
+  "admin": {
+    "title": "پانێڵی بەڕێوەبردن",
+    "short": "بەڕێوەبردن",
+    "menu": "مێنیوی بەڕێوەبردن",
+    "pages": "لاپەڕەکانی بەڕێوەبردن",
+    "openStore": "کردنەوەی فرۆشگا",
+    "backToAccount": "گەڕانەوە بۆ هەژمارەکەم",
+    "groups": {
+      "overview": "تێڕوانینی گشتی",
+      "catalog": "کاتالۆگ",
+      "people": "کەسەکان",
+      "marketing": "بازاڕگەری",
+      "system": "پارە و سیستەم"
+    },
+    "nav": {
+      "dashboard": "داشبۆرد",
+      "orders": "داواکارییەکان",
+      "products": "کاڵاکان",
+      "suggestions": "پێشنیاری دەستکاری",
+      "moderation": "بۆچوون و پرسیارەکان",
+      "categories": "پۆلەکان",
+      "brands": "براندەکان",
+      "offers": "پێشکەشکراوەکانی Vendora",
+      "requests": "داواکاری",
+      "users": "بەکارهێنەران",
+      "stores": "فرۆشگاکان",
+      "codes": "کۆدەکانی داشکاندن",
+      "home": "ناوەڕۆکی سەرەکی",
+      "finance": "دارایی",
+      "settings": "ڕێکخستنەکان",
+      "audit": "تۆماری چالاکی"
+    },
+    "auto": {
+      "title": "کارپێکردنی خۆکار",
+      "on": "کارایە · {seconds} چرکە",
+      "off": "ناچالاک",
+      "change": "گۆڕین",
+      "moving": "{count, plural, other {# بڕگەی چاوەڕوان خۆکار دەڕوات}}",
+      "waiting": "بڕگە چاوەڕوانەکان چاوەڕێی تۆن"
+    },
+    "forbidden": {
+      "title": "تەنها بۆ بەڕێوەبەران",
+      "text": "ئەم پانێڵە بۆ بەڕێوەبەرانی Vendora یە و هەژمارەکەت دەستی پێی ناگات.",
+      "action": "گەڕانەوە بۆ هەژمارەکەم"
+    },
+    "dashboard": {
+      "title": "داشبۆرد",
+      "period": "ماوە",
+      "days": "{count, plural, other {# ڕۆژ}}",
+      "lastDays": "دوایین {count, plural, other {# ڕۆژ}}",
+      "waitingCount": "{count, plural, other {# بڕگە چاوەڕێی تۆیە}}",
+      "noneWaiting": "هیچ شتێک چاوەڕێی تۆ نییە",
+      "waiting": "چاوەڕێی تۆ",
+      "waitingText": "پەسەند یان ڕەت بکەرەوە. بە کارپێکردنی خۆکار، خۆیان پەسەند دەبن.",
+      "withdrawals": "ڕاکێشانەکان",
+      "oldest": "کۆنترین {at}",
+      "allDone": "هەمووی تەواو بوو",
+      "kpis": {
+        "gmv": "کۆی فرۆشتن",
+        "revenue": "داهاتی پلاتفۆرم",
+        "commissions": "کۆمیسیۆنەکان",
+        "orders": "داواکارییەکان",
+        "newUsers": "بەکارهێنەری نوێ"
+      },
+      "noSales": "هێشتا فرۆشتن نییە",
+      "change": "<n></n> بەراورد بە ماوەی پێشوو",
+      "allIncome": "هەموو داهاتی Vendora",
+      "ofStoreSales": "{rate}ی فرۆشتنی فرۆشگاکان",
+      "noSignups": "هێشتا کەس تۆمار نەبووە",
+      "newSellers": "{count, plural, other {# کەس بوون بە فرۆشیار}}",
+      "chart": "فرۆشتن لە Vendora",
+      "chartHint": "فرۆشتنی ڕۆژانە. ماوس بخەرە سەر ستوونێک بۆ بینینی ڕۆژ.",
+      "chartHintTap": "فرۆشتنی ڕۆژانە. ستوونێک دابگرە بۆ بینینی ڕۆژ.",
+      "chartEmpty": "فرۆشتنی هەموو فرۆشگاکان لێرە دەردەکەوێت.",
+      "finance": "دارایی",
+      "revenue": {
+        "title": "داهاتی پلاتفۆرم",
+        "commissions": "کۆمیسیۆنەکان",
+        "commissionsText": "{rate}ی هەر فرۆشتنێکی فرۆشگا",
+        "vendoraSales": "فرۆشتنی Vendora",
+        "vendoraSalesText": "ئەوەی فرۆشگای Vendora فرۆشتوویەتی",
+        "shipping": "کرێی گەیاندن",
+        "shippingText": "کڕیاران دەیدەن لە خوار سنووری گەیاندنی بێبەرامبەر",
+        "platformDiscounts": "داشکاندنی پلاتفۆرم",
+        "platformDiscountsText": "کۆدەکان کە Vendora تێچوویانی دا",
+        "total": "داهات"
+      },
+      "topStores": "باشترین فرۆشگاکان",
+      "allStores": "هەموو فرۆشگاکان",
+      "commission": "<n></n> کۆمیسیۆن",
+      "noTop": "هێشتا فرۆشتن نییە",
+      "noTopText": "فرۆشگاکان دوای فرۆشتن لێرە دەردەکەون."
+    }
   }
 }

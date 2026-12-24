@@ -2521,5 +2521,99 @@
     "translateFirst": "اول ترجمه کنید.",
     "translated": "ترجمه شد. هر زبان را یک نگاه بیندازید.",
     "englishFirst": "اول انگلیسی را پر کنید."
+  },
+  "admin": {
+    "title": "پنل مدیریت",
+    "short": "مدیریت",
+    "menu": "منوی مدیریت",
+    "pages": "صفحه‌های مدیریت",
+    "openStore": "رفتن به فروشگاه",
+    "backToAccount": "برگشت به حساب من",
+    "groups": {
+      "overview": "نمای کلی",
+      "catalog": "کاتالوگ",
+      "people": "افراد",
+      "marketing": "بازاریابی",
+      "system": "مالی و سیستم"
+    },
+    "nav": {
+      "dashboard": "داشبورد",
+      "orders": "سفارش‌ها",
+      "products": "کالاها",
+      "suggestions": "پیشنهادهای ویرایش",
+      "moderation": "نظرها و پرسش‌ها",
+      "categories": "دسته‌ها",
+      "brands": "برندها",
+      "offers": "پیشنهادهای وندورا",
+      "requests": "درخواست‌ها",
+      "users": "کاربران",
+      "stores": "فروشگاه‌ها",
+      "codes": "کدهای تخفیف",
+      "home": "محتوای خانه",
+      "finance": "مالی",
+      "settings": "تنظیمات",
+      "audit": "گزارش فعالیت"
+    },
+    "auto": {
+      "title": "پردازش خودکار",
+      "on": "روشن · {seconds} ثانیه",
+      "off": "خاموش",
+      "change": "تغییر",
+      "moving": "{count, plural, other {# مورد منتظر خودکار جلو می‌رود}}",
+      "waiting": "موارد منتظر، منتظر شما می‌مانند"
+    },
+    "forbidden": {
+      "title": "فقط برای مدیران",
+      "text": "این پنل مخصوص مدیران وندوراست و حساب شما به آن دسترسی ندارد.",
+      "action": "برگشت به حساب من"
+    },
+    "dashboard": {
+      "title": "داشبورد",
+      "period": "بازه",
+      "days": "{count, plural, other {# روز}}",
+      "lastDays": "{count, plural, other {# روز}} اخیر",
+      "waitingCount": "{count, plural, other {# مورد منتظر شماست}}",
+      "noneWaiting": "چیزی منتظر شما نیست",
+      "waiting": "منتظر شما",
+      "waitingText": "تأیید یا رد کنید. با پردازش خودکار، خودشان تأیید می‌شوند.",
+      "withdrawals": "برداشت‌ها",
+      "oldest": "قدیمی‌ترین {at}",
+      "allDone": "همه انجام شد",
+      "kpis": {
+        "gmv": "ارزش ناخالص فروش",
+        "revenue": "درآمد پلتفرم",
+        "commissions": "کمیسیون‌ها",
+        "orders": "سفارش‌ها",
+        "newUsers": "کاربران جدید"
+      },
+      "noSales": "هنوز فروشی نبوده",
+      "change": "<n></n> نسبت به دورهٔ قبل",
+      "allIncome": "همهٔ درآمد وندورا",
+      "ofStoreSales": "{rate} از فروش فروشگاه‌ها",
+      "noSignups": "هنوز کسی ثبت‌نام نکرده",
+      "newSellers": "{count, plural, other {# نفر فروشنده شدند}}",
+      "chart": "فروش در وندورا",
+      "chartHint": "فروش هر روز. روی ستون‌ها بروید تا روز را ببینید.",
+      "chartHintTap": "فروش هر روز. روی ستون‌ها بزنید تا روز را ببینید.",
+      "chartEmpty": "فروش همهٔ فروشگاه‌ها اینجا می‌آید.",
+      "finance": "مالی",
+      "revenue": {
+        "title": "درآمد پلتفرم",
+        "commissions": "کمیسیون‌ها",
+        "commissionsText": "{rate} از هر فروش فروشگاه‌ها",
+        "vendoraSales": "فروش وندورا",
+        "vendoraSalesText": "آنچه فروشگاه وندورا فروخته",
+        "shipping": "هزینهٔ ارسال",
+        "shippingText": "پرداختی خریداران زیر حد ارسال رایگان",
+        "platformDiscounts": "تخفیف‌های پلتفرم",
+        "platformDiscountsText": "کدهایی که هزینه‌شان با وندورا بود",
+        "total": "درآمد"
+      },
+      "topStores": "فروشگاه‌های برتر",
+      "allStores": "همهٔ فروشگاه‌ها",
+      "commission": "<n></n> کمیسیون",
+      "noTop": "هنوز فروشی نبوده",
+      "noTopText": "فروشگاه‌ها بعد از اولین فروش اینجا می‌آیند."
+    }
   }
 }
