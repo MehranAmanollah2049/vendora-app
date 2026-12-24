@@ -55,23 +55,26 @@ describe("GET /home", () => {
   it("shows the main categories, and departments of 4 tiles", async () => {
     const { categories, departments } = await home();
     expect(categories.map((c) => c.name)).toEqual([
-      "Electronics",
-      "Fashion",
+      "Mobile",
+      "Laptop",
+      "Digital",
+      "Appliances",
       "Home",
       "Beauty",
-      "Sports",
-      "Books",
-      "Toys & Games",
+      "Fashion",
+      "Gold & Silver",
     ]);
     expect(categories.every((c) => c.image && c.productCount > 0)).toBe(true);
 
     expect(departments.map((d) => d.name)).toEqual([
-      "Electronics",
-      "Fashion",
+      "Mobile",
+      "Laptop",
+      "Digital",
+      "Appliances",
       "Home",
       "Beauty",
-      "Sports",
-      "Toys & Games",
+      "Fashion",
+      "Gold & Silver",
     ]);
     for (const d of departments) {
       expect(d.tiles).toHaveLength(4);
@@ -79,7 +82,7 @@ describe("GET /home", () => {
       expect(new Set(d.tiles.map((t) => t.image)).size).toBe(4);
     }
     // Three subcategories: the last tile is the department itself.
-    expect(departments[3]!.tiles[3]!.slug).toBe("beauty-personal-care");
+    expect(departments[5]!.tiles[3]!.slug).toBe("beauty-personal-care");
   });
 
   it("lists running deals that end within 7 days, biggest first", async () => {
@@ -165,10 +168,10 @@ describe("GET /home", () => {
     const { bestSellers } = await home();
     expect(bestSellers.map((b) => b.category?.name)).toEqual([
       undefined,
-      "Electronics",
-      "Fashion",
-      "Home",
-      "Beauty",
+      "Mobile",
+      "Laptop",
+      "Digital",
+      "Appliances",
     ]);
     const byId = new Map(data.products.map((p) => [String(p._id), p]));
     for (const { products } of bestSellers) {
