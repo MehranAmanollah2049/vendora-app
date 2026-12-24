@@ -4,7 +4,16 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  addVariantController,
+  bulkOffersController,
+  catalogController,
   categoryFormController,
+  createOffersController,
+  deleteOfferController,
+  offersController,
+  restoreOffersController,
+  sellProductController,
+  updateOfferController,
   sellerCancelController,
   shipmentController,
   shipmentStatusController,
@@ -13,7 +22,15 @@ import {
   trackingNumberController,
 } from "../seller/seller.controller.js";
 import {
+  addVariantBody,
+  bulkOffersBody,
+  catalogQuery,
   categoryParams,
+  newOffersBody,
+  offerParams,
+  offerPatchBody,
+  offersQuery,
+  restoreOffersBody,
   dashboardQuery,
   newProductBody,
   newProductQuery,
@@ -138,6 +155,73 @@ adminRoutes.get(
   "/admin/vendora/tracking-number",
   ...admin,
   trackingNumberController,
+);
+
+// Vendora's own offers (10H): the seller's Sell (9B) and My offers (9D)
+// endpoints for the platform store.
+const VO = "/admin/vendora";
+
+adminRoutes.get(
+  `${VO}/catalog`,
+  ...vendora,
+  validate({ query: catalogQuery }),
+  catalogController,
+);
+
+adminRoutes.get(
+  `${VO}/catalog/:id`,
+  ...vendora,
+  validate({ params: productParams }),
+  sellProductController,
+);
+
+adminRoutes.post(
+  `${VO}/products/:id/variants`,
+  ...vendora,
+  validate({ params: productParams, body: addVariantBody }),
+  addVariantController,
+);
+
+adminRoutes.post(
+  `${VO}/offers`,
+  ...vendora,
+  validate({ body: newOffersBody }),
+  createOffersController,
+);
+
+adminRoutes.get(
+  `${VO}/offers`,
+  ...vendora,
+  validate({ query: offersQuery }),
+  offersController,
+);
+
+adminRoutes.post(
+  `${VO}/offers/bulk`,
+  ...vendora,
+  validate({ body: bulkOffersBody }),
+  bulkOffersController,
+);
+
+adminRoutes.post(
+  `${VO}/offers/restore`,
+  ...vendora,
+  validate({ body: restoreOffersBody }),
+  restoreOffersController,
+);
+
+adminRoutes.patch(
+  `${VO}/offers/:id`,
+  ...vendora,
+  validate({ params: offerParams, body: offerPatchBody }),
+  updateOfferController,
+);
+
+adminRoutes.delete(
+  `${VO}/offers/:id`,
+  ...vendora,
+  validate({ params: offerParams }),
+  deleteOfferController,
 );
 
 // Catalog → Products (10C, PRD §4.1).
