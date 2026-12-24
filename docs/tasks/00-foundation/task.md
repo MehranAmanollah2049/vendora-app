@@ -113,7 +113,7 @@ Branch `feat/0g-demo-db-products` · PR `Demo products, offers and images`
 
 **Done when:** the database holds ~300 products with variants, offers, price history, images, banners and some reviews; two runs give the same data.
 
-Orders, ledger, lists and notifications are created through the real services in the task that builds each feature (each extends the seed) and completed in 12A.
+Orders, ledger, lists and notifications are created through the real services in the task that builds each feature (each extends the seed) and completed in the demo activity task planned after Phase 12A (Digikala seed).
 
 ---
 
