@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { STORED_IMAGE_URL } from "../auth/auth.schemas.js";
 import { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 import { REQUEST_TYPES } from "../requests/request.model.js";
 import { ATTRIBUTE_TYPES } from "../catalog/category.types.js";
@@ -281,3 +282,101 @@ export const storePatch = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("active") }),
 ]);
 export type StorePatch = { status: "active" | "suspended"; reason?: string };
+
+// Finance (10M, PRD §4.25).
+export const financeSummaryQuery = z.strictObject({
+  days: z.enum(["7", "30"]).default("30").transform(Number) as z.ZodType<
+    7 | 30
+  >,
+});
+export const financeLedgerQuery = z.strictObject({
+  account: z.enum(["wallet", "store", "platform"]).optional(),
+  page,
+});
+export type FinanceLedgerQuery = z.infer<typeof financeLedgerQuery>;
+export const withdrawalsQuery = z.strictObject({
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  page,
+});
+export type WithdrawalsQuery = z.infer<typeof withdrawalsQuery>;
+export const adjustmentBody = z.strictObject({
+  owner: z.string().regex(/^(user|store):[0-9a-f]{24}$/i, "Pick an account"),
+  /** Cents: above 0 adds money, below takes it. */
+  amount: z
+    .number()
+    .int()
+    .refine((n) => n !== 0, "Enter an amount above $0")
+    .refine((n) => Math.abs(n) <= 10_000_000, "At most $100,000"),
+  note: z
+    .string()
+    .trim()
+    .min(5, "A note is required")
+    .max(200, "Use at most 200 characters"),
+});
+export type AdjustmentInput = z.infer<typeof adjustmentBody>;
+
+// Home content (10N).
+const bannerFields = {
+  placement: z.enum(["home", "search"]),
+  /** A stored upload per language; English is required. */
+  image: z.strictObject({
+    en: z.string().regex(STORED_IMAGE_URL, "Upload the image first"),
+    ...Object.fromEntries(
+      (["fa", "ar", "ckb"] as const).map((l) => [
+        l,
+        z.string().regex(STORED_IMAGE_URL, "Upload the image first").optional(),
+      ]),
+    ),
+  }) as z.ZodType<{ en: string; fa?: string; ar?: string; ckb?: string }>,
+  /** A page of this site: `/deals`, never another domain. */
+  link: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^\/(?!\/)\S*$/, "Use a path on Vendora, like /deals"),
+  title: l10n(80, 1).nullable().optional(),
+  isActive: z.boolean().optional(),
+};
+export const bannerBody = z.strictObject(bannerFields);
+export type BannerInput = z.infer<typeof bannerBody>;
+export const bannerPatch = z
+  .strictObject({
+    ...bannerFields,
+    placement: bannerFields.placement.optional(),
+    image: bannerFields.image.optional(),
+    link: bannerFields.link.optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, "Change something");
+export type BannerPatch = z.infer<typeof bannerPatch>;
+
+// Settings (10O, PRD §3.22).
+const cents = z.number().int().min(0).max(10_000_000);
+export const settingsPatch = z
+  .strictObject({
+    autoProcess: z
+      .strictObject({
+        enabled: z.boolean(),
+        intervalSec: z.number().int().min(5).max(3600),
+      })
+      .partial(),
+    commissionRate: z.number().min(0).max(0.5),
+    shippingFee: cents,
+    freeShippingOver: cents.nullable(),
+    paymentTimeoutMin: z.number().int().min(5).max(120),
+  })
+  .partial()
+  .refine((b) => Object.keys(b).length > 0, "Change something");
+/** The words the admin types to reset the demo (PRD §7.3). */
+export const RESET_PHRASE = "RESET";
+export const demoResetBody = z.strictObject({
+  confirm: z.literal(RESET_PHRASE, { error: `Type ${RESET_PHRASE}` }),
+});
+
+// Audit log (10P).
+export const auditQuery = z.strictObject({
+  /** `people`: admins; `auto`: auto-process. */
+  actor: z.enum(["people", "auto"]).optional(),
+  q,
+  page,
+});
+export type AuditQuery = z.infer<typeof auditQuery>;

@@ -5,6 +5,7 @@ import type { OrderFields } from "../orders/order.model.js";
 import type { OrderDetail } from "../orders/order.types.js";
 import type { ShipmentFields } from "../orders/shipment.model.js";
 import type { ProductHead } from "../seller/seller.types.js";
+import type { LedgerEntryFields } from "../wallet/ledger-entry.model.js";
 import type { PostProduct } from "../reviews/review.types.js";
 import type {
   RequestFields,
@@ -349,4 +350,94 @@ export type AdminStore = AdminStoreRow & {
   productCount: number;
   /** Live offers, and those its suspension holds. */
   offerCount: number;
+};
+
+/** `GET /admin/finance/summary` (10M, PRD §4.25), cents. */
+export type FinanceSummary = Pick<
+  AdminDashboard,
+  "days" | "commissionRate" | "chart" | "topStores"
+> & {
+  kpis: Pick<
+    AdminDashboard["kpis"],
+    "gmv" | "orders" | "revenue" | "commissions"
+  > & {
+    /** What every seller store holds now. */
+    sellerBalances: { available: number; pending: number };
+    /** Wallet top-ups over the days. */
+    deposits: number;
+  };
+};
+
+type StoreRef = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  isPlatform: boolean;
+};
+
+/** A row of `GET /admin/finance/ledger`. */
+export type AdminLedgerEntry = {
+  id: string;
+  at: string;
+  account:
+    | { type: "platform"; id: null; name: "" }
+    | { type: "wallet"; id: string; name: string; avatarUrl: string | null }
+    | ({ type: "store" } & StoreRef);
+  kind: LedgerEntryFields["kind"];
+  bucket: LedgerEntryFields["bucket"];
+  /** Cents, signed. */
+  amount: number;
+  order: { id: string; number: string } | null;
+  /** An adjustment's note. */
+  note: string | null;
+};
+
+/** A row of `GET /admin/withdrawals`. */
+export type AdminWithdrawal = {
+  id: string;
+  store: StoreRef;
+  /** The store owner's name. */
+  owner: string | null;
+  amount: number;
+  holderName: string;
+  ibanLast4: string;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+/** `GET /admin/finance/accounts`: where an adjustment can go. */
+export type AdminAccount = {
+  owner: `user:${string}` | `store:${string}`;
+  type: "wallet" | "store";
+  name: string;
+  /** A person's email. */
+  sub: string | null;
+  /** Their photo or the store's logo. */
+  image: string | null;
+  available: number;
+};
+
+/** A row of `GET /admin/banners` (10N). */
+export type AdminBanner = {
+  id: string;
+  placement: "home" | "search";
+  image: L10n;
+  link: string;
+  title: L10n | null;
+  order: number;
+  isActive: boolean;
+};
+
+/** A row of `GET /admin/audit-log` (10P). */
+export type AdminAuditEntry = {
+  id: string;
+  at: string;
+  actor: "auto" | { id: string; name: string; avatarUrl: string | null };
+  action: string;
+  entity: string;
+  entityId: string | null;
+  changes: Record<string, unknown>;
 };

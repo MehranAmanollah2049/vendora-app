@@ -3,8 +3,40 @@ import type { RequestHandler } from "express";
 import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
 import { createProduct } from "../seller/new-product.service.js";
+import {
+  readSettings,
+  updateSettings,
+  type Settings,
+  type SettingsPatch,
+} from "../settings/settings.service.js";
+import { AUDIT_PER_PAGE, listAudit } from "./audit.service.js";
+import {
+  createBanner,
+  deleteBanner,
+  listBanners,
+  reorderBanners,
+  updateBanner,
+} from "./banners.service.js";
+import { resetDemo } from "./demo.service.js";
+import {
+  adjustBalance,
+  approveWithdrawal,
+  FINANCE_PER_PAGE,
+  financeSummary,
+  listAdjustableAccounts,
+  listAdminWithdrawals,
+  listFinanceLedger,
+  rejectWithdrawal,
+  reopenWithdrawal,
+} from "./finance.service.js";
 import { storeOf } from "../seller/seller.guard.js";
 import type {
+  AdjustmentInput,
+  AuditQuery,
+  BannerInput,
+  BannerPatch,
+  FinanceLedgerQuery,
+  WithdrawalsQuery,
   AdminStoresQuery,
   AdminUsersQuery,
   StorePatch,
@@ -390,3 +422,99 @@ export const storeController: RequestHandler = async (req, res) => {
 export const updateStoreController = done((req) =>
   setStoreStatus(idOf(req), req.body as StorePatch),
 );
+
+// Finance (10M).
+export const financeSummaryController: RequestHandler = async (req, res) => {
+  const { days } = req.query as unknown as { days: 7 | 30 };
+  res.json({ data: await financeSummary(days) });
+};
+const financeMeta = (page: number, total: number) => ({
+  page,
+  limit: FINANCE_PER_PAGE,
+  total,
+  totalPages: Math.ceil(total / FINANCE_PER_PAGE),
+});
+export const financeLedgerController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as FinanceLedgerQuery;
+  const { data, total, empty } = await listFinanceLedger(query);
+  res.json({ data, meta: { ...financeMeta(query.page, total), empty } });
+};
+export const withdrawalsController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as WithdrawalsQuery;
+  const { data, total } = await listAdminWithdrawals(query);
+  res.json({ data, meta: financeMeta(query.page, total) });
+};
+export const approveWithdrawalController = done((req) =>
+  approveWithdrawal(idOf(req), adminOf(req)),
+);
+export const rejectWithdrawalController = done((req) =>
+  rejectWithdrawal(idOf(req), (req.body as RejectInput).reason, adminOf(req)),
+);
+export const reopenWithdrawalController = done((req) =>
+  reopenWithdrawal(idOf(req)),
+);
+export const accountsController: RequestHandler = async (_req, res) => {
+  res.json({ data: await listAdjustableAccounts() });
+};
+export const adjustmentController: RequestHandler = async (req, res) => {
+  await adjustBalance(req.body as AdjustmentInput);
+  res.status(201).end();
+};
+
+// Home content (10N).
+export const bannersController: RequestHandler = async (_req, res) => {
+  res.json({ data: await listBanners() });
+};
+export const createBannerController: RequestHandler = async (req, res) => {
+  res.status(201).json({ data: await createBanner(req.body as BannerInput) });
+};
+export const updateBannerController = done((req) =>
+  updateBanner(idOf(req), req.body as BannerPatch),
+);
+export const deleteBannerController = done((req) => deleteBanner(idOf(req)));
+export const reorderBannersController = done((req) =>
+  reorderBanners((req.body as { ids: string[] }).ids),
+);
+
+// Settings (10O).
+const settingsOf = ({
+  autoProcess,
+  commissionRate,
+  shippingFee,
+  freeShippingOver,
+  paymentTimeoutMin,
+}: Settings): Settings => ({
+  autoProcess: {
+    enabled: autoProcess.enabled,
+    intervalSec: autoProcess.intervalSec,
+  },
+  commissionRate,
+  shippingFee,
+  freeShippingOver,
+  paymentTimeoutMin,
+});
+export const settingsController: RequestHandler = async (_req, res) => {
+  res.json({ data: settingsOf(await readSettings()) });
+};
+export const updateSettingsController: RequestHandler = async (req, res) => {
+  res.json({
+    data: settingsOf(await updateSettings(req.body as SettingsPatch)),
+  });
+};
+export const demoResetController = done(() => resetDemo());
+
+// Audit log (10P).
+export const auditController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as AuditQuery;
+  const { data, total, empty } = await listAudit(query);
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit: AUDIT_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / AUDIT_PER_PAGE),
+      empty,
+    },
+  });
+};

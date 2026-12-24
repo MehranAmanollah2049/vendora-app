@@ -31,6 +31,8 @@ export type LedgerEntryFields = {
     withdrawalId?: Types.ObjectId;
     paymentIntentId?: string;
   };
+  /** Why an admin adjusted it (`admin_adjustment`, PRD §4.25). */
+  note?: string;
   at: Date;
 };
 
@@ -47,6 +49,7 @@ const ledgerEntrySchema = new Schema<LedgerEntryFields>(
       withdrawalId: Schema.Types.ObjectId,
       paymentIntentId: String,
     },
+    note: String,
     at: { type: Date, required: true },
   },
   // A deposit's `ref` can be empty.
