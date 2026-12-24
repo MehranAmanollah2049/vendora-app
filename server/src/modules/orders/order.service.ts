@@ -113,11 +113,15 @@ export async function resumeExpiries(): Promise<void> {
 /** One of the buyer's orders, for its result page and its order page
  * (PRD §12.5, §12.6). */
 export async function getOrder(
-  userId: Types.ObjectId,
+  /** `null`: any buyer's (the admin panel). */
+  userId: Types.ObjectId | null,
   orderId: string,
   locale: Locale,
 ): Promise<OrderDetail> {
-  const order = await Order.findOne({ _id: orderId, userId }).lean();
+  const order = await Order.findOne({
+    _id: orderId,
+    ...(userId && { userId }),
+  }).lean();
   if (!order) throw new NotFoundError("Order not found");
   const shipments = await Shipment.find({ orderId: order._id })
     .sort({ _id: 1 })
@@ -152,6 +156,7 @@ export async function getOrder(
       return {
         id: s._id.toHexString(),
         store: {
+          id: s.storeId.toHexString(),
           name: store?.name ?? "",
           isPlatform: store?.isPlatform ?? false,
           logo: store?.logo ?? null,

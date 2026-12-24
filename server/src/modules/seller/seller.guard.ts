@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import type { Types } from "mongoose";
 
 import { ForbiddenError } from "../../lib/errors.js";
 import { authOf } from "../../middleware/authenticate.js";
@@ -19,9 +20,12 @@ export const requireStoreOrAdmin: RequestHandler = (req, _res, next) => {
   next();
 };
 
-/** The caller's store, for handlers behind `requireStore`. */
+/** The caller's store, for handlers behind `requireStore`, or Vendora's
+ * behind the admin's `asVendora`. */
 export function storeOf(req: Parameters<RequestHandler>[0]) {
-  const { storeId } = authOf(req).user;
+  const storeId =
+    (req.res?.locals.storeId as Types.ObjectId | undefined) ??
+    authOf(req).user.storeId;
   if (!storeId) throw new ForbiddenError();
   return storeId;
 }
