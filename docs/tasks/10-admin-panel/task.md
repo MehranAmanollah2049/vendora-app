@@ -61,9 +61,13 @@ Branch `feat/10d-admin-suggestions` · PR `Edit suggestions`
 
 Boards: `AdminSuggestions`, `AdminSuggestionsEmpty`, `MobileAdminSuggestions`, `MobileAdminSuggestionsEmpty`
 
-- [ ] **10D.1** `server`: Suggestions queue, approve / reject.
-- [ ] **10D.2** `client`: Now / Suggested side by side (suggested tinted green), Approve / Reject.
-- [ ] **10D.3** `server` (from 9E): edit suggestions (`ProductEditSuggestion`, PRD §3.9): approving a `title` or `description` one sets that field's `en` to its `text`; a `images` or `specs` one is a note the admin applies by editing the product first; rejecting keeps a `reason`. Both refresh the seller's My products and sidebar badge.
+- [x] **10D.1** `server`: Suggestions queue, approve / reject.
+- [x] **10D.2** `client`: Now / Suggested side by side (suggested tinted green), Approve / Reject.
+- [x] **10D.3** `server` (from 9E): edit suggestions (`ProductEditSuggestion`, PRD §3.9): approving a `title` or `description` one sets that field's `en` to its `text`; a `images` or `specs` one is a note the admin applies by editing the product first; rejecting keeps a `reason`. Both refresh the seller's My products and sidebar badge.
+
+- [x] `server` + `client`: Undo on every decision (`POST /admin/suggestions/:id/reopen` puts an applied title or description back); the seller is notified (`suggestion.approved` / `suggestion.rejected`).
+- [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
+- [ ] `client`: approving changes only the English text; the other languages keep their old translation until an admin edits the product (Translate all).
 
 **Done when:** an approved suggestion changes the live product.
 
