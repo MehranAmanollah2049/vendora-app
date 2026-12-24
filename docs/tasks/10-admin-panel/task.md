@@ -13,8 +13,8 @@ Branch `feat/10a-admin-dashboard` · PR `Panel shell and dashboard`
 
 Boards: `Admin`, `AdminDashboard`, `AdminDashboardEmpty`, `MobileAdmin`, `MobileAdminDashboard`, `MobileAdminDashboardEmpty`
 
-- [ ] **10A.1** `server`: Admin guard, `GET /admin/dashboard` (KPIs, GMV chart, waiting counts, top stores, commissions).
-- [ ] **10A.2** `client`: Admin sidebar (Auto-process strip, nav with queue counts), phone menu page, dashboard with "Waiting for you".
+- [x] **10A.1** `server`: Admin guard, `GET /admin/summary` (Auto-process state + queue counts for the frame), `GET /admin/dashboard` (KPIs, GMV chart, waiting counts, top stores, commissions).
+- [x] **10A.2** `client`: Admin sidebar (Auto-process strip, nav with queue counts), phone menu page, dashboard with "Waiting for you".
 
 **Done when:** the dashboard matches both boards with seeded data and on a fresh install.
 
