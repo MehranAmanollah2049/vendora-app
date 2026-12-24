@@ -127,7 +127,7 @@ describe("GET /seller/catalog", () => {
 
   it("narrows to a category and wants 2 letters", async () => {
     const q = phone.title.en.split(" ")[0]!;
-    const books = data.categories.find((c) => c.slug === "books")!;
+    const books = data.categories.find((c) => c.slug === "gold-silver")!;
     const res = await send(
       jar,
       "get",

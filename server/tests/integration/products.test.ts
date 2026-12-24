@@ -153,18 +153,16 @@ describe("GET /products", () => {
   });
 
   it("narrows to a category with everything below it, and to a brand", async () => {
-    const electronics = data.categories.find((c) => c.slug === "electronics")!;
+    const mobile = data.categories.find((c) => c.slug === "mobile")!;
     const below = data.categories.filter((c) =>
-      c.ancestors.some((a) => a.equals(electronics._id)),
+      c.ancestors.some((a) => a.equals(mobile._id)),
     );
     const apple = data.brands.find((b) => b.slug === "apple")!;
     const inside = onOffer.filter((p) =>
       below.some((c) => c._id.equals(p.categoryId)),
     );
-    expect((await list({ category: "electronics" })).meta.total).toBe(
-      inside.length,
-    );
-    const cards = await all({ category: "electronics", brand: "apple" });
+    expect((await list({ category: "mobile" })).meta.total).toBe(inside.length);
+    const cards = await all({ category: "mobile", brand: "apple" });
     expect(cards).toHaveLength(
       inside.filter((p) => p.brandId.equals(apple._id)).length,
     );
@@ -208,7 +206,7 @@ describe("GET /products", () => {
     { category: "cell-phones", "attr.storage": "256_gb", warranty: "1" },
     { category: "mens-clothing", "attr.size": "m", "attr.color": "black" },
     { category: "mens-shoes", "attr.shoe_type": "running", seller: "vendora" },
-    { category: "electronics", discount_min: "10", ships_within: "1" },
+    { category: "mobile", discount_min: "10", ships_within: "1" },
     { q: "apple", price_min: "50000", price_max: "150000" },
   ])("counts what each choice would show: %j", async (query) => {
     const { facets: f, total } = await facets(query);
@@ -263,7 +261,7 @@ describe("GET /products", () => {
     const keys = async (query: Record<string, string>) =>
       (await facets(query)).facets.attributes.map((a) => a.key);
     expect(await keys({})).toEqual([]);
-    expect(await keys({ category: "electronics" })).toEqual([]);
+    expect(await keys({ category: "digital" })).toEqual([]);
     // Color, inherited, comes third.
     expect(await keys({ category: "cell-phones" })).toEqual([
       "storage",
@@ -276,12 +274,7 @@ describe("GET /products", () => {
     ]);
     expect(await keys({ category: "men" })).toEqual(["color"]);
     // Without a category, when the results sit in one.
-    expect(await keys({ brand: "penguin" })).toEqual([
-      "format",
-      "language",
-      "genre",
-      "pages",
-    ]);
+    expect(await keys({ brand: "mejuri" })).toEqual(["material", "color"]);
     // Nothing left: the filters on screen stay.
     expect(await keys({ category: "cell-phones", price_max: "1" })).toContain(
       "storage",
@@ -354,7 +347,7 @@ describe("GET /products", () => {
       "attr.ram": "6_gb",
     });
     expect(odd.meta.total).toBe(plain.meta.total);
-    const query = { category: "electronics", in_stock: "1" };
+    const query = { category: "mobile", in_stock: "1" };
     const cards = await all(query);
     expect(new Set(cards.map((c) => c.id)).size).toBe(
       (await list(query)).meta.total,
@@ -369,9 +362,9 @@ describe("GET /products", () => {
     };
     const [none, top] = await level();
     expect(none).toEqual([]);
-    expect(top).toContain("electronics");
+    expect(top).toContain("mobile");
     const men = [
-      ["clothing-shoes-jewelry", "men"],
+      ["fashion", "men"],
       ["mens-clothing", "mens-shoes"],
     ];
     expect(await level("men")).toEqual(men);
@@ -379,7 +372,10 @@ describe("GET /products", () => {
   });
 
   it("keeps a chosen brand in the list, and Vendora first", async () => {
-    const { facets: f } = await facets({ category: "books", brand: "apple" });
+    const { facets: f } = await facets({
+      category: "gold-silver",
+      brand: "apple",
+    });
     expect(f.brands.find((b) => b.slug === "apple")?.count).toBe(0);
     expect((await facets({})).facets.sellers[0]).toMatchObject({
       slug: "vendora",

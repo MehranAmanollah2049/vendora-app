@@ -1,6 +1,6 @@
-// Category tree (PRD §3.3, §4.17, §18.3), as on the approved canvas board
-// `MobileCategories`: 7 top categories, 26 leaves plus TVs, attributes defined at the
-// level that owns them and inherited below.
+// Category tree (PRD §3.3, §4.17, §18.3): the 8 top categories the owner
+// picked (2026-12-24), in the canvas board `MobileCategories`' style, with
+// attributes defined at the level that owns them and inherited below.
 import type { Types } from "mongoose";
 
 import type { SeedContext } from "../context.js";
@@ -138,6 +138,20 @@ const WORDS: Record<string, [string, string, string]> = {
   Navy: ["سرمه‌ای", "كحلي", "شینی تۆخ"],
   Red: ["قرمز", "أحمر", "سوور"],
   Beige: ["بژ", "بيج", "بێژ"],
+  Purple: ["بنفش", "بنفسجي", "مۆر"],
+  Orange: ["نارنجی", "برتقالي", "پرتەقاڵی"],
+  Brown: ["قهوه‌ای", "بني", "قاوەیی"],
+  "Fits laptop": ["مناسب برای لپ‌تاپ", "متوافق مع الحاسوب", "گونجاو بۆ لاپتۆپ"],
+  "Ring size": ["سایز انگشتر", "مقاس الخاتم", "قەبارەی ئەنگوستیلە"],
+  Mouse: ["ماوس", "فأرة", "ماوس"],
+  Keyboard: ["کیبورد", "لوحة مفاتيح", "کیبۆرد"],
+  Trackpad: ["ترک‌پد", "لوحة لمس", "تراکپاد"],
+  Hub: ["هاب", "موزّع", "هەب"],
+  Stand: ["پایه", "حامل", "پایە"],
+  "Wool felt": ["نمد پشمی", "لباد صوف", "لبادی خوری"],
+  "Solid gold": ["طلای خالص", "ذهب خالص", "زێڕی پەتی"],
+  "Gold vermeil": ["روکش طلا", "فضة مطلية بالذهب", "زیوی زێڕئاو"],
+  "Sterling silver": ["نقره استرلینگ", "فضة إسترليني", "زیوی ستێرلینگ"],
   Android: ["اندروید", "أندرويد", "ئەندرۆید"],
   Silicone: ["سیلیکون", "سيليكون", "سیلیکۆن"],
   "Clear TPU": ["TPU شفاف", "TPU شفاف", "TPU ی ڕوون"],
@@ -291,6 +305,10 @@ const PHONE_COLOR = color(
   ["Green", "#9EB49A"],
   ["Pink", "#EBC6CF"],
   ["Titanium", "#B9B4AA"],
+  ["Purple", "#B7A6D6"],
+  ["Gold", "#E3CFA4"],
+  ["Red", "#C8102E"],
+  ["Orange", "#E8792B"],
 );
 const TECH_COLOR = color(
   ["Black", "#1E1F22"],
@@ -299,6 +317,9 @@ const TECH_COLOR = color(
   ["White", "#F2F2F2"],
   ["Blue", "#3F63C8"],
   ["Gold", "#D8C29A"],
+  ["Green", "#8FA98A"],
+  ["Pink", "#E9C3CC"],
+  ["Beige", "#D9C7A7"],
 );
 const WEAR_COLOR = color(
   ["Black", "#1E1F22"],
@@ -309,7 +330,13 @@ const WEAR_COLOR = color(
   ["Green", "#6F8F6A"],
   ["Red", "#C8102E"],
   ["Beige", "#D9C7A7"],
+  ["Brown", "#7A5236"],
+  ["Pink", "#E8A6B8"],
+  ["Purple", "#7B5EA7"],
+  ["Orange", "#E8792B"],
+  ["Gold", "#C9A45C"],
 );
+const JEWEL_COLOR = color(["Gold", "#D4AF37"], ["Silver", "#C4C7CC"]);
 const CLOTHING_SIZE = opts("XS", "S", "M", "L", "XL", "XXL", "3XL");
 const SHOE_WIDTH = attr("width", "Width", "Size & fit", "select", {
   options: opts("Narrow", "Regular", "Wide"),
@@ -349,133 +376,118 @@ type Node = {
 
 const TREE: Node[] = [
   {
-    slug: "electronics",
-    name: t("Electronics", "الکترونیک", "إلكترونيات", "ئەلیکترۆنیات"),
+    slug: "mobile",
+    name: t("Mobile", "موبایل", "الهواتف المحمولة", "مۆبایل"),
     icon: "SmartPhone01Icon",
+    attributes: [PHONE_COLOR],
     children: [
       {
-        slug: "cell-phones-accessories",
-        name: t(
-          "Cell Phones & Accessories",
-          "موبایل و لوازم جانبی",
-          "الهواتف المحمولة وملحقاتها",
-          "مۆبایل و پێداویستییەکانی",
-        ),
-        shortName: t("Phones", "موبایل", "هواتف", "مۆبایل"),
+        slug: "cell-phones",
+        name: t("Cell Phones", "گوشی موبایل", "الهواتف المحمولة", "مۆبایل"),
+        shortName: t("Phones", "گوشی", "هواتف", "مۆبایل"),
         icon: "SmartPhone01Icon",
-        attributes: [PHONE_COLOR],
-        children: [
-          {
-            slug: "cell-phones",
-            name: t("Cell Phones", "گوشی موبایل", "الهواتف المحمولة", "مۆبایل"),
-            shortName: t("Phones", "گوشی", "هواتف", "مۆبایل"),
-            icon: "SmartPhone01Icon",
-            attributes: [
-              attr("storage", "Storage", "Performance", "select", {
-                options: opts("128 GB", "256 GB", "512 GB", "1 TB"),
-                better: "higher",
-                isVariant: true,
-                isRequired: true,
-              }),
-              attr("ram", "RAM", "Performance", "select", {
-                options: opts("6 GB", "8 GB", "12 GB", "16 GB"),
-                better: "higher",
-                isRequired: true,
-              }),
-              attr(
-                "screen_size",
-                "Screen size",
-                "Display",
-                "number",
-                num("in", 4, 8, { isRequired: true, isIdentity: true }),
-              ),
-              attr(
-                "battery",
-                "Battery",
-                "Battery",
-                "number",
-                num("mAh", 1000, 10000, { better: "higher" }),
-              ),
-              attr(
-                "operating_system",
-                "Operating system",
-                "General",
-                "multiselect",
-                {
-                  options: opts("Android", "iOS"),
-                  isRequired: true,
-                  isIdentity: true,
-                },
-              ),
-              attr("five_g", "5G", "Connectivity", "boolean"),
-            ],
-          },
-          {
-            slug: "cases-covers",
-            name: t(
-              "Cases & Covers",
-              "قاب و کاور",
-              "جرابات وأغطية",
-              "قاپ و بەرگ",
-            ),
-            shortName: t("Cases", "قاب", "جرابات", "قاپ"),
-            icon: "Layers01Icon",
-            attributes: [
-              attr("fits_phone", "Fits phone", "General", "multiselect", {
-                options: opts(
-                  "iPhone 18 Pro",
-                  "iPhone 18 Pro Max",
-                  "iPhone Duo",
-                  "iPhone Air",
-                  "iPhone 17",
-                  "Galaxy S26 FE",
-                  "Galaxy Z Fold8",
-                  "Galaxy Z Fold8 Ultra",
-                ),
-                isRequired: true,
-                isIdentity: true,
-              }),
-              attr("material", "Material", "Details", "multiselect", {
-                options: opts(
-                  "Silicone",
-                  "Clear TPU",
-                  "Leather",
-                  "Aramid fiber",
-                ),
-              }),
-              attr("magsafe", "MagSafe", "Features", "boolean"),
-            ],
-          },
-          {
-            slug: "chargers-cables",
-            name: t(
-              "Chargers & Cables",
-              "شارژر و کابل",
-              "شواحن وكابلات",
-              "شەحن و کەیبڵ",
-            ),
-            shortName: t("Chargers", "شارژر", "شواحن", "شەحن"),
-            icon: "CableIcon",
-            attributes: [
-              attr("connector", "Connector", "Connectivity", "multiselect", {
-                options: opts("USB-C", "Lightning", "Wireless (Qi2)"),
-                isRequired: true,
-              }),
-              attr(
-                "power",
-                "Power",
-                "Performance",
-                "number",
-                num("W", 5, 240, { better: "higher" }),
-              ),
-              attr("cable_length", "Cable length", "Details", "select", {
-                options: opts("0.5 m", "1 m", "2 m", "3 m"),
-                isVariant: true,
-              }),
-            ],
-          },
+        attributes: [
+          attr("storage", "Storage", "Performance", "select", {
+            options: opts("128 GB", "256 GB", "512 GB", "1 TB"),
+            better: "higher",
+            isVariant: true,
+            isRequired: true,
+          }),
+          attr("ram", "RAM", "Performance", "select", {
+            options: opts("6 GB", "8 GB", "12 GB", "16 GB"),
+            better: "higher",
+            isRequired: true,
+          }),
+          attr(
+            "screen_size",
+            "Screen size",
+            "Display",
+            "number",
+            num("in", 4, 8, { isRequired: true, isIdentity: true }),
+          ),
+          attr(
+            "battery",
+            "Battery",
+            "Battery",
+            "number",
+            num("mAh", 1000, 10000, { better: "higher" }),
+          ),
+          attr(
+            "operating_system",
+            "Operating system",
+            "General",
+            "multiselect",
+            {
+              options: opts("Android", "iOS"),
+              isRequired: true,
+              isIdentity: true,
+            },
+          ),
+          attr("five_g", "5G", "Connectivity", "boolean"),
         ],
       },
+      {
+        slug: "cases-covers",
+        name: t("Cases & Covers", "قاب و کاور", "جرابات وأغطية", "قاپ و بەرگ"),
+        shortName: t("Cases", "قاب", "جرابات", "قاپ"),
+        icon: "Layers01Icon",
+        attributes: [
+          attr("fits_phone", "Fits phone", "General", "multiselect", {
+            options: opts(
+              "iPhone 18 Pro",
+              "iPhone 18 Pro Max",
+              "iPhone Duo",
+              "iPhone Air",
+              "iPhone 17",
+              "Galaxy S26 FE",
+              "Galaxy Z Fold8",
+              "Galaxy Z Fold8 Ultra",
+            ),
+            isRequired: true,
+            isIdentity: true,
+          }),
+          attr("material", "Material", "Details", "multiselect", {
+            options: opts("Silicone", "Clear TPU", "Leather", "Aramid fiber"),
+          }),
+          attr("magsafe", "MagSafe", "Features", "boolean"),
+        ],
+      },
+      {
+        slug: "chargers-cables",
+        name: t(
+          "Chargers & Cables",
+          "شارژر و کابل",
+          "شواحن وكابلات",
+          "شەحن و کەیبڵ",
+        ),
+        shortName: t("Chargers", "شارژر", "شواحن", "شەحن"),
+        icon: "CableIcon",
+        attributes: [
+          attr("connector", "Connector", "Connectivity", "multiselect", {
+            options: opts("USB-C", "Lightning", "Wireless (Qi2)"),
+            isRequired: true,
+          }),
+          attr(
+            "power",
+            "Power",
+            "Performance",
+            "number",
+            num("W", 5, 240, { better: "higher" }),
+          ),
+          attr("cable_length", "Cable length", "Details", "select", {
+            options: opts("0.5 m", "1 m", "2 m", "3 m"),
+            isVariant: true,
+          }),
+        ],
+      },
+    ],
+  },
+  {
+    slug: "laptop",
+    name: t("Laptop", "لپ‌تاپ", "حواسيب محمولة", "لاپتۆپ"),
+    icon: "LaptopIcon",
+    attributes: [TECH_COLOR],
+    children: [
       {
         slug: "laptops",
         name: t("Laptops", "لپ‌تاپ", "حواسيب محمولة", "لاپتۆپ"),
@@ -500,7 +512,6 @@ const TREE: Node[] = [
             isRequired: true,
             isIdentity: true,
           }),
-          TECH_COLOR,
           attr("ram", "RAM", "Performance", "select", {
             options: opts("8 GB", "16 GB", "32 GB", "64 GB"),
             better: "higher",
@@ -517,48 +528,57 @@ const TREE: Node[] = [
         ],
       },
       {
-        slug: "tvs",
-        name: t("TVs", "تلویزیون", "تلفزيونات", "تەلەڤیزیۆن"),
-        icon: "Tv01Icon",
+        slug: "laptop-accessories",
+        name: t(
+          "Laptop Accessories",
+          "لوازم جانبی لپ‌تاپ",
+          "ملحقات الحاسوب المحمول",
+          "پێداویستییەکانی لاپتۆپ",
+        ),
+        shortName: t("Accessories", "لوازم جانبی", "ملحقات", "پێداویستی"),
+        icon: "KeyboardIcon",
         attributes: [
-          attr("display_size", "Screen size", "Display", "select", {
-            options: opts(
-              "55 in",
-              "65 in",
-              "75 in",
-              "77 in",
-              "83 in",
-              "85 in",
-              "98 in",
-              "100 in",
-            ),
-            isVariant: true,
-            isRequired: true,
-          }),
-          attr("display_type", "Display type", "Display", "select", {
-            options: opts(
-              "OLED",
-              "Micro RGB",
-              "Neo QLED",
-              "Mini LED",
-              "Crystal UHD",
-            ),
+          attr("type", "Type", "General", "select", {
+            options: opts("Mouse", "Keyboard", "Trackpad", "Hub", "Stand"),
             isRequired: true,
             isIdentity: true,
           }),
-          attr("display_resolution", "Resolution", "Display", "select", {
-            options: opts("4K", "8K"),
-            isRequired: true,
+          attr("connectivity", "Connectivity", "Connectivity", "multiselect", {
+            options: opts("Bluetooth", "Wired", "USB-C"),
           }),
-          attr(
-            "refresh_rate",
-            "Refresh rate",
-            "Display",
-            "number",
-            num("Hz", 50, 240, { better: "higher" }),
-          ),
         ],
       },
+      {
+        slug: "laptop-sleeves",
+        name: t(
+          "Laptop Sleeves & Bags",
+          "کیف و کاور لپ‌تاپ",
+          "حقائب وأغطية الحاسوب",
+          "جانتا و بەرگی لاپتۆپ",
+        ),
+        shortName: t("Sleeves", "کیف و کاور", "حقائب", "جانتا"),
+        icon: "Briefcase01Icon",
+        attributes: [
+          attr(
+            "fits_laptop",
+            "Fits laptop",
+            "General",
+            "number",
+            num("in", 11, 17, { isRequired: true, isIdentity: true }),
+          ),
+          attr("material", "Material", "Details", "multiselect", {
+            options: opts("Polyester", "Wool felt", "Leather"),
+          }),
+        ],
+      },
+    ],
+  },
+  {
+    slug: "digital",
+    name: t("Digital Goods", "کالای دیجیتال", "السلع الرقمية", "کاڵای دیجیتاڵ"),
+    shortName: t("Digital", "دیجیتال", "رقمي", "دیجیتاڵ"),
+    icon: "HeadphonesIcon",
+    children: [
       {
         slug: "headphones",
         name: t("Headphones", "هدفون", "سماعات رأس", "هێدفۆن"),
@@ -633,12 +653,227 @@ const TREE: Node[] = [
     ],
   },
   {
-    slug: "clothing-shoes-jewelry",
+    slug: "home-appliances",
     name: t(
-      "Clothing, Shoes & Jewelry",
-      "پوشاک، کفش و جواهرات",
-      "ملابس وأحذية ومجوهرات",
-      "جلوبەرگ، پێڵاو و خشڵ",
+      "Electric Home Appliances",
+      "لوازم خانگی برقی",
+      "الأجهزة المنزلية الكهربائية",
+      "ئامێرە کارەباییەکانی ماڵ",
+    ),
+    shortName: t("Appliances", "لوازم برقی", "أجهزة", "ئامێرەکان"),
+    icon: "Plug01Icon",
+    attributes: [
+      attr("room", "Room", "General", "multiselect", {
+        options: opts("Kitchen", "Living room", "Bedroom", "Bathroom"),
+      }),
+      attr("capacity", "Capacity", "Details", "number", num("L", 0.1, 1000)),
+      attr("material", "Material", "Details", "multiselect", {
+        options: opts("Stainless steel", "Glass"),
+      }),
+    ],
+    children: [
+      {
+        slug: "tvs",
+        name: t("TVs", "تلویزیون", "تلفزيونات", "تەلەڤیزیۆن"),
+        icon: "Tv01Icon",
+        attributes: [
+          attr("display_size", "Screen size", "Display", "select", {
+            options: opts(
+              "55 in",
+              "65 in",
+              "75 in",
+              "77 in",
+              "83 in",
+              "85 in",
+              "98 in",
+              "100 in",
+            ),
+            isVariant: true,
+            isRequired: true,
+          }),
+          attr("display_type", "Display type", "Display", "select", {
+            options: opts(
+              "OLED",
+              "Micro RGB",
+              "Neo QLED",
+              "Mini LED",
+              "Crystal UHD",
+            ),
+            isRequired: true,
+            isIdentity: true,
+          }),
+          attr("display_resolution", "Resolution", "Display", "select", {
+            options: opts("4K", "8K"),
+            isRequired: true,
+          }),
+          attr(
+            "refresh_rate",
+            "Refresh rate",
+            "Display",
+            "number",
+            num("Hz", 50, 240, { better: "higher" }),
+          ),
+        ],
+      },
+      {
+        slug: "refrigerators",
+        name: t("Refrigerators", "یخچال و فریزر", "الثلاجات", "سەلاجە"),
+        shortName: t("Fridges", "یخچال", "ثلاجات", "سەلاجە"),
+        icon: "FridgeIcon",
+        attributes: [WEAR_COLOR],
+      },
+      {
+        slug: "washing-machines",
+        name: t("Washing Machines", "ماشین لباسشویی", "الغسالات", "جلشۆر"),
+        shortName: t("Washers", "لباسشویی", "غسالات", "جلشۆر"),
+        icon: "WashingMachineIcon",
+        attributes: [WEAR_COLOR],
+      },
+      {
+        slug: "vacuums",
+        name: t(
+          "Vacuum Cleaners",
+          "جاروبرقی",
+          "المكانس الكهربائية",
+          "گسکی کارەبایی",
+        ),
+        shortName: t("Vacuums", "جاروبرقی", "مكانس", "گسک"),
+        icon: "CleaningBucketIcon",
+        attributes: [WEAR_COLOR],
+      },
+      {
+        slug: "dishwashers",
+        name: t("Dishwashers", "ماشین ظرفشویی", "غسالات الصحون", "قاپشۆر"),
+        icon: "DishWasherIcon",
+        attributes: [WEAR_COLOR],
+      },
+    ],
+  },
+  {
+    slug: "home-kitchen",
+    name: t(
+      "Home & Kitchen",
+      "خانه و آشپزخانه",
+      "المنزل والمطبخ",
+      "ماڵ و چێشتخانە",
+    ),
+    shortName: t("Home", "خانه", "المنزل", "ماڵ"),
+    icon: "Home01Icon",
+    attributes: [
+      attr("room", "Room", "General", "multiselect", {
+        options: opts("Kitchen", "Living room", "Bedroom", "Bathroom"),
+      }),
+      attr("material", "Material", "Details", "multiselect", {
+        options: opts("Stainless steel", "Wood", "Ceramic", "Glass", "Cotton"),
+      }),
+      WEAR_COLOR,
+      attr("capacity", "Capacity", "Details", "number", num("L", 0.1, 100)),
+      attr("dishwasher_safe", "Dishwasher safe", "Features", "boolean"),
+    ],
+    children: [
+      {
+        slug: "cookware",
+        name: t("Cookware", "ظروف پخت و پز", "أواني الطبخ", "قاپی چێشتلێنان"),
+        icon: "Pan01Icon",
+      },
+      {
+        slug: "drinkware",
+        name: t(
+          "Drinkware",
+          "لیوان و فلاسک",
+          "أكواب وقوارير",
+          "پەرداخ و فلاسک",
+        ),
+        shortName: t("Drinkware", "لیوان", "أكواب", "پەرداخ"),
+        icon: "Coffee01Icon",
+      },
+      {
+        slug: "bathroom",
+        name: t("Bath", "حمام و سرویس", "الحمام", "گەرماو"),
+        icon: "Bathtub01Icon",
+      },
+      {
+        slug: "storage-organization",
+        name: t(
+          "Storage & Organization",
+          "نظم و نگهداری",
+          "التخزين والتنظيم",
+          "هەڵگرتن و ڕێکخستن",
+        ),
+        shortName: t("Storage", "نگهداری", "تخزين", "هەڵگرتن"),
+        icon: "ContainerIcon",
+      },
+      {
+        slug: "lighting",
+        name: t("Lighting", "روشنایی", "الإضاءة", "ڕووناکی"),
+        icon: "FlashIcon",
+      },
+    ],
+  },
+  {
+    slug: "beauty-personal-care",
+    name: t(
+      "Beauty & Personal Care",
+      "زیبایی و مراقبت شخصی",
+      "الجمال والعناية الشخصية",
+      "جوانی و چاودێری کەسی",
+    ),
+    shortName: t("Beauty", "زیبایی", "جمال", "جوانی"),
+    icon: "DropletIcon",
+    attributes: [
+      attr("skin_type", "Skin type", "General", "multiselect", {
+        options: opts(
+          "All skin types",
+          "Dry",
+          "Oily",
+          "Combination",
+          "Sensitive",
+        ),
+      }),
+      attr("form", "Form", "General", "select", {
+        options: opts("Cream", "Gel", "Serum", "Oil", "Lotion", "Spray"),
+      }),
+      attr("volume", "Volume", "Details", "number", num("ml", 5, 1000)),
+      attr("fragrance_free", "Fragrance-free", "Features", "boolean"),
+      attr("cruelty_free", "Cruelty-free", "Features", "boolean"),
+    ],
+    children: [
+      {
+        slug: "skin-care",
+        name: t("Skin Care", "مراقبت پوست", "العناية بالبشرة", "چاودێری پێست"),
+        shortName: t("Skincare", "مراقبت پوست", "العناية بالبشرة", "پێست"),
+        icon: "DropletIcon",
+      },
+      {
+        slug: "natural-organic",
+        name: t(
+          "Natural & Organic",
+          "طبیعی و ارگانیک",
+          "طبيعي وعضوي",
+          "سروشتی و ئۆرگانیک",
+        ),
+        shortName: t("Natural", "طبیعی", "طبيعي", "سروشتی"),
+        icon: "Leaf01Icon",
+      },
+      {
+        slug: "personal-care",
+        name: t(
+          "Personal Care",
+          "مراقبت شخصی",
+          "العناية الشخصية",
+          "چاودێری کەسی",
+        ),
+        icon: "SparklesIcon",
+      },
+    ],
+  },
+  {
+    slug: "fashion",
+    name: t(
+      "Fashion & Clothing",
+      "مد و پوشاک",
+      "الأزياء والملابس",
+      "مۆدە و جلوبەرگ",
     ),
     shortName: t("Fashion", "مد و پوشاک", "أزياء", "مۆدە"),
     icon: "Shirt01Icon",
@@ -747,270 +982,67 @@ const TREE: Node[] = [
           },
         ],
       },
+      {
+        slug: "bags-accessories",
+        name: t(
+          "Bags & Accessories",
+          "کیف و اکسسوری",
+          "الحقائب والإكسسوارات",
+          "جانتا و ئێکسسوار",
+        ),
+        shortName: t("Bags", "کیف", "حقائب", "جانتا"),
+        icon: "Backpack01Icon",
+        attributes: [
+          attr("capacity", "Capacity", "Details", "number", num("L", 1, 100)),
+          attr(
+            "weight",
+            "Weight",
+            "Details",
+            "number",
+            num("kg", 0.05, 10, { better: "lower" }),
+          ),
+        ],
+      },
     ],
   },
   {
-    slug: "home-kitchen",
-    name: t(
-      "Home & Kitchen",
-      "خانه و آشپزخانه",
-      "المنزل والمطبخ",
-      "ماڵ و چێشتخانە",
-    ),
-    shortName: t("Home", "خانه", "المنزل", "ماڵ"),
-    icon: "Home01Icon",
+    slug: "gold-silver",
+    name: t("Gold & Silver", "طلا و نقره", "الذهب والفضة", "زێڕ و زیو"),
+    icon: "DiamondIcon",
     attributes: [
-      attr("room", "Room", "General", "multiselect", {
-        options: opts("Kitchen", "Living room", "Bedroom", "Bathroom"),
-      }),
+      JEWEL_COLOR,
       attr("material", "Material", "Details", "multiselect", {
-        options: opts("Stainless steel", "Wood", "Ceramic", "Glass", "Cotton"),
-      }),
-      WEAR_COLOR,
-      attr("capacity", "Capacity", "Details", "number", num("L", 0.1, 100)),
-      attr("dishwasher_safe", "Dishwasher safe", "Features", "boolean"),
-    ],
-    children: [
-      {
-        slug: "home-decor",
-        name: t("Home Décor", "دکوراسیون", "ديكور المنزل", "ڕازاندنەوەی ماڵ"),
-        shortName: t("Décor", "دکور", "ديكور", "ڕازاندنەوە"),
-        icon: "Home01Icon",
-      },
-      {
-        slug: "storage-organization",
-        name: t(
-          "Storage & Organization",
-          "نظم و نگهداری",
-          "التخزين والتنظيم",
-          "هەڵگرتن و ڕێکخستن",
-        ),
-        shortName: t("Storage", "نگهداری", "تخزين", "هەڵگرتن"),
-        icon: "ContainerIcon",
-      },
-      {
-        slug: "lighting",
-        name: t("Lighting", "روشنایی", "الإضاءة", "ڕووناکی"),
-        icon: "FlashIcon",
-      },
-      {
-        slug: "appliances",
-        name: t("Appliances", "لوازم برقی", "أجهزة منزلية", "ئامێرەکانی ماڵ"),
-        icon: "Plug01Icon",
-      },
-    ],
-  },
-  {
-    slug: "beauty-personal-care",
-    name: t(
-      "Beauty & Personal Care",
-      "زیبایی و مراقبت شخصی",
-      "الجمال والعناية الشخصية",
-      "جوانی و چاودێری کەسی",
-    ),
-    shortName: t("Beauty", "زیبایی", "جمال", "جوانی"),
-    icon: "DropletIcon",
-    attributes: [
-      attr("skin_type", "Skin type", "General", "multiselect", {
-        options: opts(
-          "All skin types",
-          "Dry",
-          "Oily",
-          "Combination",
-          "Sensitive",
-        ),
-      }),
-      attr("form", "Form", "General", "select", {
-        options: opts("Cream", "Gel", "Serum", "Oil", "Lotion", "Spray"),
-      }),
-      attr("volume", "Volume", "Details", "number", num("ml", 5, 1000)),
-      attr("fragrance_free", "Fragrance-free", "Features", "boolean"),
-      attr("cruelty_free", "Cruelty-free", "Features", "boolean"),
-    ],
-    children: [
-      {
-        slug: "skin-care",
-        name: t("Skin Care", "مراقبت پوست", "العناية بالبشرة", "چاودێری پێست"),
-        shortName: t("Skincare", "مراقبت پوست", "العناية بالبشرة", "پێست"),
-        icon: "DropletIcon",
-      },
-      {
-        slug: "natural-organic",
-        name: t(
-          "Natural & Organic",
-          "طبیعی و ارگانیک",
-          "طبيعي وعضوي",
-          "سروشتی و ئۆرگانیک",
-        ),
-        shortName: t("Natural", "طبیعی", "طبيعي", "سروشتی"),
-        icon: "Leaf01Icon",
-      },
-      {
-        slug: "personal-care",
-        name: t(
-          "Personal Care",
-          "مراقبت شخصی",
-          "العناية الشخصية",
-          "چاودێری کەسی",
-        ),
-        icon: "SparklesIcon",
-      },
-    ],
-  },
-  {
-    slug: "sports-outdoors",
-    name: t(
-      "Sports & Outdoors",
-      "ورزش و فضای باز",
-      "الرياضة والهواء الطلق",
-      "وەرزش و دەرەوە",
-    ),
-    shortName: t("Sports", "ورزش", "رياضة", "وەرزش"),
-    icon: "Activity01Icon",
-    attributes: [
-      attr("sport", "Sport", "General", "multiselect", {
-        options: opts("Running", "Fitness", "Hiking", "Cycling", "Yoga"),
-      }),
-      attr("size", "Size", "Size & fit", "select", {
-        options: CLOTHING_SIZE,
-        isVariant: true,
-      }),
-      WEAR_COLOR,
-      attr(
-        "weight",
-        "Weight",
-        "Details",
-        "number",
-        num("kg", 0.05, 200, { better: "lower" }),
-      ),
-    ],
-    children: [
-      {
-        slug: "exercise-fitness",
-        name: t(
-          "Exercise & Fitness",
-          "ورزش و تناسب اندام",
-          "التمارين واللياقة",
-          "ڕاهێنان و لەشجوانی",
-        ),
-        shortName: t("Fitness", "تناسب اندام", "لياقة", "لەشجوانی"),
-        icon: "WeightScaleIcon",
-      },
-      {
-        slug: "running",
-        name: t("Running", "دویدن", "الجري", "ڕاکردن"),
-        icon: "Activity01Icon",
-      },
-      {
-        slug: "outdoor-recreation",
-        name: t(
-          "Outdoor Recreation",
-          "تفریحات فضای باز",
-          "الأنشطة الخارجية",
-          "چالاکی دەرەوە",
-        ),
-        shortName: t("Outdoors", "طبیعت‌گردی", "في الخارج", "دەرەوە"),
-        icon: "Leaf01Icon",
-      },
-    ],
-  },
-  {
-    slug: "books",
-    name: t("Books", "کتاب", "كتب", "کتێب"),
-    icon: "BookOpen01Icon",
-    attributes: [
-      attr("format", "Format", "General", "select", {
-        options: opts("Hardcover", "Paperback", "E-book", "Audiobook"),
-        isVariant: true,
+        options: opts("Solid gold", "Gold vermeil", "Sterling silver"),
         isRequired: true,
       }),
-      attr("language", "Language", "General", "multiselect", {
-        options: opts("English", "Persian", "Arabic", "Kurdish"),
-        isRequired: true,
-        isIdentity: true,
-      }),
-      attr("genre", "Genre", "General", "multiselect", {
-        options: opts(
-          "Fiction",
-          "Non-fiction",
-          "Children's",
-          "Science",
-          "Business",
-        ),
-      }),
-      attr("pages", "Pages", "Details", "number", num("pages", 10, 3000)),
     ],
     children: [
       {
-        slug: "fiction",
-        name: t("Fiction", "داستانی", "روايات", "چیرۆک"),
-        icon: "BookOpen01Icon",
+        slug: "jewelry-rings",
+        name: t("Rings", "انگشتر", "خواتم", "ئەنگوستیلە"),
+        icon: "DiamondIcon",
+        attributes: [
+          attr("ring_size", "Ring size", "Size & fit", "select", {
+            options: opts("5", "6", "7", "8"),
+            isVariant: true,
+            isRequired: true,
+          }),
+        ],
       },
       {
-        slug: "non-fiction",
-        name: t("Non-fiction", "غیرداستانی", "كتب غير روائية", "ناچیرۆک"),
-        icon: "Book02Icon",
-      },
-    ],
-  },
-  {
-    slug: "toys-games",
-    name: t(
-      "Toys & Games",
-      "اسباب‌بازی و بازی",
-      "الألعاب والدمى",
-      "یاری و یاریچە",
-    ),
-    icon: "ToyBrickIcon",
-    attributes: [
-      attr("age", "Age", "General", "select", {
-        options: opts("0–2", "3–5", "6–8", "9–12", "13+"),
-        isRequired: true,
-      }),
-      attr("toy_type", "Toy type", "General", "multiselect", {
-        options: opts(
-          "Building sets",
-          "Board games",
-          "Puzzles",
-          "Dolls",
-          "Remote control",
-        ),
-      }),
-      attr("pieces", "Pieces", "Details", "number", num("pcs", 1, 10000)),
-      attr("no_batteries", "No batteries needed", "Features", "boolean"),
-    ],
-    children: [
-      {
-        slug: "building-toys",
-        name: t(
-          "Building Toys",
-          "اسباب‌بازی ساختنی",
-          "ألعاب البناء",
-          "یاریی دروستکردن",
-        ),
-        shortName: t("Building", "ساختنی", "بناء", "دروستکردن"),
-        icon: "ToyBrickIcon",
+        slug: "jewelry-necklaces",
+        name: t("Necklaces", "گردنبند", "قلادات", "ملوانکە"),
+        icon: "DiamondIcon",
       },
       {
-        slug: "puzzles",
-        name: t("Puzzles", "پازل", "ألغاز", "پەزڵ"),
-        icon: "PuzzleIcon",
+        slug: "jewelry-earrings",
+        name: t("Earrings", "گوشواره", "أقراط", "گوارە"),
+        icon: "DiamondIcon",
       },
       {
-        slug: "baby-toddler-toys",
-        name: t(
-          "Baby & Toddler Toys",
-          "اسباب‌بازی نوزاد و نوپا",
-          "ألعاب الرضع والأطفال الصغار",
-          "یاریی کۆرپە و ساوا",
-        ),
-        shortName: t(
-          "Baby & toddler",
-          "نوزاد و نوپا",
-          "رضع وأطفال",
-          "کۆرپە و ساوا",
-        ),
-        icon: "Baby01Icon",
+        slug: "jewelry-bracelets",
+        name: t("Bracelets", "دستبند", "أساور", "بازن"),
+        icon: "DiamondIcon",
       },
     ],
   },

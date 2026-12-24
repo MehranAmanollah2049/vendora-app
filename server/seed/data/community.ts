@@ -268,6 +268,14 @@ const CONS: Tr[] = [
 ];
 
 // [question, seller's answer, another shopper's answer], by department.
+/** Top categories that share another's questions. */
+const POOL_OF: Record<string, string> = {
+  mobile: "electronics",
+  laptop: "electronics",
+  digital: "electronics",
+  "home-appliances": "home-kitchen",
+};
+
 const QUESTIONS: Record<string, [Tr, Tr, Tr][]> = {
   electronics: [
     [
@@ -331,7 +339,7 @@ const QUESTIONS: Record<string, [Tr, Tr, Tr][]> = {
       },
     ],
   ],
-  "clothing-shoes-jewelry": [
+  fashion: [
     [
       {
         en: "Does it run true to size?",
@@ -370,6 +378,48 @@ const QUESTIONS: Record<string, [Tr, Tr, Tr][]> = {
         fa: "چند بار شستمش و اصلاً آب نرفت.",
         ar: "غسلته مرات عديدة ولم ينكمش.",
         ckb: "چەندین جار شوشتوومە و بچووک نەبووەتەوە.",
+      },
+    ],
+  ],
+  "gold-silver": [
+    [
+      {
+        en: "Will the gold fade over time?",
+        fa: "رنگ طلایی‌اش با گذشت زمان کم می‌شود؟",
+        ar: "هل يبهت لون الذهب مع الوقت؟",
+        ckb: "ڕەنگی زێڕەکەی بە تێپەڕبوونی کات کاڵ دەبێتەوە؟",
+      },
+      {
+        en: "Keep it away from water and perfume and wipe it after wearing; it keeps its shine for years.",
+        fa: "از آب و عطر دور نگهش دارید و بعد از استفاده تمیزش کنید؛ سال‌ها براق می‌ماند.",
+        ar: "أبعده عن الماء والعطر وامسحه بعد الارتداء؛ يحافظ على لمعانه لسنوات.",
+        ckb: "لە ئاو و بۆن دووری بخەرەوە و دوای لەبەرکردن پاکی بکەرەوە؛ ساڵانێک بریقەدار دەمێنێتەوە.",
+      },
+      {
+        en: "I wear mine every day and it still looks new.",
+        fa: "هر روز استفاده‌اش می‌کنم و هنوز نو به نظر می‌رسد.",
+        ar: "ألبسه كل يوم وما زال يبدو جديداً.",
+        ckb: "هەموو ڕۆژێک لەبەری دەکەم و هێشتا وەک نوێ دیارە.",
+      },
+    ],
+    [
+      {
+        en: "Does it come in a gift box?",
+        fa: "داخل جعبهٔ کادویی ارسال می‌شود؟",
+        ar: "هل يأتي في علبة هدايا؟",
+        ckb: "لە قوتوویەکی دیاری دەنێردرێت؟",
+      },
+      {
+        en: "Yes, every piece ships in its own box with a cleaning cloth.",
+        fa: "بله، هر قطعه در جعبهٔ خودش و همراه با دستمال تمیزکننده ارسال می‌شود.",
+        ar: "نعم، كل قطعة تُشحن في علبتها مع قطعة قماش للتنظيف.",
+        ckb: "بەڵێ، هەر پارچەیەک لە قوتووی خۆی و لەگەڵ پەڕۆیەکی پاککردنەوە دەنێردرێت.",
+      },
+      {
+        en: "Mine came in a lovely box, ready to give.",
+        fa: "مال من در جعبهٔ قشنگی رسید، آمادهٔ هدیه دادن.",
+        ar: "وصلني في علبة جميلة جاهزة للإهداء.",
+        ckb: "هی من لە قوتوویەکی جوان گەیشت، ئامادە بۆ دیاری.",
       },
     ],
   ],
@@ -457,132 +507,6 @@ const QUESTIONS: Record<string, [Tr, Tr, Tr][]> = {
       },
     ],
   ],
-  "sports-outdoors": [
-    [
-      {
-        en: "Is it good for daily training?",
-        fa: "برای تمرین روزانه خوب است؟",
-        ar: "هل هو مناسب للتمرين اليومي؟",
-        ckb: "بۆ ڕاهێنانی ڕۆژانە باشە؟",
-      },
-      {
-        en: "Yes, it is made for daily use and holds up well.",
-        fa: "بله، برای استفادهٔ روزانه ساخته شده و خوب دوام می‌آورد.",
-        ar: "نعم، مصنوع للاستخدام اليومي ويتحمل جيداً.",
-        ckb: "بەڵێ، بۆ بەکارهێنانی ڕۆژانە دروستکراوە و باش بەرگە دەگرێت.",
-      },
-      {
-        en: "I train five days a week and it's still like new.",
-        fa: "هفته‌ای پنج روز تمرین می‌کنم و هنوز مثل روز اول است.",
-        ar: "أتمرن خمسة أيام في الأسبوع وما زال كالجديد.",
-        ckb: "هەفتەی پێنج ڕۆژ ڕاهێنان دەکەم و هێشتا وەک تازە وایە.",
-      },
-    ],
-    [
-      {
-        en: "Is it water resistant?",
-        fa: "ضدآب است؟",
-        ar: "هل هو مقاوم للماء؟",
-        ckb: "بەرگەی ئاو دەگرێت؟",
-      },
-      {
-        en: "It handles light rain and sweat without a problem.",
-        fa: "باران سبک و عرق را بی‌دردسر تحمل می‌کند.",
-        ar: "يتحمل المطر الخفيف والعرق دون مشكلة.",
-        ckb: "بەرگەی بارانی سووک و ئارەقە دەگرێت بێ کێشە.",
-      },
-      {
-        en: "Survived a rainy hike just fine.",
-        fa: "یک کوه‌پیمایی بارانی را بی‌مشکل پشت سر گذاشت.",
-        ar: "صمد في رحلة مشي ممطرة دون أي مشكلة.",
-        ckb: "لە گەشتێکی بارانیدا بێ کێشە بەرگەی گرت.",
-      },
-    ],
-  ],
-  "toys-games": [
-    [
-      {
-        en: "What age is this best for?",
-        fa: "برای چه سنی مناسب‌تر است؟",
-        ar: "ما العمر الأنسب له؟",
-        ckb: "بۆ چ تەمەنێک باشترە؟",
-      },
-      {
-        en: "The recommended age is on the box; younger kids should play with an adult.",
-        fa: "سن پیشنهادی روی جعبه نوشته شده؛ بچه‌های کوچک‌تر بهتر است همراه یک بزرگ‌تر بازی کنند.",
-        ar: "العمر الموصى به مكتوب على العلبة؛ يُفضَّل أن يلعب الأطفال الأصغر مع شخص بالغ.",
-        ckb: "تەمەنی پێشنیارکراو لەسەر قوتووەکە نووسراوە؛ منداڵە بچووکەکان باشترە لەگەڵ کەسێکی گەورە یاری بکەن.",
-      },
-      {
-        en: "My kids love it, ages five and eight.",
-        fa: "بچه‌های پنج و هشت ساله‌ام عاشقش هستند.",
-        ar: "أطفالي يحبونه، وأعمارهم خمس وثماني سنوات.",
-        ckb: "منداڵەکانم کە تەمەنیان پێنج و هەشت ساڵە زۆریان خۆش دەوێت.",
-      },
-    ],
-    [
-      {
-        en: "Are all pieces included?",
-        fa: "همهٔ قطعه‌هایش داخل جعبه هست؟",
-        ar: "هل جميع القطع موجودة؟",
-        ckb: "هەموو پارچەکانی تێدایە؟",
-      },
-      {
-        en: "Yes, every piece is included and checked before shipping.",
-        fa: "بله، همهٔ قطعه‌ها هست و قبل از ارسال بررسی می‌شوند.",
-        ar: "نعم، جميع القطع موجودة وتُفحص قبل الشحن.",
-        ckb: "بەڵێ، هەموو پارچەکان تێدان و پێش ناردن پشکنینیان بۆ دەکرێت.",
-      },
-      {
-        en: "Everything was in the box.",
-        fa: "همه‌چیز توی جعبه بود.",
-        ar: "كان كل شيء في العلبة.",
-        ckb: "هەموو شتێک لە قوتووەکەدا بوو.",
-      },
-    ],
-  ],
-  books: [
-    [
-      {
-        en: "Is this the latest edition?",
-        fa: "این آخرین ویرایش است؟",
-        ar: "هل هذه أحدث طبعة؟",
-        ckb: "ئەمە دوایین چاپە؟",
-      },
-      {
-        en: "Yes, we ship the latest printed edition.",
-        fa: "بله، آخرین چاپ را ارسال می‌کنیم.",
-        ar: "نعم، نشحن أحدث طبعة مطبوعة.",
-        ckb: "بەڵێ، دوایین چاپ دەنێرین.",
-      },
-      {
-        en: "Mine was the latest edition.",
-        fa: "مال من آخرین ویرایش بود.",
-        ar: "كانت نسختي أحدث طبعة.",
-        ckb: "هی من دوایین چاپ بوو.",
-      },
-    ],
-    [
-      {
-        en: "Is the print size comfortable to read?",
-        fa: "اندازهٔ حروفش برای خواندن راحت است؟",
-        ar: "هل حجم الخط مريح للقراءة؟",
-        ckb: "قەبارەی پیتەکانی بۆ خوێندنەوە ئاسوودەیە؟",
-      },
-      {
-        en: "The print is a standard, comfortable size.",
-        fa: "حروفش اندازهٔ استاندارد و راحتی دارد.",
-        ar: "الخط بحجم قياسي ومريح.",
-        ckb: "پیتەکانی قەبارەیەکی ستاندارد و ئاسوودەیان هەیە.",
-      },
-      {
-        en: "Easy to read, even in the evening.",
-        fa: "خواندنش راحت است، حتی شب‌ها.",
-        ar: "سهل القراءة حتى في المساء.",
-        ckb: "خوێندنەوەی ئاسانە، تەنانەت ئێوارانیش.",
-      },
-    ],
-  ],
 };
 
 /** A post as written in `lang`, with its translations (PRD §4.15). */
@@ -664,7 +588,7 @@ export function buildCommunity(
     const sellers = stores.filter(
       (s) => s.ownerId && sellerIds.has(s._id.toHexString()),
     );
-    const pool = QUESTIONS[department]!;
+    const pool = QUESTIONS[POOL_OF[department] ?? department]!;
     pool
       .slice(0, 1 + Math.floor(random() * pool.length))
       .forEach(([body, reply, echo], i) => {

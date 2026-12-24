@@ -1,8 +1,8 @@
 // The demo catalog (PRD §18.3): ~300 real products, written as plain data.
 // Specs use the leaf's attribute keys and option values (checked by
 // seed/check.ts); `axes` lists the variant options each product comes in,
-// cheapest first. Each product has two images: seed/images/<slug>.webp (the
-// cover) and <slug>--2.webp.
+// cheapest first. Images: seed/images/<slug>.webp (the cover, in the first
+// color), <slug>--2.webp and <slug>--<color>.webp for each other color.
 export type Spec = string | number | boolean | string[];
 
 export type CatalogEntry = {
@@ -13,8 +13,6 @@ export type CatalogEntry = {
   price: number;
   specs: Record<string, Spec>;
   axes: Record<string, string[]>;
-  /** Books only: shown in the description. */
-  author?: string;
 };
 
 const entry = (
@@ -24,7 +22,6 @@ const entry = (
   price: number,
   specs: Record<string, Spec | undefined>,
   axes: Record<string, string[] | undefined> = {},
-  author?: string,
 ): CatalogEntry => ({
   leaf,
   brand,
@@ -36,7 +33,6 @@ const entry = (
   axes: Object.fromEntries(
     Object.entries(axes).filter(([, v]) => v?.length),
   ) as Record<string, string[]>,
-  ...(author && { author }),
 });
 
 const phone = (
@@ -282,61 +278,6 @@ const beauty = (
     ...extra,
   });
 
-const sport = (
-  leaf: string,
-  brand: string,
-  title: string,
-  price: number,
-  sports: string[],
-  colors: string[],
-  sized = true,
-  weight?: number,
-) =>
-  entry(
-    leaf,
-    brand,
-    title,
-    price,
-    { sport: sports, weight },
-    { color: colors, size: sized ? SIZES : undefined },
-  );
-
-const toy = (
-  leaf: string,
-  brand: string,
-  title: string,
-  price: number,
-  age: string,
-  type: string,
-  pieces?: number,
-) =>
-  entry(leaf, brand, title, price, {
-    age,
-    toy_type: [type],
-    pieces,
-    no_batteries: true,
-  });
-
-const book = (
-  leaf: "fiction" | "non-fiction",
-  brand: string,
-  title: string,
-  author: string,
-  price: number,
-  genre: string,
-  pages: number,
-  formats = ["paperback", "hardcover", "e_book"],
-) =>
-  entry(
-    leaf,
-    brand,
-    title,
-    price,
-    { language: ["english"], genre: [genre], pages },
-    { format: formats },
-    author,
-  );
-
 const PHONE_256 = ["256_gb", "512_gb", "1_tb"];
 const PHONE_128 = ["128_gb", "256_gb"];
 
@@ -354,7 +295,7 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     5088,
     "12_gb",
-    ["titanium", "black", "blue"],
+    ["black", "titanium", "blue", "red"],
     PHONE_256,
   ),
   phone(
@@ -364,7 +305,7 @@ export const CATALOG: CatalogEntry[] = [
     6.3,
     4252,
     "12_gb",
-    ["titanium", "black", "blue"],
+    ["blue", "black", "titanium", "red"],
     PHONE_256,
   ),
   phone(
@@ -384,7 +325,7 @@ export const CATALOG: CatalogEntry[] = [
     6.5,
     3149,
     "12_gb",
-    ["black", "white", "blue"],
+    ["blue", "black", "white", "gold"],
     PHONE_256,
   ),
   phone(
@@ -394,7 +335,7 @@ export const CATALOG: CatalogEntry[] = [
     6.3,
     3692,
     "8_gb",
-    ["black", "white", "blue", "green", "pink"],
+    ["green", "black", "white", "blue", "purple"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -404,7 +345,7 @@ export const CATALOG: CatalogEntry[] = [
     6.1,
     4005,
     "8_gb",
-    ["black", "white", "pink"],
+    ["pink", "black", "white"],
     PHONE_128,
   ),
   phone(
@@ -414,7 +355,7 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     5088,
     "12_gb",
-    ["white", "blue"],
+    ["titanium", "blue", "orange"],
     PHONE_256,
   ),
   phone(
@@ -424,7 +365,7 @@ export const CATALOG: CatalogEntry[] = [
     6.3,
     4252,
     "12_gb",
-    ["blue", "white"],
+    ["blue", "titanium", "orange"],
     PHONE_256,
   ),
   phone(
@@ -484,7 +425,7 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     5000,
     "12_gb",
-    ["titanium", "black", "blue"],
+    ["purple", "black", "titanium", "blue"],
     PHONE_256,
   ),
   phone(
@@ -494,7 +435,7 @@ export const CATALOG: CatalogEntry[] = [
     6.7,
     4900,
     "12_gb",
-    ["black", "blue", "white"],
+    ["purple", "black", "blue", "white"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -504,7 +445,7 @@ export const CATALOG: CatalogEntry[] = [
     6.3,
     4300,
     "12_gb",
-    ["black", "blue", "white", "pink"],
+    ["purple", "black", "blue", "white"],
     PHONE_128,
   ),
   phone(
@@ -514,7 +455,7 @@ export const CATALOG: CatalogEntry[] = [
     6.7,
     4900,
     "8_gb",
-    ["black", "blue", "white"],
+    ["green", "black", "blue"],
     PHONE_128,
   ),
   phone(
@@ -524,7 +465,7 @@ export const CATALOG: CatalogEntry[] = [
     8,
     5000,
     "16_gb",
-    ["black", "blue"],
+    ["green"],
     PHONE_256,
   ),
   phone(
@@ -534,7 +475,7 @@ export const CATALOG: CatalogEntry[] = [
     7.6,
     4400,
     "12_gb",
-    ["black", "blue", "white"],
+    ["green"],
     PHONE_256,
   ),
   phone(
@@ -544,7 +485,7 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     4300,
     "12_gb",
-    ["black", "blue", "green"],
+    ["green", "black", "pink"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -554,7 +495,7 @@ export const CATALOG: CatalogEntry[] = [
     6.7,
     5000,
     "8_gb",
-    ["black", "blue", "pink"],
+    ["black"],
     PHONE_128,
   ),
   phone(
@@ -564,7 +505,7 @@ export const CATALOG: CatalogEntry[] = [
     6.7,
     5000,
     "8_gb",
-    ["black", "blue", "green"],
+    ["black"],
     PHONE_128,
   ),
   phone(
@@ -574,7 +515,7 @@ export const CATALOG: CatalogEntry[] = [
     6.7,
     5000,
     "6_gb",
-    ["black", "blue", "green"],
+    ["black"],
     PHONE_128,
   ),
   phone(
@@ -594,7 +535,7 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     6000,
     "16_gb",
-    ["black", "green", "white"],
+    ["green"],
     ["512_gb", "1_tb"],
   ),
   phone(
@@ -604,7 +545,7 @@ export const CATALOG: CatalogEntry[] = [
     6.4,
     7000,
     "12_gb",
-    ["black", "green", "white", "pink"],
+    ["green"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -614,7 +555,7 @@ export const CATALOG: CatalogEntry[] = [
     6.8,
     7000,
     "12_gb",
-    ["black", "blue", "titanium"],
+    ["blue"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -624,7 +565,7 @@ export const CATALOG: CatalogEntry[] = [
     6.6,
     6500,
     "12_gb",
-    ["black", "pink", "blue"],
+    ["pink"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -634,7 +575,7 @@ export const CATALOG: CatalogEntry[] = [
     6.8,
     6500,
     "12_gb",
-    ["black", "titanium", "pink"],
+    ["titanium"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -644,7 +585,7 @@ export const CATALOG: CatalogEntry[] = [
     6.8,
     6000,
     "8_gb",
-    ["black", "titanium", "pink"],
+    ["titanium"],
     PHONE_128,
   ),
   phone(
@@ -654,7 +595,7 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     7500,
     "12_gb",
-    ["black", "white"],
+    ["white"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -664,7 +605,7 @@ export const CATALOG: CatalogEntry[] = [
     6.7,
     6500,
     "12_gb",
-    ["black", "white"],
+    ["black"],
     ["256_gb", "512_gb"],
   ),
   phone(
@@ -674,7 +615,7 @@ export const CATALOG: CatalogEntry[] = [
     6.8,
     6000,
     "8_gb",
-    ["black", "titanium"],
+    ["titanium"],
     PHONE_128,
   ),
   phone(
@@ -684,10 +625,9 @@ export const CATALOG: CatalogEntry[] = [
     6.9,
     5200,
     "6_gb",
-    ["black", "blue"],
+    ["blue"],
     ["128_gb"],
   ),
-
   // Cases and covers
   phoneCase(
     "apple",
@@ -695,7 +635,7 @@ export const CATALOG: CatalogEntry[] = [
     59,
     "iphone_18_pro",
     "aramid_fiber",
-    ["black", "blue", "green"],
+    ["red", "black", "blue", "green"],
   ),
   phoneCase(
     "apple",
@@ -706,9 +646,8 @@ export const CATALOG: CatalogEntry[] = [
     [],
   ),
   phoneCase("apple", "Apple iPhone Duo Case", 69, "iphone_duo", "silicone", [
-    "black",
-    "white",
     "blue",
+    "titanium",
   ]),
   phoneCase(
     "apple",
@@ -769,6 +708,7 @@ export const CATALOG: CatalogEntry[] = [
   phoneCase("apple", "Apple iPhone Air Bumper", 39, "iphone_air", "silicone", [
     "blue",
     "black",
+    "white",
   ]),
   phoneCase(
     "apple",
@@ -784,7 +724,7 @@ export const CATALOG: CatalogEntry[] = [
     29,
     "galaxy_s26_fe",
     "silicone",
-    ["black", "blue"],
+    ["black"],
   ),
   phoneCase(
     "samsung",
@@ -792,7 +732,7 @@ export const CATALOG: CatalogEntry[] = [
     59,
     "galaxy_z_fold8_ultra",
     "silicone",
-    ["black", "blue", "white"],
+    ["purple"],
   ),
   phoneCase(
     "samsung",
@@ -810,7 +750,6 @@ export const CATALOG: CatalogEntry[] = [
     "aramid_fiber",
     ["black"],
   ),
-
   // Chargers and cables
   charger("apple", "Apple 20W USB-C Power Adapter", 19, "usb_c", 20, ["white"]),
   charger(
@@ -862,7 +801,7 @@ export const CATALOG: CatalogEntry[] = [
     49,
     "usb_c",
     140,
-    ["blue", "white", "black"],
+    ["blue", "black"],
     ["2_m"],
   ),
   charger(
@@ -877,7 +816,6 @@ export const CATALOG: CatalogEntry[] = [
   charger("apple", "Apple iPhone Air MagSafe Battery", 99, "wireless_qi2", 12, [
     "white",
   ]),
-
   // Laptops
   laptop(
     "apple",
@@ -885,7 +823,7 @@ export const CATALOG: CatalogEntry[] = [
     999,
     13.6,
     "apple_m5",
-    ["blue", "silver", "space_gray", "gold"],
+    ["blue", "silver", "black", "gold"],
     ["16_gb", "32_gb"],
     ["256_gb", "512_gb", "1_tb"],
   ),
@@ -895,7 +833,7 @@ export const CATALOG: CatalogEntry[] = [
     1199,
     15.3,
     "apple_m5",
-    ["blue", "silver", "space_gray", "gold"],
+    ["gold", "blue", "silver", "black"],
     ["16_gb", "32_gb"],
     ["512_gb", "1_tb"],
   ),
@@ -905,7 +843,7 @@ export const CATALOG: CatalogEntry[] = [
     1599,
     14.2,
     "apple_m5_pro",
-    ["space_gray", "silver"],
+    ["black", "silver"],
     ["16_gb", "32_gb", "64_gb"],
     ["512_gb", "1_tb", "2_tb"],
   ),
@@ -915,7 +853,7 @@ export const CATALOG: CatalogEntry[] = [
     699,
     13,
     "apple_a18_pro",
-    ["gold", "silver", "blue"],
+    ["green", "silver", "pink", "blue"],
     ["8_gb"],
     ["256_gb", "512_gb"],
   ),
@@ -925,7 +863,7 @@ export const CATALOG: CatalogEntry[] = [
     2999,
     16.2,
     "apple_m5_pro",
-    ["space_gray", "silver"],
+    ["black", "silver"],
     ["32_gb", "64_gb"],
     ["1_tb", "2_tb"],
   ),
@@ -935,12 +873,11 @@ export const CATALOG: CatalogEntry[] = [
     1099,
     14,
     "intel_core_ultra_7",
-    ["space_gray", "silver"],
+    ["space_gray"],
     ["16_gb", "32_gb"],
     ["512_gb", "1_tb"],
     true,
   ),
-
   // TVs
   tv("Samsung OLED S95H 4K Smart TV", 1899, "oled", 165, [
     "55_in",
@@ -1002,7 +939,6 @@ export const CATALOG: CatalogEntry[] = [
     ["85_in"],
     "8k",
   ),
-
   // Headphones
   audio("apple", "Apple AirPods Pro 3", 249, "earbuds", true, 8, ["white"]),
   audio("apple", "Apple AirPods 4", 129, "earbuds", false, 5, ["white"]),
@@ -1022,7 +958,7 @@ export const CATALOG: CatalogEntry[] = [
     "over_ear",
     true,
     20,
-    ["space_gray", "silver", "blue"],
+    ["space_gray", "gold", "blue"],
     ["bluetooth", "usb_c"],
   ),
   audio("apple", "Apple AirPods 5", 129, "earbuds", true, 5, ["white"]),
@@ -1043,7 +979,7 @@ export const CATALOG: CatalogEntry[] = [
     "over_ear",
     true,
     20,
-    ["gold", "black", "blue"],
+    ["gold"],
     ["bluetooth", "usb_c"],
   ),
   audio(
@@ -1086,7 +1022,7 @@ export const CATALOG: CatalogEntry[] = [
     "over_ear",
     true,
     24,
-    ["blue", "black", "white"],
+    ["blue", "black", "green"],
     ["bluetooth", "wired"],
   ),
   audio(
@@ -1099,7 +1035,6 @@ export const CATALOG: CatalogEntry[] = [
     ["gold", "black", "white"],
     ["bluetooth", "usb_c"],
   ),
-
   // Cameras
   camera(
     "panasonic",
@@ -1125,7 +1060,7 @@ export const CATALOG: CatalogEntry[] = [
     1499,
     "mirrorless",
     24,
-    ["gold", "black"],
+    ["gold"],
     "full_frame",
   ),
   camera(
@@ -1148,30 +1083,29 @@ export const CATALOG: CatalogEntry[] = [
   ),
   camera("ricoh", "Ricoh GR IV", 1499, "compact", 26, ["black"], "aps_c"),
   camera("ricoh", "Ricoh GR IIIx", 1099, "compact", 24, ["black"], "aps_c"),
-
   // Wearables
   wearable("apple", "Apple Watch Series 12", 399, "smartwatch", 46, [
-    "silver",
-    "gold",
     "black",
+    "gold",
+    "space_gray",
   ]),
   wearable("apple", "Apple Watch Ultra 4", 799, "smartwatch", 49, [
-    "silver",
     "black",
+    "silver",
   ]),
   wearable("apple", "Apple Watch SE 3", 249, "smartwatch", 44, [
-    "silver",
     "black",
+    "white",
   ]),
   wearable("apple", "Apple Watch Series 11", 349, "smartwatch", 46, [
-    "gold",
     "black",
     "silver",
+    "gold",
     "space_gray",
   ]),
   wearable("apple", "Apple Watch Ultra 3", 699, "smartwatch", 49, [
-    "silver",
     "black",
+    "silver",
   ]),
   wearable("apple", "Apple Watch Series 10", 299, "smartwatch", 46, [
     "black",
@@ -1179,7 +1113,7 @@ export const CATALOG: CatalogEntry[] = [
     "gold",
   ]),
   wearable("samsung", "Samsung Galaxy Watch8", 349, "smartwatch", 44, [
-    "black",
+    "space_gray",
     "silver",
   ]),
   wearable(
@@ -1200,7 +1134,7 @@ export const CATALOG: CatalogEntry[] = [
     99,
     "fitness_tracker",
     46,
-    ["black", "silver"],
+    ["black"],
     false,
   ),
   wearable(
@@ -1209,7 +1143,7 @@ export const CATALOG: CatalogEntry[] = [
     79,
     "fitness_tracker",
     44,
-    ["gold", "black"],
+    ["white", "space_gray"],
     false,
   ),
   wearable(
@@ -1218,10 +1152,9 @@ export const CATALOG: CatalogEntry[] = [
     69,
     "fitness_tracker",
     42,
-    ["gold", "black"],
+    ["white", "space_gray"],
     false,
   ),
-
   // Men's clothing
   clothing(
     M,
@@ -1230,7 +1163,7 @@ export const CATALOG: CatalogEntry[] = [
     85,
     "regular",
     ["polyester"],
-    ["black", "navy", "green"],
+    ["black", "red", "navy"],
   ),
   clothing(
     M,
@@ -1239,7 +1172,7 @@ export const CATALOG: CatalogEntry[] = [
     75,
     "regular",
     ["polyester"],
-    ["black", "navy"],
+    ["black", "red", "navy"],
   ),
   clothing(
     M,
@@ -1248,9 +1181,8 @@ export const CATALOG: CatalogEntry[] = [
     70,
     "relaxed",
     ["cotton", "polyester"],
-    ["gray", "black"],
+    ["gray"],
   ),
-
   // Women's clothing
   clothing(
     W,
@@ -1259,7 +1191,7 @@ export const CATALOG: CatalogEntry[] = [
     80,
     "slim",
     ["polyester"],
-    ["black", "beige"],
+    ["black", "red", "beige"],
   ),
   clothing(
     W,
@@ -1268,7 +1200,7 @@ export const CATALOG: CatalogEntry[] = [
     70,
     "regular",
     ["polyester"],
-    ["black", "beige"],
+    ["black", "red", "beige"],
   ),
   clothing(
     W,
@@ -1277,7 +1209,7 @@ export const CATALOG: CatalogEntry[] = [
     65,
     "relaxed",
     ["polyester"],
-    ["black", "gray"],
+    ["black", "gray", "beige"],
   ),
   clothing(
     W,
@@ -1288,85 +1220,123 @@ export const CATALOG: CatalogEntry[] = [
     ["polyester"],
     ["red", "black", "white"],
   ),
-
   // Men's shoes
   shoe(MS, "nike", "Nike Air Force 1 '07", 115, "casual", ["white", "black"]),
-  shoe(MS, "nike", "Nike Air Max 90", 130, "casual", ["white", "black", "red"]),
-  shoe(MS, "nike", "Nike Air Max Plus", 185, "casual", ["black", "blue"]),
-  shoe(MS, "nike", "Nike Air Max 95 Big Bubble", 190, "casual", [
-    "beige",
-    "black",
-  ]),
-  shoe(MS, "nike", "Nike Vomero 18", 150, "running", ["white", "black"]),
-  shoe(MS, "nike", "Nike Pegasus 42", 145, "running", [
+  shoe(MS, "nike", "Nike Air Max 90", 130, "casual", [
     "white",
+    "black",
+    "gray",
+  ]),
+  shoe(MS, "nike", "Nike Air Max Plus", 185, "casual", ["black", "white"]),
+  shoe(MS, "nike", "Nike Air Max 95 Big Bubble", 190, "casual", [
+    "brown",
     "black",
     "blue",
   ]),
-  shoe(MS, "nike", "Nike Zoom Fly 6", 170, "running", ["white", "black"]),
-  shoe(MS, "nike", "Nike V5 RNR", 110, "casual", ["black", "gray"]),
+  shoe(MS, "nike", "Nike Vomero 18", 150, "running", [
+    "white",
+    "black",
+    "beige",
+  ]),
+  shoe(MS, "nike", "Nike Pegasus 42", 145, "running", [
+    "white",
+    "black",
+    "green",
+  ]),
+  shoe(MS, "nike", "Nike Zoom Fly 6", 170, "running", ["blue", "black", "red"]),
+  shoe(MS, "nike", "Nike V5 RNR", 110, "casual", ["navy", "black", "gray"]),
   shoe(MS, "puma", "Puma Speedcat OG", 100, "casual", ["black", "red", "blue"]),
   shoe(MS, "puma", "Puma Suede Classic", 75, "casual", [
     "black",
+    "red",
     "navy",
+  ]),
+  shoe(MS, "puma", "Puma Palermo Leather", 90, "casual", [
+    "white",
+    "black",
+    "green",
+  ]),
+  shoe(MS, "puma", "Puma Deviate NITRO 4", 160, "running", [
+    "black",
+    "white",
     "red",
   ]),
-  shoe(MS, "puma", "Puma Palermo Leather", 90, "casual", ["white", "green"]),
-  shoe(MS, "puma", "Puma Deviate NITRO 4", 160, "running", ["white", "black"]),
   shoe(MS, "puma", "Puma Deviate NITRO Elite 4", 250, "running", [
     "green",
     "white",
+    "red",
   ]),
-  shoe(MS, "puma", "Puma Deviate Pure NITRO", 180, "running", ["black"]),
-  shoe(MS, "puma", "Puma MagMax NITRO 2", 160, "running", ["white", "black"]),
+  shoe(MS, "puma", "Puma Deviate Pure NITRO", 180, "running", [
+    "black",
+    "white",
+    "red",
+  ]),
+  shoe(MS, "puma", "Puma MagMax NITRO 2", 160, "running", [
+    "white",
+    "black",
+    "navy",
+  ]),
   shoe(MS, "puma", "Puma ForeverRun NITRO 3", 150, "running", [
     "black",
     "white",
+    "blue",
   ]),
   shoe(MS, "reebok", "Reebok Club C 85 Vintage", 90, "casual", [
-    "white",
     "beige",
+    "black",
   ]),
   shoe(MS, "reebok", "Reebok Club C Revenge", 85, "casual", ["beige", "white"]),
   shoe(MS, "reebok", "Reebok Classic Leather", 85, "casual", [
     "green",
     "white",
     "black",
+    "brown",
   ]),
   shoe(MS, "reebok", "Reebok Classic Leather Premium", 100, "casual", [
-    "beige",
-    "white",
+    "brown",
   ]),
-  shoe(MS, "reebok", "Reebok Classic Nylon", 75, "casual", ["white", "navy"]),
+  shoe(MS, "reebok", "Reebok Classic Nylon", 75, "casual", [
+    "white",
+    "red",
+    "beige",
+  ]),
   shoe(MS, "reebok", "Reebok Workout Plus OG", 85, "casual", [
-    "beige",
+    "brown",
     "white",
   ]),
-  shoe(MS, "reebok", "Reebok BB 1000", 95, "basketball", ["black", "white"]),
+  shoe(MS, "reebok", "Reebok BB 1000", 95, "basketball", ["black"]),
   shoe(MS, "reebok", "Reebok Engine A Pump", 140, "basketball", [
+    "pink",
+    "black",
+    "green",
+  ]),
+  shoe(MS, "reebok", "Reebok GL1600", 90, "casual", ["brown", "navy", "beige"]),
+  shoe(MS, "reebok", "Reebok Court LXS", 70, "casual", ["white", "black"]),
+  shoe(MS, "reebok", "Reebok Nano X5", 140, "training", [
+    "black",
     "white",
     "red",
   ]),
-  shoe(MS, "reebok", "Reebok GL1600", 90, "casual", ["green", "beige"]),
-  shoe(MS, "reebok", "Reebok Court LXS", 70, "casual", ["white"]),
-  shoe(MS, "reebok", "Reebok Nano X5", 140, "training", ["black", "white"]),
   shoe(MS, "reebok", "Reebok NFX Trainer 2", 90, "training", [
     "white",
     "black",
+    "navy",
   ]),
   shoe(MS, "reebok", "Reebok Legacy Lifter IV", 220, "training", [
     "white",
-    "navy",
+    "black",
   ]),
   shoe(MS, "reebok", "Reebok Cityride 2 Running Shoes", 65, "running", [
     "white",
     "gray",
+    "navy",
   ]),
-  shoe(MS, "reebok", "Reebok Energen Run 4", 70, "running", ["blue", "black"]),
-  shoe(MS, "reebok", "Reebok FloatZig 2", 120, "running", ["white", "red"]),
+  shoe(MS, "reebok", "Reebok Energen Run 4", 70, "running", ["blue"]),
+  shoe(MS, "reebok", "Reebok FloatZig 2", 120, "running", ["white", "black"]),
   shoe(MS, "reebok", "Reebok DMX Comfort+ Walk Ultra", 85, "walking", [
     "white",
     "black",
+    "gray",
   ]),
   shoe(
     MS,
@@ -1380,41 +1350,70 @@ export const CATALOG: CatalogEntry[] = [
   shoe(MS, "allbirds", "Allbirds Cruiser Slip On", 100, "casual", [
     "black",
     "gray",
+    "blue",
   ]),
-  shoe(MS, "allbirds", "Allbirds Dasher NZ", 140, "running", ["gray", "black"]),
-
+  shoe(MS, "allbirds", "Allbirds Dasher NZ", 140, "running", [
+    "gray",
+    "white",
+    "beige",
+  ]),
   // Women's shoes
   shoe(WS, "nike", "Nike Air Max 90 Women's", 130, "casual", [
-    "beige",
     "white",
+    "black",
+    "red",
   ]),
   shoe(WS, "nike", "Nike Waffle Debut Women's", 75, "casual", [
     "beige",
-    "white",
+    "black",
   ]),
-  shoe(WS, "nike", "Nike Dunk Low Women's", 115, "casual", ["beige", "red"]),
-  shoe(WS, "nike", "Nike P-6000 Women's", 115, "casual", ["white", "gray"]),
+  shoe(WS, "nike", "Nike Dunk Low Women's", 115, "casual", [
+    "pink",
+    "red",
+    "gray",
+  ]),
+  shoe(WS, "nike", "Nike P-6000 Women's", 115, "casual", [
+    "white",
+    "black",
+    "red",
+  ]),
   shoe(WS, "nike", "Nike Court Vision Low Premium Women's", 85, "casual", [
     "black",
     "white",
+    "gray",
   ]),
-  shoe(WS, "puma", "Puma Speedcat OG Women's", 100, "casual", ["red", "black"]),
-  shoe(WS, "puma", "Puma Palermo Women's", 90, "casual", ["red", "beige"]),
+  shoe(WS, "puma", "Puma Speedcat OG Women's", 100, "casual", [
+    "black",
+    "pink",
+    "green",
+  ]),
+  shoe(WS, "puma", "Puma Palermo Women's", 90, "casual", [
+    "red",
+    "green",
+    "blue",
+  ]),
   shoe(WS, "puma", "Puma H-Street OG Women's", 90, "casual", [
     "black",
-    "white",
+    "red",
+    "beige",
   ]),
   shoe(WS, "puma", "Puma H-Street Ballet Women's", 85, "casual", [
-    "white",
+    "beige",
     "black",
+    "pink",
   ]),
-  shoe(WS, "puma", "Puma Palermo Dress-Up Women's", 95, "casual", ["beige"]),
+  shoe(WS, "puma", "Puma Palermo Dress-Up Women's", 95, "casual", [
+    "beige",
+    "red",
+  ]),
   shoe(WS, "puma", "Puma Speedcat Ballet Suede Women's", 100, "casual", [
     "black",
+    "pink",
     "red",
   ]),
   shoe(WS, "puma", "Puma Speedcat Ballet Metallic Women's", 110, "casual", [
     "gray",
+    "pink",
   ]),
   shoe(
     WS,
@@ -1422,15 +1421,24 @@ export const CATALOG: CatalogEntry[] = [
     "Puma Speedcat Wedge Women's",
     110,
     "casual",
-    ["beige", "black"],
+    ["brown", "black", "pink"],
     { heel_height: "low" },
   ),
-  shoe(WS, "puma", "Puma Speedcat Wedge OG Women's", 110, "casual", ["black"], {
-    heel_height: "low",
-  }),
+  shoe(
+    WS,
+    "puma",
+    "Puma Speedcat Wedge OG Women's",
+    110,
+    "casual",
+    ["black", "red"],
+    {
+      heel_height: "low",
+    },
+  ),
   shoe(WS, "reebok", "Reebok Classic AZ Women's", 80, "casual", [
-    "red",
-    "white",
+    "brown",
+    "green",
+    "black",
   ]),
   shoe(WS, "reebok", "Reebok Fuel Flex Run Women's", 75, "running", ["white"]),
   shoe(
@@ -1439,20 +1447,19 @@ export const CATALOG: CatalogEntry[] = [
     "Reebok Nano 2.0 Women's Training Shoes",
     100,
     "training",
-    ["red", "white"],
+    ["pink", "white", "black"],
   ),
   shoe(WS, "allbirds", "Allbirds Wool Runner Mizzles Women's", 125, "running", [
     "black",
-    "gray",
   ]),
   shoe(WS, "allbirds", "Allbirds Tree Breezer Women's", 100, "casual", [
-    "beige",
+    "brown",
     "black",
+    "green",
   ]),
-
-  // Home decor: cookware, drinkware, mirrors
+  // Home & kitchen: cookware, drinkware, bath
   home(
-    "home-decor",
+    "cookware",
     "lodge",
     "Lodge Chef Collection 10 Inch Cast Iron Skillet",
     45,
@@ -1461,7 +1468,7 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"], dishwasher_safe: false },
   ),
   home(
-    "home-decor",
+    "cookware",
     "lodge",
     "Lodge Blacklock 11 Inch Cast Iron Griddle",
     80,
@@ -1470,124 +1477,124 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"], dishwasher_safe: false },
   ),
   home(
-    "home-decor",
+    "cookware",
     "lodge",
     "Lodge Luxe 11 Inch Enameled Skillet",
     70,
     ["kitchen"],
-    ["beige", "red"],
+    ["gray", "green", "navy"],
     { material: ["ceramic"], dishwasher_safe: false },
   ),
   home(
-    "home-decor",
+    "cookware",
     "lodge",
     "Lodge 11 Inch Essential Enamel Skillet",
     50,
     ["kitchen"],
-    ["black", "blue"],
+    ["white", "red"],
     { material: ["ceramic"], dishwasher_safe: false },
   ),
   home(
-    "home-decor",
+    "cookware",
     "lodge",
     "Lodge Stoneware Casserole Dish 13 x 9",
     45,
     ["kitchen"],
-    ["white", "beige"],
+    ["white", "navy", "red"],
     { material: ["ceramic"], capacity: 3.8, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley Quencher H2.0 FlowState Tumbler 30 oz",
     35,
     ["kitchen"],
-    ["green", "black", "white"],
+    ["green", "white", "red"],
     { material: ["stainless_steel"], capacity: 0.89, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley Quencher Luxe H2.0 Tumbler 40 oz",
     50,
     ["kitchen"],
-    ["white", "beige"],
+    ["white"],
     { material: ["stainless_steel"], capacity: 1.18, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley All Day Slim Bottle 34 oz",
     40,
     ["kitchen"],
-    ["black", "white"],
+    ["green", "blue", "pink"],
     { material: ["stainless_steel"], capacity: 1, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley Flowstate Mini Bottle 7 oz",
     25,
     ["kitchen"],
-    ["black", "green"],
+    ["black", "green", "white"],
     { material: ["stainless_steel"], capacity: 0.21, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley Wellspring Bottle 16 oz",
     40,
     ["kitchen"],
-    ["navy", "red"],
+    ["navy"],
     { material: ["stainless_steel"], capacity: 0.47, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley Everyday Camp Cup 12 oz",
     25,
     ["kitchen"],
-    ["blue", "green", "black"],
+    ["blue", "green", "purple"],
     { material: ["stainless_steel"], capacity: 0.35, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "drinkware",
     "stanley",
     "Stanley Stay-Hot Camp Mug 24 oz",
     35,
     ["kitchen"],
-    ["red", "black"],
+    ["purple", "black", "white"],
     { material: ["stainless_steel"], capacity: 0.71, dishwasher_safe: true },
   ),
   home(
-    "home-decor",
+    "bathroom",
     "simplehuman",
     "simplehuman Sensor Mirror Pro Round",
     250,
     ["bathroom"],
-    ["gray"],
+    ["gray", "gold"],
     { material: ["stainless_steel", "glass"] },
   ),
   home(
-    "home-decor",
+    "bathroom",
     "simplehuman",
     "simplehuman Sensor Mirror Fold",
     300,
     ["bathroom"],
-    ["gray"],
+    ["gray", "black", "white"],
     { material: ["stainless_steel", "glass"] },
   ),
   home(
-    "home-decor",
+    "bathroom",
     "simplehuman",
     "simplehuman Sensor Mirror Trio",
     400,
     ["bathroom"],
-    ["gray"],
+    ["gray", "white", "gold"],
     { material: ["stainless_steel", "glass"] },
   ),
   home(
-    "home-decor",
+    "bathroom",
     "simplehuman",
     "simplehuman Wide-View Sensor Mirror",
     300,
@@ -1595,15 +1602,14 @@ export const CATALOG: CatalogEntry[] = [
     ["gray"],
     { material: ["stainless_steel", "glass"] },
   ),
-
-  // Storage and organization: cans and dispensers
+  // Cans and dispensers
   home(
     "storage-organization",
     "simplehuman",
     "simplehuman 9L Slim Step Can",
     60,
     ["bathroom"],
-    ["gray", "white"],
+    ["gray", "black", "white"],
     { material: ["stainless_steel"], capacity: 9 },
   ),
   home(
@@ -1612,7 +1618,7 @@ export const CATALOG: CatalogEntry[] = [
     "simplehuman 12L All-Steel Bullet Open Can",
     50,
     ["bedroom", "living_room"],
-    ["gray", "black"],
+    ["gray"],
     { material: ["stainless_steel"], capacity: 12 },
   ),
   home(
@@ -1621,7 +1627,7 @@ export const CATALOG: CatalogEntry[] = [
     "simplehuman 30L Step Recycler",
     130,
     ["kitchen"],
-    ["gray"],
+    ["gray", "black", "white"],
     { material: ["stainless_steel"], capacity: 30 },
   ),
   home(
@@ -1630,7 +1636,7 @@ export const CATALOG: CatalogEntry[] = [
     "simplehuman 40L Slim Step Can",
     60,
     ["kitchen"],
-    ["black", "gray"],
+    ["black", "gray", "green"],
     { capacity: 40 },
   ),
   home(
@@ -1639,7 +1645,7 @@ export const CATALOG: CatalogEntry[] = [
     "simplehuman 45L Semi-Round Step Can",
     150,
     ["kitchen"],
-    ["gray", "white"],
+    ["gray", "black"],
     { material: ["stainless_steel"], capacity: 45 },
   ),
   home(
@@ -1657,7 +1663,7 @@ export const CATALOG: CatalogEntry[] = [
     "simplehuman 58L Rectangular Sensor Can",
     250,
     ["kitchen"],
-    ["gray"],
+    ["gray", "white", "gold"],
     { material: ["stainless_steel"], capacity: 58 },
   ),
   home(
@@ -1670,25 +1676,25 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"], capacity: 70 },
   ),
   home(
-    "storage-organization",
+    "bathroom",
     "simplehuman",
     "simplehuman Sensor Pump 14 oz",
     60,
     ["kitchen", "bathroom"],
-    ["gray", "white"],
+    ["gray", "black", "white"],
     { material: ["stainless_steel"], capacity: 0.41 },
   ),
   home(
-    "storage-organization",
+    "bathroom",
     "simplehuman",
     "simplehuman Compact Sensor Soap Pump",
     50,
     ["bathroom"],
-    ["black", "white"],
+    ["gray", "white"],
     { capacity: 0.27 },
   ),
   home(
-    "storage-organization",
+    "bathroom",
     "simplehuman",
     "simplehuman Triple Wall Mount Pump",
     80,
@@ -1696,7 +1702,6 @@ export const CATALOG: CatalogEntry[] = [
     ["gray"],
     { material: ["stainless_steel"], capacity: 1.33 },
   ),
-
   // Lighting
   home(
     "lighting",
@@ -1757,7 +1762,7 @@ export const CATALOG: CatalogEntry[] = [
     "Philips Hue Play Floor Lamp Large",
     300,
     ["living_room", "bedroom"],
-    ["black", "white"],
+    ["black"],
   ),
   home(
     "lighting",
@@ -1773,30 +1778,29 @@ export const CATALOG: CatalogEntry[] = [
     "Philips Hue Perifo Gradient Light Tube",
     200,
     ["kitchen", "living_room"],
-    ["white", "black"],
+    ["white"],
   ),
-
-  // Appliances
+  // Electric home appliances
   home(
-    "appliances",
+    "refrigerators",
     "samsung",
     "Samsung Bespoke AI 4-Door Flex Family Hub Refrigerator",
     3999,
     ["kitchen"],
-    ["gray", "white"],
+    ["gray"],
     { material: ["stainless_steel", "glass"], capacity: 82 },
   ),
   home(
-    "appliances",
+    "refrigerators",
     "samsung",
     "Samsung Bespoke AI 3-Door French Door Refrigerator",
     2799,
     ["kitchen"],
-    ["black", "gray"],
+    ["black"],
     { material: ["stainless_steel"], capacity: 85 },
   ),
   home(
-    "appliances",
+    "refrigerators",
     "samsung",
     "Samsung Bespoke AI Side-by-Side Refrigerator",
     1999,
@@ -1805,7 +1809,7 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"], capacity: 80 },
   ),
   home(
-    "appliances",
+    "refrigerators",
     "samsung",
     "Samsung Bespoke AI Top Freezer Refrigerator",
     1099,
@@ -1814,7 +1818,7 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"], capacity: 50 },
   ),
   home(
-    "appliances",
+    "washing-machines",
     "samsung",
     "Samsung Bespoke AI Front Load Washer",
     1399,
@@ -1823,7 +1827,7 @@ export const CATALOG: CatalogEntry[] = [
     { capacity: 60 },
   ),
   home(
-    "appliances",
+    "washing-machines",
     "samsung",
     "Samsung Bespoke AI Laundry Hub",
     2999,
@@ -1832,7 +1836,7 @@ export const CATALOG: CatalogEntry[] = [
     { capacity: 60 },
   ),
   home(
-    "appliances",
+    "washing-machines",
     "samsung",
     "Samsung Top Load Washer with Auto Dispense",
     999,
@@ -1841,16 +1845,16 @@ export const CATALOG: CatalogEntry[] = [
     { capacity: 70 },
   ),
   home(
-    "appliances",
+    "washing-machines",
     "samsung",
     "Samsung Front Load Washer with Steam Wash",
     899,
     ["bathroom"],
-    ["black", "white"],
+    ["black"],
     { capacity: 58 },
   ),
   home(
-    "appliances",
+    "vacuums",
     "samsung",
     "Samsung Bespoke AI Jetbot Combo",
     1299,
@@ -1858,7 +1862,7 @@ export const CATALOG: CatalogEntry[] = [
     ["white"],
   ),
   home(
-    "appliances",
+    "vacuums",
     "samsung",
     "Samsung Jet Stick 95S",
     649,
@@ -1866,7 +1870,7 @@ export const CATALOG: CatalogEntry[] = [
     ["gray"],
   ),
   home(
-    "appliances",
+    "vacuums",
     "samsung",
     "Samsung Jet Stick 85S",
     449,
@@ -1874,7 +1878,7 @@ export const CATALOG: CatalogEntry[] = [
     ["gray"],
   ),
   home(
-    "appliances",
+    "vacuums",
     "samsung",
     "Samsung Jet Stick 75 Pet",
     349,
@@ -1882,7 +1886,7 @@ export const CATALOG: CatalogEntry[] = [
     ["gray"],
   ),
   home(
-    "appliances",
+    "vacuums",
     "samsung",
     "Samsung Jet Stick 60 Pet",
     249,
@@ -1890,7 +1894,7 @@ export const CATALOG: CatalogEntry[] = [
     ["beige"],
   ),
   home(
-    "appliances",
+    "dishwashers",
     "bosch",
     'Bosch Benchmark Dishwasher 24"',
     1999,
@@ -1899,7 +1903,7 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"] },
   ),
   home(
-    "appliances",
+    "dishwashers",
     "bosch",
     'Bosch 800 Series Dishwasher 24"',
     1249,
@@ -1908,7 +1912,7 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"] },
   ),
   home(
-    "appliances",
+    "dishwashers",
     "bosch",
     'Bosch 800 Series Dishwasher 24" Black',
     1349,
@@ -1917,7 +1921,7 @@ export const CATALOG: CatalogEntry[] = [
     { material: ["stainless_steel"] },
   ),
   home(
-    "appliances",
+    "dishwashers",
     "bosch",
     'Bosch 800 Series Dishwasher 17 3/4"',
     1199,
@@ -1925,7 +1929,6 @@ export const CATALOG: CatalogEntry[] = [
     ["gray"],
     { material: ["stainless_steel"] },
   ),
-
   // Skin care
   beauty(
     "skin-care",
@@ -2041,7 +2044,6 @@ export const CATALOG: CatalogEntry[] = [
     120,
     { cruelty_free: true },
   ),
-
   // Natural and organic
   beauty(
     "natural-organic",
@@ -2123,7 +2125,6 @@ export const CATALOG: CatalogEntry[] = [
     10,
     { cruelty_free: true },
   ),
-
   // Personal care
   beauty(
     "personal-care",
@@ -2231,490 +2232,438 @@ export const CATALOG: CatalogEntry[] = [
     207,
     { cruelty_free: true },
   ),
-
-  // Exercise and fitness
-  sport(
-    "exercise-fitness",
-    "manduka",
-    "Manduka GRP Adapt Lite 2.0 Yoga Mat 4mm",
-    89,
-    ["yoga"],
-    ["black", "green"],
-    false,
-    1.8,
-  ),
-  sport(
-    "exercise-fitness",
-    "manduka",
-    "Manduka ENDURA Fitness Mat 10mm",
-    128,
-    ["fitness"],
-    ["black"],
-    false,
-    2.7,
-  ),
-  sport(
-    "exercise-fitness",
-    "manduka",
-    "Manduka P/ROX Hybrid Fitness Mat 6mm",
-    144,
-    ["fitness", "yoga"],
-    ["black"],
-    false,
-    3.2,
-  ),
-  sport(
-    "exercise-fitness",
-    "manduka",
-    "Manduka Go Play 5.0 Mat Carrier",
-    44,
-    ["yoga"],
-    ["black", "green"],
-    false,
-    0.3,
-  ),
-  sport(
-    "exercise-fitness",
+  clothing(
+    W,
     "puma",
     "Puma Cloudspun Women's High-Waist Training Tights",
     60,
-    ["fitness", "yoga"],
-    ["red", "black"],
+    "regular",
+    ["polyester"],
+    ["pink", "black", "brown"],
   ),
-  sport(
-    "exercise-fitness",
+  home(
+    "drinkware",
     "stanley",
     "Stanley Vitalize Shaker Bottle 20 oz",
     50,
-    ["fitness"],
-    ["navy", "red"],
-    false,
-    0.4,
+    ["kitchen"],
+    ["navy"],
+    { material: ["stainless_steel"], capacity: 0.6 },
   ),
-
-  // Running
-  sport(
-    "running",
+  // Puma running and training wear, Stanley bottles
+  clothing(
+    M,
     "puma",
     'Puma Dreamrun dryCELL 5" Running Shorts',
     40,
-    ["running"],
-    ["navy", "black"],
+    "regular",
+    ["polyester"],
+    ["navy", "black", "red"],
   ),
-  sport(
-    "running",
+  clothing(
+    M,
     "puma",
     "Puma Everyday Cloudspun Running Tee",
     35,
-    ["running"],
+    "regular",
+    ["polyester"],
     ["navy", "black", "white"],
   ),
-  sport(
-    "running",
+  clothing(
+    W,
     "puma",
     "Puma Dreamrun Women's 7/8 Running Tight",
     65,
-    ["running"],
-    ["red", "black"],
+    "regular",
+    ["polyester"],
+    ["red", "black", "navy"],
   ),
-  sport(
-    "running",
+  home(
+    "drinkware",
     "stanley",
     "Stanley Adventure To-Go Bottle 17 oz",
     30,
-    ["running", "hiking"],
-    ["white", "black"],
-    false,
-    0.36,
+    ["kitchen"],
+    ["white", "green"],
+    { material: ["stainless_steel"], capacity: 0.5 },
   ),
-
-  // Outdoor recreation
-  sport(
-    "outdoor-recreation",
+  // Bags & accessories
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Allpa 42L Travel Pack",
     280,
-    ["hiking"],
-    ["beige", "red"],
-    false,
-    1.8,
+    { weight: 1.8, capacity: 42 },
+    { color: ["orange"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Allpa 26L Daypack",
     175,
-    ["hiking"],
-    ["red", "black"],
-    false,
-    1.1,
+    { weight: 1.1, capacity: 26 },
+    { color: ["red", "orange"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Allpa 18L Daypack",
     140,
-    ["hiking"],
-    ["red", "black"],
-    false,
-    0.9,
+    { weight: 0.9, capacity: 18 },
+    { color: ["red", "orange"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Chiquillo 26L Daypack",
     110,
-    ["hiking", "cycling"],
-    ["beige", "green"],
-    false,
-    0.8,
+    { weight: 0.8, capacity: 26 },
+    { color: ["orange"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Tasra 16L Backpack",
     90,
-    ["hiking"],
-    ["green", "blue"],
-    false,
-    0.6,
+    { weight: 0.6, capacity: 16 },
+    { color: ["navy", "gray"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Todo 8L Sling",
     75,
-    ["hiking"],
-    ["blue", "black"],
-    false,
-    0.4,
+    { weight: 0.4, capacity: 8 },
+    { color: ["purple"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Trozo 8L Shoulder Bag",
     55,
-    ["hiking"],
-    ["beige", "black"],
-    false,
-    0.3,
+    { weight: 0.3, capacity: 8 },
+    { color: ["orange"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Viaje 35L Travel Duffel",
     130,
-    ["hiking"],
-    ["blue", "black"],
-    false,
-    0.7,
+    { weight: 0.7, capacity: 35 },
+    { color: ["purple"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi Viaje 45L Travel Duffel",
     150,
-    ["hiking"],
-    ["blue", "black"],
-    false,
-    0.8,
+    { weight: 0.8, capacity: 45 },
+    { color: ["purple"] },
   ),
-  sport(
-    "outdoor-recreation",
+  entry(
+    "bags-accessories",
     "cotopaxi",
     "Cotopaxi 5-Panel Hat",
     40,
-    ["hiking", "running"],
-    ["navy", "black"],
-    false,
-    0.08,
+    { weight: 0.08 },
+    { color: ["navy", "pink", "black"] },
   ),
-  sport(
-    "outdoor-recreation",
-    "stanley",
-    "Stanley Adventure Cold For Days Cooler 50 Qt",
-    200,
-    ["hiking"],
-    ["green", "beige"],
-    false,
-    9,
-  ),
-  sport(
-    "outdoor-recreation",
+  home(
+    "drinkware",
     "stanley",
     "Stanley Adventure Fast Flow Water Jug 2 Gallon",
     70,
-    ["hiking"],
-    ["beige", "green"],
-    false,
-    2.3,
+    ["kitchen"],
+    ["white"],
+    { material: ["stainless_steel"], capacity: 7.6 },
   ),
-
-  // Toys
-  toy(
-    "building-toys",
-    "mattel",
-    "MEGA BLOKS Spring Building Bag",
-    20,
-    "0_2",
-    "building_sets",
-    60,
+  // Laptop accessories, sleeves and gold & silver (owner, 2026-12-24).
+  entry(
+    "laptop-accessories",
+    "apple",
+    "Apple Magic Mouse",
+    99,
+    { type: "mouse", connectivity: ["bluetooth"] },
+    { color: ["white", "black"] },
   ),
-  toy(
-    "building-toys",
-    "mattel",
-    "Hot Wheels Hot Ones Sto & Go Playset",
-    40,
-    "3_5",
-    "building_sets",
+  entry(
+    "laptop-accessories",
+    "apple",
+    "Apple Magic Keyboard with Touch ID and Numeric Keypad",
+    199,
+    { type: "keyboard", connectivity: ["bluetooth", "usb_c"] },
+    { color: ["white", "black"] },
   ),
-  toy(
-    "building-toys",
-    "mattel",
-    "Hot Wheels Crash Speedway Frenzy Track Set",
+  entry(
+    "laptop-accessories",
+    "apple",
+    "Apple Magic Trackpad",
+    129,
+    { type: "trackpad", connectivity: ["bluetooth"] },
+    { color: ["white", "black"] },
+  ),
+  entry(
+    "laptop-accessories",
+    "satechi",
+    "Satechi Slim EX Wireless Mouse",
+    30,
+    { type: "mouse", connectivity: ["bluetooth"] },
+    { color: ["black", "silver", "pink"] },
+  ),
+  entry(
+    "laptop-accessories",
+    "satechi",
+    "Satechi Slim EX1 Wireless Keyboard",
     50,
-    "6_8",
-    "building_sets",
+    { type: "keyboard", connectivity: ["bluetooth"] },
+    { color: ["black", "silver", "blue"] },
   ),
-  toy(
-    "building-toys",
-    "mattel",
-    "Hot Wheels Blast Launch Face-Off Track Set",
-    45,
-    "6_8",
-    "building_sets",
+  entry(
+    "laptop-accessories",
+    "satechi",
+    "Satechi Pro Hub Slim",
+    80,
+    { type: "hub", connectivity: ["usb_c"] },
+    { color: ["space_gray", "silver", "black"] },
   ),
-  toy("puzzles", "mattel", "UNO Duo Card Game", 10, "6_8", "board_games", 112),
-  toy(
-    "puzzles",
-    "mattel",
-    "UNO Dare Card Game",
-    10,
-    "9_12",
-    "board_games",
-    112,
+  entry(
+    "laptop-accessories",
+    "satechi",
+    "Satechi 6-in-1 USB-C Slim Multiport Adapter",
+    70,
+    { type: "hub", connectivity: ["usb_c"] },
+    { color: ["space_gray", "silver", "black"] },
   ),
-  toy(
-    "puzzles",
-    "mattel",
-    "UNO Championship Series Bundle",
-    35,
-    "9_12",
-    "board_games",
+  entry(
+    "laptop-accessories",
+    "native-union",
+    "Native Union Desk Laptop Stand",
+    80,
+    { type: "stand" },
+    { color: ["black", "beige", "green"] },
   ),
-  toy("puzzles", "mattel", "Skip-Bo Card Game", 13, "6_8", "board_games", 162),
-  toy(
-    "puzzles",
-    "mattel",
-    "Ring Shot Rally Party Game",
-    25,
-    "6_8",
-    "board_games",
-  ),
-  toy(
-    "puzzles",
-    "mattel",
-    "Swing Shot Tower Party Game",
-    25,
-    "6_8",
-    "board_games",
-  ),
-  toy(
-    "baby-toddler-toys",
-    "mattel",
-    "Fisher-Price Crawling Musical Purple Monkey Ball",
-    20,
-    "0_2",
-    "dolls",
-  ),
-  toy(
-    "baby-toddler-toys",
-    "mattel",
-    "Fisher-Price Friendship Forest Activity Grill",
-    35,
-    "0_2",
-    "building_sets",
-  ),
-  toy(
-    "baby-toddler-toys",
-    "mattel",
-    "Fisher-Price Little People Friendly School Playset",
+  entry(
+    "laptop-accessories",
+    "native-union",
+    "Native Union Fold Laptop Stand",
     40,
-    "3_5",
-    "dolls",
+    { type: "stand" },
+    { color: ["black", "beige"] },
   ),
-  toy(
-    "baby-toddler-toys",
-    "mattel",
-    "Fisher-Price Deluxe Rockin' Record Player",
-    30,
-    "0_2",
-    "dolls",
+  entry(
+    "laptop-sleeves",
+    "native-union",
+    'Native Union Ultralight Sleeve for MacBook 14"',
+    40,
+    { fits_laptop: 14, material: ["polyester"] },
+    { color: ["black", "beige", "green"] },
   ),
-  toy(
-    "baby-toddler-toys",
-    "mattel",
-    "Fisher-Price Laugh & Learn Baby's Ready To Go Gift Set",
-    30,
-    "0_2",
-    "dolls",
+  entry(
+    "laptop-sleeves",
+    "native-union",
+    'Native Union W.F.A Sleeve for MacBook 13"',
+    50,
+    { fits_laptop: 13, material: ["polyester"] },
+    { color: ["black", "blue", "green"] },
   ),
-
-  // Fiction
-  book(
-    "fiction",
-    "penguin",
-    "Where the Crawdads Sing",
-    "Delia Owens",
-    18,
-    "fiction",
-    384,
+  entry(
+    "laptop-sleeves",
+    "native-union",
+    'Native Union Stow Slim for MacBook 16"',
+    70,
+    { fits_laptop: 16, material: ["wool_felt"] },
+    { color: ["black", "blue", "beige"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "Lessons in Chemistry",
-    "Bonnie Garmus",
-    18,
-    "fiction",
-    400,
+  entry(
+    "jewelry-rings",
+    "mejuri",
+    "Mejuri D\u00f4me Ring",
+    188,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"], ring_size: ["5", "6", "7", "8"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "The Midnight Library",
-    "Matt Haig",
-    17,
-    "fiction",
-    304,
+  entry(
+    "jewelry-rings",
+    "mejuri",
+    "Mejuri Daily Stacker Ring",
+    158,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"], ring_size: ["5", "6", "7", "8"] },
   ),
-  book("fiction", "penguin", "Dune", "Frank Herbert", 19, "fiction", 896, [
-    "paperback",
-    "hardcover",
-    "e_book",
-    "audiobook",
-  ]),
-  book(
-    "fiction",
-    "penguin",
-    "Nineteen Eighty-Four",
-    "George Orwell",
-    12,
-    "fiction",
+  entry(
+    "jewelry-rings",
+    "mejuri",
+    "Mejuri Charlotte Bold Ring",
+    248,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"], ring_size: ["5", "6", "7", "8"] },
+  ),
+  entry(
+    "jewelry-rings",
+    "mejuri",
+    "Mejuri Bold Open D\u00f4me Ring",
+    198,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"], ring_size: ["5", "6", "7", "8"] },
+  ),
+  entry(
+    "jewelry-rings",
+    "mejuri",
+    "Mejuri Stevie Ring",
+    158,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"], ring_size: ["5", "6", "7", "8"] },
+  ),
+  entry(
+    "jewelry-rings",
+    "mejuri",
+    "Mejuri Square Signet Ring",
+    198,
+    { material: ["solid_gold", "sterling_silver"] },
+    { color: ["gold", "silver"], ring_size: ["5", "6", "7", "8"] },
+  ),
+  entry(
+    "jewelry-necklaces",
+    "mejuri",
+    "Mejuri Heart to Heart Necklace",
+    248,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-necklaces",
+    "mejuri",
+    "Mejuri Oval Link Chain Necklace",
+    128,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-necklaces",
+    "mejuri",
+    "Mejuri Bold Herringbone Chain Necklace",
+    398,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-necklaces",
+    "mejuri",
+    "Mejuri Flat Curb Chain Necklace",
+    268,
+    { material: ["solid_gold", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-necklaces",
+    "mejuri",
+    "Mejuri Puffy Heart Station Necklace",
+    298,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-necklaces",
+    "mejuri",
+    "Mejuri Organic D\u00f4me Ripple Chain Necklace",
+    1100,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-earrings",
+    "mejuri",
+    "Mejuri Puffy Heart Studs",
+    118,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-earrings",
+    "mejuri",
+    "Mejuri D\u00f4me Huggies",
+    158,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-earrings",
+    "mejuri",
+    "Mejuri Chunky Medium Hoops",
+    198,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-earrings",
+    "mejuri",
+    "Mejuri Chunky Huggie Hoops",
+    168,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-earrings",
+    "mejuri",
+    "Mejuri Sphere Studs",
+    78,
+    { material: ["solid_gold", "sterling_silver"] },
+    { color: ["gold", "silver"] },
+  ),
+  entry(
+    "jewelry-earrings",
+    "mejuri",
+    "Mejuri Mega D\u00f4me Earrings",
     368,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "Pride and Prejudice",
-    "Jane Austen",
-    10,
-    "fiction",
-    480,
+  entry(
+    "jewelry-bracelets",
+    "mejuri",
+    "Mejuri Puffy Heart Station Bracelet",
+    198,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "Project Hail Mary",
-    "Andy Weir",
-    19,
-    "science",
-    496,
-    ["paperback", "hardcover", "e_book", "audiobook"],
+  entry(
+    "jewelry-bracelets",
+    "mejuri",
+    "Mejuri D\u00f4me Cuff Bracelet",
+    348,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
-  book("fiction", "penguin", "The Martian", "Andy Weir", 17, "science", 384),
-  book(
-    "fiction",
-    "penguin",
-    "Lincoln in the Bardo",
-    "George Saunders",
-    18,
-    "fiction",
+  entry(
+    "jewelry-bracelets",
+    "mejuri",
+    "Mejuri Boyfriend Bold Bracelet",
     368,
+    { material: ["solid_gold", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "The Vanishing Half",
-    "Brit Bennett",
-    18,
-    "fiction",
-    352,
+  entry(
+    "jewelry-bracelets",
+    "mejuri",
+    "Mejuri Bold Spheres Bracelet",
+    188,
+    { material: ["solid_gold", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "The Testaments",
-    "Margaret Atwood",
-    17,
-    "fiction",
-    432,
+  entry(
+    "jewelry-bracelets",
+    "mejuri",
+    "Mejuri Flat Curb Chain Bracelet",
+    1400,
+    { material: ["solid_gold", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
-  book(
-    "fiction",
-    "penguin",
-    "Klara and the Sun",
-    "Kazuo Ishiguro",
-    17,
-    "fiction",
-    320,
-  ),
-
-  // Non-fiction
-  book(
-    "non-fiction",
-    "penguin",
-    "Atomic Habits",
-    "James Clear",
-    27,
-    "business",
-    320,
-    ["hardcover", "e_book", "audiobook"],
-  ),
-  book(
-    "non-fiction",
-    "penguin",
-    "Becoming",
-    "Michelle Obama",
-    20,
-    "non_fiction",
-    448,
-  ),
-  book(
-    "non-fiction",
-    "penguin",
-    "Educated",
-    "Tara Westover",
-    18,
-    "non_fiction",
-    352,
-  ),
-  book(
-    "non-fiction",
-    "penguin",
-    "A Promised Land",
-    "Barack Obama",
-    22,
-    "non_fiction",
-    768,
-  ),
-  book(
-    "non-fiction",
-    "penguin",
-    "The Body Keeps the Score",
-    "Bessel van der Kolk",
-    19,
-    "science",
-    464,
-  ),
-  book("non-fiction", "penguin", "Quiet", "Susan Cain", 18, "non_fiction", 368),
-  book(
-    "non-fiction",
-    "penguin",
-    "Born a Crime",
-    "Trevor Noah",
-    18,
-    "non_fiction",
-    304,
+  entry(
+    "jewelry-bracelets",
+    "mejuri",
+    "Mejuri Paperclip Chain Charm Bracelet",
+    328,
+    { material: ["gold_vermeil", "sterling_silver"] },
+    { color: ["gold", "silver"] },
   ),
 ];

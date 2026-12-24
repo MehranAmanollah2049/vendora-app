@@ -95,14 +95,14 @@ describe("GET /stores", () => {
   });
 
   it("filters by what they sell, where and what they are", async () => {
-    const electronics = await slugs({ cat: "electronics" });
+    const electronics = await slugs({ cat: "mobile" });
     expect(electronics).toContain("techhub");
     expect(electronics).not.toContain("urban-threads");
     expect(await slugs({ cat: "nothing" })).toEqual([]);
 
     expect((await slugs({ country: "IQ" })).sort()).toEqual([
       "gadget-corner",
-      "peak-outfitters",
+      "golden-thread",
       "sole-society",
     ]);
     expect(await slugs({ country: "IQ,US" })).toHaveLength(4);

@@ -40,23 +40,23 @@ describe("GET /categories", () => {
   it("serves every seeded category to a guest, in menu order", async () => {
     const top = await tree();
     expect(top.map((c) => c.shortName)).toEqual([
-      "Electronics",
-      "Fashion",
+      "Mobile",
+      "Laptop",
+      "Digital",
+      "Appliances",
       "Home",
       "Beauty",
-      "Sports",
-      "Books",
-      "Toys & Games",
+      "Fashion",
+      "Gold & Silver",
     ]);
     expect(
       flat(top)
         .map((c) => c.slug)
         .sort(),
     ).toEqual(data.categories.map((c) => c.slug).sort());
-    const phones = top[0]!.children[0]!;
+    const phones = top[0]!;
     expect(phones).toMatchObject({
-      name: "Cell Phones & Accessories",
-      shortName: "Phones",
+      name: "Mobile",
       icon: "SmartPhone01Icon",
     });
     expect(phones.children.map((c) => c.slug)).toEqual([
@@ -72,7 +72,7 @@ describe("GET /categories", () => {
       .set("Accept-Language", "fa")
       .expect(200);
     const [first] = (res.body as { data: PublicTopCategory[] }).data;
-    expect(first!.name).toBe("الکترونیک");
+    expect(first!.name).toBe("موبایل");
     expect(first!.brands.map((b) => b.name)).toContain("اپل");
     expect(res.headers["cache-control"]).toContain("s-maxage=60");
     expect(res.headers.vary).toContain("Accept-Language");
@@ -92,15 +92,15 @@ describe("GET /categories", () => {
       );
       expect(c.brands.length).toBeLessThanOrEqual(8);
     }
-    const electronics = top[0]!;
-    const doc = data.categories.find((c) => c.slug === "electronics")!;
+    const mobile = top[0]!;
+    const doc = data.categories.find((c) => c.slug === "mobile")!;
     const leaves = new Set(
       data.categories
         .filter((c) => c.ancestors.some((a) => a.equals(doc._id)))
         .map((c) => String(c._id)),
     );
     const here = data.products.filter((p) => leaves.has(String(p.categoryId)));
-    expect(electronics.maxDiscount).toBe(
+    expect(mobile.maxDiscount).toBe(
       Math.max(...here.map((p) => p.stats.maxDiscountPct)),
     );
 
@@ -145,20 +145,17 @@ describe("GET /categories", () => {
   });
 
   it("hides a switched-off category and all below it", async () => {
-    await Category.updateOne(
-      { slug: "cell-phones-accessories" },
-      { isActive: false },
-    );
+    await Category.updateOne({ slug: "mobile" }, { isActive: false });
     const slugs = flat(await tree()).map((c) => c.slug);
     expect(slugs).toContain("laptops");
-    expect(slugs).not.toContain("cell-phones-accessories");
+    expect(slugs).not.toContain("mobile");
     expect(slugs).not.toContain("cell-phones");
   });
 
   it("falls back to English", async () => {
-    await Category.updateOne({ slug: "books" }, { $unset: { "name.fa": 1 } });
-    expect((await tree("fa")).find((c) => c.slug === "books")!.name).toBe(
-      "Books",
+    await Category.updateOne({ slug: "laptop" }, { $unset: { "name.fa": 1 } });
+    expect((await tree("fa")).find((c) => c.slug === "laptop")!.name).toBe(
+      "Laptop",
     );
   });
 });
