@@ -2614,6 +2614,71 @@
       "commission": "<n></n> عمولة",
       "noTop": "لا مبيعات بعد",
       "noTopText": "تظهر المتاجر هنا عندما تبيع."
+    },
+    "orders": {
+      "title": "الطلبات",
+      "intro": "كل طلبات Vendora. كل متجر يحرّك شحناته، وأنت تحرّك شحنات Vendora.",
+      "tabsLabel": "الطلبات أو الشحنات",
+      "tabs": {
+        "orders": "الطلبات",
+        "shipments": "الشحنات"
+      },
+      "search": "رقم الطلب أو المشتري",
+      "store": "المتجر",
+      "allStores": "كل المتاجر",
+      "cols": {
+        "order": "الطلب",
+        "buyer": "المشتري",
+        "stores": "المتاجر",
+        "payment": "الدفع",
+        "total": "الإجمالي",
+        "shipment": "الشحنة",
+        "store": "المتجر",
+        "status": "الحالة",
+        "open": "فتح"
+      },
+      "open": "فتح {number}",
+      "shipmentCount": "{count, plural, one {شحنة واحدة} two {شحنتان} few {# شحنات} other {# شحنة}}",
+      "platform": "متجر المنصة",
+      "pay": {
+        "paid": "مدفوع",
+        "pending": "بانتظار الدفع",
+        "expired": "منتهي",
+        "refunded": "مُسترد"
+      },
+      "method": {
+        "wallet": "المحفظة",
+        "gateway": "بطاقة"
+      },
+      "notPaid": "غير مدفوع",
+      "empty": "لا طلبات بعد",
+      "emptyText": "تظهر الطلبات هنا فور إتمام المشتري للشراء.",
+      "noMatch": "لا طلبات مطابقة",
+      "noMatchText": "ابحث برقم الطلب أو اسم المشتري.",
+      "loadFailed": "تعذّر تحميل الطلبات",
+      "loadFailedOne": "تعذّر تحميل هذا الطلب",
+      "retry": "حاول مجددًا",
+      "all": "كل الطلبات",
+      "one": "طلب",
+      "order": "الطلب {number}",
+      "line": "{date} · {buyer}، {city}",
+      "fromStore": "شحنة من {store}",
+      "readOnly": "{store} وحده يحرّك هذه الشحنة.",
+      "readOnlyAuto": "{store} وحده يحرّك هذه الشحنة. المعالجة التلقائية مفعّلة.",
+      "yours": "هذه شحنة Vendora، فأنت بائعها.",
+      "buyer": "المشتري",
+      "payment": "الدفع",
+      "items": "المنتجات",
+      "shipping": "الشحن",
+      "free": "مجاني",
+      "discount": "الخصم",
+      "total": "الإجمالي",
+      "commission": "عمولة Vendora",
+      "toasts": {
+        "checking": "شحنة Vendora: قيد الفحص",
+        "sending": "شحنة Vendora: قيد الإرسال",
+        "delivered": "شحنة Vendora: تم التسليم"
+      }
     }
   }
 }

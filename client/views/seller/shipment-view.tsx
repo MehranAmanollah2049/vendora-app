@@ -43,6 +43,7 @@ import {
   fetchTrackingNumber,
   useSellerShipment,
   useShipmentAction,
+  type ShipmentScope,
 } from "~/modules/seller/queries";
 import {
   SELLER_CANCEL_REASONS,
@@ -63,7 +64,7 @@ const HEAD =
   "md:border-border flex items-center px-4 pt-4 pb-3 text-[15px] font-bold md:min-h-[60px] md:border-b md:px-5 md:py-0 md:text-[17px]";
 /** PRD §4.13.1. */
 const TRACKING = /^[A-Za-z0-9 -]{6,30}$/;
-const NEXT = {
+export const NEXT = {
   paid: "checking",
   checking: "sending",
   sending: "delivered",
@@ -442,18 +443,20 @@ function MoneyPanel({ shipment: s }: { shipment: SellerShipment }) {
 
 /** "Mark as sending" without a number, or Add / Edit: prefilled with the
  * saved number or a fresh one (PRD §4.13.1). */
-function TrackingDialog({
+export function TrackingDialog({
   shipment: s,
   kind,
   onClose,
+  scope = "seller",
 }: {
   shipment: SellerShipment;
   kind: "sending" | "tracking" | undefined;
   onClose: () => void;
+  scope?: ShipmentScope;
 }) {
   const t = useT("seller.shipments");
   const errorText = useErrorText();
-  const action = useShipmentAction(s.id);
+  const action = useShipmentAction(s.id, scope);
   const [shown, setShown] = useState(kind);
   const [number, setNumber] = useState("");
   const [tried, setTried] = useState(false);
@@ -462,7 +465,7 @@ function TrackingDialog({
     setTried(false);
     setNumber(s.tracking?.number ?? "");
     if (!s.tracking) {
-      void fetchTrackingNumber().then(
+      void fetchTrackingNumber(scope).then(
         (n) => setNumber((typed) => typed || n),
         () => undefined,
       );
