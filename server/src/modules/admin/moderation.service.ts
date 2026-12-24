@@ -14,6 +14,7 @@ import { Answer, type AnswerFields } from "../questions/answer.model.js";
 import {
   approveAnswer,
   approveQuestion,
+  postDecided,
   type DecidedBy,
 } from "../questions/question-approval.service.js";
 import { Question, type QuestionFields } from "../questions/question.model.js";
@@ -242,6 +243,9 @@ async function move(
       })
       .lean<Post>();
     if (!before) throw refuse();
+    afterCommit(session, "post event", () =>
+      postDecided(before.userId, type, before._id),
+    );
     const to = set.$set && (set.$set as { status: ModerationTab }).status;
     // It was public, or is now: what counts it changes.
     if (before.status === "approved" || to === "approved") {

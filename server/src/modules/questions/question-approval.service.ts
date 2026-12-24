@@ -3,11 +3,13 @@
 import { trusted, type Types } from "mongoose";
 
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
+import { realtime } from "../../lib/drivers/realtime.js";
 import { AppError, NotFoundError } from "../../lib/errors.js";
 import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { notify } from "../notifications/notification.service.js";
 import type { NotificationContent } from "../notifications/notification.types.js";
+import { userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import { Answer } from "./answer.model.js";
 import { Question } from "./question.model.js";
@@ -18,6 +20,18 @@ export type DecidedBy = Types.ObjectId | "auto";
 const approve = (by: DecidedBy) => ({
   $set: { status: "approved" as const, decidedBy: by, decidedAt: new Date() },
 });
+
+/** The author's open pages show the decision live, even with that
+ * notification category off (PRD §4.13). */
+export const postDecided = (
+  userId: Types.ObjectId,
+  type: "review" | "question" | "answer",
+  id: Types.ObjectId,
+) =>
+  realtime().publish(userChannel(userId), "post.updated", {
+    type,
+    id: id.toHexString(),
+  });
 
 /** Tells them all something about a product, with a link to its page. */
 export async function tell(
@@ -71,6 +85,9 @@ export async function approveQuestion(
     ).lean();
     if (!question) return refuse(Question.exists({ _id: id }));
     const { productId, userId } = question;
+    afterCommit(session, "post event", () =>
+      postDecided(userId, "question", id),
+    );
     afterCommit(session, "question approved", async () => {
       const sellers = await sellersOf(productId);
       await tell(productId, (product) => [
@@ -120,6 +137,9 @@ export async function approveAnswer(
       status: "approved",
       userId: trusted({ $nin: [answer.userId, question.userId] }),
     }).session(session);
+    afterCommit(session, "post event", () =>
+      postDecided(answer.userId, "answer", id),
+    );
     afterCommit(session, "answer approved", async () => {
       const { author } = (await authorsOf([answer]))(answer);
       await tell(question.productId, (product) => [
