@@ -34,7 +34,9 @@ function toPublicRequest(r: RequestFields): PublicRequest {
 }
 
 /** Every open page of theirs shows the new state (PRD §4.13). */
-function announce(r: RequestFields): void {
+export function announce(
+  r: Pick<RequestFields, "_id" | "userId" | "status">,
+): void {
   realtime()
     .publish(userChannel(r.userId), "request.updated", {
       id: r._id.toHexString(),

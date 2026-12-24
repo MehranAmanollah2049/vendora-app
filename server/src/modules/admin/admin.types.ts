@@ -6,6 +6,10 @@ import type { OrderDetail } from "../orders/order.types.js";
 import type { ShipmentFields } from "../orders/shipment.model.js";
 import type { ProductHead } from "../seller/seller.types.js";
 import type { PostProduct } from "../reviews/review.types.js";
+import type {
+  RequestFields,
+  SellerPayload,
+} from "../requests/request.model.js";
 
 /** A waiting queue (PRD §4.13): how many, and since when the oldest waits. */
 export type Queue = { count: number; oldest: string | null };
@@ -243,5 +247,44 @@ export type ModerationItem = {
     note: string | null;
     createdAt: string;
   }[];
+  createdAt: string;
+};
+
+/** A row of `GET /admin/brands` (10G): the L10n texts in full. */
+export type AdminBrand = {
+  id: string;
+  slug: string;
+  name: L10n;
+  logo: string | null;
+  description: L10n | null;
+  /** The leaves its products sit in. */
+  categories: { id: string; name: string }[];
+  isActive: boolean;
+  /** Its place on the home row, or `null`. */
+  featuredOrder: number | null;
+  /** Products of the brand, in any status. */
+  productCount: number;
+};
+
+export type RequestType = RequestFields["type"];
+
+/** A row of `GET /admin/requests` (10I). */
+export type AdminRequest = {
+  id: string;
+  type: RequestType;
+  status: RequestFields["status"];
+  user: { id: string; name: string; email: string; avatarUrl: string | null };
+  /** The seller form as sent. */
+  store: SellerPayload | null;
+  /** A close-store request's store; once closed, only its name. */
+  closing: {
+    name: string;
+    slug: string | null;
+    logo: string | null;
+    openShipments: number;
+  } | null;
+  reason: string | null;
+  /** `by`: the admin's name, `null` for auto-process. */
+  decided: { by: string | null; at: string } | null;
   createdAt: string;
 };

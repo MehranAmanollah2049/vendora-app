@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
+import { REQUEST_TYPES } from "../requests/request.model.js";
 import { ATTRIBUTE_TYPES } from "../catalog/category.types.js";
 import { l10n, newProductBody } from "../seller/seller.schemas.js";
 import {
@@ -208,3 +209,38 @@ export type CategoryPatch = z.infer<typeof categoryPatch>;
 export const reorderBody = z.strictObject({
   ids: z.array(objectId).min(1).max(200),
 });
+
+// Catalog → Brands (10G, PRD §3.4).
+const brandFields = {
+  name: l10n(60, 1),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use a–z, 0–9 and dashes")
+    .max(60)
+    .optional(),
+  logo: z.url().max(500).nullable().optional(),
+  description: l10n(1000, 1).nullable().optional(),
+  isActive: z.boolean().optional(),
+};
+export const brandBody = z.strictObject(brandFields);
+export type BrandInput = z.infer<typeof brandBody>;
+export const brandPatch = z
+  .strictObject({
+    ...brandFields,
+    name: brandFields.name.optional(),
+    /** Its place on the home row (1–16, clamped to the end); `null` takes
+     * it off. */
+    featuredOrder: z.number().int().min(1).max(16).nullable().optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, "Change something");
+export type BrandPatch = z.infer<typeof brandPatch>;
+export const adminBrandsQuery = z.strictObject({ q, page });
+export type AdminBrandsQuery = z.infer<typeof adminBrandsQuery>;
+
+// Requests (10I, PRD §4.23).
+export const adminRequestsQuery = z.strictObject({
+  type: z.enum(REQUEST_TYPES).default("seller"),
+  status: z.enum(["pending", "decided"]).default("pending"),
+  page,
+});
+export type AdminRequestsQuery = z.infer<typeof adminRequestsQuery>;
