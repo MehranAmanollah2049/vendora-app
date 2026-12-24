@@ -288,3 +288,65 @@ export type AdminRequest = {
   decided: { by: string | null; at: string } | null;
   createdAt: string;
 };
+
+/** A row of `GET /admin/users` (10J). */
+export type AdminUserRow = {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  /** `seller`: a user with a store; an admin with one is an admin. */
+  role: "user" | "seller" | "admin";
+  status: "active" | "deactivated";
+  store: { id: string; name: string } | null;
+  /** Orders they paid for (refunded ones too). */
+  orders: number;
+  /** Wallet balance, cents. */
+  wallet: number;
+  createdAt: string;
+  /** The admin asking. */
+  me: boolean;
+};
+
+/** `GET /admin/users/:id`. */
+export type AdminUser = Omit<AdminUserRow, "store"> & {
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    logo: string | null;
+    city: string;
+    salesCount: number;
+    status: "active" | "suspended";
+  } | null;
+};
+
+/** A row of `GET /admin/stores` (10K). */
+export type AdminStoreRow = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  isPlatform: boolean;
+  status: "active" | "suspended";
+  /** Why it was suspended. */
+  reason: string | null;
+  /** `null` for Vendora. */
+  owner: { id: string; name: string; avatarUrl: string | null } | null;
+  city: string;
+  rating: { avg: number; count: number };
+  salesCount: number;
+  /** Cents; `null` for Vendora, whose sales go to the platform. */
+  balance: { available: number; pending: number } | null;
+  createdAt: string;
+};
+
+export type StoreCounts = { all: number; active: number; suspended: number };
+
+/** `GET /admin/stores/:id`. */
+export type AdminStore = AdminStoreRow & {
+  contact: { email: string; phone: string };
+  productCount: number;
+  /** Live offers, and those its suspension holds. */
+  offerCount: number;
+};

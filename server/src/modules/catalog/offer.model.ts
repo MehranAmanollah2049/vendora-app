@@ -3,7 +3,12 @@ import { model, Schema, trusted, type Types } from "mongoose";
 import { l10nSchema } from "../../lib/l10n-schema.js";
 import type { L10n } from "../../lib/locale.js";
 
-export const OFFER_STATUSES = ["active", "paused", "pending"] as const;
+export const OFFER_STATUSES = [
+  "active",
+  "paused",
+  "pending",
+  "suspended",
+] as const;
 
 /** PRD §3.8. */
 export type OfferFields = {
@@ -27,7 +32,8 @@ export type OfferFields = {
   shipsInDays: number;
   note?: L10n;
   /** `pending`: on a seller color an admin hasn't approved yet (PRD §4.2);
-   * buyers see only `active` offers. */
+   * `suspended`: a live offer of a suspended store, `active` again when
+   * the store is (10K). Buyers see only `active` offers. */
   status: (typeof OFFER_STATUSES)[number];
   createdAt: Date;
   updatedAt: Date;

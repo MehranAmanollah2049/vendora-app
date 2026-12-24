@@ -360,6 +360,15 @@ async function goLive(
     { $set: { status: "active" } },
     { session },
   );
+  // A suspended store's stay off the storefront until it is active (10K).
+  const held = await Store.distinct("_id", { status: "suspended" }).session(
+    session,
+  );
+  await Offer.updateMany(
+    { productId, status: "active", storeId: trusted({ $in: held }) },
+    { $set: { status: "suspended" } },
+    { session },
+  );
   await refreshOfferStats(productId, session);
   afterCommit(session, "price history", () => recordPrices(productId));
 }

@@ -1,14 +1,27 @@
 import type { RequestHandler } from "express";
 import type { Types } from "mongoose";
 
-import { ForbiddenError } from "../../lib/errors.js";
+import { AppError, ForbiddenError } from "../../lib/errors.js";
 import { authOf } from "../../middleware/authenticate.js";
+import { Store } from "../stores/store.model.js";
 
 /** Every `/seller` route (PRD §2): the caller must own a store. Goes after
- * `authenticate`; services then scope by `storeOf(req)`. */
-export const requireStore: RequestHandler = (req, _res, next) => {
-  if (!authOf(req).user.storeId) {
+ * `authenticate`; services then scope by `storeOf(req)`. A suspended
+ * store's panel only reads (PRD §2.3): `403 STORE_SUSPENDED`. */
+export const requireStore: RequestHandler = async (req, _res, next) => {
+  const { storeId } = authOf(req).user;
+  if (!storeId) {
     throw new ForbiddenError("You need a store to use the seller panel");
+  }
+  if (
+    req.method !== "GET" &&
+    (await Store.exists({ _id: storeId, status: "suspended" }))
+  ) {
+    throw new AppError(
+      403,
+      "STORE_SUSPENDED",
+      "Your store is suspended, so its panel is read-only",
+    );
   }
   next();
 };

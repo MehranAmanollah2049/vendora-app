@@ -1,5 +1,6 @@
 // The store's own discount codes (PRD §4.14) and their one announcement to
-// past buyers (§4.14.1).
+// past buyers (§4.14.1). The admin's platform codes (10L) are the same with
+// `storeId: null`: no store, Vendora pays, and they reach every buyer.
 import { trusted, Types } from "mongoose";
 
 import { afterResponse } from "../../lib/after-response.js";
@@ -16,6 +17,7 @@ import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
+import { Redemption } from "../discounts/redemption.model.js";
 import {
   DiscountCode,
   type DiscountCodeFields,
@@ -31,7 +33,10 @@ import type {
   CodeScopeQuery,
   NewCodeInput,
 } from "./seller.schemas.js";
-import type { CodeScopeOption, SellerCode } from "./seller.types.js";
+import type { CodeScopeOption, CodeStats, SellerCode } from "./seller.types.js";
+
+/** A store's id, or `null` for the platform's own codes. */
+type Owner = Types.ObjectId | null;
 
 export const CODES_PER_PAGE = 20;
 const SCOPE_OPTIONS = 20;
@@ -57,13 +62,17 @@ async function toRows(
 ): Promise<SellerCode[]> {
   const ids = (k: "categoryIds" | "brandIds") =>
     trusted({ $in: codes.flatMap((c) => c.scope[k] ?? []) });
-  const [categories, brands] = await Promise.all([
+  const [categories, brands, given] = await Promise.all([
     Category.find({ _id: ids("categoryIds") })
       .select("name")
       .lean(),
     Brand.find({ _id: ids("brandIds") })
       .select("name")
       .lean(),
+    Redemption.aggregate<{ _id: Types.ObjectId; amount: number }>([
+      { $match: { codeId: trusted({ $in: codes.map((c) => c._id) }) } },
+      { $group: { _id: "$codeId", amount: { $sum: "$amount" } } },
+    ]),
   ]);
   const names = new Map(
     [...categories, ...brands].map((d) => [
@@ -88,6 +97,7 @@ async function toRows(
     totalLimit: c.totalLimit ?? null,
     perUserLimit: c.perUserLimit,
     usedCount: c.usedCount,
+    given: given.find((g) => g._id.equals(c._id))?.amount ?? 0,
     isActive: c.isActive,
     status: statusOf(c),
     scope: {
@@ -100,21 +110,46 @@ async function toRows(
   }));
 }
 
-/** The store's codes, newest first, 20 a page. */
+/** The store's codes, newest first, 20 a page, with their usage. */
 export async function listCodes(
-  storeId: Types.ObjectId,
+  storeId: Owner,
   page: number,
   locale: Locale,
-): Promise<{ data: SellerCode[]; total: number }> {
-  const [codes, total] = await Promise.all([
+): Promise<{ data: SellerCode[]; total: number; stats: CodeStats }> {
+  const [codes, total, stats] = await Promise.all([
     DiscountCode.find({ storeId })
       .sort({ _id: -1 })
       .skip((page - 1) * CODES_PER_PAGE)
       .limit(CODES_PER_PAGE)
       .lean(),
     DiscountCode.countDocuments({ storeId }),
+    codeStats(storeId),
   ]);
-  return { data: await toRows(codes, locale), total };
+  return { data: await toRows(codes, locale), total, stats };
+}
+
+/** Uses in the last 30 days, cents taken off so far, codes active now. */
+async function codeStats(storeId: Owner): Promise<CodeStats> {
+  const now = new Date();
+  const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const codes = await DiscountCode.find({ storeId })
+    .select("isActive startsAt endsAt totalLimit usedCount")
+    .lean();
+  const [sums] = await Redemption.aggregate<{ given: number; recent: number }>([
+    { $match: { codeId: trusted({ $in: codes.map((c) => c._id) }) } },
+    {
+      $group: {
+        _id: null,
+        given: { $sum: "$amount" },
+        recent: { $sum: { $cond: [{ $gte: ["$createdAt", since] }, 1, 0] } },
+      },
+    },
+  ]);
+  return {
+    redemptions: sums?.recent ?? 0,
+    given: sums?.given ?? 0,
+    active: codes.filter((c) => statusOf(c, now) === "active").length,
+  };
 }
 
 const oneRow = async (code: DiscountCodeFields, locale: Locale) =>
@@ -170,7 +205,7 @@ function fieldsOf(input: CodePatch) {
 }
 
 export async function createCode(
-  storeId: Types.ObjectId,
+  storeId: Owner,
   input: NewCodeInput,
   locale: Locale,
 ): Promise<SellerCode> {
@@ -184,7 +219,7 @@ export async function createCode(
 }
 
 export async function updateCode(
-  storeId: Types.ObjectId,
+  storeId: Owner,
   id: string,
   patch: CodePatch,
   locale: Locale,
@@ -211,18 +246,21 @@ export async function updateCode(
 }
 
 /** Past orders keep their discount: they hold the code's text. */
-export async function deleteCode(
-  storeId: Types.ObjectId,
-  id: string,
-): Promise<void> {
+export async function deleteCode(storeId: Owner, id: string): Promise<void> {
   const { deletedCount } = await DiscountCode.deleteOne({ _id: id, storeId });
   if (deletedCount === 0) throw new NotFoundError("Code not found");
 }
 
 /** Users with a paid order from the store (cancelled after paying counts)
- * and promotions on (PRD §4.14.1).
+ * and promotions on (PRD §4.14.1); every one with promotions on for a
+ * platform code.
  * shortcut: reads every order id of the store, fine for a simulation's few thousand; upgrade to an aggregation with `$lookup` when stores grow. */
-async function pastBuyers(storeId: Types.ObjectId): Promise<Types.ObjectId[]> {
+async function pastBuyers(storeId: Owner): Promise<Types.ObjectId[]> {
+  const everyone = {
+    status: "active" as const,
+    "notificationPrefs.promotions": trusted({ $ne: false }),
+  };
+  if (!storeId) return User.distinct("_id", everyone);
   const orderIds = await Shipment.distinct("orderId", {
     storeId,
     "history.status": "paid",
@@ -230,20 +268,16 @@ async function pastBuyers(storeId: Types.ObjectId): Promise<Types.ObjectId[]> {
   const userIds = await Order.distinct("userId", {
     _id: trusted({ $in: orderIds }),
   });
-  return User.distinct("_id", {
-    _id: trusted({ $in: userIds }),
-    status: "active",
-    "notificationPrefs.promotions": trusted({ $ne: false }),
-  });
+  return User.distinct("_id", { _id: trusted({ $in: userIds }), ...everyone });
 }
 
-export const audienceSize = async (storeId: Types.ObjectId) =>
+export const audienceSize = async (storeId: Owner) =>
   (await pastBuyers(storeId)).length;
 
 /** "Announce to buyers": once, an active code that hasn't ended. One that
  * starts later goes out at its start. */
 export async function announceCode(
-  storeId: Types.ObjectId,
+  storeId: Owner,
   id: string,
   locale: Locale,
 ): Promise<SellerCode> {
@@ -313,11 +347,14 @@ export async function sendAnnouncement(
   later = false,
 ): Promise<void> {
   const code = await DiscountCode.findById(id).lean();
-  if (!code?.storeId || code.announcedTo !== undefined) return;
+  if (!code || code.announcedTo !== undefined) return;
   if (code.startsAt > new Date()) return scheduleAnnouncement(code);
   const live = statusOf(code) === "active";
   const [store, users] = await Promise.all([
-    Store.findById(code.storeId).select("name slug").lean(),
+    // A platform code comes from Vendora and opens the home page.
+    Store.findOne(code.storeId ? { _id: code.storeId } : { isPlatform: true })
+      .select("name slug")
+      .lean(),
     live ? pastBuyers(code.storeId) : [],
   ]);
   const to = store ? users : [];
@@ -346,7 +383,7 @@ export async function sendAnnouncement(
           category: "promotions",
           type: "code.announced",
           params,
-          link: `/store/${store.slug}`,
+          link: code.storeId ? `/store/${store.slug}` : "/",
         })),
       );
       await Promise.all(
@@ -362,16 +399,20 @@ export async function sendAnnouncement(
   else await deliver();
 }
 
-/** Categories (leaves) or brands of the store's own offers, the most
- * products first, matching `q` in the page's language or in English. */
+/** Categories (leaves) or brands of the store's own offers (the whole
+ * catalog's for a platform code), the most products first, matching `q` in
+ * the page's language or in English. */
 export async function codeScope(
-  storeId: Types.ObjectId,
+  storeId: Owner,
   { kind, q }: CodeScopeQuery,
   locale: Locale,
 ): Promise<CodeScopeOption[]> {
-  const productIds = await Offer.distinct("productId", { storeId });
+  const productIds =
+    storeId && (await Offer.distinct("productId", { storeId }));
   const key = kind === "category" ? "categoryId" : "brandId";
-  const products = await Product.find({ _id: trusted({ $in: productIds }) })
+  const products = await Product.find(
+    productIds ? { _id: trusted({ $in: productIds }) } : {},
+  )
     .select(key)
     .lean();
   const counts = new Map<string, number>();

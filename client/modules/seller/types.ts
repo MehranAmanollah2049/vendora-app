@@ -88,7 +88,8 @@ export type CatalogHit = ProductHead & {
   mineCount: number;
 };
 
-export type SellerOfferStatus = "active" | "paused" | "pending";
+/** `suspended`: held while the store is (10K). */
+export type SellerOfferStatus = "active" | "paused" | "pending" | "suspended";
 
 export type SellAxis = {
   key: string;
@@ -212,7 +213,7 @@ export type SellerOffer = {
   warrantyMonths: number;
   shipsInDays: number;
   note: string | null;
-  status: "active" | "paused" | "pending";
+  status: SellerOfferStatus;
 };
 
 export type OffersMeta = {
@@ -428,6 +429,8 @@ export type SellerCode = {
   totalLimit: number | null;
   perUserLimit: number;
   usedCount: number;
+  /** Cents taken off so far. */
+  given: number;
   isActive: boolean;
   status: CodeStatus;
   scope: { categories: ScopeItem[]; brands: ScopeItem[] };
@@ -436,6 +439,11 @@ export type SellerCode = {
 };
 
 export type ScopeItem = { id: string; name: string };
+
+/** The codes list's meta: uses in 30 days, cents given, codes active. */
+export type CodesMeta = PageMeta & {
+  stats: { redemptions: number; given: number; active: number };
+};
 export type ScopeOption = ScopeItem & { productCount: number };
 
 /** `POST` / `PATCH /seller/discount-codes`. */

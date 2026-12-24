@@ -1,12 +1,16 @@
 "use client";
 
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 
 import { EmptyState } from "~/components/empty-state";
+import { Link, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
+import { Initials } from "~/modules/auth/components/initials";
 import { Button } from "~/ui/button";
-import { type IconSvgElement } from "~/ui/icon";
+import { Icon, type IconSvgElement } from "~/ui/icon";
+import { Ripple } from "~/ui/ripple";
 import { Tabs, TabsIndicator, TabsList } from "~/ui/tabs";
 import { TabButton } from "~/views/seller/shipments-view";
 
@@ -139,5 +143,193 @@ export function Panel({
     >
       {children}
     </section>
+  );
+}
+
+const TH = "text-muted-foreground h-11 px-3 text-start text-xs font-medium";
+/** A table cell of the admin lists. */
+export const TD = "border-border h-[72px] border-t px-3 align-middle";
+
+/** Two lines in a cell: the main text and a grey one under it. */
+export function Cell({
+  main,
+  sub,
+  bold,
+}: {
+  main: ReactNode;
+  sub: ReactNode;
+  bold?: boolean;
+}) {
+  return (
+    <>
+      <span className={cn("block truncate text-sm", bold && "font-semibold")}>
+        {main}
+      </span>
+      <small className="text-muted-foreground block truncate text-[13px]">
+        {sub}
+      </small>
+    </>
+  );
+}
+
+/** A person's photo (initials without one), name and a grey line. */
+export function Person({
+  name,
+  src,
+  sub,
+  label = name,
+}: {
+  name: string;
+  src: string | null;
+  sub: ReactNode;
+  /** The shown name, when it says more than the name ("… (you)"). */
+  label?: string;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <Initials name={name} src={src} className="size-8 text-[11px]" />
+      <span className="min-w-0">
+        <Cell main={label} sub={sub} />
+      </span>
+    </span>
+  );
+}
+
+/** A desktop table whose rows open a page: it ends with the chevron column
+ * (PRD §12.8). */
+export function Table({
+  cols,
+  children,
+}: {
+  /** Name and width class; the last is a number, at the end. */
+  cols: [string, string?][];
+  children: ReactNode;
+}) {
+  const t = useT("admin");
+  return (
+    <table className="w-full table-fixed border-collapse">
+      <thead>
+        <tr>
+          {cols.map(([name, width], i) => (
+            <th
+              key={name}
+              scope="col"
+              className={cn(
+                TH,
+                width,
+                i === 0 && "ps-5",
+                i === cols.length - 1 && "text-end",
+              )}
+            >
+              {name}
+            </th>
+          ))}
+          <th scope="col" className={cn(TH, "w-[64px] pe-5")}>
+            <span className="sr-only">{t("openCol")}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>{children}</tbody>
+    </table>
+  );
+}
+
+/** A desktop row that opens `href`, ending with the chevron. */
+export function Row({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  /** The chevron's name, "Open order VD-…". */
+  label: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  return (
+    <tr
+      onClick={() => router.push(href)}
+      className="group/row hover:bg-muted/60 cursor-pointer transition-colors duration-200"
+    >
+      {children}
+      <td className={cn(TD, "pe-5")}>
+        <Link
+          href={href}
+          aria-label={label}
+          onClick={(e) => e.stopPropagation()}
+          className="text-faint group-hover/row:text-foreground focus-visible:ring-ring grid size-9 place-items-center rounded-[10px] transition-[color,translate] duration-200 outline-none group-hover/row:translate-x-[3px] focus-visible:ring-2 rtl:group-hover/row:-translate-x-[3px]"
+        >
+          <Icon icon={ArrowRight01Icon} size={18} flip />
+        </Link>
+      </td>
+    </tr>
+  );
+}
+
+/** A phone row: the title and `end`, a grey line and the badge, and the
+ * chevron that says it opens (owner, 2026-12-24). */
+export function PhoneRow({
+  href,
+  title,
+  sub,
+  end,
+  badge,
+  lead,
+}: {
+  href: string;
+  title: ReactNode;
+  sub: ReactNode;
+  end?: ReactNode;
+  badge: ReactNode;
+  /** A photo or logo before the text. */
+  lead?: ReactNode;
+}) {
+  return (
+    <li className="border-border border-t first:border-t-0">
+      <Link
+        href={href}
+        className="focus-visible:ring-ring relative flex items-center gap-3 py-3.5 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      >
+        <Ripple />
+        {lead}
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="flex items-center justify-between gap-3">
+            <b className="truncate text-sm font-semibold">{title}</b>
+            {end}
+          </span>
+          <span className="flex items-center justify-between gap-3">
+            <small className="text-muted-foreground truncate text-[13px]">
+              {sub}
+            </small>
+            {badge}
+          </span>
+        </span>
+        <Icon
+          icon={ArrowRight01Icon}
+          size={18}
+          flip
+          className="text-faint shrink-0"
+        />
+      </Link>
+    </li>
+  );
+}
+
+/** "All users" above a detail page's title, on desktop. */
+export function BackLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring -ms-1.5 inline-flex h-8 w-max items-center gap-1.5 rounded-lg ps-1.5 pe-2.5 text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
+    >
+      <Icon icon={ArrowLeft01Icon} size={18} flip />
+      {children}
+    </Link>
   );
 }

@@ -6,6 +6,7 @@ export const REVOKED_REASONS = [
   "logout",
   "reuse_detected",
   "password_changed",
+  "deactivated",
 ] as const;
 export type RevokedReason = (typeof REVOKED_REASONS)[number];
 

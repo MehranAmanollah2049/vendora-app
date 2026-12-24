@@ -497,6 +497,18 @@
 :root:has([data-compare-tray]) body {
   padding-bottom: 96px;
 }
+/* Toasts glide to their new offset with the tray, never jump (§14.1).
+   `:root` outranks Sonner's own `transition: transform .4s ease`, kept. */
+:root [data-sonner-toaster] {
+  transition:
+    transform 0.4s ease,
+    bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root [data-sonner-toaster] {
+    transition: none;
+  }
+}
 @media (width >= 768px) {
   :root:has([data-compare-tray]) [data-sonner-toaster] {
     --offset-bottom: 112px !important;

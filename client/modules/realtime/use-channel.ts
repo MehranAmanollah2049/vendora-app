@@ -34,6 +34,8 @@ const STALE: Record<string, readonly QueryKey[]> = {
   "shipment.updated": [sellerKeys.all],
   // A withdrawal made or decided (9G, 10M).
   "withdrawal.updated": [sellerKeys.all],
+  // Suspended or active again (10K): the panel and its offers.
+  "store.updated": [sellerKeys.all, authKeys.me()],
 };
 
 /** Keeps the cache fresh from a channel's events; `null` listens to nothing.

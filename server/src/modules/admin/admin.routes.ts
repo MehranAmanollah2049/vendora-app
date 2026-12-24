@@ -20,6 +20,13 @@ import {
   shipmentsController as vendoraShipmentsController,
   trackingController,
   trackingNumberController,
+  announceCodeController,
+  audienceController,
+  codeScopeController,
+  codesController,
+  createCodeController,
+  deleteCodeController,
+  updateCodeController,
 } from "../seller/seller.controller.js";
 import {
   addVariantBody,
@@ -40,8 +47,17 @@ import {
   shipmentsQuery,
   shipmentStatusBody,
   trackingBody,
+  codeParams,
+  codePatchBody,
+  codeScopeQuery,
+  newCodeBody,
+  pageQuery,
 } from "../seller/seller.schemas.js";
 import {
+  adminStoresQuery,
+  adminUsersQuery,
+  storePatch,
+  userPatch,
   adminBrandsQuery,
   adminRequestsQuery,
   brandBody,
@@ -104,8 +120,14 @@ import {
   ordersController,
   shipmentsController,
   summaryController,
+  storeController,
+  storesController,
+  updateStoreController,
+  updateUserController,
+  userController,
+  usersController,
 } from "./admin.controller.js";
-import { asVendora, requireAdmin } from "./admin.guard.js";
+import { asPlatformCodes, asVendora, requireAdmin } from "./admin.guard.js";
 
 /** The admin panel API (PRD §7.3): signed in as an admin. */
 export const adminRoutes = Router();
@@ -445,3 +467,84 @@ for (const [action, handler, body] of [
     handler,
   );
 }
+
+// Users (10J, PRD §2.1).
+adminRoutes.get(
+  "/admin/users",
+  ...admin,
+  validate({ query: adminUsersQuery }),
+  usersController,
+);
+adminRoutes.get(
+  "/admin/users/:id",
+  ...admin,
+  validate({ params: orderParams }),
+  userController,
+);
+adminRoutes.patch(
+  "/admin/users/:id",
+  ...admin,
+  validate({ params: orderParams, body: userPatch }),
+  updateUserController,
+);
+
+// Stores (10K, PRD §2.3).
+adminRoutes.get(
+  "/admin/stores",
+  ...admin,
+  validate({ query: adminStoresQuery }),
+  storesController,
+);
+adminRoutes.get(
+  "/admin/stores/:id",
+  ...admin,
+  validate({ params: orderParams }),
+  storeController,
+);
+adminRoutes.patch(
+  "/admin/stores/:id",
+  ...admin,
+  validate({ params: orderParams, body: storePatch }),
+  updateStoreController,
+);
+
+// Platform discount codes (10L): the seller's code endpoints (9H), for
+// codes with no store.
+const codes = [...admin, asPlatformCodes];
+adminRoutes.get(
+  "/admin/discount-codes",
+  ...codes,
+  validate({ query: pageQuery }),
+  codesController,
+);
+adminRoutes.post(
+  "/admin/discount-codes",
+  ...codes,
+  validate({ body: newCodeBody }),
+  createCodeController,
+);
+adminRoutes.get("/admin/discount-codes/audience", ...codes, audienceController);
+adminRoutes.get(
+  "/admin/discount-codes/scope",
+  ...codes,
+  validate({ query: codeScopeQuery }),
+  codeScopeController,
+);
+adminRoutes.patch(
+  "/admin/discount-codes/:id",
+  ...codes,
+  validate({ params: codeParams, body: codePatchBody }),
+  updateCodeController,
+);
+adminRoutes.delete(
+  "/admin/discount-codes/:id",
+  ...codes,
+  validate({ params: codeParams }),
+  deleteCodeController,
+);
+adminRoutes.post(
+  "/admin/discount-codes/:id/announce",
+  ...codes,
+  validate({ params: codeParams }),
+  announceCodeController,
+);

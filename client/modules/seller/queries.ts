@@ -19,6 +19,7 @@ import type {
   BulkAction,
   BulkResult,
   CodeInput,
+  CodesMeta,
   ScopeOption,
   SellerCode,
   CatalogHit,
@@ -105,11 +106,16 @@ export const sellerKeys = {
   posts: ["seller", "posts"] as const,
   postList: (locale: string, kind: "reviews" | "questions", search: string) =>
     ["seller", "posts", kind, locale, search] as const,
-  codeList: (locale: string, page: number | "all") =>
-    ["seller", "codes", "list", locale, page] as const,
-  audience: ["seller", "codes", "audience"] as const,
-  codeScope: (kind: "category" | "brand", q: string, locale: string) =>
-    ["seller", "codes", "scope", kind, locale, q] as const,
+  codeList: (scope: SellerScope, locale: string, page: number | "all") =>
+    ["seller", "codes", scope, "list", locale, page] as const,
+  audience: (scope: SellerScope) =>
+    ["seller", "codes", scope, "audience"] as const,
+  codeScope: (
+    scope: SellerScope,
+    kind: "category" | "brand",
+    q: string,
+    locale: string,
+  ) => ["seller", "codes", scope, "scope", kind, locale, q] as const,
   store: ["seller", "store"] as const,
 };
 
@@ -604,7 +610,7 @@ function usePagedList<Row, Meta extends PageMeta>(
     initialPageParam: page ?? 1,
     getNextPageParam: ({ meta }) =>
       page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
-    enabled: useHasStore() && on,
+    enabled: useAllowed() && on,
     meta: PERSONAL,
     placeholderData: keepPreviousData,
   });
@@ -655,22 +661,30 @@ export function useRequestWithdrawal() {
   });
 }
 
-export const useSellerCodes = (page: number | null, on: boolean) =>
-  usePagedList<SellerCode, PageMeta>(
-    sellerKeys.codeList(useLocale(), page ?? "all"),
-    "/seller/discount-codes",
+/** The store's codes, or the platform's in the admin panel (10L). */
+const codesApi = (scope: SellerScope) =>
+  scope === "vendora" ? "/admin/discount-codes" : "/seller/discount-codes";
+
+export const useSellerCodes = (page: number | null, on: boolean) => {
+  const scope = useSellerScope();
+  return usePagedList<SellerCode, CodesMeta>(
+    sellerKeys.codeList(scope, useLocale(), page ?? "all"),
+    codesApi(scope),
     {},
     page,
     on,
   );
+};
 
-/** Past buyers with promotions on: who an announcement reaches. */
+/** Past buyers (every buyer, for a platform code) with promotions on: who
+ * an announcement reaches. */
 export function useCodeAudience(on: boolean) {
+  const scope = useSellerScope();
   return useQuery({
-    queryKey: sellerKeys.audience,
+    queryKey: sellerKeys.audience(scope),
     queryFn: ({ signal }) =>
-      api.get<{ count: number }>("/seller/discount-codes/audience", { signal }),
-    enabled: useHasStore() && on,
+      api.get<{ count: number }>(`${codesApi(scope)}/audience`, { signal }),
+    enabled: useAllowed() && on,
     meta: PERSONAL,
   });
 }
@@ -682,14 +696,15 @@ export function useCodeScope(
   q: string,
   on: boolean,
 ) {
+  const scope = useSellerScope();
   return useQuery({
-    queryKey: sellerKeys.codeScope(kind, q, useLocale()),
+    queryKey: sellerKeys.codeScope(scope, kind, q, useLocale()),
     queryFn: ({ signal }) =>
       api.get<ScopeOption[]>(
-        `/seller/discount-codes/scope?${new URLSearchParams({ kind, q })}`,
+        `${codesApi(scope)}/scope?${new URLSearchParams({ kind, q })}`,
         { signal },
       ),
-    enabled: useHasStore() && on,
+    enabled: useAllowed() && on,
     meta: PERSONAL,
     placeholderData: keepPreviousData,
   });
@@ -704,21 +719,16 @@ type CodeAction =
 /** Every change to a code; each refreshes the list. */
 export function useCodeAction() {
   const queryClient = useQueryClient();
+  const base = codesApi(useSellerScope());
   return useMutation({
     mutationFn: (action: CodeAction) =>
       action.kind === "create"
-        ? api.post<SellerCode>("/seller/discount-codes", action.body)
+        ? api.post<SellerCode>(base, action.body)
         : action.kind === "update"
-          ? api.patch<SellerCode>(
-              `/seller/discount-codes/${action.id}`,
-              action.body,
-            )
+          ? api.patch<SellerCode>(`${base}/${action.id}`, action.body)
           : action.kind === "announce"
-            ? api.post<SellerCode>(
-                `/seller/discount-codes/${action.id}/announce`,
-                {},
-              )
-            : api.delete<null>(`/seller/discount-codes/${action.id}`),
+            ? api.post<SellerCode>(`${base}/${action.id}/announce`, {})
+            : api.delete<null>(`${base}/${action.id}`),
     // The dashboard's checklist has a code step too.
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),

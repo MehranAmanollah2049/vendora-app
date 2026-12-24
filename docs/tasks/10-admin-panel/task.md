@@ -150,7 +150,7 @@ Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdm
 - [x] **10I.3** `server`: **Close-store requests** (`type: close_store`, PRD §4.23): approve deletes the store and everything only it owns (offers + price history, discount codes, store likes, products no other store sells with their variants, reviews, Q&A and list/visit entries), keeps orders/shipments/ledger as history, unsets `User.storeId`, notifies; refused with `409 STORE_BUSY` while a shipment is not `delivered`/`cancelled`. Reject needs a reason and notifies. One service function, so 11C reuses it.
 - [x] **10I.4** `client`: Close-store requests in the same queue (type filter, a "Close store" card showing the store name and its open shipments), approve behind a red confirm that says what gets deleted, reject with reason.
 
-- [ ] `client`: decided rows have no chevron yet: they open the user's page once 10J builds it.
+- [x] `client`: decided rows open the user's page (chevron column, built with 10J).
 - [ ] `server` + `client`: an approval has no Undo (it opened a store, made an admin or deleted a store), so it asks in a confirm first; a rejection has Undo (`/reopen`).
 - [ ] `server`: a closed store's remaining available balance stays in its account (PRD §4.23 open question; proposal: pay it out as a simulated withdrawal on approval).
 - [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
@@ -165,8 +165,10 @@ Branch `feat/10j-admin-users` · PR `Users`
 
 Boards: `AdminUsers`, `AdminUser`, `MobileAdminUsers`, `MobileAdminUser`
 
-- [ ] **10J.1** `server`: `GET /admin/users`, `PATCH /admin/users/:id { role, status }` (never yourself), user detail (orders, wallet, store). A role change sends the user a `security` notification (§4.19) and `me.updated` (§8.1).
-- [ ] **10J.2** `client`: Users table with the chevron column, detail with role change and deactivate.
+- [x] **10J.1** `server`: `GET /admin/users`, `PATCH /admin/users/:id { role, status }` (never yourself), user detail (orders, wallet, store). A role change sends the user a `security` notification (§4.19) and `me.updated` (§8.1).
+- [x] **10J.2** `client`: Users table with the chevron column, detail with role change and deactivate.
+
+- [ ] `client`: the wallet panel on the user page has no Adjust button yet (adjustments come with 10M).
 
 **Done when:** a deactivated user can't sign in; role changes take effect at once.
 
@@ -178,8 +180,10 @@ Branch `feat/10k-admin-stores` · PR `Stores`
 
 Boards: `AdminStores`, `MobileAdminStores`
 
-- [ ] **10K.1** `server`: Stores list, suspend / activate (hides their offers).
-- [ ] **10K.2** `client`: Stores table with chevrons, suspend dialog, store detail.
+- [x] **10K.1** `server`: Stores list, suspend / activate (hides their offers).
+- [x] **10K.2** `client`: Stores table with chevrons, suspend dialog, store detail.
+
+- [ ] `server` + `client`: a suspended store's seller gets no notification, and the seller panel shows no "suspended, read-only" banner (writes already answer `403 STORE_SUSPENDED`).
 
 **Done when:** suspending a store hides its offers from the storefront.
 
@@ -191,8 +195,8 @@ Branch `feat/10l-admin-codes` · PR `Platform discount codes`
 
 Boards: `AdminCodes`, `AdminCodesEmpty`, `MobileAdminCodes`, `MobileAdminCodesEmpty`
 
-- [ ] **10L.1** `server`: Platform codes CRUD, usage stats, announce.
-- [ ] **10L.2** `client`: The 9H page for platform codes.
+- [x] **10L.1** `server`: Platform codes CRUD, usage stats, announce.
+- [x] **10L.2** `client`: The 9H page for platform codes.
 
 **Done when:** a platform code works at checkout and can be announced.
 
