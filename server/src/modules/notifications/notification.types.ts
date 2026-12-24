@@ -144,6 +144,12 @@ export type NotificationContent =
       category: "security";
       type: "account.connected" | "account.disconnected";
       params: { provider: "google" | "telegram" };
+    }
+  | {
+      /** An admin gave or took the admin role (10J). */
+      category: "security";
+      type: "role.changed";
+      params: { role: "user" | "admin" };
     };
 
 export type NotificationFields = {

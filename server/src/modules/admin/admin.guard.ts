@@ -23,3 +23,10 @@ export const asVendora: RequestHandler = async (_req, res, next) => {
   res.locals.storeId = vendora._id;
   next();
 };
+
+/** Platform discount codes (10L): the seller's code handlers, for codes with
+ * no store. Goes after `requireAdmin`. */
+export const asPlatformCodes: RequestHandler = (_req, res, next) => {
+  res.locals.platformCodes = true;
+  next();
+};

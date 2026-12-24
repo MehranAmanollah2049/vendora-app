@@ -21,6 +21,8 @@ export type StoreFields = {
   address: { country: string; city: string; line1: string };
   businessType: (typeof BUSINESS_TYPES)[number];
   status: "active" | "suspended";
+  /** Why an admin suspended it; unset while active. */
+  suspendedReason?: string;
   /** Cached, as `stats` and `likes`. */
   rating: { avg: number; count: number };
   stats: {
@@ -60,6 +62,7 @@ const storeSchema = new Schema<StoreFields>(
     },
     businessType: { type: String, enum: BUSINESS_TYPES, required: true },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
+    suspendedReason: String,
     rating: {
       avg: { type: Number, default: 0 },
       count: { type: Number, default: 0 },

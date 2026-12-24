@@ -29,6 +29,11 @@ export const ORDER_PAYMENTS = [
 export const adminOrdersQuery = z.strictObject({
   q,
   status: z.enum(ORDER_PAYMENTS).optional(),
+  /** One buyer's orders (the user page, 10J). */
+  buyer: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/i, "Must be an id")
+    .optional(),
   page,
 });
 export type AdminOrdersQuery = z.infer<typeof adminOrdersQuery>;
@@ -244,3 +249,35 @@ export const adminRequestsQuery = z.strictObject({
   page,
 });
 export type AdminRequestsQuery = z.infer<typeof adminRequestsQuery>;
+
+// Users (10J, PRD §2.1).
+export const adminUsersQuery = z.strictObject({
+  q,
+  role: z.enum(["user", "seller", "admin"]).optional(),
+  status: z.enum(["active", "deactivated"]).optional(),
+  page,
+});
+export type AdminUsersQuery = z.infer<typeof adminUsersQuery>;
+export const userPatch = z
+  .strictObject({
+    role: z.enum(["user", "admin"]).optional(),
+    status: z.enum(["active", "deactivated"]).optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, "Change something");
+export type UserPatch = z.infer<typeof userPatch>;
+
+// Stores (10K, PRD §2.3).
+export const adminStoresQuery = z.strictObject({
+  status: z.enum(["active", "suspended"]).optional(),
+  page,
+});
+export type AdminStoresQuery = z.infer<typeof adminStoresQuery>;
+/** The reason is what the owner and other admins read. */
+export const storePatch = z.discriminatedUnion("status", [
+  z.strictObject({
+    status: z.literal("suspended"),
+    reason: z.string().trim().min(3).max(500),
+  }),
+  z.strictObject({ status: z.literal("active") }),
+]);
+export type StorePatch = { status: "active" | "suspended"; reason?: string };

@@ -4,6 +4,24 @@ import { requestLocale } from "../../lib/locale.js";
 import { authOf } from "../../middleware/authenticate.js";
 import { createProduct } from "../seller/new-product.service.js";
 import { storeOf } from "../seller/seller.guard.js";
+import type {
+  AdminStoresQuery,
+  AdminUsersQuery,
+  StorePatch,
+  UserPatch,
+} from "./admin.schemas.js";
+import {
+  ADMIN_STORES_PER_PAGE,
+  getAdminStore,
+  listAdminStores,
+  setStoreStatus,
+} from "./stores.service.js";
+import {
+  ADMIN_USERS_PER_PAGE,
+  getAdminUser,
+  listAdminUsers,
+  updateAdminUser,
+} from "./users.service.js";
 import type { NewProductInput } from "../seller/seller.schemas.js";
 import type { DashboardQuery } from "../seller/seller.schemas.js";
 import {
@@ -331,3 +349,44 @@ export const rejectRequestController = done((req) =>
   rejectRequest(idOf(req), (req.body as RejectInput).reason, adminOf(req)),
 );
 export const reopenRequestController = done((req) => reopenRequest(idOf(req)));
+
+export const usersController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as AdminUsersQuery;
+  const { data, total } = await listAdminUsers(query, adminOf(req));
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit: ADMIN_USERS_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / ADMIN_USERS_PER_PAGE),
+    },
+  });
+};
+export const userController: RequestHandler = async (req, res) => {
+  res.json({ data: await getAdminUser(idOf(req), adminOf(req)) });
+};
+export const updateUserController = done((req) =>
+  updateAdminUser(idOf(req), req.body as UserPatch, adminOf(req)),
+);
+
+export const storesController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as AdminStoresQuery;
+  const { data, total, counts } = await listAdminStores(query);
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit: ADMIN_STORES_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / ADMIN_STORES_PER_PAGE),
+      counts,
+    },
+  });
+};
+export const storeController: RequestHandler = async (req, res) => {
+  res.json({ data: await getAdminStore(idOf(req)) });
+};
+export const updateStoreController = done((req) =>
+  setStoreStatus(idOf(req), req.body as StorePatch),
+);

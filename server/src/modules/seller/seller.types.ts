@@ -313,6 +313,8 @@ export type SellerCode = {
   totalLimit: number | null;
   perUserLimit: number;
   usedCount: number;
+  /** Cents taken off so far, by the orders that still hold a use. */
+  given: number;
   isActive: boolean;
   status: "active" | "paused" | "scheduled" | "expired" | "used_up";
   scope: {
@@ -322,6 +324,10 @@ export type SellerCode = {
   /** `count` is `null` until it goes out (a code that starts later). */
   announcement: { at: Date; count: number | null } | null;
 };
+
+/** `meta.stats` of the codes list: uses in the last 30 days, cents taken
+ * off so far, codes active now. */
+export type CodeStats = { redemptions: number; given: number; active: number };
 
 /** An option of `GET /seller/discount-codes/scope`. */
 export type CodeScopeOption = {

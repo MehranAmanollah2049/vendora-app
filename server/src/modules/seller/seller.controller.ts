@@ -381,10 +381,15 @@ export const requestWithdrawalController: RequestHandler = async (req, res) => {
   res.status(201).json({ data });
 };
 
+/** Whose codes: the store's, or the platform's under `/admin/discount-codes`
+ * (`platformCodes`, 10L). */
+const codesOf = (req: Parameters<RequestHandler>[0]) =>
+  req.res?.locals.platformCodes ? null : storeOf(req);
+
 export const codesController: RequestHandler = async (req, res) => {
   const { page } = req.query as unknown as PageQuery;
-  const { data, total } = await listCodes(
-    storeOf(req),
+  const { data, total, stats } = await listCodes(
+    codesOf(req),
     page,
     requestLocale(req),
   );
@@ -395,6 +400,7 @@ export const codesController: RequestHandler = async (req, res) => {
       limit: CODES_PER_PAGE,
       total,
       totalPages: Math.ceil(total / CODES_PER_PAGE),
+      stats,
     },
   });
 };
@@ -402,7 +408,7 @@ export const codesController: RequestHandler = async (req, res) => {
 export const createCodeController: RequestHandler = async (req, res) => {
   res.status(201).json({
     data: await createCode(
-      storeOf(req),
+      codesOf(req),
       req.body as NewCodeInput,
       requestLocale(req),
     ),
@@ -412,7 +418,7 @@ export const createCodeController: RequestHandler = async (req, res) => {
 export const updateCodeController: RequestHandler = async (req, res) => {
   res.json({
     data: await updateCode(
-      storeOf(req),
+      codesOf(req),
       req.params.id as string,
       req.body as CodePatch,
       requestLocale(req),
@@ -421,14 +427,14 @@ export const updateCodeController: RequestHandler = async (req, res) => {
 };
 
 export const deleteCodeController: RequestHandler = async (req, res) => {
-  await deleteCode(storeOf(req), req.params.id as string);
+  await deleteCode(codesOf(req), req.params.id as string);
   res.status(204).end();
 };
 
 export const announceCodeController: RequestHandler = async (req, res) => {
   res.json({
     data: await announceCode(
-      storeOf(req),
+      codesOf(req),
       req.params.id as string,
       requestLocale(req),
     ),
@@ -436,13 +442,13 @@ export const announceCodeController: RequestHandler = async (req, res) => {
 };
 
 export const audienceController: RequestHandler = async (req, res) => {
-  res.json({ data: { count: await audienceSize(storeOf(req)) } });
+  res.json({ data: { count: await audienceSize(codesOf(req)) } });
 };
 
 export const codeScopeController: RequestHandler = async (req, res) => {
   res.json({
     data: await codeScope(
-      storeOf(req),
+      codesOf(req),
       req.query as unknown as CodeScopeQuery,
       requestLocale(req),
     ),

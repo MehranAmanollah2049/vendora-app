@@ -62,9 +62,15 @@ const PAYMENT_STATUSES: Record<
 };
 
 /** One page of every order, newest first (PRD §12.8). */
-export async function listAdminOrders({ q, status, page }: AdminOrdersQuery) {
+export async function listAdminOrders({
+  q,
+  status,
+  buyer: buyerId,
+  page,
+}: AdminOrdersQuery) {
   const filter = {
     ...(await orderFilter(q)),
+    ...(buyerId && { userId: buyerId }),
     ...(status && { status: trusted({ $in: PAYMENT_STATUSES[status] }) }),
   };
   const [orders, total, all] = await Promise.all([
