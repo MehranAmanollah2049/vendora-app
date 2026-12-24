@@ -29,6 +29,10 @@ import type {
   AdminSummary,
   AdminSuggestion,
   AdminSuggestionsMeta,
+  ModerationItem,
+  ModerationMeta,
+  ModerationTab,
+  ModerationType,
   OrderView,
   SuggestionTab,
 } from "./types";
@@ -58,6 +62,14 @@ export const adminKeys = {
   product: (id: string, locale: string) =>
     ["admin", "products", "one", id, locale] as const,
   suggestions: ["admin", "suggestions"] as const,
+  moderation: ["admin", "moderation"] as const,
+  moderationList: (
+    type: ModerationType,
+    tab: ModerationTab,
+    q: string,
+    page: number | "all",
+    locale: string,
+  ) => ["admin", "moderation", type, tab, q, page, locale] as const,
   suggestionList: (tab: SuggestionTab, page: number | "all", locale: string) =>
     ["admin", "suggestions", tab, page, locale] as const,
 };
@@ -274,6 +286,65 @@ export function useSuggestionAction(id: string) {
         queryClient.invalidateQueries({ queryKey: adminKeys.suggestions }),
         queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
         queryClient.invalidateQueries({ queryKey: adminKeys.products }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]),
+  });
+}
+
+/** One kind and status of Reviews & Q&A: a page on desktop, every page so
+ * far on phones (`null`), as the products. */
+export function useModeration(
+  type: ModerationType,
+  tab: ModerationTab,
+  q: string,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.moderationList(
+      type,
+      tab,
+      q,
+      page ?? "all",
+      useLocale(),
+    ),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<ModerationItem, ModerationMeta>(
+        `/admin/moderation/${type}?${new URLSearchParams({
+          status: tab,
+          page: String(pageParam),
+          ...(q && { q }),
+        })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === type ? previous : undefined,
+  });
+}
+
+export type ModerationAction =
+  | { kind: "approve" | "show" | "reopen" }
+  | { kind: "reject" | "hide"; reason: string };
+
+/** A decision on one post; the queue, the frame's counts and the product
+ * pages refetch. */
+export function useModerationAction(type: ModerationType, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: ModerationAction) =>
+      api.post<void>(
+        `/admin/moderation/${type}/${id}/${action.kind}`,
+        "reason" in action ? { reason: action.reason } : undefined,
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.moderation }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
       ]),
   });

@@ -240,3 +240,60 @@ export type AdminSuggestionsMeta = {
   totalPages: number;
   counts: Record<SuggestionTab, number>;
 };
+
+/** Reviews & Q&A (PRD §12.8): the kinds of post, and the status filter. */
+export const MODERATION_TYPES = ["review", "question", "answer"] as const;
+export type ModerationType = (typeof MODERATION_TYPES)[number];
+export const MODERATION_TABS = [
+  "pending",
+  "approved",
+  "rejected",
+  "hidden",
+] as const;
+export type ModerationTab = (typeof MODERATION_TABS)[number];
+
+/** `GET /admin/moderation/:type`. */
+export type ModerationItem = {
+  id: string;
+  type: ModerationType;
+  product: { id: string; slug: string; title: string; image: string | null };
+  author: { name: string; avatarUrl: string | null };
+  badge: "admin" | "seller" | "buyer" | null;
+  rating: number | null;
+  title: string | null;
+  body: string;
+  pros: string[];
+  cons: string[];
+  original: {
+    lang: string;
+    title?: string;
+    body: string;
+    pros?: string[];
+    cons?: string[];
+  } | null;
+  question: {
+    body: string;
+    original: { lang: string; body: string } | null;
+  } | null;
+  answerCount: number | null;
+  status: ModerationTab;
+  reason: string | null;
+  /** `by` is `null` for auto-process. */
+  decided: { by: string | null; at: string } | null;
+  reports: {
+    id: string;
+    store: { name: string; logo: string | null };
+    reason: "rude" | "spam" | "offTopic" | "other";
+    note: string | null;
+    createdAt: string;
+  }[];
+  createdAt: string;
+};
+
+export type ModerationMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: Record<ModerationType, number>;
+};

@@ -1110,6 +1110,18 @@
         "approved": {
           "title": "Your review is published",
           "body": "Your review of {product} is now on the product page."
+        },
+        "rejected": {
+          "title": "Your review wasn't published",
+          "body": "Your review of {product}: {reason}"
+        },
+        "hidden": {
+          "title": "Your review was hidden",
+          "body": "Your review of {product}: {reason}"
+        },
+        "shown": {
+          "title": "Your review is back",
+          "body": "Your review of {product} shows on the product page again."
         }
       },
       "answer": {
@@ -1120,6 +1132,18 @@
         "approved": {
           "title": "Your answer is published",
           "body": "Your answer about {product} is now on the product page."
+        },
+        "rejected": {
+          "title": "Your answer wasn't published",
+          "body": "Your answer about {product}: {reason}"
+        },
+        "hidden": {
+          "title": "Your answer was hidden",
+          "body": "Your answer about {product}: {reason}"
+        },
+        "added": {
+          "title": "New answer to a question you answered",
+          "body": "Someone else answered a question about {product}."
         }
       },
       "session": {
@@ -1146,6 +1170,14 @@
         "created": {
           "title": "New question on your product",
           "body": "Someone asked about {product}."
+        },
+        "rejected": {
+          "title": "Your question wasn't published",
+          "body": "Your question about {product}: {reason}"
+        },
+        "hidden": {
+          "title": "Your question was hidden",
+          "body": "Your question about {product}: {reason}"
         }
       },
       "order": {
@@ -1224,6 +1256,12 @@
         "rejected": {
           "title": "Your edit suggestion was not approved",
           "body": "See why in My products. It was about {product}."
+        }
+      },
+      "report": {
+        "created": {
+          "title": "New report",
+          "body": "{store} reported a post on {product}."
         }
       }
     }
@@ -2890,6 +2928,70 @@
       "intro": "What Vendora sells as its own store. Every admin manages it.",
       "emptyTitle": "Vendora sells nothing yet",
       "emptyText": "Offers Vendora sells as its own store show up here."
+    },
+    "moderation": {
+      "title": "Reviews & Q&A",
+      "intro": "Every review, question and answer waits here before buyers see it. Published posts can still be hidden later.",
+      "tabsLabel": "Type",
+      "tabs": {
+        "review": "Reviews",
+        "question": "Questions",
+        "answer": "Answers"
+      },
+      "show": "Show",
+      "filters": {
+        "pending": "In review",
+        "approved": "Published",
+        "rejected": "Rejected",
+        "hidden": "Hidden"
+      },
+      "search": "Search posts",
+      "storeAnswer": "Store answer",
+      "question": "Q: {question}",
+      "answers": "{count, plural, one {# answer} other {# answers}}",
+      "decided": "{status, select, approved {Published} rejected {Rejected} other {Hidden}} by {name} · {date}",
+      "auto": "Auto-process",
+      "reported": "Reported by {store}: {reason}",
+      "reject": "Reject",
+      "approve": "Approve",
+      "hide": "Hide",
+      "showPost": "Show",
+      "kind": "{type, select, review {review} question {question} other {answer}}",
+      "confirm": {
+        "approveTitle": "Publish this {kind}?",
+        "approveText": "Buyers see it on the product page, and its author is told.",
+        "showTitle": "Show this {kind} again?",
+        "showText": "It goes back on the product page."
+      },
+      "approved": "Published. Buyers see it on the product page.",
+      "approvedAnswer": "Published. It shows under the question now.",
+      "rejectTitle": "Reject this {kind}?",
+      "rejected": "Rejected. They get your reason by notification.",
+      "hideTitle": "Hide this {kind}?",
+      "hideText": "It leaves the product page. Its author reads your reason.",
+      "hidden": "Hidden from the product page",
+      "shown": "Shown on the product page again",
+      "presets": {
+        "review": {
+          "rude": "Rude or abusive words.",
+          "links": "Links, ads or offers outside Vendora.",
+          "offTopic": "Not about this product."
+        },
+        "question": {
+          "contact": "Phone numbers and offers outside Vendora aren't allowed.",
+          "notQuestion": "Not a question about this product."
+        },
+        "answer": {
+          "contact": "Answers can't include phone numbers or offers outside Vendora.",
+          "wrong": "The answer is wrong or off topic."
+        }
+      },
+      "emptyQueue": "Nothing waiting",
+      "emptyQueueText": "New posts show up here, and in your notifications.",
+      "empty": "Nothing here",
+      "emptyText": "Try another filter.",
+      "noMatch": "Nothing matches",
+      "noMatchText": "Try another search."
     }
   }
 }
