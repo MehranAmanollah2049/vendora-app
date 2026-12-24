@@ -182,6 +182,23 @@ export const ADMIN_NAV = {
 } as const;
 export type AdminPage = keyof typeof ADMIN_NAV;
 
+/** Where Sell and My offers live: the seller panel, or Vendora's in the
+ * admin panel (10H), keyed by `SellerScope`. */
+export const SELL_PAGES = {
+  seller: {
+    home: "/seller",
+    offers: SELLER_NAV.offers.href,
+    sell: SELLER_NAV.sell.href,
+    newProduct: `${SELLER_NAV.sell.href}/new`,
+  },
+  vendora: {
+    home: "/admin",
+    offers: ADMIN_NAV.offers.href,
+    sell: `${ADMIN_NAV.offers.href}/sell`,
+    newProduct: `${ADMIN_NAV.products.href}/new`,
+  },
+} as const;
+
 export const ADMIN_GROUPS = {
   overview: ["dashboard", "orders"],
   catalog: [

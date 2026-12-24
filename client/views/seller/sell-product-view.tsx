@@ -19,7 +19,7 @@ import { FieldError } from "~/components/field-error";
 import { LoadingText } from "~/components/loading-text";
 import { ResponsiveSelect } from "~/components/responsive-select";
 import { Swap } from "~/components/swap";
-import { SELLER_NAV } from "~/config/nav";
+import { ADMIN_NAV, SELL_PAGES } from "~/config/nav";
 import { Link, useRouter } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -30,6 +30,7 @@ import { formatNumber, toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { useCreateOffers, useSellProduct } from "~/modules/seller/queries";
+import { useSellerScope } from "~/modules/seller/scope";
 import type {
   NewOffer,
   SellProduct,
@@ -38,6 +39,7 @@ import type {
 import { Button, buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
+import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
@@ -104,6 +106,7 @@ function toOffer(variantId: string, f: Form, now: number): NewOffer {
  */
 export function SellProductView({ id }: { id: string }) {
   const t = useT("seller.sell");
+  const pages = SELL_PAGES[useSellerScope()];
   const errorText = useErrorText();
   const { data: product, error } = useSellProduct(id);
   const create = useCreateOffers();
@@ -143,7 +146,7 @@ export function SellProductView({ id }: { id: string }) {
               ? t("publishedReview")
               : t("published", { count: fresh.length }),
           );
-          router.push(SELLER_NAV.offers.href);
+          router.push(pages.offers);
         },
         onError: (e) => toast.error(errorText(e), { duration: TOAST_MS.error }),
       },
@@ -152,7 +155,7 @@ export function SellProductView({ id }: { id: string }) {
 
   if (error instanceof ApiError && error.status === 404) {
     return (
-      <PanelPage title={t("title")} back={SELLER_NAV.sell.href}>
+      <PanelPage title={t("title")} back={pages.sell}>
         <EmptyState
           icon={PackageIcon}
           title={t("notFound")}
@@ -160,7 +163,7 @@ export function SellProductView({ id }: { id: string }) {
           className="m-auto"
           action={
             <Link
-              href={SELLER_NAV.sell.href}
+              href={pages.sell}
               className={buttonVariants({ variant: "primary" })}
             >
               {t("back")}
@@ -183,11 +186,11 @@ export function SellProductView({ id }: { id: string }) {
   return (
     <PanelPage
       title={t("title")}
-      back={SELLER_NAV.sell.href}
+      back={pages.sell}
       heading={
         <div className="flex min-h-11 items-center justify-between gap-4 max-md:hidden">
           <Link
-            href={SELLER_NAV.sell.href}
+            href={pages.sell}
             className="group/back text-link flex items-center gap-1 text-sm font-medium"
           >
             <Icon
@@ -318,6 +321,7 @@ function PublishButton({
 
 function Head({ product }: { product: SellProduct | undefined }) {
   const t = useT("seller.sell");
+  const vendora = useSellerScope() === "vendora";
   const locale = useLocale() as Locale;
   const sellers = product && t("sellers", { count: product.sellerCount });
   return (
@@ -365,7 +369,11 @@ function Head({ product }: { product: SellProduct | undefined }) {
             />
           </span>
         </span>
-        <SuggestButton product={product} />
+        {vendora ? (
+          <EditButton product={product} />
+        ) : (
+          <SuggestButton product={product} />
+        )}
       </div>
       <p className="text-muted-foreground flex items-start gap-2 px-4 pt-3.5 pb-4 text-[13px] leading-5 md:px-5 md:pb-[18px]">
         <Icon
@@ -373,9 +381,30 @@ function Head({ product }: { product: SellProduct | undefined }) {
           size={15}
           className="text-faint mt-0.5 shrink-0"
         />
-        {t("locked")}
+        {t(vendora ? "lockedVendora" : "locked")}
       </p>
     </section>
+  );
+}
+
+/** Vendora's own: admins edit the product itself (10C), no suggestion. */
+function EditButton({ product }: { product: SellProduct | undefined }) {
+  const t = useT("seller.sell");
+  if (!product) {
+    return <Skeleton className="h-9 w-36 rounded-[10px] max-md:w-full" />;
+  }
+  return (
+    <Link
+      href={`${ADMIN_NAV.products.href}/${product.id}/edit`}
+      className={cn(
+        buttonVariants({ variant: "secondary", size: "sm" }),
+        "shrink-0 max-md:w-full",
+      )}
+    >
+      <Ripple />
+      <Icon icon={PencilEdit02Icon} size={16} />
+      {t("editProduct")}
+    </Link>
   );
 }
 
