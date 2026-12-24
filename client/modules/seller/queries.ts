@@ -59,21 +59,27 @@ import type {
   StorePatch,
   StoreSettings,
 } from "./types";
+import { scopeApi, useSellerScope, type SellerScope } from "./scope";
 import { OFFER_TABS } from "./types";
 
 export const sellerKeys = {
   all: ["seller"] as const,
   summary: ["seller", "summary"] as const,
   dashboard: (days: DashboardDays) => ["seller", "dashboard", days] as const,
-  catalog: (q: string, locale: string) =>
-    ["seller", "catalog", locale, q] as const,
-  product: (id: string, locale: string) =>
-    ["seller", "product", locale, id] as const,
+  catalog: (q: string, locale: string, scope: SellerScope) =>
+    ["seller", "catalog", scope, locale, q] as const,
+  product: (id: string, locale: string, scope: SellerScope) =>
+    ["seller", "product", scope, locale, id] as const,
   categoryForm: (slug: string, locale: string) =>
     ["seller", "category-form", locale, slug] as const,
   offers: ["seller", "offers"] as const,
-  offerList: (locale: string, tab: OfferTab, q: string, page: number | "all") =>
-    ["seller", "offers", locale, tab, q, page] as const,
+  offerList: (
+    scope: SellerScope,
+    locale: string,
+    tab: OfferTab,
+    q: string,
+    page: number | "all",
+  ) => ["seller", "offers", scope, locale, tab, q, page] as const,
   offerStock: (id: string) => ["seller", "offer-stock", id] as const,
   myProducts: (
     kind: "products" | "suggestions",
@@ -109,13 +115,15 @@ export const sellerKeys = {
 
 /** "Sell this" search hits; the last ones stay while the next load. */
 export function useCatalogSearch(q: string) {
+  const scope = useSellerScope();
   const query = useQuery({
-    queryKey: sellerKeys.catalog(q, useLocale()),
+    queryKey: sellerKeys.catalog(q, useLocale(), scope),
     queryFn: ({ signal }) =>
-      api.get<CatalogHit[]>(`/seller/catalog?${new URLSearchParams({ q })}`, {
-        signal,
-      }),
-    enabled: useHasStore() && q.length >= 2,
+      api.get<CatalogHit[]>(
+        `${scopeApi(scope)}/catalog?${new URLSearchParams({ q })}`,
+        { signal },
+      ),
+    enabled: useAllowed() && q.length >= 2,
     meta: PERSONAL,
     placeholderData: keepPreviousData,
   });
@@ -124,11 +132,12 @@ export function useCatalogSearch(q: string) {
 
 /** The product a seller picked: its axes, variants and the store's offers. */
 export function useSellProduct(id: string) {
+  const scope = useSellerScope();
   const query = useQuery({
-    queryKey: sellerKeys.product(id, useLocale()),
+    queryKey: sellerKeys.product(id, useLocale(), scope),
     queryFn: ({ signal }) =>
-      api.get<SellProduct>(`/seller/catalog/${id}`, { signal }),
-    enabled: useHasStore(),
+      api.get<SellProduct>(`${scopeApi(scope)}/catalog/${id}`, { signal }),
+    enabled: useAllowed(),
     meta: PERSONAL,
   });
   return useHydrationSafe(query);
@@ -137,9 +146,10 @@ export function useSellProduct(id: string) {
 /** Adds a variant (or a new color) to sell; answers its id. */
 export function useAddVariant(productId: string) {
   const queryClient = useQueryClient();
+  const base = scopeApi(useSellerScope());
   return useMutation({
     mutationFn: (body: NewVariant) =>
-      api.post<{ id: string }>(`/seller/products/${productId}/variants`, body),
+      api.post<{ id: string }>(`${base}/products/${productId}/variants`, body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["seller", "product"] }),
   });
@@ -148,9 +158,10 @@ export function useAddVariant(productId: string) {
 /** Publishes offers, all or none. */
 export function useCreateOffers() {
   const queryClient = useQueryClient();
+  const base = scopeApi(useSellerScope());
   return useMutation({
     mutationFn: (offers: NewOffer[]) =>
-      api.post<{ ids: string[] }>("/seller/offers", { offers }),
+      api.post<{ ids: string[] }>(`${base}/offers`, { offers }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });
@@ -158,6 +169,12 @@ export function useCreateOffers() {
 
 /** Only people with a store may ask (PRD §2). */
 const useHasStore = () => !!useMe().data?.storeId;
+/** The scope's own check: a store, or an admin for Vendora's. */
+function useAllowed() {
+  const hasStore = useHasStore();
+  const isAdmin = useIsAdmin();
+  return useSellerScope() === "vendora" ? isAdmin : hasStore;
+}
 
 /** A seller page's parts hydrate late (the page sits in a Suspense boundary,
  * the frame queries first), so the data may be here before they match their
@@ -256,16 +273,17 @@ export const translateAll = (fields: Record<string, string>) =>
   });
 
 const offersOptions = (
+  scope: SellerScope,
   locale: string,
   tab: OfferTab,
   q: string,
   page: number | null,
 ) =>
   infiniteQueryOptions({
-    queryKey: sellerKeys.offerList(locale, tab, q, page ?? "all"),
+    queryKey: sellerKeys.offerList(scope, locale, tab, q, page ?? "all"),
     queryFn: ({ pageParam, signal }) =>
       api.list<SellerOffer, OffersMeta>(
-        `/seller/offers?${new URLSearchParams({ tab, q, page: String(pageParam) })}`,
+        `${scopeApi(scope)}/offers?${new URLSearchParams({ tab, q, page: String(pageParam) })}`,
         { signal },
       ),
     initialPageParam: page ?? 1,
@@ -284,10 +302,11 @@ export function useSellerOffers(
   on: boolean,
 ) {
   const locale = useLocale();
+  const scope = useSellerScope();
   const queryClient = useQueryClient();
-  const enabled = useHasStore() && on;
+  const enabled = useAllowed() && on;
   const query = useInfiniteQuery({
-    ...offersOptions(locale, tab, q, page),
+    ...offersOptions(scope, locale, tab, q, page),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -298,11 +317,11 @@ export function useSellerOffers(
       if (other === tab) continue;
       // The first page: a page number of another tab may not exist.
       void queryClient.prefetchInfiniteQuery({
-        ...offersOptions(locale, other, q, page === null ? null : 1),
+        ...offersOptions(scope, locale, other, q, page === null ? null : 1),
         staleTime: 30_000,
       });
     }
-  }, [loaded, locale, tab, q, page, queryClient]);
+  }, [loaded, scope, locale, tab, q, page, queryClient]);
   return query;
 }
 
@@ -329,9 +348,10 @@ function useOfferSaved() {
 /** Edits an offer (the dialog, pause / resume). */
 export function useUpdateOffer() {
   const saved = useOfferSaved();
+  const base = scopeApi(useSellerScope());
   return useMutation({
     mutationFn: ({ id, ...patch }: OfferPatch & { id: string }) =>
-      api.patch<SellerOffer>(`/seller/offers/${id}`, patch),
+      api.patch<SellerOffer>(`${base}/offers/${id}`, patch),
     onSuccess: saved,
   });
 }
@@ -341,6 +361,7 @@ export function useUpdateOffer() {
  * refetches the truth. */
 export function useStepStock(id: string) {
   const queryClient = useQueryClient();
+  const base = scopeApi(useSellerScope());
   const key = sellerKeys.offerStock(id);
   const bump = (by: number) =>
     queryClient.setQueriesData<{ pages: { data: SellerOffer[] }[] }>(
@@ -359,7 +380,7 @@ export function useStepStock(id: string) {
   return useMutation({
     mutationKey: key,
     mutationFn: (stockBy: 1 | -1) =>
-      api.patch<SellerOffer>(`/seller/offers/${id}`, { stockBy }),
+      api.patch<SellerOffer>(`${base}/offers/${id}`, { stockBy }),
     onMutate: async (by) => {
       // A refetch on its way would bring back the count before this press.
       await queryClient.cancelQueries({ queryKey: sellerKeys.offers });
@@ -376,25 +397,30 @@ export function useStepStock(id: string) {
 
 export function useDeleteOffer() {
   const queryClient = useQueryClient();
+  const base = scopeApi(useSellerScope());
   return useMutation({
-    mutationFn: (id: string) => api.delete<void>(`/seller/offers/${id}`),
+    mutationFn: (id: string) => api.delete<void>(`${base}/offers/${id}`),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });
 }
 
 /** Pause, resume or delete many; what changed comes back, for Undo. */
-export const bulkOffers = (body: { ids: string[]; action: BulkAction }) =>
-  api.post<BulkResult>("/seller/offers/bulk", body);
+export const bulkOffers = (
+  body: { ids: string[]; action: BulkAction },
+  scope: SellerScope,
+) => api.post<BulkResult>(`${scopeApi(scope)}/offers/bulk`, body);
 
 /** Undo of a delete: deleted offers come back for 10 minutes. */
-export const restoreOffers = (ids: string[]) =>
-  api.post<{ restored: number }>("/seller/offers/restore", { ids });
+export const restoreOffers = (ids: string[], scope: SellerScope) =>
+  api.post<{ restored: number }>(`${scopeApi(scope)}/offers/restore`, { ids });
 
 export function useBulkOffers() {
   const queryClient = useQueryClient();
+  const scope = useSellerScope();
   return useMutation({
-    mutationFn: bulkOffers,
+    mutationFn: (body: { ids: string[]; action: BulkAction }) =>
+      bulkOffers(body, scope),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
   });
@@ -486,9 +512,8 @@ export function useSellerShipments(
   });
 }
 
-/** Whose shipments (PRD §7.3): the seller's store, or Vendora's in the
- * admin panel (the same endpoints under `/admin/vendora`). */
-export type ShipmentScope = "seller" | "vendora";
+/** Whose shipments (PRD §7.3): see `SellerScope`. */
+export type ShipmentScope = SellerScope;
 const shipmentsPath = (scope: ShipmentScope) =>
   scope === "vendora" ? "/admin/vendora/shipments" : "/seller/shipments";
 

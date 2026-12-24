@@ -1922,7 +1922,9 @@
       "cantFindText": "Create it in 7 short steps. An admin checks it, then your offers go live.",
       "createNew": "Create a new product",
       "suggest": "Suggest an edit",
-      "suggestFirst": "Sell this product first to suggest an edit."
+      "suggestFirst": "Sell this product first to suggest an edit.",
+      "editProduct": "Edit product",
+      "lockedVendora": "Change the title, photos or specs with Edit product."
     },
     "new": {
       "title": "Create a new product",
@@ -2882,6 +2884,12 @@
         "correct": "The current text is already correct."
       },
       "rejected": "Rejected. They get your reason by notification."
+    },
+    "vendoraOffers": {
+      "title": "Vendora offers",
+      "intro": "What Vendora sells as its own store. Every admin manages it.",
+      "emptyTitle": "Vendora sells nothing yet",
+      "emptyText": "Offers Vendora sells as its own store show up here."
     }
   }
 }

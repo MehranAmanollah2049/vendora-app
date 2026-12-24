@@ -43,7 +43,7 @@ import {
 } from "~/components/responsive-dialog";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
-import { SELLER_NAV } from "~/config/nav";
+import { SELL_PAGES } from "~/config/nav";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { Link } from "~/i18n/navigation";
@@ -65,6 +65,7 @@ import {
   useStepStock,
   useUpdateOffer,
 } from "~/modules/seller/queries";
+import { useSellerScope } from "~/modules/seller/scope";
 import {
   OFFER_TABS,
   type BulkAction,
@@ -116,9 +117,16 @@ const stockTone = (o: SellerOffer): StatusTone =>
  * `…Empty`): tabs with counts, search, a table on desktop (with bulk
  * actions) and rows on phones. Price, sale and stock are edited in a dialog
  * from the ⋯ menu; only stock has an in-row − / + stepper, saved at once.
+ * The admin panel shows it for Vendora (10H, boards `AdminVendoraOffers`),
+ * with its own title and empty state.
  */
 export function SellerOffersView() {
   const t = useT("seller.offers");
+  const a = useT("admin.vendoraOffers");
+  const scope = useSellerScope();
+  const pages = SELL_PAGES[scope];
+  const copy = (key: "title" | "intro" | "emptyTitle" | "emptyText") =>
+    scope === "vendora" ? a(key) : t(key);
   const [{ tab, q, page }, setParams] = useQueryStates(params);
   const phone = useMediaQuery(PANEL_PHONE);
   const query = useSellerOffers(tab, q, phone ? null : page, phone !== null);
@@ -167,10 +175,7 @@ export function SellerOffersView() {
     scrollToTop(panel.current);
   };
   const sell = (
-    <Link
-      href={SELLER_NAV.sell.href}
-      className={buttonVariants({ variant: "primary" })}
-    >
+    <Link href={pages.sell} className={buttonVariants({ variant: "primary" })}>
       <Ripple />
       <Icon icon={Add01Icon} size={18} />
       {t("sellProduct")}
@@ -188,20 +193,22 @@ export function SellerOffersView() {
 
   return (
     <PanelPage
-      title={t("title")}
-      back="/seller"
+      title={copy("title")}
+      back={pages.home}
       heading={
         <div className="flex items-start justify-between gap-4 max-md:hidden">
           <div>
-            <h1 className="text-[26px] font-bold">{t("title")}</h1>
-            <p className="text-muted-foreground mt-1 text-sm">{t("intro")}</p>
+            <h1 className="text-[26px] font-bold">{copy("title")}</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {copy("intro")}
+            </p>
           </div>
           {sell}
         </div>
       }
       action={
         <Link
-          href={SELLER_NAV.sell.href}
+          href={pages.sell}
           aria-label={t("sellProduct")}
           className={buttonVariants({ variant: "icon" })}
         >
@@ -211,7 +218,7 @@ export function SellerOffersView() {
     >
       <section
         ref={panel}
-        aria-label={t("title")}
+        aria-label={copy("title")}
         className="bg-background md:border-border md:mt-5 md:rounded-2xl md:border"
       >
         <Tabs
@@ -306,8 +313,8 @@ export function SellerOffersView() {
             ) : (
               <EmptyState
                 icon={Tag01Icon}
-                title={t("emptyTitle")}
-                description={t("emptyText")}
+                title={copy("emptyTitle")}
+                description={copy("emptyText")}
                 action={sell}
               />
             ))}
@@ -1038,6 +1045,7 @@ function BulkBar({
   const t = useT("seller.offers");
   const errorText = useErrorText();
   const bulk = useBulkOffers();
+  const scope = useSellerScope();
   const undo = useUndo();
   const [running, setRunning] = useState<BulkAction | null>(null);
   const run = (action: "pause" | "resume") => {
@@ -1052,10 +1060,13 @@ function BulkBar({
             }),
             changed
               ? undo(() =>
-                  bulkOffers({
-                    ids: changedIds,
-                    action: action === "pause" ? "resume" : "pause",
-                  }),
+                  bulkOffers(
+                    {
+                      ids: changedIds,
+                      action: action === "pause" ? "resume" : "pause",
+                    },
+                    scope,
+                  ),
                 )
               : undefined,
           );
@@ -1149,6 +1160,7 @@ function DeleteDialog({
   const remove = useDeleteOffer();
   const update = useUpdateOffer();
   const bulk = useBulkOffers();
+  const scope = useSellerScope();
   const undo = useUndo();
   // The words stay while it closes.
   const [shown, setShown] = useState(target);
@@ -1182,9 +1194,9 @@ function DeleteDialog({
             // One Undo brings back all of it: the deleted and the paused.
             const back = undo(() =>
               Promise.all([
-                changedIds.length && restoreOffers(changedIds),
+                changedIds.length && restoreOffers(changedIds, scope),
                 pausedIds.length &&
-                  bulkOffers({ ids: pausedIds, action: "resume" }),
+                  bulkOffers({ ids: pausedIds, action: "resume" }, scope),
               ]),
             );
             if (changed)
@@ -1217,7 +1229,7 @@ function DeleteDialog({
         onSuccess: () => {
           toast.success(
             t("deleted"),
-            undo(() => restoreOffers([id])),
+            undo(() => restoreOffers([id], scope)),
           );
           onClose(true);
         },

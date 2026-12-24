@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { BusyMark } from "~/components/busy-mark";
 import { EmptyState } from "~/components/empty-state";
 import { Swap } from "~/components/swap";
-import { SELLER_NAV } from "~/config/nav";
+import { SELL_PAGES } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -23,6 +23,7 @@ import { toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { MIN_QUERY, useTrending } from "~/modules/search/queries";
 import { useCatalogSearch } from "~/modules/seller/queries";
+import { useSellerScope } from "~/modules/seller/scope";
 import type { CatalogHit } from "~/modules/seller/types";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -45,6 +46,7 @@ const SEARCH_MS = 300;
  */
 export function SellSearchView() {
   const t = useT("seller.sell");
+  const pages = SELL_PAGES[useSellerScope()];
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [text, setText] = useState(q);
   const [typed, setTyped] = useState(q);
@@ -77,7 +79,7 @@ export function SellSearchView() {
   return (
     <PanelPage
       title={t("title")}
-      back="/seller"
+      back={pages.home}
       heading={
         <div className="max-md:hidden">
           <h1 className="text-[26px] font-bold">{t("title")}</h1>
@@ -120,7 +122,7 @@ export function SellSearchView() {
               description={t("noHitsText")}
               action={
                 <Link
-                  href={NEW_PRODUCT}
+                  href={pages.newProduct}
                   className={buttonVariants({ variant: "primary" })}
                 >
                   {t("createProduct")}
@@ -150,11 +152,10 @@ export function SellSearchView() {
   );
 }
 
-const NEW_PRODUCT = `${SELLER_NAV.sell.href}/new`;
-
 /** "Can't find your product?": the way into the new product wizard. */
 function NewProductCard() {
   const t = useT("seller.sell");
+  const pages = SELL_PAGES[useSellerScope()];
   return (
     <div className="border-badge-border bg-background flex items-center gap-[18px] rounded-2xl border border-dashed px-[22px] py-5 max-md:m-4 max-md:flex-wrap max-md:gap-3.5 max-md:p-4 md:mt-5">
       <span className="bg-muted grid size-12 shrink-0 place-items-center rounded-xl">
@@ -167,7 +168,7 @@ function NewProductCard() {
         </span>
       </span>
       <Link
-        href={NEW_PRODUCT}
+        href={pages.newProduct}
         className={cn(
           buttonVariants({ variant: "primary" }),
           "gap-1.5 max-md:w-full",
@@ -226,11 +227,12 @@ function Idle({
 
 function Hit({ hit }: { hit: CatalogHit }) {
   const t = useT("seller.sell");
+  const pages = SELL_PAGES[useSellerScope()];
   const locale = useLocale() as Locale;
   const sellers = t("sellers", { count: hit.sellerCount });
   return (
     <Link
-      href={`${SELLER_NAV.sell.href}/${hit.id}`}
+      href={`${pages.sell}/${hit.id}`}
       className="group/hit hover:bg-muted/60 focus-visible:ring-ring relative flex items-center gap-3.5 px-3 py-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset md:ps-3 md:pe-4"
     >
       <Ripple />
