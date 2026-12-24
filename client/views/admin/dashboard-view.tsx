@@ -2,7 +2,6 @@
 
 import {
   Analytics01Icon,
-  ArrowRight01Icon,
   BankIcon,
   ChartHistogramIcon,
   Coins01Icon,
@@ -27,7 +26,7 @@ import { ADMIN_NAV } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
-import { formatDayTime } from "~/lib/dates";
+import { formatWhen } from "~/lib/dates";
 import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { useAdminDashboard, useAdminSummary } from "~/modules/admin/queries";
@@ -215,19 +214,13 @@ function Waiting() {
                     text={
                       q &&
                       (q.count && q.oldest
-                        ? t("oldest", { at: formatDayTime(q.oldest, locale) })
+                        ? t("oldest", { at: formatWhen(q.oldest, locale) })
                         : t("allDone"))
                     }
                     className="w-20"
                   />
                 </span>
               </span>
-              <Icon
-                icon={ArrowRight01Icon}
-                size={18}
-                flip
-                className="text-faint shrink-0 max-md:hidden"
-              />
             </Link>
           );
         })}
