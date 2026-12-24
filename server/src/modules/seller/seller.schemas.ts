@@ -151,7 +151,7 @@ const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Must be a slug");
 export const categoryParams = z.strictObject({ slug });
 
 /** `L10n` with English required; empty translations are left out. */
-const l10n = (max: number, min: number) =>
+export const l10n = (max: number, min: number) =>
   z.strictObject({
     en: z
       .string()

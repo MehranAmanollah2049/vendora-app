@@ -163,7 +163,7 @@ describe("POST /api/v1/admin/moderation/:type/:id/…", () => {
       targetType: "review",
       targetId: new Types.ObjectId(reviewId),
       storeId: store._id,
-      userId: store.ownerId,
+      userId: store.ownerId!,
       reason: "rude",
     });
     const listed = await get(admin, "/admin/moderation/review?status=approved");

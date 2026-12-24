@@ -13,6 +13,8 @@ import type {
   AdminSuggestionsQuery,
   MergeInput,
   ModerationQuery,
+  CategoryInput,
+  CategoryPatch,
   ProductEditInput,
   RejectInput,
 } from "./admin.schemas.js";
@@ -24,6 +26,13 @@ import {
   reopenSuggestion,
 } from "./suggestions.service.js";
 import { adminDashboard, adminSummary } from "./dashboard.service.js";
+import {
+  createCategory,
+  deleteCategory,
+  listAdminCategories,
+  reorderCategories,
+  updateCategory,
+} from "./categories.service.js";
 import type { ModerationType } from "./admin.types.js";
 import {
   approvePost,
@@ -242,4 +251,22 @@ export const showPostController = done((req) =>
 );
 export const reopenPostController = done((req) =>
   reopenPost(typeOf(req), idOf(req)),
+);
+
+export const categoriesController: RequestHandler = async (_req, res) => {
+  res.json({ data: await listAdminCategories() });
+};
+export const createCategoryController: RequestHandler = async (req, res) => {
+  res
+    .status(201)
+    .json({ data: await createCategory(req.body as CategoryInput) });
+};
+export const updateCategoryController = done((req) =>
+  updateCategory(idOf(req), req.body as CategoryPatch),
+);
+export const deleteCategoryController = done((req) =>
+  deleteCategory(idOf(req)),
+);
+export const reorderCategoriesController = done((req) =>
+  reorderCategories((req.body as { ids: string[] }).ids),
 );

@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
-import { newProductBody } from "../seller/seller.schemas.js";
+import { ATTRIBUTE_TYPES } from "../catalog/category.types.js";
+import { l10n, newProductBody } from "../seller/seller.schemas.js";
 import {
   ADMIN_PRODUCT_TABS,
   MODERATION_TABS,
@@ -107,3 +108,103 @@ export const moderationQuery = z.strictObject({
   page,
 });
 export type ModerationQuery = z.infer<typeof moderationQuery>;
+
+const objectId = orderParams.shape.id;
+
+/** One attribute of the builder (PRD §3.3 AttributeDef). */
+export const attributeBody = z
+  .strictObject({
+    key: z
+      .string()
+      .regex(
+        /^[a-z][a-z0-9_]{0,39}$/,
+        "Use a–z, 0–9 and _, starting with a letter",
+      ),
+    name: l10n(60, 1),
+    group: l10n(40, 1),
+    type: z.enum(ATTRIBUTE_TYPES),
+    unit: z.string().trim().min(1).max(12).optional(),
+    min: z.number().finite().optional(),
+    max: z.number().finite().optional(),
+    options: z
+      .array(
+        z.strictObject({
+          value: z.string().regex(/^[a-z0-9_]{1,40}$/, "Must be a value"),
+          label: l10n(40, 1),
+          hex: z
+            .string()
+            .regex(/^#[0-9A-F]{6}$/i, "Use #RRGGBB")
+            .optional(),
+        }),
+      )
+      .max(100)
+      .optional(),
+    isRequired: z.boolean().default(false),
+    isFilterable: z.boolean().default(false),
+    isVariant: z.boolean().default(false),
+    isIdentity: z.boolean().default(false),
+    better: z.enum(["higher", "lower"]).nullable().default(null),
+  })
+  .superRefine((a, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+    const listed = ["select", "multiselect", "color"].includes(a.type);
+    if (listed && !a.options?.length) issue("options", "Add at least one");
+    if (!listed && a.options) issue("options", "Only for lists");
+    const values = a.options?.map((o) => o.value) ?? [];
+    if (new Set(values).size !== values.length) {
+      issue("options", "Each option once");
+    }
+    if (a.type === "color" && a.options?.some((o) => !o.hex)) {
+      issue("options", "Every color needs its hex");
+    }
+    if (
+      a.type !== "number" &&
+      (a.unit || a.min !== undefined || a.max !== undefined)
+    ) {
+      issue("unit", "Only for numbers");
+    }
+    if (a.min !== undefined && a.max !== undefined && a.min > a.max) {
+      issue("max", "Must be at least the minimum");
+    }
+    if (a.isVariant && a.type !== "select" && a.type !== "color") {
+      issue("isVariant", "Only a select or a color");
+    }
+    if (a.better && a.type !== "number" && a.type !== "select") {
+      issue("better", "Only for numbers and selects");
+    }
+  });
+export type AttributeInput = z.infer<typeof attributeBody>;
+
+const categoryFields = {
+  name: l10n(60, 2),
+  shortName: l10n(24, 1).nullable().optional(),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use a–z, 0–9 and dashes")
+    .max(60)
+    .optional(),
+  icon: z
+    .string()
+    .regex(/^[A-Za-z0-9]{1,60}$/)
+    .nullable()
+    .optional(),
+  image: z.url().max(500).nullable().optional(),
+  isActive: z.boolean().optional(),
+};
+export const categoryBody = z.strictObject({
+  ...categoryFields,
+  parentId: objectId.nullable().optional(),
+});
+export type CategoryInput = z.infer<typeof categoryBody>;
+export const categoryPatch = z
+  .strictObject({
+    ...categoryFields,
+    name: categoryFields.name.optional(),
+    attributes: z.array(attributeBody).max(60).optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, "Change something");
+export type CategoryPatch = z.infer<typeof categoryPatch>;
+export const reorderBody = z.strictObject({
+  ids: z.array(objectId).min(1).max(200),
+});
