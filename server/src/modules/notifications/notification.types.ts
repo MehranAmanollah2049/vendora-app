@@ -8,13 +8,40 @@ export type SignInMethod = "password" | "google" | "telegram";
 /** What can be told, and the values its text needs (PRD §3.19). The text
  * itself is the client's: `notifications.types.<type>` in every locale. A
  * feature adds its types here together with their messages.
- * shortcut: `product` is the English title in every locale, store the L10n
- * title and resolve it on read when reviews first send it (10E). */
+ * shortcut: `product` is the English title in every locale; store the L10n
+ * title and resolve it on read once people ask for translated titles. */
 export type NotificationContent =
   | {
       category: "reviews";
-      type: "review.approved";
+      type: "review.approved" | "review.shown";
       params: { product: string };
+    }
+  | {
+      /** `reason`: the admin's, as they wrote it (PRD §4.15.1). */
+      category: "reviews";
+      type: "review.rejected" | "review.hidden";
+      params: { product: string; reason: string };
+    }
+  | {
+      category: "qa";
+      type:
+        | "question.rejected"
+        | "question.hidden"
+        | "answer.rejected"
+        | "answer.hidden";
+      params: { product: string; reason: string };
+    }
+  | {
+      /** To the others who answered the same question (PRD §4.19). */
+      category: "qa";
+      type: "answer.added";
+      params: { product: string };
+    }
+  | {
+      /** To every admin: a seller reported a post (PRD §4.15.1). */
+      category: "admin";
+      type: "report.created";
+      params: { store: string; product: string };
     }
   | {
       category: "qa";

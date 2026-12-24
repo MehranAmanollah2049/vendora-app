@@ -30,6 +30,9 @@ export type ReviewFields = PostTranslations<{
   status: "pending" | "approved" | "rejected" | "hidden";
   /** Why an admin rejected or hid it. */
   reason?: string;
+  /** Who decided last (an admin, or auto-process) and when (PRD §12.8). */
+  decidedBy?: Types.ObjectId | "auto";
+  decidedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -57,6 +60,8 @@ const reviewSchema = new Schema<ReviewFields>(
       default: "pending",
     },
     reason: String,
+    decidedBy: Schema.Types.Mixed,
+    decidedAt: Date,
   },
   { timestamps: true },
 );
@@ -66,5 +71,8 @@ reviewSchema.index({ productId: 1, userId: 1 }, { unique: true });
 reviewSchema.index({ userId: 1, createdAt: -1, _id: -1 });
 // A store's, the newest first.
 reviewSchema.index({ storeId: 1, status: 1, createdAt: -1, _id: -1 });
+
+// The admins' queue (PRD §12.8): one status, oldest or newest first.
+reviewSchema.index({ status: 1, createdAt: 1, _id: 1 });
 
 export const Review = model<ReviewFields>("Review", reviewSchema);

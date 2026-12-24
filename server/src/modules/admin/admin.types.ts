@@ -5,6 +5,7 @@ import type { OrderFields } from "../orders/order.model.js";
 import type { OrderDetail } from "../orders/order.types.js";
 import type { ShipmentFields } from "../orders/shipment.model.js";
 import type { ProductHead } from "../seller/seller.types.js";
+import type { PostProduct } from "../reviews/review.types.js";
 
 /** A waiting queue (PRD §4.13): how many, and since when the oldest waits. */
 export type Queue = { count: number; oldest: string | null };
@@ -191,5 +192,56 @@ export type AdminSuggestion = {
   text: string;
   status: SuggestionTab;
   reason: string | null;
+  createdAt: string;
+};
+
+/** Reviews & Q&A (PRD §4.15.1, §12.8): the kinds of post and their filter. */
+export const MODERATION_TYPES = ["review", "question", "answer"] as const;
+export type ModerationType = (typeof MODERATION_TYPES)[number];
+export const MODERATION_TABS = [
+  "pending",
+  "approved",
+  "rejected",
+  "hidden",
+] as const;
+export type ModerationTab = (typeof MODERATION_TABS)[number];
+
+/** One post in the queue; the text in the page's language with `original`
+ * (PRD §4.15.3). A review has `rating`, `title`, `pros`, `cons`; an answer
+ * its `question`; a question its approved `answerCount`. */
+export type ModerationItem = {
+  id: string;
+  type: ModerationType;
+  product: PostProduct;
+  author: { name: string; avatarUrl: string | null };
+  badge: "admin" | "seller" | "buyer" | null;
+  rating: number | null;
+  title: string | null;
+  body: string;
+  pros: string[];
+  cons: string[];
+  original: {
+    lang: string;
+    title?: string;
+    body: string;
+    pros?: string[];
+    cons?: string[];
+  } | null;
+  question: {
+    body: string;
+    original: { lang: string; body: string } | null;
+  } | null;
+  answerCount: number | null;
+  status: ModerationTab;
+  reason: string | null;
+  /** `by`: the admin's name, or `null` for auto-process. */
+  decided: { by: string | null; at: string } | null;
+  reports: {
+    id: string;
+    store: { name: string; logo: string | null };
+    reason: string;
+    note: string | null;
+    createdAt: string;
+  }[];
   createdAt: string;
 };

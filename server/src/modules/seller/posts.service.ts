@@ -13,6 +13,8 @@ import { postText } from "../reviews/post-translation.service.js";
 import { Report } from "../reviews/report.model.js";
 import { Review } from "../reviews/review.model.js";
 import { postProducts, shortName, written } from "../reviews/review.service.js";
+import { notify } from "../notifications/notification.service.js";
+import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
 import type {
   ReportInput,
@@ -33,7 +35,7 @@ export const POSTS_PER_PAGE = 20;
 const ANSWERING = ["approved"] as const;
 
 /** Matches `q` as typed, any case. */
-const contains = (q: string) =>
+export const contains = (q: string) =>
   new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 
 /** The approved products the store has an offer on, in any status. */
@@ -302,18 +304,40 @@ export async function reportPost(
     productId &&
     (await storeProducts(storeId)).some((p) => p._id.equals(productId));
   if (!sold) throw new NotFoundError("Post not found");
-  // shortcut: admins aren't told yet; 10E adds their notification and queue.
+  const open = {
+    targetType,
+    targetId: new Types.ObjectId(targetId),
+    storeId,
+    status: "open" as const,
+  };
+  const existed = await Report.exists(open);
   const report = await Report.findOneAndUpdate(
-    {
-      targetType,
-      targetId: new Types.ObjectId(targetId),
-      storeId,
-      status: "open",
-    },
+    open,
     note
       ? { $set: { userId, reason, note } }
       : { $set: { userId, reason }, $unset: { note: 1 } },
     { upsert: true, returnDocument: "after" },
   ).lean();
+  // A new report reaches every admin; a changed reason doesn't again.
+  if (!existed) {
+    const [admins, store, product] = await Promise.all([
+      User.find({ role: "admin" }).select("_id").lean(),
+      Store.findById(storeId).select("name").lean(),
+      Product.findById(productId).select("title").lean(),
+    ]);
+    await Promise.all(
+      admins.map((a) =>
+        notify(a._id, {
+          category: "admin",
+          type: "report.created",
+          params: {
+            store: store?.name ?? "",
+            product: product?.title.en ?? "",
+          },
+          link: `/admin/moderation?type=${targetType}&status=approved`,
+        }),
+      ),
+    );
+  }
   return { id: report._id.toHexString() };
 }

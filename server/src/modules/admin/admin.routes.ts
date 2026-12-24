@@ -48,12 +48,21 @@ import {
   adminSuggestionsQuery,
   colorParams,
   mergeBody,
+  moderationParams,
+  moderationPostParams,
+  moderationQuery,
   orderParams,
   productEditBody,
   rejectBody,
 } from "./admin.schemas.js";
 import {
   approveColorController,
+  approvePostController,
+  hidePostController,
+  moderationController,
+  rejectPostController,
+  reopenPostController,
+  showPostController,
   approveSuggestionController,
   rejectSuggestionController,
   reopenSuggestionController,
@@ -284,10 +293,6 @@ adminRoutes.post(
   ...admin,
   validate({ params: colorParams }),
   approveColorController,
-  approveSuggestionController,
-  rejectSuggestionController,
-  reopenSuggestionController,
-  suggestionsController,
 );
 
 adminRoutes.post(
@@ -321,6 +326,29 @@ for (const [action, handler, body] of [
     `/admin/suggestions/:id/${action}`,
     ...admin,
     validate({ params: orderParams, ...(body && { body }) }),
+    handler,
+  );
+}
+
+// Reviews & Q&A (10E, PRD §4.15.1).
+adminRoutes.get(
+  "/admin/moderation/:type",
+  ...admin,
+  validate({ params: moderationParams, query: moderationQuery }),
+  moderationController,
+);
+
+for (const [action, handler, body] of [
+  ["approve", approvePostController],
+  ["reject", rejectPostController, rejectBody],
+  ["hide", hidePostController, rejectBody],
+  ["show", showPostController],
+  ["reopen", reopenPostController],
+] as const) {
+  adminRoutes.post(
+    `/admin/moderation/:type/:id/${action}`,
+    ...admin,
+    validate({ params: moderationPostParams, ...(body && { body }) }),
     handler,
   );
 }

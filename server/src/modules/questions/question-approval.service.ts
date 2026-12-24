@@ -13,10 +13,14 @@ import { Answer } from "./answer.model.js";
 import { Question } from "./question.model.js";
 import { authorsOf, refreshAnswerCount } from "./question.service.js";
 
-const APPROVE = { $set: { status: "approved" as const } };
+/** Who approves: an admin, or auto-process (11A). */
+export type DecidedBy = Types.ObjectId | "auto";
+const approve = (by: DecidedBy) => ({
+  $set: { status: "approved" as const, decidedBy: by, decidedAt: new Date() },
+});
 
 /** Tells them all something about a product, with a link to its page. */
-async function tell(
+export async function tell(
   productId: Types.ObjectId,
   news: (
     product: string,
@@ -55,11 +59,14 @@ async function refuse(exists: unknown): Promise<never> {
 }
 
 /** The author and the product's sellers hear about it. */
-export async function approveQuestion(id: Types.ObjectId): Promise<void> {
+export async function approveQuestion(
+  id: Types.ObjectId,
+  by: DecidedBy,
+): Promise<void> {
   await inTransaction(async (session) => {
     const question = await Question.findOneAndUpdate(
       { _id: id, status: "pending" },
-      APPROVE,
+      approve(by),
       { session },
     ).lean();
     if (!question) return refuse(Question.exists({ _id: id }));
@@ -90,12 +97,16 @@ export async function approveQuestion(id: Types.ObjectId): Promise<void> {
   });
 }
 
-/** Its author and the question's author hear about it. */
-export async function approveAnswer(id: Types.ObjectId): Promise<void> {
+/** Its author, the question's author and the others who answered it hear
+ * about it. */
+export async function approveAnswer(
+  id: Types.ObjectId,
+  by: DecidedBy,
+): Promise<void> {
   await inTransaction(async (session) => {
     const answer = await Answer.findOneAndUpdate(
       { _id: id, status: "pending" },
-      APPROVE,
+      approve(by),
       { session },
     ).lean();
     if (!answer) return refuse(Answer.exists({ _id: id }));
@@ -104,6 +115,11 @@ export async function approveAnswer(id: Types.ObjectId): Promise<void> {
       .session(session)
       .lean();
     if (!question) throw new NotFoundError("Question not found");
+    const others = await Answer.distinct("userId", {
+      questionId: answer.questionId,
+      status: "approved",
+      userId: trusted({ $nin: [answer.userId, question.userId] }),
+    }).session(session);
     afterCommit(session, "answer approved", async () => {
       const { author } = (await authorsOf([answer]))(answer);
       await tell(question.productId, (product) => [
@@ -127,6 +143,14 @@ export async function approveAnswer(id: Types.ObjectId): Promise<void> {
                 },
               },
             ]),
+        ...others.map((to) => ({
+          to,
+          content: {
+            category: "qa" as const,
+            type: "answer.added" as const,
+            params: { product },
+          },
+        })),
       ]);
     });
   });

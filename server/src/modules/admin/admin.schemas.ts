@@ -2,7 +2,12 @@ import { z } from "zod";
 
 import { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
 import { newProductBody } from "../seller/seller.schemas.js";
-import { ADMIN_PRODUCT_TABS, SUGGESTION_TABS } from "./admin.types.js";
+import {
+  ADMIN_PRODUCT_TABS,
+  MODERATION_TABS,
+  MODERATION_TYPES,
+  SUGGESTION_TABS,
+} from "./admin.types.js";
 
 const page = z
   .string()
@@ -89,3 +94,16 @@ export const adminSuggestionsQuery = z.strictObject({
   page,
 });
 export type AdminSuggestionsQuery = z.infer<typeof adminSuggestionsQuery>;
+
+export const moderationParams = z.strictObject({
+  type: z.enum(MODERATION_TYPES),
+});
+export const moderationPostParams = moderationParams.extend({
+  id: orderParams.shape.id,
+});
+export const moderationQuery = z.strictObject({
+  status: z.enum(MODERATION_TABS).default("pending"),
+  q,
+  page,
+});
+export type ModerationQuery = z.infer<typeof moderationQuery>;

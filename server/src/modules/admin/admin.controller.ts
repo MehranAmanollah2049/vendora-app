@@ -12,6 +12,7 @@ import type {
   AdminShipmentsQuery,
   AdminSuggestionsQuery,
   MergeInput,
+  ModerationQuery,
   ProductEditInput,
   RejectInput,
 } from "./admin.schemas.js";
@@ -23,6 +24,16 @@ import {
   reopenSuggestion,
 } from "./suggestions.service.js";
 import { adminDashboard, adminSummary } from "./dashboard.service.js";
+import type { ModerationType } from "./admin.types.js";
+import {
+  approvePost,
+  hidePost,
+  listModeration,
+  MODERATION_PER_PAGE,
+  rejectPost,
+  reopenPost,
+  showPost,
+} from "./moderation.service.js";
 import {
   ADMIN_ORDERS_PER_PAGE,
   getAdminOrder,
@@ -185,4 +196,50 @@ export const rejectSuggestionController = done((req) =>
 );
 export const reopenSuggestionController = done((req) =>
   reopenSuggestion(idOf(req)),
+);
+
+const typeOf = (req: Parameters<RequestHandler>[0]) =>
+  req.params.type as ModerationType;
+export const moderationController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as ModerationQuery;
+  const { data, total, counts } = await listModeration(
+    typeOf(req),
+    query,
+    requestLocale(req),
+  );
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit: MODERATION_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / MODERATION_PER_PAGE),
+      counts,
+    },
+  });
+};
+export const approvePostController = done((req) =>
+  approvePost(typeOf(req), idOf(req), adminOf(req)),
+);
+export const rejectPostController = done((req) =>
+  rejectPost(
+    typeOf(req),
+    idOf(req),
+    (req.body as RejectInput).reason,
+    adminOf(req),
+  ),
+);
+export const hidePostController = done((req) =>
+  hidePost(
+    typeOf(req),
+    idOf(req),
+    (req.body as RejectInput).reason,
+    adminOf(req),
+  ),
+);
+export const showPostController = done((req) =>
+  showPost(typeOf(req), idOf(req), adminOf(req)),
+);
+export const reopenPostController = done((req) =>
+  reopenPost(typeOf(req), idOf(req)),
 );

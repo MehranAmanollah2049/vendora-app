@@ -160,8 +160,8 @@ describe("asking and answering", () => {
     ]);
     expect((await questions()).meta.total).toBe(seeded.length);
 
-    await approveQuestion(idOf(res));
-    await expect(approveQuestion(idOf(res))).rejects.toMatchObject({
+    await approveQuestion(idOf(res), "auto");
+    await expect(approveQuestion(idOf(res), "auto")).rejects.toMatchObject({
       status: 409,
     });
     expect((await questions()).data[0]!.id).toBe(idOf(res).toHexString());
@@ -204,7 +204,7 @@ describe("asking and answering", () => {
     ]);
     const told = { userId: question.userId, type: "answer.created" };
     const toldBefore = await Notification.countDocuments(told);
-    await approveAnswer(idOf(res));
+    await approveAnswer(idOf(res), "auto");
     expect((await Question.findById(id).lean())!.answerCount).toBe(before + 1);
     await expect
       .poll(() => Notification.countDocuments(told))
@@ -241,7 +241,7 @@ describe("asking and answering", () => {
       body: "Is it waterproof at all?",
     }).expect(201);
     const id = idOf(res);
-    await approveQuestion(id);
+    await approveQuestion(id, "auto");
     await Answer.create({
       questionId: id,
       userId: data.users[0]!._id,
