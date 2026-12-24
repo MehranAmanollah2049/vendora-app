@@ -96,7 +96,8 @@ export function ProductView({
   const { title, titleEn, brand, categories, images } = product;
   // The first photo only: a changing option would restart Embla, which jumps.
   const [startIndex] = useState(variant.image ?? 0);
-  const slider = useSlider(images.length, { startIndex });
+  // Slower than the house 20: a color pick can cross several photos at once.
+  const slider = useSlider(images.length, { startIndex, duration: 35 });
 
   const pickVariant = (next: ProductVariant) => {
     void setParams({ variant: next.id, offer: null });
