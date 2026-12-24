@@ -1205,6 +1205,16 @@
           "title": "{store}: {code}, {type, select, percent {{value}% off} other {{value, number, ::currency/USD .00/w} off}}",
           "body": "{min, plural, =0 {On any order} other {On orders over {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {, until {ends, date, ::MMMd}.}}"
         }
+      },
+      "product": {
+        "approved": {
+          "title": "Your product is live",
+          "body": "{product} was approved. Your offers on it are live."
+        },
+        "rejected": {
+          "title": "Your product was not approved",
+          "body": "See why in My products, fix {product} and send it again."
+        }
       }
     }
   },
@@ -2020,7 +2030,9 @@
       "notEditable": "This product can’t be edited",
       "notEditableText": "It was reviewed already, or it isn’t yours.",
       "toProducts": "Back to My products",
-      "rejectedBecause": "Rejected:"
+      "rejectedBecause": "Rejected:",
+      "published": "Published. It is live with Vendora's offers.",
+      "publish": "Publish"
     },
     "offers": {
       "title": "My offers",
@@ -2681,6 +2693,144 @@
       },
       "status": "Status",
       "allStatuses": "All statuses"
+    },
+    "products": {
+      "title": "Products",
+      "intro": "The shared catalog. Sellers' new products wait here for you.",
+      "add": "Add a product",
+      "tabsLabel": "Product status",
+      "tabs": {
+        "pending": "In review",
+        "approved": "Live",
+        "rejected": "Rejected",
+        "hidden": "Hidden"
+      },
+      "loadFailed": "We couldn't load the products",
+      "loadFailedOne": "We couldn't load this product",
+      "retry": "Try again",
+      "emptyQueue": "Nothing to review",
+      "emptyQueueText": "New products from sellers show up here.",
+      "empty": "No products here",
+      "emptyText": "Products move here when their status changes.",
+      "byAdmin": "Vendora admin",
+      "seller": "Seller",
+      "admin": "Admin",
+      "newColors": "{count, plural, one {# new color} other {# new colors}}",
+      "cols": {
+        "product": "Product",
+        "by": "Added by",
+        "sent": "Submitted",
+        "offers": "Offers",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "offerCount": "{count, plural, =0 {No offers} one {# offer} other {# offers}}",
+      "open": "Open {name}",
+      "menu": "Actions for {name}",
+      "hidden": "Product hidden from the store",
+      "shown": "Product shown again",
+      "show": "Show again",
+      "merge": {
+        "title": "Merge into another product",
+        "text": "{name} will redirect to the product you pick.",
+        "target": "Merge into",
+        "sellers": "{count, plural, =0 {No sellers} one {# seller} other {# sellers}}",
+        "none": "No similar products to merge into.",
+        "ok": "Merge",
+        "cancel": "Cancel",
+        "done": "Merged. Old links now open {name}.",
+        "variants": "Variants",
+        "newOn": "{label} (new on target)",
+        "note": "Offers, reviews, questions and favorites move to {name}. If a store already sells the same variant there, the offer with more stock stays and the other is paused."
+      },
+      "hide": "Hide",
+      "edit": "Edit",
+      "status": {
+        "inReview": "In review",
+        "live": "Live",
+        "rejected": "Rejected",
+        "hidden": "Hidden",
+        "merged": "Merged",
+        "newColor": "Color in review"
+      },
+      "reject": {
+        "title": "Reject this product?",
+        "text": "Tell them why. They see this reason and can fix it and send it again.",
+        "presets": {
+          "watermark": "The photos have a watermark or text.",
+          "duplicate": "It is already in the catalog. Sell it from the existing product.",
+          "specs": "The specs are missing or wrong."
+        },
+        "reason": "Reason",
+        "placeholder": "Write what is wrong and how to fix it.",
+        "tooShort": "Write at least {count} characters.",
+        "ok": "Reject",
+        "cancel": "Cancel",
+        "done": "Rejected. They get your reason by notification."
+      },
+      "review": "Review product",
+      "one": "Product",
+      "all": "All products",
+      "sentBy": "Sent by {by} · {date}",
+      "approved": "Approved. {by}'s offers are live.",
+      "approvedOwn": "Approved. It is live.",
+      "dupWarn": "This looks like a product that is already in the catalog.",
+      "dupWarnText": "Merge it, so {by}'s offer joins the existing page, or reject it.",
+      "decision": "Decision",
+      "approve": "Approve",
+      "editFirst": "Edit first",
+      "rejectAction": "Reject",
+      "decideFine": "Approve puts it live with the seller's offers. Reject needs a reason; the seller sees it.",
+      "manage": "Manage",
+      "rejectedBecause": "Rejected: {reason}",
+      "product": "Product",
+      "cover": "Cover",
+      "from": "From {price}",
+      "inStock": "{count, plural, =0 {None in stock} other {# in stock}}",
+      "variantCount": "{count, plural, one {# variant} other {# variants}}",
+      "specs": "Specs",
+      "colorsAndText": "Colors and description",
+      "description": "Description",
+      "colorApproved": "Color approved. Its offers are live.",
+      "colorRejected": "Color rejected and removed.",
+      "colorBy": "from {store}, in review",
+      "languages": "Languages",
+      "dupTitle": "Duplicate check",
+      "dupSub": "Same brand and category",
+      "noDup": "No similar products",
+      "noDupText": "Nothing in the catalog looks like it.",
+      "match": "{pct}% match",
+      "mergeShort": "Merge",
+      "editTitle": "Edit product",
+      "editIntro": "Changes to {name} show on its page at once.",
+      "save": "Save changes",
+      "saveApprove": "Save and approve",
+      "saved": "Changes saved",
+      "savedApproved": "Saved and approved. It is live.",
+      "mergeInto": "Merge into another…",
+      "sellers": "{count, plural, =0 {No sellers} one {# seller} other {# sellers}}",
+      "cancelAction": "Cancel",
+      "undo": "Undo",
+      "search": "Search products",
+      "allStores": "All senders",
+      "noMatch": "No products match",
+      "noMatchText": "Try other words or another sender.",
+      "confirm": {
+        "approveTitle": "Approve this product?",
+        "approveText": "{name} goes live with {by}'s offers.",
+        "approveOwnText": "{name} goes live in the store.",
+        "hideTitle": "Hide this product?",
+        "hideText": "{name} leaves the store and search. Its offers stay.",
+        "showTitle": "Show this product again?",
+        "showText": "{name} comes back to the store and search.",
+        "colorApproveTitle": "Approve {label}?",
+        "colorApproveText": "Buyers see it, and the offers on it go live.",
+        "colorRejectTitle": "Reject {label}?",
+        "colorRejectText": "The color leaves the product with its variants and offers. This can't be undone.",
+        "saveTitle": "Save changes?",
+        "saveText": "The product page shows them at once.",
+        "saveApproveText": "It is saved and goes live with the seller's offers."
+      }
     }
   }
 }

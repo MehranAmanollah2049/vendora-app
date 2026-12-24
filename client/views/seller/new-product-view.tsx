@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { EmptyState } from "~/components/empty-state";
 import { FieldError } from "~/components/field-error";
 import { Swap } from "~/components/swap";
-import { SELLER_NAV } from "~/config/nav";
+import { ADMIN_NAV, SELLER_NAV } from "~/config/nav";
 import { Link, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import type { Locale } from "~/i18n/routing";
@@ -67,8 +67,16 @@ const KEYS = [
  * check), Back and Continue under it on desktop and in a fixed bottom bar on
  * phones. The product is sent "In review"; admins decide (10C).
  */
-export function NewProductView({ editId }: { editId?: string }) {
-  return editId ? <EditSubmission id={editId} /> : <Wizard />;
+export function NewProductView({
+  editId,
+  admin = false,
+}: {
+  editId?: string;
+  /** The admin panel's "Add a product": live at once with Vendora's offers
+   * (PRD §4.1, D26). */
+  admin?: boolean;
+}) {
+  return editId ? <EditSubmission id={editId} /> : <Wizard admin={admin} />;
 }
 
 /**
@@ -126,8 +134,10 @@ function EditSubmission({ id }: { id: string }) {
 function Wizard({
   initial = EMPTY_DRAFT,
   edit,
+  admin = false,
 }: {
   initial?: Draft;
+  admin?: boolean;
   /** Sending it again: the submission and why it was rejected. */
   edit?: { id: string; reason: string | null };
 }) {
@@ -141,12 +151,17 @@ function Wizard({
   const [duplicates, setDuplicates] = useState<ProductHead[]>();
   const { data: form, isPending: formPending } = useCategoryForm(
     draft.category,
+    admin,
   );
-  const check = useCheckProduct();
-  const create = useCreateProduct();
+  const check = useCheckProduct(admin);
+  const create = useCreateProduct(admin);
   const resubmit = useResubmitProduct(edit?.id ?? "");
   const send = edit ? resubmit : create;
-  const home = edit ? SELLER_NAV.products.href : SELLER_NAV.sell.href;
+  const home = admin
+    ? ADMIN_NAV.products.href
+    : edit
+      ? SELLER_NAV.products.href
+      : SELLER_NAV.sell.href;
 
   const update = (patch: Partial<Draft>) =>
     setDraft((d) => ({ ...d, ...patch }));
@@ -217,7 +232,7 @@ function Wizard({
     }
     send.mutate(toBody(form!, draft), {
       onSuccess: () => {
-        toast.success(t("sent"));
+        toast.success(t(admin ? "published" : "sent"));
         router.push(home);
       },
       onError: onServerError,
@@ -249,7 +264,7 @@ function Wizard({
       loading={waiting && step === STEPS}
       onClick={next}
     >
-      {step === STEPS ? t("send") : t("continue")}
+      {step === STEPS ? t(admin ? "publish" : "send") : t("continue")}
     </Button>
   );
 

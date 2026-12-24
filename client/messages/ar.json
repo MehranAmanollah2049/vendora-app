@@ -1205,6 +1205,16 @@
           "title": "{store}: {code}، {type, select, percent {خصم {value}٪} other {خصم {value, number, ::currency/USD .00/w}}}",
           "body": "{min, plural, =0 {على أي طلب} other {على الطلبات فوق {min, number, ::currency/USD .00/w}}}{ends, plural, =0 {.} other {، حتى {ends, date, ::MMMd}.}}"
         }
+      },
+      "product": {
+        "approved": {
+          "title": "منتجك نشط",
+          "body": "تمت الموافقة على {product}. عروضك عليه نشطة."
+        },
+        "rejected": {
+          "title": "لم تتم الموافقة على منتجك",
+          "body": "اطّلع على السبب في منتجاتي، وأصلح {product} وأرسله مجددًا."
+        }
       }
     }
   },
@@ -2020,7 +2030,9 @@
       "notEditable": "لا يمكن تعديل هذا المنتج",
       "notEditableText": "رُوجع مسبقًا، أو ليس لك.",
       "toProducts": "العودة إلى منتجاتي",
-      "rejectedBecause": "سبب الرفض:"
+      "rejectedBecause": "سبب الرفض:",
+      "published": "نُشر. نشط مع عروض فيندورا.",
+      "publish": "نشر"
     },
     "offers": {
       "title": "عروضي",
@@ -2681,6 +2693,144 @@
       },
       "status": "الحالة",
       "allStatuses": "كل الحالات"
+    },
+    "products": {
+      "title": "المنتجات",
+      "intro": "الكتالوج المشترك. منتجات البائعين الجديدة تنتظرك هنا.",
+      "add": "إضافة منتج",
+      "tabsLabel": "حالة المنتج",
+      "tabs": {
+        "pending": "قيد المراجعة",
+        "approved": "نشط",
+        "rejected": "مرفوض",
+        "hidden": "مخفي"
+      },
+      "loadFailed": "تعذّر تحميل المنتجات",
+      "loadFailedOne": "تعذّر تحميل هذا المنتج",
+      "retry": "حاول مجددًا",
+      "emptyQueue": "لا شيء للمراجعة",
+      "emptyQueueText": "تظهر هنا منتجات البائعين الجديدة.",
+      "empty": "لا منتجات هنا",
+      "emptyText": "تنتقل المنتجات إلى هنا عند تغيّر حالتها.",
+      "byAdmin": "مدير فيندورا",
+      "seller": "بائع",
+      "admin": "مدير",
+      "newColors": "{count, plural, one {لون جديد} two {لونان جديدان} few {# ألوان جديدة} many {# لونًا جديدًا} other {# لون جديد}}",
+      "cols": {
+        "product": "المنتج",
+        "by": "أضافه",
+        "sent": "الإرسال",
+        "offers": "العروض",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "offerCount": "{count, plural, =0 {لا عروض} one {عرض واحد} two {عرضان} few {# عروض} many {# عرضًا} other {# عرض}}",
+      "open": "فتح {name}",
+      "menu": "إجراءات {name}",
+      "hidden": "أُخفي المنتج من المتجر",
+      "shown": "عاد المنتج للظهور",
+      "show": "إظهار مجددًا",
+      "merge": {
+        "title": "دمج في منتج آخر",
+        "text": "سيُحوَّل {name} إلى المنتج الذي تختاره.",
+        "target": "الدمج في",
+        "sellers": "{count, plural, =0 {لا بائعين} one {بائع واحد} two {بائعان} few {# بائعين} many {# بائعًا} other {# بائع}}",
+        "none": "لا منتجات مشابهة للدمج.",
+        "ok": "دمج",
+        "cancel": "إلغاء",
+        "done": "تم الدمج. الروابط القديمة تفتح {name} الآن.",
+        "variants": "الأنواع",
+        "newOn": "{label} (جديد في الهدف)",
+        "note": "تنتقل العروض والتقييمات والأسئلة والمفضلات إلى {name}. إن كان متجر يبيع النوع نفسه هناك، يبقى العرض ذو المخزون الأكبر ويُوقف الآخر."
+      },
+      "hide": "إخفاء",
+      "edit": "تعديل",
+      "status": {
+        "inReview": "قيد المراجعة",
+        "live": "نشط",
+        "rejected": "مرفوض",
+        "hidden": "مخفي",
+        "merged": "مدمج",
+        "newColor": "لون قيد المراجعة"
+      },
+      "reject": {
+        "title": "رفض هذا المنتج؟",
+        "text": "أخبرهم بالسبب. سيرونه ويمكنهم الإصلاح وإعادة الإرسال.",
+        "presets": {
+          "watermark": "الصور عليها علامة مائية أو نص.",
+          "duplicate": "المنتج موجود في الكتالوج. بِعه من المنتج الموجود.",
+          "specs": "المواصفات ناقصة أو خاطئة."
+        },
+        "reason": "السبب",
+        "placeholder": "اكتب ما الخطأ وكيف يُصلح.",
+        "tooShort": "اكتب {count} أحرف على الأقل.",
+        "ok": "رفض",
+        "cancel": "إلغاء",
+        "done": "رُفض. سيصلهم السبب بإشعار."
+      },
+      "review": "مراجعة المنتج",
+      "one": "المنتج",
+      "all": "كل المنتجات",
+      "sentBy": "أرسله {by} · {date}",
+      "approved": "تمت الموافقة. عروض {by} نشطة.",
+      "approvedOwn": "تمت الموافقة. المنتج نشط.",
+      "dupWarn": "يبدو أن هذا المنتج موجود في الكتالوج.",
+      "dupWarnText": "ادمجه لينضم عرض {by} إلى الصفحة الموجودة، أو ارفضه.",
+      "decision": "القرار",
+      "approve": "موافقة",
+      "editFirst": "عدّل أولًا",
+      "rejectAction": "رفض",
+      "decideFine": "الموافقة تنشره مع عروض البائع. الرفض يحتاج سببًا يراه البائع.",
+      "manage": "الإدارة",
+      "rejectedBecause": "مرفوض: {reason}",
+      "product": "المنتج",
+      "cover": "الغلاف",
+      "from": "من {price}",
+      "inStock": "{count, plural, =0 {غير متوفر} other {# متوفر}}",
+      "variantCount": "{count, plural, one {نوع واحد} two {نوعان} few {# أنواع} many {# نوعًا} other {# نوع}}",
+      "specs": "المواصفات",
+      "colorsAndText": "الألوان والوصف",
+      "description": "الوصف",
+      "colorApproved": "تمت الموافقة على اللون. عروضه نشطة.",
+      "colorRejected": "رُفض اللون وأُزيل.",
+      "colorBy": "من {store}، قيد المراجعة",
+      "languages": "اللغات",
+      "dupTitle": "فحص التكرار",
+      "dupSub": "نفس العلامة والفئة",
+      "noDup": "لا منتجات مشابهة",
+      "noDupText": "لا شيء في الكتالوج يشبهه.",
+      "match": "تطابق {pct}٪",
+      "mergeShort": "دمج",
+      "editTitle": "تعديل المنتج",
+      "editIntro": "تظهر تغييرات {name} في صفحته فورًا.",
+      "save": "حفظ التغييرات",
+      "saveApprove": "حفظ وموافقة",
+      "saved": "حُفظت التغييرات",
+      "savedApproved": "حُفظ ووُوفق عليه. المنتج نشط.",
+      "mergeInto": "دمج في منتج آخر…",
+      "sellers": "{count, plural, =0 {لا بائعين} one {بائع واحد} two {بائعان} few {# بائعين} many {# بائعًا} other {# بائع}}",
+      "cancelAction": "إلغاء",
+      "undo": "تراجع",
+      "search": "ابحث في المنتجات",
+      "allStores": "كل المرسلين",
+      "noMatch": "لا منتجات مطابقة",
+      "noMatchText": "جرّب كلمات أخرى أو مرسلًا آخر.",
+      "confirm": {
+        "approveTitle": "الموافقة على هذا المنتج؟",
+        "approveText": "يُنشر {name} مع عروض {by}.",
+        "approveOwnText": "يُنشر {name} في المتجر.",
+        "hideTitle": "إخفاء هذا المنتج؟",
+        "hideText": "يخرج {name} من المتجر والبحث. تبقى عروضه.",
+        "showTitle": "إظهار هذا المنتج مجددًا؟",
+        "showText": "يعود {name} إلى المتجر والبحث.",
+        "colorApproveTitle": "الموافقة على {label}؟",
+        "colorApproveText": "يراه المشترون وتُنشر العروض عليه.",
+        "colorRejectTitle": "رفض {label}؟",
+        "colorRejectText": "يُزال اللون من المنتج مع أنواعه وعروضه. لا يمكن التراجع.",
+        "saveTitle": "حفظ التغييرات؟",
+        "saveText": "تظهر في صفحة المنتج فورًا.",
+        "saveApproveText": "يُحفظ ويُنشر مع عروض البائع."
+      }
     }
   }
 }

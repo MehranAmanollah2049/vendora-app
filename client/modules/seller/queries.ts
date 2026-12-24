@@ -195,12 +195,18 @@ export function useSellerDashboard(days: DashboardDays) {
 }
 
 /** What the new product wizard asks for a leaf category. */
-export function useCategoryForm(slug: string | null) {
+/** The wizard's form for a leaf; `admin`: the admin panel's (PRD D26). */
+export function useCategoryForm(slug: string | null, admin = false) {
+  const allowed = useHasStore();
+  const isAdmin = useIsAdmin();
   const query = useQuery({
     queryKey: sellerKeys.categoryForm(slug ?? "", useLocale()),
     queryFn: ({ signal }) =>
-      api.get<CategoryForm>(`/seller/categories/${slug}`, { signal }),
-    enabled: useHasStore() && !!slug,
+      api.get<CategoryForm>(
+        admin ? `/admin/categories/${slug}/form` : `/seller/categories/${slug}`,
+        { signal },
+      ),
+    enabled: (admin ? isAdmin : allowed) && !!slug,
     meta: PERSONAL,
     staleTime: 5 * 60_000,
   });
@@ -211,13 +217,18 @@ export function useCategoryForm(slug: string | null) {
 export const uploadProductPhoto = async (file: File) =>
   (await api.upload<{ url: string }>("/uploads/images?kind=product", file)).url;
 
+/** Where the wizard sends: the seller's review, or an admin's product that
+ * goes live with Vendora's offers. */
+const productsPath = (admin: boolean) =>
+  admin ? "/admin/products" : "/seller/products";
+
 /** The duplicate check before sending (`dryRun`): writes nothing. */
-export function useCheckProduct() {
+export function useCheckProduct(admin = false) {
   return useMutation({
     mutationFn: async (body: NewProduct) =>
       (
         await api.post<{ meta: { possibleDuplicates: ProductHead[] } }>(
-          "/seller/products?dryRun=1",
+          `${productsPath(admin)}?dryRun=1`,
           body,
           { envelope: true },
         )
@@ -225,14 +236,16 @@ export function useCheckProduct() {
   });
 }
 
-/** Sends a new product for review. */
-export function useCreateProduct() {
+/** Sends a new product for review, or, as an admin, live. */
+export function useCreateProduct(admin = false) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: NewProduct) =>
-      api.post<SubmittedProduct>("/seller/products", body),
+      api.post<SubmittedProduct>(productsPath(admin), body),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+      queryClient.invalidateQueries({
+        queryKey: admin ? adminKeys.all : sellerKeys.all,
+      }),
   });
 }
 

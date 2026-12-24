@@ -8,7 +8,7 @@ import {
   parseAsStringLiteral,
   useQueryStates,
 } from "nuqs";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
@@ -77,6 +77,9 @@ export function AdminOrdersView() {
   );
   const { data, isPending, isError, isFetching } = query;
   const meta = data?.pages[0]?.meta;
+  // A tab's counts stay while another tab loads: the tabs never jump.
+  const [counts, setCounts] = useState(meta?.counts);
+  if (meta?.counts && meta.counts !== counts) setCounts(meta.counts);
   const rows = data?.pages.flatMap((p) => p.data) ?? [];
   const panel = useRef<HTMLElement>(null);
   const state = isError
@@ -176,7 +179,7 @@ export function AdminOrdersView() {
                 <TabButton
                   key={value}
                   value={value}
-                  count={meta?.counts[value]}
+                  count={counts?.[value]}
                   label={t(`tabs.${value}`)}
                 />
               ))}

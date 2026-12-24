@@ -1,6 +1,13 @@
 // Written from PRD §7.3 (Admin). Money is integer cents.
 import type { OrderDetail, PaymentMethod } from "~/modules/orders/types";
-import type { DashboardDays } from "~/modules/seller/types";
+import type { L10nValue } from "~/components/l10n-field";
+import type { Locale } from "~/i18n/routing";
+import type { ProductSpec } from "~/modules/products/types";
+import type {
+  DashboardDays,
+  NewProduct,
+  ProductHead,
+} from "~/modules/seller/types";
 
 /** How many wait, and since when the oldest (ISO) waits. */
 export type Queue = { count: number; oldest: string | null };
@@ -122,3 +129,87 @@ export type AdminOrder = Omit<OrderDetail, "paymentUrl" | "shipments"> & {
     commission: number;
   })[];
 };
+
+/** The Products tabs: In review first (PRD §12.8). */
+export const PRODUCT_TABS = [
+  "pending",
+  "approved",
+  "rejected",
+  "hidden",
+] as const;
+export type ProductTab = (typeof PRODUCT_TABS)[number];
+
+/** `GET /admin/products?status&page`. */
+export type AdminProductRow = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  brand: string | null;
+  category: string;
+  status: ProductTab;
+  reason: string | null;
+  /** The store that sent it; `null` for an admin's own. */
+  by: { name: string; logo: string | null; isPlatform: boolean } | null;
+  /** Seller colors in review. */
+  newColors: number;
+  offerCount: number;
+  createdAt: string;
+};
+
+export type AdminProductsMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: Record<ProductTab, number>;
+  /** The stores that sent products, for the filter. */
+  stores: { id: string; name: string }[];
+};
+
+/** `GET /admin/products/:id`: the review page. */
+export type AdminProduct = Omit<
+  AdminProductRow,
+  "status" | "category" | "by" | "image"
+> & {
+  status: ProductTab | "merged";
+  /** From the top down to the leaf. */
+  category: string[];
+  images: string[];
+  by:
+    | (NonNullable<AdminProductRow["by"]> & {
+        owner: { name: string; avatarUrl: string | null } | null;
+      })
+    | null;
+  specs: (ProductSpec | { key: string; name: string; type: "missing" })[];
+  colors: {
+    value: string;
+    label: string;
+    hex: string | null;
+    status: "pending" | "approved";
+    store: string | null;
+  }[];
+  description: string;
+  languages: Locale[];
+  offers: { variants: number; price: number | null; stock: number };
+  duplicates: (ProductHead & { match: number })[];
+  variants: {
+    attrs: Record<string, string>;
+    label: string;
+    hex: string | null;
+  }[];
+  editable: {
+    category: string;
+    brand: string | null;
+    title: L10nValue;
+    description: L10nValue;
+    images: string[];
+    specs: Record<string, string | number | boolean | string[]>;
+  };
+};
+
+/** `PATCH /admin/products/:id`. */
+export type ProductEdit = Pick<
+  NewProduct,
+  "brand" | "title" | "description" | "images" | "specs"
+>;

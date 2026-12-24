@@ -1,7 +1,9 @@
 import {
   keepPreviousData,
   useInfiniteQuery,
+  useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
@@ -11,8 +13,15 @@ import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
 import type { DashboardDays } from "~/modules/seller/types";
 
+import { sellerKeys } from "~/modules/seller/queries";
+
 import type {
   AdminDashboard,
+  AdminProduct,
+  AdminProductRow,
+  AdminProductsMeta,
+  ProductEdit,
+  ProductTab,
   AdminOrder,
   AdminOrderRow,
   AdminOrdersMeta,
@@ -35,6 +44,16 @@ export const adminKeys = {
   ) => ["admin", "orders", "list", view, q, store, status, page] as const,
   order: (id: string, locale: string) =>
     ["admin", "orders", "one", locale, id] as const,
+  products: ["admin", "products"] as const,
+  productList: (
+    tab: ProductTab,
+    q: string,
+    store: string,
+    page: number | "all",
+    locale: string,
+  ) => ["admin", "products", "list", tab, q, store, page, locale] as const,
+  product: (id: string, locale: string) =>
+    ["admin", "products", "one", id, locale] as const,
 };
 
 /** Only admins may ask (PRD §2). */
@@ -117,4 +136,92 @@ export function useAdminOrder(id: string) {
     meta: PERSONAL,
   });
   return useHydrationSafe(query);
+}
+
+/** One tab of Products: a page on desktop, every page so far on phones
+ * (`null`), as the orders. */
+export function useAdminProducts(
+  tab: ProductTab,
+  q: string,
+  store: string,
+  page: number | null,
+  on: boolean,
+) {
+  const locale = useLocale();
+  return useInfiniteQuery({
+    queryKey: adminKeys.productList(tab, q, store, page ?? "all", locale),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<AdminProductRow, AdminProductsMeta>(
+        `/admin/products?${new URLSearchParams({
+          status: tab,
+          ...(q && { q }),
+          ...(store && { store }),
+          page: String(pageParam),
+        })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === tab ? previous : undefined,
+  });
+}
+
+export function useAdminProduct(id: string | null) {
+  const query = useQuery({
+    queryKey: adminKeys.product(id ?? "", useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<AdminProduct>(`/admin/products/${id}`, { signal }),
+    enabled: useIsAdmin() && !!id,
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+export type ProductAction =
+  | { kind: "approve" | "hide" | "unhide" | "reopen" }
+  | { kind: "reject"; reason: string }
+  | { kind: "merge"; intoId: string }
+  | { kind: "color"; value: string; approve: boolean | "reopen" }
+  | { kind: "edit"; body: ProductEdit };
+
+/** Every decision on a product; the lists, the frame's counts and the
+ * storefront's copy refetch. */
+export function useProductAction(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: ProductAction) => {
+      const path = `/admin/products/${id}`;
+      switch (action.kind) {
+        case "edit":
+          return api.patch<void>(path, action.body);
+        case "color":
+          return api.post<void>(
+            `${path}/colors/${action.value}/${
+              action.approve === "reopen"
+                ? "reopen"
+                : action.approve
+                  ? "approve"
+                  : "reject"
+            }`,
+          );
+        case "reject":
+          return api.post<void>(`${path}/reject`, { reason: action.reason });
+        case "merge":
+          return api.post<void>(`${path}/merge`, { intoId: action.intoId });
+        default:
+          return api.post<void>(`${path}/${action.kind}`);
+      }
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.products }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
+        queryClient.invalidateQueries({ queryKey: sellerKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]),
+  });
 }
