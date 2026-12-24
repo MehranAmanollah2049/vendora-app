@@ -1,6 +1,9 @@
+import type { Locale } from "../../lib/locale.js";
+import type { PublicSpec } from "../catalog/product-detail.types.js";
 import type { OrderFields } from "../orders/order.model.js";
 import type { OrderDetail } from "../orders/order.types.js";
 import type { ShipmentFields } from "../orders/shipment.model.js";
+import type { ProductHead } from "../seller/seller.types.js";
 
 /** A waiting queue (PRD §4.13): how many, and since when the oldest waits. */
 export type Queue = { count: number; oldest: string | null };
@@ -84,4 +87,73 @@ export type AdminOrder = Omit<OrderDetail, "paymentUrl" | "shipments"> & {
   buyer: { name: string; avatarUrl: string | null };
   commission: number;
   shipments: (OrderDetail["shipments"][number] & { commission: number })[];
+};
+
+/** The Products tabs (PRD §12.8): `pending` also holds live products with a
+ * seller color in review (§4.2). */
+export const ADMIN_PRODUCT_TABS = [
+  "pending",
+  "approved",
+  "rejected",
+  "hidden",
+] as const;
+export type AdminProductTab = (typeof ADMIN_PRODUCT_TABS)[number];
+
+/** Who sent a product: its store, `null` for an admin's own. */
+export type AdminProductBy = {
+  name: string;
+  logo: string | null;
+  isPlatform: boolean;
+} | null;
+
+/** A row of `GET /admin/products`. */
+export type AdminProductRow = {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  brand: string | null;
+  category: string;
+  status: "pending" | "approved" | "rejected" | "hidden";
+  /** Why it was rejected. */
+  reason: string | null;
+  by: AdminProductBy;
+  /** Seller colors waiting for an admin. */
+  newColors: number;
+  /** Active offers. */
+  offerCount: number;
+  createdAt: string;
+};
+
+/** `GET /admin/products/:id`: the review page. */
+export type AdminProduct = Omit<
+  AdminProductRow,
+  "status" | "category" | "by" | "image"
+> & {
+  status: AdminProductRow["status"] | "merged";
+  /** From the top down to the leaf. */
+  category: string[];
+  images: string[];
+  by:
+    | (NonNullable<AdminProductBy> & {
+        owner: { name: string; avatarUrl: string | null } | null;
+      })
+    | null;
+  /** Every spec of the leaf, in its order; `missing` when not filled. */
+  specs: (PublicSpec | { key: string; name: string; type: "missing" })[];
+  /** The colors its variants use; seller colors with their review status. */
+  colors: {
+    value: string;
+    label: string;
+    hex: string | null;
+    status: "pending" | "approved";
+    /** The store that named it; `null` for the category's own. */
+    store: string | null;
+  }[];
+  description: string;
+  /** The languages title and description are written in. */
+  languages: Locale[];
+  /** The offers waiting or live on it: variants, lowest price, units. */
+  offers: { variants: number; price: number | null; stock: number };
+  duplicates: (ProductHead & { match: number })[];
 };

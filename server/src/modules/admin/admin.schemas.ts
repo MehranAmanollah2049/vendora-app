@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { SHIPMENT_STATUSES } from "../orders/shipment.model.js";
+import { newProductBody } from "../seller/seller.schemas.js";
+import { ADMIN_PRODUCT_TABS } from "./admin.types.js";
 
 const page = z
   .string()
@@ -38,3 +40,40 @@ export type AdminShipmentsQuery = z.infer<typeof adminShipmentsQuery>;
 export const orderParams = z.strictObject({
   id: z.string().regex(/^[0-9a-f]{24}$/i, "Must be an id"),
 });
+
+export const adminProductsQuery = z.strictObject({
+  status: z.enum(ADMIN_PRODUCT_TABS).default("pending"),
+  page,
+});
+export type AdminProductsQuery = z.infer<typeof adminProductsQuery>;
+
+/** Why a submission is rejected: the seller reads it (PRD §12.7). */
+export const rejectBody = z.strictObject({
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Use at least 3 characters")
+    .max(300, "Use at most 300 characters"),
+});
+export type RejectInput = z.infer<typeof rejectBody>;
+
+export const mergeBody = z.strictObject({
+  intoId: z.string().regex(/^[0-9a-f]{24}$/i, "Must be an id"),
+});
+export type MergeInput = z.infer<typeof mergeBody>;
+
+export const colorParams = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{24}$/i, "Must be an id"),
+  value: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Must be a color"),
+});
+
+/** `PATCH /admin/products/:id`: the product's own fields (PRD §4.1); the
+ * category and the variants stay. */
+export const productEditBody = newProductBody.pick({
+  brand: true,
+  title: true,
+  description: true,
+  images: true,
+  specs: true,
+});
+export type ProductEditInput = z.infer<typeof productEditBody>;

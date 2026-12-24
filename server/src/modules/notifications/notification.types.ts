@@ -60,6 +60,12 @@ export type NotificationContent =
       params: { number: string };
     }
   | {
+      /** To the seller who sent the product, once an admin decides (10C). */
+      category: "seller";
+      type: "product.approved" | "product.rejected";
+      params: { product: string };
+    }
+  | {
       /** To the owner of the store that sends it. */
       category: "seller";
       type: "shipment.created";

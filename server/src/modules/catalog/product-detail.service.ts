@@ -153,8 +153,13 @@ export async function productDetail(
             label: localize(o.label, locale),
             hex: o.hex ?? null,
           })),
-          // Taken off the category's list since.
-          ...[...used].map((value) => ({ value, label: value, hex: null })),
+          // Seller colors (PRD §4.2), or options taken off the list since.
+          ...[...used].map((value) => {
+            const own = product.colors.find((c) => c.value === value);
+            return own
+              ? { value, label: localize(own.label, locale), hex: own.hex }
+              : { value, label: value, hex: null };
+          }),
         ],
       };
     }),

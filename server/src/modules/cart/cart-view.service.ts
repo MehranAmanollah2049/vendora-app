@@ -28,7 +28,7 @@ export async function offersOf(ids: CartItem["offerId"][]) {
   const offers = await Offer.find({ _id: trusted({ $in: ids }) }).lean();
   const [products, stores] = await Promise.all([
     Product.find({ _id: trusted({ $in: offers.map((o) => o.productId) }) })
-      .select("title slug images categoryId brandId variantAxes status")
+      .select("title slug images categoryId brandId variantAxes status colors")
       .lean(),
     Store.find({ _id: trusted({ $in: offers.map((o) => o.storeId) }) })
       .select("name slug isPlatform logo status")

@@ -12,21 +12,21 @@ import { readSettings } from "../settings/settings.service.js";
 import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
 import { Withdrawal } from "../wallet/withdrawal.model.js";
+import { IN_REVIEW } from "./products.service.js";
 import type { AdminDashboard, AdminSummary, Queue } from "./admin.types.js";
 
 const TOP_STORES = 5;
 
 /** The waiting items of some collections, as one queue. */
-async function queue(models: Model<{ createdAt: Date }>[]): Promise<Queue> {
+async function queue(
+  models: Model<{ createdAt: Date }>[],
+  waiting: Record<string, unknown> = { status: "pending" },
+): Promise<Queue> {
   const parts = await Promise.all(
     models.map(async (m) => {
       const [count, oldest] = await Promise.all([
-        m.countDocuments({ status: "pending" }),
-        m
-          .findOne({ status: "pending" })
-          .sort({ createdAt: 1 })
-          .select("createdAt")
-          .lean(),
+        m.countDocuments(waiting),
+        m.findOne(waiting).sort({ createdAt: 1 }).select("createdAt").lean(),
       ]);
       return { count, oldest: oldest?.createdAt };
     }),
@@ -47,7 +47,7 @@ export async function adminSummary(): Promise<AdminSummary> {
     await Promise.all([
       readSettings(),
       queue([as(Request)]),
-      queue([as(Product)]),
+      queue([as(Product)], IN_REVIEW),
       queue([as(Suggestion)]),
       queue([as(Review), as(Question), as(Answer)]),
       queue([as(Withdrawal)]),

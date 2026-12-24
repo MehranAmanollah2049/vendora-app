@@ -7,7 +7,10 @@ import { withInherited } from "./product-detail.service.js";
 import type { ProductFields } from "./product.types.js";
 import { Variant } from "./variant.model.js";
 
-type ProductPart = Pick<ProductFields, "categoryId" | "variantAxes" | "images">;
+type ProductPart = Pick<
+  ProductFields,
+  "categoryId" | "variantAxes" | "images" | "colors"
+>;
 
 /** Loads what naming the variants of `entries` needs, once, and returns how
  * to show one: its label ("Black · 256 GB"), its color and its photo. */
@@ -39,7 +42,10 @@ export async function describeVariants(
       const value = variant?.attrs[key];
       if (value === undefined) return [];
       const def = defsOf.get(String(product.categoryId))?.get(key);
-      const option = def?.options?.find((o) => o.value === value);
+      // A category option, or a seller color (PRD §4.2).
+      const option =
+        def?.options?.find((o) => o.value === value) ??
+        product.colors.find((c) => c.value === value);
       const label = option ? localize(option.label, locale) : value;
       return [{ label: localizeDigits(label, locale), hex: option?.hex }];
     });

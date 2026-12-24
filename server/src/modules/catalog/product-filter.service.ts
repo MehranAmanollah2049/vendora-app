@@ -4,6 +4,7 @@ import { localize, type L10n, type Locale } from "../../lib/locale.js";
 import { Store } from "../stores/store.model.js";
 import { Brand } from "./brand.model.js";
 import { Category } from "./category.model.js";
+import { nearestByHue } from "./color-hue.js";
 import type { AttributeDef } from "./category.types.js";
 import { availableOf, Offer } from "./offer.model.js";
 import { cardOffers } from "./product-card.service.js";
@@ -119,6 +120,7 @@ async function loadRows(
         brandId: 1,
         specs: 1,
         variantAxes: 1,
+        colors: 1,
         stats: 1,
         createdAt: 1,
       },
@@ -148,17 +150,27 @@ async function loadRows(
   return products.flatMap((p, i) => {
     const own = offersOf.get(String(p._id));
     if (!own) return [];
+    const category = categories.get(String(p.categoryId));
+    const palette = category?.attributes.get("color")?.options ?? [];
+    /** A seller color counts as the category color nearest it (PRD §4.2). */
+    const filtered = (attrs: Record<string, string>) => {
+      const added =
+        attrs.color && p.colors.find((c) => c.value === attrs.color);
+      if (!added || palette.some((o) => o.value === added.value)) return attrs;
+      const near = nearestByHue(added.hex, palette);
+      return near ? { ...attrs, color: near.value } : attrs;
+    };
     return {
       ...p,
       brand: String(p.brandId),
-      category: categories.get(String(p.categoryId)),
+      category,
       card: cards[i]!,
       offers: own.map((o) => ({
         store: String(o.storeId),
         inStock: availableOf(o) > 0,
         fast: availableOf(o) > 0 && o.shipsInDays <= 1,
         warranty: o.warranty.months > 0,
-        attrs: attrsOf.get(String(o.variantId)) ?? {},
+        attrs: filtered(attrsOf.get(String(o.variantId)) ?? {}),
       })),
     };
   });

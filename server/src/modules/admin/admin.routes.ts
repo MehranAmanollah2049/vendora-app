@@ -4,6 +4,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  categoryFormController,
   sellerCancelController,
   shipmentController,
   shipmentStatusController,
@@ -12,7 +13,11 @@ import {
   trackingNumberController,
 } from "../seller/seller.controller.js";
 import {
+  categoryParams,
   dashboardQuery,
+  newProductBody,
+  newProductQuery,
+  productParams,
   sellerCancelBody,
   shipmentParams,
   shipmentsQuery,
@@ -21,11 +26,27 @@ import {
 } from "../seller/seller.schemas.js";
 import {
   adminOrdersQuery,
+  adminProductsQuery,
   adminShipmentsQuery,
+  colorParams,
+  mergeBody,
   orderParams,
+  productEditBody,
+  rejectBody,
 } from "./admin.schemas.js";
 import {
+  approveColorController,
+  approveProductController,
+  createProductController,
   dashboardController,
+  editProductController,
+  hideProductController,
+  mergeProductController,
+  productController,
+  productsController,
+  rejectColorController,
+  rejectProductController,
+  unhideProductController,
   orderController,
   ordersController,
   shipmentsController,
@@ -110,4 +131,72 @@ adminRoutes.get(
   "/admin/vendora/tracking-number",
   ...admin,
   trackingNumberController,
+);
+
+// Catalog → Products (10C, PRD §4.1).
+const P = "/admin/products";
+
+adminRoutes.get(
+  P,
+  ...admin,
+  validate({ query: adminProductsQuery }),
+  productsController,
+);
+
+adminRoutes.get(
+  `${P}/:id`,
+  ...admin,
+  validate({ params: productParams }),
+  productController,
+);
+
+// The seller wizard, for Vendora (PRD D26): its form and the new product.
+adminRoutes.get(
+  "/admin/categories/:slug/form",
+  ...admin,
+  validate({ params: categoryParams }),
+  categoryFormController,
+);
+
+adminRoutes.post(
+  P,
+  ...vendora,
+  validate({ query: newProductQuery, body: newProductBody }),
+  createProductController,
+);
+
+adminRoutes.patch(
+  `${P}/:id`,
+  ...admin,
+  validate({ params: productParams, body: productEditBody }),
+  editProductController,
+);
+
+for (const [action, handler, body] of [
+  ["approve", approveProductController],
+  ["reject", rejectProductController, rejectBody],
+  ["hide", hideProductController],
+  ["unhide", unhideProductController],
+  ["merge", mergeProductController, mergeBody],
+] as const) {
+  adminRoutes.post(
+    `${P}/:id/${action}`,
+    ...admin,
+    validate({ params: productParams, ...(body && { body }) }),
+    handler,
+  );
+}
+
+adminRoutes.post(
+  `${P}/:id/colors/:value/approve`,
+  ...admin,
+  validate({ params: colorParams }),
+  approveColorController,
+);
+
+adminRoutes.post(
+  `${P}/:id/colors/:value/reject`,
+  ...admin,
+  validate({ params: colorParams }),
+  rejectColorController,
 );

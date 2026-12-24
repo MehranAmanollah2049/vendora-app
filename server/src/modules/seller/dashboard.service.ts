@@ -165,7 +165,7 @@ export async function sellerDashboard(
 
   const [products, orders] = await Promise.all([
     Product.find({ _id: trusted({ $in: low.map((o) => o.productId) }) })
-      .select("title images categoryId variantAxes")
+      .select("title images categoryId variantAxes colors")
       .lean(),
     Order.find({ _id: trusted({ $in: latest.map((s) => s.orderId) }) })
       .select("number")
