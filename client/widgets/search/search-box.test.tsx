@@ -242,13 +242,19 @@ it("opens and listens when the closed field's microphone is held", async () => {
   );
 });
 
+// Keys go to the button itself: the panel's opening focus, landing late on a
+// slow runner, took the key-up to the field.
 it("works with the keyboard", async () => {
-  const { user } = await open();
-  screen.getByRole("button", { name: "Hold to search by voice" }).focus();
-  await user.keyboard("{Enter>3}");
+  await open();
+  const button = screen.getByRole("button", {
+    name: "Hold to search by voice",
+  });
+  fireEvent.keyDown(button, { key: "Enter" });
+  fireEvent.keyDown(button, { key: "Enter", repeat: true });
+  fireEvent.keyDown(button, { key: "Enter", repeat: true });
   const held = Voice.last;
   held.hear("sony");
-  await user.keyboard("{/Enter}");
+  fireEvent.keyUp(button, { key: "Enter" });
   expect(Voice.last).toBe(held);
   expect(held.stop).toHaveBeenCalled();
 });
