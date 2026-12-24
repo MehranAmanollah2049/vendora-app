@@ -116,8 +116,10 @@ Branch `feat/10g-admin-brands` · PR `Brands`
 
 Boards: `AdminBrands`, `AdminBrandsEmpty`, `MobileAdminBrands`, `MobileAdminBrandsEmpty`
 
-- [ ] **10G.1** `server`: Brands CRUD, featured order.
-- [ ] **10G.2** `client`: Brands table, form dialog with Translate all.
+- [x] **10G.1** `server`: Brands CRUD, featured order.
+- [x] **10G.2** `client`: Brands table, form dialog with Translate all.
+- [ ] `client`: the featured row can't be reordered by drag; "Feature on home" adds a brand at the end and "Remove from home" closes the gap (`featuredOrder` takes any place 1–16, so a drag list can come with Home content, 10N).
+- [ ] `server`: `Brand.categoryIds` is read nowhere (menus and filters use live products), so the admin API leaves it out and the Categories column shows the leaves its products sit in; drop the field or use it for the seller wizard's brand list (`new-product.service.ts` shortcut).
 
 **Done when:** a new brand shows in the brand index once it has live products.
 
@@ -143,10 +145,15 @@ Branch `feat/10i-admin-requests` · PR `Seller and admin requests`
 
 Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdminRequestsEmpty`
 
-- [ ] **10I.1** `server`: Approve (creates the store or the admin role) / reject with reason, notifications.
-- [ ] **10I.2** `client`: Waiting request cards, decided list with chevrons.
-- [ ] **10I.3** `server`: **Close-store requests** (`type: close_store`, PRD §4.23): approve deletes the store and everything only it owns (offers + price history, discount codes, store likes, products no other store sells with their variants, reviews, Q&A and list/visit entries), keeps orders/shipments/ledger as history, unsets `User.storeId`, notifies; refused with `409 STORE_BUSY` while a shipment is not `delivered`/`cancelled`. Reject needs a reason and notifies. One service function, so 11C reuses it.
-- [ ] **10I.4** `client`: Close-store requests in the same queue (type filter, a "Close store" card showing the store name and its open shipments), approve behind a red confirm that says what gets deleted, reject with reason.
+- [x] **10I.1** `server`: Approve (creates the store or the admin role) / reject with reason, notifications.
+- [x] **10I.2** `client`: Waiting request cards, decided list with chevrons.
+- [x] **10I.3** `server`: **Close-store requests** (`type: close_store`, PRD §4.23): approve deletes the store and everything only it owns (offers + price history, discount codes, store likes, products no other store sells with their variants, reviews, Q&A and list/visit entries), keeps orders/shipments/ledger as history, unsets `User.storeId`, notifies; refused with `409 STORE_BUSY` while a shipment is not `delivered`/`cancelled`. Reject needs a reason and notifies. One service function, so 11C reuses it.
+- [x] **10I.4** `client`: Close-store requests in the same queue (type filter, a "Close store" card showing the store name and its open shipments), approve behind a red confirm that says what gets deleted, reject with reason.
+
+- [ ] `client`: decided rows have no chevron yet: they open the user's page once 10J builds it.
+- [ ] `server` + `client`: an approval has no Undo (it opened a store, made an admin or deleted a store), so it asks in a confirm first; a rejection has Undo (`/reopen`).
+- [ ] `server`: a closed store's remaining available balance stays in its account (PRD §4.23 open question; proposal: pay it out as a simulated withdrawal on approval).
+- [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
 
 **Done when:** a request from 8K turns its user into a seller with a store, and a close-store request, once approved, removes the store from the site while its past orders stay readable.
 
