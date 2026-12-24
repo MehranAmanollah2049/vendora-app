@@ -2655,13 +2655,16 @@
     "auto": {
       "title": "Auto-process",
       "on": "On · {seconds} s",
+      "onIdle": "On",
       "off": "Off",
       "change": "Change",
       "moving": "{count, plural, one {# waiting item moves by itself} other {# waiting items move by themselves}}",
       "waiting": "Waiting items wait for you",
       "approvalIn": "Auto-approval in {time}",
       "stepIn": "Next step in {time}",
-      "nextIn": "Next in {time}"
+      "nextIn": "Next in {time}",
+      "approving": "Approving now…",
+      "movingNow": "Moving on now…"
     },
     "forbidden": {
       "title": "Admins only",

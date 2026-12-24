@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
 
 import { useNow } from "~/hooks/use-now";
 
@@ -9,7 +10,8 @@ import { EmptyState } from "~/components/empty-state";
 import { Link, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
-import { useAdminSummary } from "~/modules/admin/queries";
+import { api } from "~/lib/api-client";
+import { adminKeys, useAdminSummary } from "~/modules/admin/queries";
 import { Initials } from "~/modules/auth/components/initials";
 import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
@@ -342,12 +344,31 @@ export function BackLink({
 export const useAutoOn = () =>
   useAdminSummary().data?.autoProcess.enabled === true;
 
-/** "0:24" until `at`, every second. Never below 0:01: the item moves, then
- * `queue.updated` refetches the page. */
-function useCountdown(at: string): string {
+/** Seconds a job may take before the page checks again itself, and before
+ * it asks the server to move on what its job never reached (PRD §8.2). */
+const RECHECK_S = 3;
+const SWEEP_S = 32;
+
+/** "0:24" until `at`, every second; `null` once it is due. A due item is
+ * re-checked without waiting for `queue.updated` (Pusher may be down), and
+ * swept if it is still there, so the page never stops on a frozen time. */
+function useCountdown(at: string): string | null {
   const now = useNow();
+  const queryClient = useQueryClient();
+  const left = now === null ? 1 : Math.ceil(Date.parse(at) / 1000) - now;
+  const recheck = left <= -RECHECK_S;
+  const sweep = left <= -SWEEP_S;
+  useEffect(() => {
+    if (!recheck) return;
+    const done = sweep
+      ? api.post("/admin/jobs/sweep").catch(() => undefined)
+      : Promise.resolve();
+    void done.then(() =>
+      queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+    );
+  }, [recheck, sweep, queryClient]);
   if (now === null) return "\u2007:\u2007\u2007";
-  const left = Math.max(1, Math.ceil(Date.parse(at) / 1000) - now);
+  if (left <= 0) return null;
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 }
 
@@ -387,7 +408,12 @@ function Countdown({
   className?: string;
 }) {
   const t = useT("admin.auto");
-  const text = t(label, { time: useCountdown(at) });
+  const time = useCountdown(at);
+  // Its time came: it is moving on now, not stuck at 0:00.
+  const text =
+    time === null
+      ? t(label === "approvalIn" ? "approving" : "movingNow")
+      : t(label, { time });
   if (variant === "note") {
     return (
       <small

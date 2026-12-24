@@ -2655,13 +2655,16 @@
     "auto": {
       "title": "پردازش خودکار",
       "on": "روشن · {seconds} ثانیه",
+      "onIdle": "روشن",
       "off": "خاموش",
       "change": "تغییر",
       "moving": "{count, plural, other {# مورد منتظر خودکار جلو می‌رود}}",
       "waiting": "موارد منتظر، منتظر شما می‌مانند",
       "approvalIn": "تأیید خودکار تا {time}",
       "stepIn": "مرحلهٔ بعد تا {time}",
-      "nextIn": "بعدی تا {time}"
+      "nextIn": "بعدی تا {time}",
+      "approving": "در حال تأیید…",
+      "movingNow": "در حال انجام…"
     },
     "forbidden": {
       "title": "فقط برای مدیران",

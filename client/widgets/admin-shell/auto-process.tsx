@@ -18,7 +18,8 @@ export function useWaitingCount() {
   return waiting && QUEUES.reduce((sum, q) => sum + waiting[q].count, 0);
 }
 
-/** "On · 10 s" with a green dot, or "Off" with a grey one. `dark`: on the
+/** "On · 10 s" with a green dot while items wait ("On" with nothing to
+ * move), or "Off" with a grey one. `dark`: on the
  * black strip, so its skeleton is a light-on-dark one. */
 export function AutoState({
   className,
@@ -29,6 +30,7 @@ export function AutoState({
 }) {
   const t = useT("admin.auto");
   const auto = useAdminSummary().data?.autoProcess;
+  const count = useWaitingCount();
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <i
@@ -43,7 +45,11 @@ export function AutoState({
       <LoadingText
         text={
           auto &&
-          (auto.enabled ? t("on", { seconds: auto.intervalSec }) : t("off"))
+          (!auto.enabled
+            ? t("off")
+            : count
+              ? t("on", { seconds: auto.intervalSec })
+              : t("onIdle"))
         }
         className={cn(
           "w-14",

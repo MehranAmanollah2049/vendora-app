@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
@@ -8,7 +9,11 @@ import { AutoTimer } from "./admin-parts";
 
 vi.mock("~/i18n/navigation", () => ({ Link: "a", useRouter: () => ({}) }));
 const summary = vi.hoisted(() => ({ enabled: true }));
+vi.mock("~/lib/api-client", () => ({
+  api: { post: vi.fn(() => Promise.resolve()) },
+}));
 vi.mock("~/modules/admin/queries", () => ({
+  adminKeys: { all: ["admin"] },
   useAdminSummary: () => ({
     data: { autoProcess: { enabled: summary.enabled, intervalSec: 10 } },
   }),
@@ -21,18 +26,20 @@ afterEach(() => {
 
 const show = (at: string | null) =>
   render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <AutoTimer at={at} />
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AutoTimer at={at} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 
-it("counts down to the item's time, and never below 0:01", () => {
+it("counts down to the item's time, then says it is moving on", () => {
   vi.useFakeTimers({ now: Date.parse("2026-12-24T10:00:00Z") });
   const { unmount } = show("2026-12-24T10:01:05Z");
   expect(screen.getByRole("timer").textContent).toBe("Auto-approval in 1:05");
   unmount();
   show("2026-12-24T09:59:00Z");
-  expect(screen.getByRole("timer").textContent).toBe("Auto-approval in 0:01");
+  expect(screen.getByRole("timer").textContent).toBe("Approving now…");
 });
 
 it("shows nothing while auto-process is off or the item has no timer", () => {
