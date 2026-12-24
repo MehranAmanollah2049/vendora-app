@@ -11,6 +11,15 @@ const escape = (q: string) => q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The audit log (PRD §12.8), newest first: by who did it (people or
  * auto-process) and by words of the action. `empty`: nothing was ever
  * logged (the page words it differently). */
+function searchOf(q: string) {
+  const name = new RegExp(escape(q), "i");
+  return [
+    { action: new RegExp(escape(q).replace(/\s+/g, "."), "i") },
+    { target: name },
+    ...["en", "fa", "ar", "ckb"].map((l) => ({ [`target.${l}`]: name })),
+  ];
+}
+
 export async function listAudit({ actor, q, page }: AuditQuery): Promise<{
   data: AdminAuditEntry[];
   total: number;
@@ -19,8 +28,8 @@ export async function listAudit({ actor, q, page }: AuditQuery): Promise<{
   const filter = {
     ...(actor === "auto" && { actorId: "auto" }),
     ...(actor === "people" && { actorId: trusted({ $ne: "auto" }) }),
-    // "products approve" finds `products.approve`.
-    ...(q && { action: new RegExp(escape(q).replace(/\s+/g, "."), "i") }),
+    // "products approve" finds `products.approve`; a name finds its record.
+    ...(q && { $or: searchOf(q) }),
   };
   const [rows, total] = await Promise.all([
     AuditLog.find(filter)
@@ -60,7 +69,8 @@ export async function listAudit({ actor, q, page }: AuditQuery): Promise<{
         action: r.action,
         entity: r.entity,
         entityId: r.entityId,
-        changes: r.changes,
+        target: r.target ?? null,
+        changes: Array.isArray(r.changes) ? r.changes : [],
       };
     }),
     total,

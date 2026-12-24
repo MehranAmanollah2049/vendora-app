@@ -190,8 +190,32 @@ describe("admin audit log", () => {
       action: "settings.update",
       entity: "settings",
       entityId: null,
-      changes: { shippingFee: 700 },
+      changes: [{ field: "shippingFee", from: 500, to: 700 }],
     });
+  });
+
+  it("names the record and keeps only what changed, never secrets", async () => {
+    const banner = await Banner.create({
+      placement: "home",
+      image: { en: "/uploads/banner/a.webp" },
+      link: "/deals",
+      title: { en: "Summer sale" },
+      order: 0,
+      isActive: true,
+    });
+    await send(admin, "patch", `/admin/banners/${String(banner._id)}`, {
+      isActive: false,
+    }).expect(204);
+    const person = await createUser({ email: "someone@example.com" });
+    await send(admin, "patch", `/admin/users/${String(person._id)}`, {
+      status: "deactivated",
+    }).expect(204);
+    await settleAfterResponse();
+    const { data: rows } = await audit();
+    expect(rows.map((r) => [r.target, r.changes])).toEqual([
+      [person.name, [{ field: "status", from: "active", to: "deactivated" }]],
+      [{ en: "Summer sale" }, [{ field: "isActive", from: true, to: false }]],
+    ]);
   });
 
   it("filters by who did it and by words of the action", async () => {
@@ -201,7 +225,8 @@ describe("admin audit log", () => {
       action: "withdrawals.approve",
       entity: "withdrawals",
       entityId: null,
-      changes: {},
+      target: null,
+      changes: [],
       at: new Date(),
     });
     const auto = await audit("?actor=auto");

@@ -1,3 +1,4 @@
+import type { AuditChange } from "./audit.model.js";
 import type { L10n, Locale } from "../../lib/locale.js";
 import type { ProductFields } from "../catalog/product.types.js";
 import type { PublicSpec } from "../catalog/product-detail.types.js";
@@ -439,5 +440,8 @@ export type AdminAuditEntry = {
   action: string;
   entity: string;
   entityId: string | null;
-  changes: Record<string, unknown>;
+  /** The changed record's name: plain or localized text. */
+  target: string | Partial<Record<"en" | "fa" | "ar" | "ckb", string>> | null;
+  /** Changed fields, `from` → `to`; a value too big to show is absent. */
+  changes: AuditChange[];
 };

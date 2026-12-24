@@ -15,7 +15,10 @@ import type {
 } from "../../src/modules/admin/admin.types.js";
 import { Store } from "../../src/modules/stores/store.model.js";
 import { User } from "../../src/modules/users/user.model.js";
-import { Account } from "../../src/modules/wallet/account.model.js";
+import {
+  Account,
+  type AccountOwner,
+} from "../../src/modules/wallet/account.model.js";
 import { LedgerEntry } from "../../src/modules/wallet/ledger-entry.model.js";
 import { postEntry } from "../../src/modules/wallet/ledger.service.js";
 import { createUser, signIn, type Jar } from "../helpers/auth.js";
@@ -50,7 +53,7 @@ beforeEach(async () => {
   );
 });
 
-const available = async (owner: string) =>
+const available = async (owner: AccountOwner) =>
   (await Account.findOne({ owner }).lean())?.available ?? 0;
 /** Every account equals the sum of its entries (PRD §3.12). */
 async function ledgerBalances() {
@@ -160,7 +163,7 @@ describe("admin finance", () => {
 
   it("adjusts a wallet or a store with a note, never below zero", async () => {
     const person = await buyer("adjusted@example.com");
-    const wallet = `user:${String(person.user._id)}`;
+    const wallet: AccountOwner = `user:${String(person.user._id)}`;
     await send(admin, "post", "/admin/adjustments", {
       owner: wallet,
       amount: 1575,
@@ -212,7 +215,11 @@ describe("admin finance", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       action: "adjustments.create",
-      changes: { owner: wallet, amount: 1575 },
+      changes: [
+        { field: "owner", to: wallet },
+        { field: "amount", to: 1575 },
+        { field: "note", to: "Refund for a late delivery" },
+      ],
     });
   });
 
