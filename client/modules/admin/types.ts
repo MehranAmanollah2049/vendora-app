@@ -2,6 +2,7 @@
 import type { OrderDetail, PaymentMethod } from "~/modules/orders/types";
 import type { L10nValue } from "~/components/l10n-field";
 import type { Locale } from "~/i18n/routing";
+import type { RequestStatus, SellerStore } from "~/modules/requests/types";
 import type { ProductSpec } from "~/modules/products/types";
 import type {
   DashboardDays,
@@ -347,4 +348,61 @@ export type CategoryInput = {
   parentId?: string | null;
   isActive?: boolean;
   attributes?: AttributeDef[];
+};
+
+/** Catalog → Brands (10G): a row, the texts in full. */
+export type AdminBrand = {
+  id: string;
+  slug: string;
+  name: L10nValue;
+  logo: string | null;
+  description: L10nValue | null;
+  /** The leaves its products sit in. */
+  categories: { id: string; name: string }[];
+  isActive: boolean;
+  /** Its place on the home row, or `null`. */
+  featuredOrder: number | null;
+  productCount: number;
+};
+
+export type BrandInput = {
+  name?: L10nValue;
+  logo?: string | null;
+  description?: L10nValue | null;
+  isActive?: boolean;
+  featuredOrder?: number | null;
+};
+
+export type PageMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+/** Requests (10I): the queue's types and its two lists. */
+export const REQUEST_TYPES = ["seller", "admin", "close_store"] as const;
+export type RequestType = (typeof REQUEST_TYPES)[number];
+
+export type AdminRequest = {
+  id: string;
+  type: RequestType;
+  status: RequestStatus;
+  user: { id: string; name: string; email: string; avatarUrl: string | null };
+  store: SellerStore | null;
+  /** A close-store request's store; once closed, only its name. */
+  closing: {
+    name: string;
+    slug: string | null;
+    logo: string | null;
+    openShipments: number;
+  } | null;
+  reason: string | null;
+  /** `by`: the admin's name, `null` for auto-process. */
+  decided: { by: string | null; at: string } | null;
+  createdAt: string;
+};
+
+export type AdminRequestsMeta = PageMeta & {
+  counts: Record<RequestType, number>;
 };

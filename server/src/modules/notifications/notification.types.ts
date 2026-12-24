@@ -119,6 +119,17 @@ export type NotificationContent =
       };
     }
   | {
+      /** A seller, admin or close-store request was decided (10I). */
+      category: "requests";
+      type: "request.approved";
+      params: { kind: "seller" | "admin" | "close_store" };
+    }
+  | {
+      category: "requests";
+      type: "request.rejected";
+      params: { kind: "seller" | "admin" | "close_store"; reason: string };
+    }
+  | {
       category: "security";
       type: "password.reset" | "password.changed";
       params: Record<string, never>;

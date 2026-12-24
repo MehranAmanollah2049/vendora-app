@@ -32,6 +32,7 @@ export type RequestFields = {
   status: (typeof REQUEST_STATUSES)[number];
   /** `"auto"` or the admin's id. */
   decidedBy?: "auto" | Types.ObjectId;
+  decidedAt?: Date;
   /** Required on reject. */
   reason?: string;
   /** When auto-process approves it; only admins see it (PRD §4.13). */
@@ -47,6 +48,7 @@ const requestSchema = new Schema<RequestFields>(
     payload: { type: Schema.Types.Mixed, default: {} },
     status: { type: String, enum: REQUEST_STATUSES, default: "pending" },
     decidedBy: Schema.Types.Mixed,
+    decidedAt: Date,
     reason: String,
     autoAt: Date,
   },
@@ -61,6 +63,8 @@ requestSchema.index(
   { userId: 1, type: 1 },
   { unique: true, partialFilterExpression: { status: "pending" } },
 );
+// The admin queue: one type and status, by date.
+requestSchema.index({ type: 1, status: 1, createdAt: 1 });
 // Store links already taken by waiting requests.
 requestSchema.index(
   { "payload.storeSlug": 1 },

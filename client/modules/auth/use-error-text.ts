@@ -13,6 +13,8 @@ export function useErrorText() {
       }
       if (error.code === "EMAIL_FAILED") return t("emailFailed");
       if (error.code === "TELEGRAM_NOT_LINKED") return t("telegramNotLinked");
+      if (error.code === "STORE_BUSY") return t("storeBusy");
+      if (error.code === "FEATURED_FULL") return t("featuredFull");
       if (error.status === 0) return t("network");
     }
     return t("generic");

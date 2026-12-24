@@ -6,7 +6,25 @@ import { createProduct } from "../seller/new-product.service.js";
 import { storeOf } from "../seller/seller.guard.js";
 import type { NewProductInput } from "../seller/seller.schemas.js";
 import type { DashboardQuery } from "../seller/seller.schemas.js";
+import {
+  ADMIN_BRANDS_PER_PAGE,
+  createBrand,
+  deleteBrand,
+  listAdminBrands,
+  updateBrand,
+} from "./brands.service.js";
+import {
+  ADMIN_REQUESTS_PER_PAGE,
+  approveRequest,
+  listAdminRequests,
+  rejectRequest,
+  reopenRequest,
+} from "./requests.service.js";
 import type {
+  AdminBrandsQuery,
+  AdminRequestsQuery,
+  BrandInput,
+  BrandPatch,
   AdminOrdersQuery,
   AdminProductsQuery,
   AdminShipmentsQuery,
@@ -270,3 +288,46 @@ export const deleteCategoryController = done((req) =>
 export const reorderCategoriesController = done((req) =>
   reorderCategories((req.body as { ids: string[] }).ids),
 );
+
+export const brandsController: RequestHandler = async (req, res) => {
+  const query = req.query as unknown as AdminBrandsQuery;
+  const { data, total } = await listAdminBrands(query, requestLocale(req));
+  res.json({
+    data,
+    meta: {
+      page: query.page,
+      limit: ADMIN_BRANDS_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / ADMIN_BRANDS_PER_PAGE),
+    },
+  });
+};
+export const createBrandController: RequestHandler = async (req, res) => {
+  res.status(201).json({ data: await createBrand(req.body as BrandInput) });
+};
+export const updateBrandController = done((req) =>
+  updateBrand(idOf(req), req.body as BrandPatch),
+);
+export const deleteBrandController = done((req) => deleteBrand(idOf(req)));
+
+export const requestsController: RequestHandler = async (req, res) => {
+  const { type, status, page } = req.query as unknown as AdminRequestsQuery;
+  const { data, total, counts } = await listAdminRequests(type, status, page);
+  res.json({
+    data,
+    meta: {
+      page,
+      limit: ADMIN_REQUESTS_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / ADMIN_REQUESTS_PER_PAGE),
+      counts,
+    },
+  });
+};
+export const approveRequestController = done((req) =>
+  approveRequest(idOf(req), adminOf(req)),
+);
+export const rejectRequestController = done((req) =>
+  rejectRequest(idOf(req), (req.body as RejectInput).reason, adminOf(req)),
+);
+export const reopenRequestController = done((req) => reopenRequest(idOf(req)));

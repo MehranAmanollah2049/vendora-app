@@ -42,6 +42,10 @@ import {
   trackingBody,
 } from "../seller/seller.schemas.js";
 import {
+  adminBrandsQuery,
+  adminRequestsQuery,
+  brandBody,
+  brandPatch,
   adminOrdersQuery,
   adminProductsQuery,
   adminShipmentsQuery,
@@ -59,6 +63,14 @@ import {
   rejectBody,
 } from "./admin.schemas.js";
 import {
+  approveRequestController,
+  brandsController,
+  createBrandController,
+  deleteBrandController,
+  rejectRequestController,
+  reopenRequestController,
+  requestsController,
+  updateBrandController,
   approveColorController,
   approvePostController,
   categoriesController,
@@ -387,3 +399,49 @@ adminRoutes.delete(
   validate({ params: orderParams }),
   deleteCategoryController,
 );
+
+// Catalog → Brands (10G, PRD §3.4).
+adminRoutes.get(
+  "/admin/brands",
+  ...admin,
+  validate({ query: adminBrandsQuery }),
+  brandsController,
+);
+adminRoutes.post(
+  "/admin/brands",
+  ...admin,
+  validate({ body: brandBody }),
+  createBrandController,
+);
+adminRoutes.patch(
+  "/admin/brands/:id",
+  ...admin,
+  validate({ params: orderParams, body: brandPatch }),
+  updateBrandController,
+);
+adminRoutes.delete(
+  "/admin/brands/:id",
+  ...admin,
+  validate({ params: orderParams }),
+  deleteBrandController,
+);
+
+// Requests (10I, PRD §4.23).
+adminRoutes.get(
+  "/admin/requests",
+  ...admin,
+  validate({ query: adminRequestsQuery }),
+  requestsController,
+);
+for (const [action, handler, body] of [
+  ["approve", approveRequestController],
+  ["reject", rejectRequestController, rejectBody],
+  ["reopen", reopenRequestController],
+] as const) {
+  adminRoutes.post(
+    `/admin/requests/:id/${action}`,
+    ...admin,
+    validate({ params: orderParams, ...(body && { body }) }),
+    handler,
+  );
+}
