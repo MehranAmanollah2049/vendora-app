@@ -18,6 +18,9 @@ export type AnswerFields = PostTranslations<{ body: string }> & {
   status: QuestionFields["status"];
   /** Why an admin rejected or hid it. */
   reason?: string;
+  /** Who decided last (an admin, or auto-process) and when (PRD §12.8). */
+  decidedBy?: Types.ObjectId | "auto";
+  decidedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -34,10 +37,15 @@ const answerSchema = new Schema<AnswerFields>(
     dislikes: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: POST_STATUSES, default: "pending" },
     reason: String,
+    decidedBy: Schema.Types.Mixed,
+    decidedAt: Date,
   },
   { timestamps: true },
 );
 
 answerSchema.index({ questionId: 1, status: 1 });
+
+// The admins' queue (PRD §12.8): one status, oldest or newest first.
+answerSchema.index({ status: 1, createdAt: 1, _id: 1 });
 
 export const Answer = model<AnswerFields>("Answer", answerSchema);

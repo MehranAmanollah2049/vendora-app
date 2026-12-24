@@ -29,6 +29,12 @@ import type {
   AdminSummary,
   AdminSuggestion,
   AdminSuggestionsMeta,
+  ModerationItem,
+  AdminCategory,
+  CategoryInput,
+  ModerationMeta,
+  ModerationTab,
+  ModerationType,
   OrderView,
   SuggestionTab,
 } from "./types";
@@ -58,6 +64,15 @@ export const adminKeys = {
   product: (id: string, locale: string) =>
     ["admin", "products", "one", id, locale] as const,
   suggestions: ["admin", "suggestions"] as const,
+  moderation: ["admin", "moderation"] as const,
+  categories: ["admin", "categories"] as const,
+  moderationList: (
+    type: ModerationType,
+    tab: ModerationTab,
+    q: string,
+    page: number | "all",
+    locale: string,
+  ) => ["admin", "moderation", type, tab, q, page, locale] as const,
   suggestionList: (tab: SuggestionTab, page: number | "all", locale: string) =>
     ["admin", "suggestions", tab, page, locale] as const,
 };
@@ -275,6 +290,107 @@ export function useSuggestionAction(id: string) {
         queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
         queryClient.invalidateQueries({ queryKey: adminKeys.products }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]),
+  });
+}
+
+/** One kind and status of Reviews & Q&A: a page on desktop, every page so
+ * far on phones (`null`), as the products. */
+export function useModeration(
+  type: ModerationType,
+  tab: ModerationTab,
+  q: string,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.moderationList(
+      type,
+      tab,
+      q,
+      page ?? "all",
+      useLocale(),
+    ),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<ModerationItem, ModerationMeta>(
+        `/admin/moderation/${type}?${new URLSearchParams({
+          status: tab,
+          page: String(pageParam),
+          ...(q && { q }),
+        })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === type ? previous : undefined,
+  });
+}
+
+export type ModerationAction =
+  | { kind: "approve" | "show" | "reopen" }
+  | { kind: "reject" | "hide"; reason: string };
+
+/** A decision on one post; the queue, the frame's counts and the product
+ * pages refetch. */
+export function useModerationAction(type: ModerationType, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: ModerationAction) =>
+      api.post<void>(
+        `/admin/moderation/${type}/${id}/${action.kind}`,
+        "reason" in action ? { reason: action.reason } : undefined,
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.moderation }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.summary }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]),
+  });
+}
+
+/** Every category, siblings in order (PRD §3.3); the page builds the tree. */
+export function useAdminCategories() {
+  return useQuery({
+    queryKey: adminKeys.categories,
+    queryFn: ({ signal }) =>
+      api.get<AdminCategory[]>("/admin/categories", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+}
+
+export type CategoryAction =
+  | { kind: "create"; input: CategoryInput }
+  | { kind: "update"; id: string; input: CategoryInput }
+  | { kind: "delete"; id: string }
+  | { kind: "reorder"; ids: string[] };
+
+/** A change to the tree; the tree, the storefront menu and filters refetch. */
+export function useCategoryAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: CategoryAction): Promise<unknown> => {
+      const path = "/admin/categories";
+      switch (action.kind) {
+        case "create":
+          return api.post<{ id: string }>(path, action.input);
+        case "update":
+          return api.patch<void>(`${path}/${action.id}`, action.input);
+        case "delete":
+          return api.delete<void>(`${path}/${action.id}`);
+        case "reorder":
+          return api.post<void>(`${path}/reorder`, { ids: action.ids });
+      }
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.categories }),
+        queryClient.invalidateQueries({ queryKey: ["categories"] }),
       ]),
   });
 }

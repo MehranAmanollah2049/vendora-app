@@ -415,24 +415,29 @@ function TabButton({
 }
 
 /** 38px on desktop, 40px on phones, as the select beside it (PRD §12.7). */
-function Segmented<V extends string>({
+export function Segmented<V extends string>({
   label,
   options,
   value,
   text,
   onPick,
+  className,
 }: {
   label: string;
   options: readonly V[];
   value: V;
   text: (value: V) => string;
   onPick: (value: V) => void;
+  className?: string;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="bg-muted grid grid-cols-3 gap-0.5 rounded-[10px] p-[3px] max-md:w-full md:inline-grid"
+      className={cn(
+        "bg-muted grid auto-cols-fr grid-flow-col gap-0.5 rounded-[10px] p-[3px] max-md:w-full md:inline-grid",
+        className,
+      )}
     >
       {options.map((option) => (
         <button

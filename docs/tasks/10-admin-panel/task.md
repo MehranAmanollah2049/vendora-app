@@ -83,8 +83,12 @@ Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, 
 
 > From 5C: after a status change call `refreshRatings` (`server/src/modules/reviews/review.service.ts`) in the same transaction; it updates the product's and the store's rating. `review.approved` notifications still store the English product title (note in `notification.types.ts`).
 
-- [ ] **10E.1** `server`: `/admin/moderation/:type` list + approve / reject / hide / show, reports, notifications, rating and count updates (§4.15.1); every post with `original` (§4.15.3).
-- [ ] **10E.2** `client`: Reviews / Questions / Answers tabs with counts, Pending / Approved / Rejected / Hidden filter, item cards with reports, Reject (reason presets) + Approve, both 36px; "Translated · Show original" on every post (`useOriginal`).
+- [x] **10E.1** `server`: `/admin/moderation/:type` list + approve / reject / hide / show, reports, notifications, rating and count updates (§4.15.1); every post with `original` (§4.15.3).
+- [x] **10E.2** `client`: Reviews / Questions / Answers tabs with counts, Pending / Approved / Rejected / Hidden filter, item cards with reports, Reject (reason presets) + Approve, both 36px; "Translated · Show original" on every post (`useOriginal`).
+
+- [x] `server` + `client`: Undo on every decision (`/reopen`; Hide ↔ Show), "decided by" line (`decidedBy`, `decidedAt` on posts), `answer.added` to the others who answered, `report.created` to every admin.
+- [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting posts (with 11A, as Products).
+- [ ] `server` + `client`: a reported post the admin keeps has no "Dismiss reports"; its reports stay open until it is hidden.
 
 **Done when:** approving a pending review makes it public and notifies its author; rejecting shows the reason in the author's account.
 
@@ -96,8 +100,11 @@ Branch `feat/10f-admin-categories` · PR `Category tree and attribute builder`
 
 Boards: `AdminCategories`, `AdminCategoriesEmpty`, `MobileAdminCategories`, `MobileAdminCategoriesEmpty`
 
-- [ ] **10F.1** `server`: Categories CRUD + reorder, attribute builder (types, options, units, flags, groups), safe edits for categories in use.
-- [ ] **10F.2** `client`: Tree with drag reorder, attribute builder, "Start the tree" empty state.
+- [x] **10F.1** `server`: Categories CRUD + reorder, attribute builder (types, options, units, flags, groups), safe edits for categories in use.
+- [x] **10F.2** `client`: Tree with drag reorder, attribute builder, "Start the tree" empty state.
+
+- [ ] `client`: a category's icon and photo can't be set from the page yet (the API takes `icon` and `image`); add an icon picker and the photo upload when Home content (10K) needs them.
+- [ ] `client`: drag moves a category among its siblings only; moving it to another parent isn't offered.
 
 **Done when:** a new attribute appears in the 4B filters and the 9C wizard.
 

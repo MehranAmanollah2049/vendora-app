@@ -1110,6 +1110,18 @@
         "approved": {
           "title": "نُشر تقييمك",
           "body": "تقييمك لـ {product} على صفحة المنتج الآن."
+        },
+        "rejected": {
+          "title": "لم يُنشر تقييمك",
+          "body": "تقييمك لـ {product}: {reason}"
+        },
+        "hidden": {
+          "title": "أُخفي تقييمك",
+          "body": "تقييمك لـ {product}: {reason}"
+        },
+        "shown": {
+          "title": "عاد تقييمك",
+          "body": "يظهر تقييمك لـ {product} في صفحة المنتج مجددًا."
         }
       },
       "answer": {
@@ -1120,6 +1132,18 @@
         "approved": {
           "title": "نُشرت إجابتك",
           "body": "إجابتك عن {product} على صفحة المنتج الآن."
+        },
+        "rejected": {
+          "title": "لم تُنشر إجابتك",
+          "body": "إجابتك عن {product}: {reason}"
+        },
+        "hidden": {
+          "title": "أُخفيت إجابتك",
+          "body": "إجابتك عن {product}: {reason}"
+        },
+        "added": {
+          "title": "إجابة جديدة على سؤال أجبت عنه",
+          "body": "أجاب شخص آخر عن سؤال حول {product}."
         }
       },
       "session": {
@@ -1146,6 +1170,14 @@
         "created": {
           "title": "سؤال جديد عن منتجك",
           "body": "سأل أحدهم عن {product}."
+        },
+        "rejected": {
+          "title": "لم يُنشر سؤالك",
+          "body": "سؤالك عن {product}: {reason}"
+        },
+        "hidden": {
+          "title": "أُخفي سؤالك",
+          "body": "سؤالك عن {product}: {reason}"
         }
       },
       "order": {
@@ -1224,6 +1256,12 @@
         "rejected": {
           "title": "لم تتم الموافقة على اقتراح تعديلك",
           "body": "اطّلع على السبب في منتجاتي. كان عن {product}."
+        }
+      },
+      "report": {
+        "created": {
+          "title": "بلاغ جديد",
+          "body": "أبلغ {store} عن منشور على {product}."
         }
       }
     }
@@ -2890,6 +2928,172 @@
       "intro": "ما يبيعه Vendora كمتجر خاص به. يديره كل المشرفين.",
       "emptyTitle": "لا يبيع Vendora شيئًا بعد",
       "emptyText": "تظهر هنا العروض التي يبيعها Vendora كمتجر خاص به."
+    },
+    "moderation": {
+      "title": "التقييمات والأسئلة",
+      "intro": "كل تقييم وسؤال وإجابة ينتظر هنا قبل أن يراه المشترون. ويمكن إخفاء المنشور لاحقًا.",
+      "tabsLabel": "النوع",
+      "tabs": {
+        "review": "التقييمات",
+        "question": "الأسئلة",
+        "answer": "الإجابات"
+      },
+      "show": "عرض",
+      "filters": {
+        "pending": "قيد المراجعة",
+        "approved": "منشور",
+        "rejected": "مرفوض",
+        "hidden": "مخفي"
+      },
+      "search": "ابحث في المنشورات",
+      "storeAnswer": "إجابة المتجر",
+      "question": "س: {question}",
+      "answers": "{count, plural, one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}}",
+      "decided": "{status, select, approved {نشره} rejected {رفضه} other {أخفاه}} {name} · {date}",
+      "auto": "المعالجة التلقائية",
+      "reported": "بلاغ من {store}: {reason}",
+      "reject": "رفض",
+      "approve": "موافقة",
+      "hide": "إخفاء",
+      "showPost": "إظهار",
+      "kind": "{type, select, review {التقييم} question {السؤال} other {الإجابة}}",
+      "confirm": {
+        "approveTitle": "نشر هذا {kind}؟",
+        "approveText": "يراه المشترون في صفحة المنتج، ونُعلم كاتبه.",
+        "showTitle": "إظهار {kind} مجددًا؟",
+        "showText": "يعود إلى صفحة المنتج."
+      },
+      "approved": "نُشر. يراه المشترون في صفحة المنتج.",
+      "approvedAnswer": "نُشرت. تظهر الآن تحت السؤال.",
+      "rejectTitle": "رفض {kind}؟",
+      "rejected": "رُفض. يصله سببك في إشعار.",
+      "hideTitle": "إخفاء {kind}؟",
+      "hideText": "يُزال من صفحة المنتج، ويقرأ كاتبه سببك.",
+      "hidden": "أُخفي من صفحة المنتج",
+      "shown": "ظهر في صفحة المنتج مجددًا",
+      "presets": {
+        "review": {
+          "rude": "كلمات مسيئة أو جارحة.",
+          "links": "روابط أو إعلانات أو عروض خارج Vendora.",
+          "offTopic": "لا يخص هذا المنتج."
+        },
+        "question": {
+          "contact": "أرقام الهواتف والعروض خارج Vendora غير مسموحة.",
+          "notQuestion": "ليس سؤالًا عن هذا المنتج."
+        },
+        "answer": {
+          "contact": "لا يجوز أن تتضمن الإجابات أرقام هواتف أو عروضًا خارج Vendora.",
+          "wrong": "الإجابة خاطئة أو خارج الموضوع."
+        }
+      },
+      "emptyQueue": "لا شيء بالانتظار",
+      "emptyQueueText": "تظهر المنشورات الجديدة هنا وفي إشعاراتك.",
+      "empty": "لا شيء هنا",
+      "emptyText": "جرّب فلترًا آخر.",
+      "noMatch": "لا نتائج",
+      "noMatchText": "جرّب بحثًا آخر."
+    },
+    "categories": {
+      "title": "الفئات",
+      "intro": "الشجرة التي يختار منها البائعون، حتى ٣ مستويات. اسحب لإعادة الترتيب.",
+      "add": "إضافة فئة",
+      "find": "ابحث عن فئة",
+      "treeLabel": "شجرة الفئات",
+      "drag": "اسحب {name}",
+      "open": "افتح {name}",
+      "noMatch": "لا فئة مطابقة",
+      "products": "{count, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "name": "الاسم",
+      "link": "الرابط",
+      "status": "الحالة",
+      "hidden": "مخفية",
+      "attributes": "الخصائص",
+      "attributesText": "المواصفات والفلاتر وخيارات الأنواع لهذه الفئة وكل ما تحتها.",
+      "addAttribute": "إضافة خاصية",
+      "from": "من {name}",
+      "noFlags": "بلا علامات",
+      "noOwn": "لا خصائص خاصة",
+      "noOwnText": "تستخدم ما ترثه. أضف خاصية لمواصفات تخص هذه الفئة وحدها.",
+      "empty": "لا فئات بعد",
+      "emptyText": "يحتاج البائعون فئة واحدة على الأقل لعرض منتج. ابدأ بمستوى أول مثل الإلكترونيات.",
+      "types": {
+        "text": "نص",
+        "number": "رقم",
+        "select": "اختيار",
+        "multiselect": "اختيار متعدد",
+        "boolean": "نعم / لا",
+        "color": "لون"
+      },
+      "flags": {
+        "isRequired": {
+          "name": "إلزامية",
+          "text": "مطلوبة لإنشاء منتج"
+        },
+        "isFilterable": {
+          "name": "قابلة للتصفية",
+          "text": "تظهر في فلاتر قائمة المنتجات"
+        },
+        "isVariant": {
+          "name": "نوع",
+          "text": "يختارها المشتري؛ كل خيار نوع"
+        },
+        "isIdentity": {
+          "name": "هوية",
+          "text": "تغييرها يجعله منتجًا آخر"
+        }
+      },
+      "on": "مفعّل",
+      "off": "معطّل",
+      "options": "{count, plural, one {خيار واحد} two {خياران} few {# خيارات} many {# خيارًا} other {# خيار}}",
+      "key": "المفتاح",
+      "type": "النوع",
+      "group": "المجموعة",
+      "unit": "الوحدة",
+      "min": "الحد الأدنى",
+      "max": "الحد الأقصى",
+      "better": "القيمة الأفضل",
+      "betterOptions": {
+        "none": "لا تُعلَّم أبدًا",
+        "higher": "الأعلى أفضل",
+        "lower": "الأقل أفضل"
+      },
+      "optionsLabel": "الخيارات",
+      "optionName": "خيار",
+      "colorName": "اسم اللون",
+      "hex": "اللون",
+      "addOption": "إضافة",
+      "removeOption": "إزالة {name}",
+      "addTitle": "فئة جديدة",
+      "editTitle": "تعديل الفئة",
+      "parent": "الفئة الأم",
+      "topLevel": "المستوى الأول",
+      "shortName": "اسم قصير",
+      "active": "ظاهرة في المتجر",
+      "activeText": "الفئة المخفية تخرج من القائمة مع كل ما تحتها.",
+      "save": "حفظ",
+      "attrAdd": "خاصية جديدة",
+      "attrEdit": "تعديل الخاصية",
+      "inUse": "تستخدمها منتجات: يبقى نوعها وعلامة النوع وخياراتها.",
+      "required": "املأ هذا الحقل",
+      "keyBad": "استخدم a–z و0–9 و_، وابدأ بحرف",
+      "keyTaken": "خاصية أخرى هنا لها هذا المفتاح",
+      "optionsNeeded": "أضف خيارًا واحدًا على الأقل",
+      "nameShort": "استخدم حرفين على الأقل",
+      "slugTaken": "فئة أخرى لها هذا الاسم",
+      "created": "أُضيفت الفئة",
+      "saved": "حُفظت التغييرات",
+      "deleted": "حُذفت الفئة",
+      "reordered": "حُفظ الترتيب",
+      "attrSaved": "حُفظت الخاصية",
+      "attrDeleted": "حُذفت الخاصية",
+      "confirm": {
+        "deleteTitle": "حذف {name}؟",
+        "deleteText": "تخرج من الشجرة نهائيًا.",
+        "deleteAttrText": "تُزال من هذه الفئة وكل ما تحتها."
+      },
+      "menu": "المزيد لـ {name}"
     }
   }
 }

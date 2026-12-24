@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { insertDemoData } from "../../seed/demo.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
+import { Notification } from "../../src/modules/notifications/notification.model.js";
 import { Answer } from "../../src/modules/questions/answer.model.js";
 import { Question } from "../../src/modules/questions/question.model.js";
 import { Report } from "../../src/modules/reviews/report.model.js";
@@ -198,8 +199,12 @@ describe("seller reviews and questions", () => {
       note: "Fake",
       status: "open",
     });
-    // The post stays up.
+    // The post stays up; each admin hears of it once.
     expect((await Review.findById(r._id))?.status).toBe("approved");
+    const admins = await User.find({ role: "admin" }).select("_id").lean();
+    expect(await Notification.countDocuments({ type: "report.created" })).toBe(
+      admins.length,
+    );
 
     const q = await question();
     await report({

@@ -48,12 +48,29 @@ import {
   adminSuggestionsQuery,
   colorParams,
   mergeBody,
+  categoryBody,
+  categoryPatch,
+  reorderBody,
+  moderationParams,
+  moderationPostParams,
+  moderationQuery,
   orderParams,
   productEditBody,
   rejectBody,
 } from "./admin.schemas.js";
 import {
   approveColorController,
+  approvePostController,
+  categoriesController,
+  createCategoryController,
+  deleteCategoryController,
+  reorderCategoriesController,
+  updateCategoryController,
+  hidePostController,
+  moderationController,
+  rejectPostController,
+  reopenPostController,
+  showPostController,
   approveSuggestionController,
   rejectSuggestionController,
   reopenSuggestionController,
@@ -284,10 +301,6 @@ adminRoutes.post(
   ...admin,
   validate({ params: colorParams }),
   approveColorController,
-  approveSuggestionController,
-  rejectSuggestionController,
-  reopenSuggestionController,
-  suggestionsController,
 );
 
 adminRoutes.post(
@@ -324,3 +337,53 @@ for (const [action, handler, body] of [
     handler,
   );
 }
+
+// Reviews & Q&A (10E, PRD §4.15.1).
+adminRoutes.get(
+  "/admin/moderation/:type",
+  ...admin,
+  validate({ params: moderationParams, query: moderationQuery }),
+  moderationController,
+);
+
+for (const [action, handler, body] of [
+  ["approve", approvePostController],
+  ["reject", rejectPostController, rejectBody],
+  ["hide", hidePostController, rejectBody],
+  ["show", showPostController],
+  ["reopen", reopenPostController],
+] as const) {
+  adminRoutes.post(
+    `/admin/moderation/:type/:id/${action}`,
+    ...admin,
+    validate({ params: moderationPostParams, ...(body && { body }) }),
+    handler,
+  );
+}
+
+// Catalog → Categories (10F, PRD §3.3).
+adminRoutes.get("/admin/categories", ...admin, categoriesController);
+adminRoutes.post(
+  "/admin/categories",
+  ...admin,
+  validate({ body: categoryBody }),
+  createCategoryController,
+);
+adminRoutes.post(
+  "/admin/categories/reorder",
+  ...admin,
+  validate({ body: reorderBody }),
+  reorderCategoriesController,
+);
+adminRoutes.patch(
+  "/admin/categories/:id",
+  ...admin,
+  validate({ params: orderParams, body: categoryPatch }),
+  updateCategoryController,
+);
+adminRoutes.delete(
+  "/admin/categories/:id",
+  ...admin,
+  validate({ params: orderParams }),
+  deleteCategoryController,
+);
