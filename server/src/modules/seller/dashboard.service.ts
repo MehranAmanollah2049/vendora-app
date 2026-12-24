@@ -16,10 +16,10 @@ import type { SellerDashboard, SellerSummary } from "./seller.types.js";
 /** "Only N left" and below (PRD §14.5). */
 export const LOW_STOCK = 3;
 const LISTED = 5;
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 /** Paid for and not cancelled: what counts as sold. */
-const SOLD = ["paid", "checking", "sending", "delivered"] as const;
+export const SOLD = ["paid", "checking", "sending", "delivered"] as const;
 const ACTIVE = ["paid", "checking", "sending"] as const;
 
 /** Active offers with `LOW_STOCK` or fewer units nobody holds. */
@@ -75,7 +75,7 @@ export async function sellerSummary(
   };
 }
 
-const dayOf = (at: Date) => at.toISOString().slice(0, 10);
+export const dayOf = (at: Date) => at.toISOString().slice(0, 10);
 
 /**
  * The dashboard (PRD §12.7): sales of the last `days` against the `days`
