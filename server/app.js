@@ -3,4 +3,4 @@
 // differently and fails the build, never runs. Locally, `server.ts` is used.
 import "express";
 
-export { default } from "./dist/app.js";
+export { default } from "./dist/src/app.js";

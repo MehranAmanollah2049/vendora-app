@@ -58,7 +58,7 @@ import {
 } from "./store-form";
 
 const TYPES = ["individual", "company"] as const;
-const RETURNS = [0, 7, 14, 30] as const;
+export const RETURNS = [0, 7, 14, 30] as const;
 const BODY = "flex flex-col gap-5 px-4 pt-3 pb-5 md:p-5";
 const CHIP = "rounded-full px-4";
 /** No grey band above the first section on phones, as on Profile. */
@@ -211,7 +211,7 @@ export function SellerStoreView() {
   );
 }
 
-function Panel({
+export function Panel({
   title,
   line,
   children,
@@ -243,7 +243,7 @@ function Panel({
 }
 
 /** A row of chips that pick one value. */
-function Chips<T extends string | number>({
+export function Chips<T extends string | number>({
   label,
   hint,
   options,

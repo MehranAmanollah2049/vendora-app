@@ -10,7 +10,11 @@ import { fileURLToPath } from "node:url";
 import { API_BASE_PATH } from "../src/config/api.js";
 import type { StorageDriver } from "../src/lib/drivers/storage.js";
 
-export const IMAGE_DIR = fileURLToPath(new URL("./images/", import.meta.url));
+// Built into dist/seed/ (the admin's demo reset), the files stay in seed/.
+const SOURCE = fileURLToPath(new URL("./images/", import.meta.url));
+export const IMAGE_DIR = existsSync(SOURCE)
+  ? SOURCE
+  : fileURLToPath(new URL("../../seed/images/", import.meta.url));
 
 /** Storage key for an image: a UUID derived from its name (LOCAL_FILE_NAME). */
 export function imageKey(name: string): string {

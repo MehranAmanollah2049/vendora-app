@@ -1,6 +1,6 @@
 import { trusted, type Types } from "mongoose";
 
-import { localize, type L10n, type Locale } from "../../lib/locale.js";
+import { localize, type Locale } from "../../lib/locale.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { categoryTree } from "../catalog/category.service.js";
@@ -8,7 +8,9 @@ import type { PublicCategory } from "../catalog/category.types.js";
 import { dealCards, dealOffers, nextEnd } from "../catalog/deal.service.js";
 import { cardOffers, productCards } from "../catalog/product-card.service.js";
 import { Product } from "../catalog/product.model.js";
+import { readSettings } from "../settings/settings.service.js";
 import { popularStores } from "../stores/store-card.service.js";
+import { Banner } from "./banner.model.js";
 import type {
   PublicBanner,
   PublicCategoryTile,
@@ -24,27 +26,13 @@ const BEST_SELLERS = 5;
 const BEST_SELLER_TABS = 4;
 const POPULAR_STORES = 10;
 
-// shortcut: raw collections, until banners and settings have models (the admin
-// phase).
-const collection = <T extends object>(name: string) =>
-  Category.db.collection<T>(name);
-
 export async function activeBanners(
   placement: "home" | "search",
   locale: Locale,
 ): Promise<PublicBanner[]> {
-  const banners = await collection<{
-    _id: Types.ObjectId;
-    placement: string;
-    image: L10n;
-    link: string;
-    title?: L10n;
-    order: number;
-    isActive: boolean;
-  }>("banners")
-    .find({ placement, isActive: true })
+  const banners = await Banner.find({ placement, isActive: true })
     .sort({ order: 1, _id: 1 })
-    .toArray();
+    .lean();
   return banners.map((b) => ({
     id: b._id.toHexString(),
     title: b.title ? localize(b.title, locale) : null,
@@ -176,7 +164,7 @@ export async function homePage(locale: Locale): Promise<PublicHome> {
     inStockProducts(),
     dealOffers(new Date()),
     popularStores(POPULAR_STORES, locale),
-    collection<{ freeShippingOver: number | null }>("settings").findOne(),
+    readSettings(),
   ]);
   const productsOf = (c: PublicCategory) =>
     live.bySlug.get(c.slug)?.products ?? [];

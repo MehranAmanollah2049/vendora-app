@@ -4,6 +4,8 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { validate } from "../../middleware/validate.js";
 import {
+  storeSettingsController,
+  updateStoreController as updateVendoraStoreController,
   addVariantController,
   bulkOffersController,
   catalogController,
@@ -29,6 +31,7 @@ import {
   updateCodeController,
 } from "../seller/seller.controller.js";
 import {
+  storePatchBody,
   addVariantBody,
   bulkOffersBody,
   catalogQuery,
@@ -54,6 +57,15 @@ import {
   pageQuery,
 } from "../seller/seller.schemas.js";
 import {
+  adjustmentBody,
+  auditQuery,
+  bannerBody,
+  bannerPatch,
+  demoResetBody,
+  financeLedgerQuery,
+  financeSummaryQuery,
+  settingsPatch,
+  withdrawalsQuery,
   adminStoresQuery,
   adminUsersQuery,
   storePatch,
@@ -79,6 +91,23 @@ import {
   rejectBody,
 } from "./admin.schemas.js";
 import {
+  accountsController,
+  adjustmentController,
+  approveWithdrawalController,
+  auditController,
+  bannersController,
+  createBannerController,
+  deleteBannerController,
+  demoResetController,
+  financeLedgerController,
+  financeSummaryController,
+  rejectWithdrawalController,
+  reopenWithdrawalController,
+  reorderBannersController,
+  settingsController,
+  updateBannerController,
+  updateSettingsController,
+  withdrawalsController,
   approveRequestController,
   brandsController,
   createBrandController,
@@ -128,10 +157,12 @@ import {
   usersController,
 } from "./admin.controller.js";
 import { asPlatformCodes, asVendora, requireAdmin } from "./admin.guard.js";
+import { audit } from "./audit.middleware.js";
 
 /** The admin panel API (PRD §7.3): signed in as an admin. */
 export const adminRoutes = Router();
-const admin = [noStore, authenticate, requireAdmin];
+// Every write lands in the audit log (10P).
+const admin = [noStore, authenticate, requireAdmin, audit];
 
 adminRoutes.get("/admin/summary", ...admin, summaryController);
 
@@ -547,4 +578,100 @@ adminRoutes.post(
   ...codes,
   validate({ params: codeParams }),
   announceCodeController,
+);
+
+// Finance (10M, PRD §4.25).
+adminRoutes.get(
+  "/admin/finance/summary",
+  ...admin,
+  validate({ query: financeSummaryQuery }),
+  financeSummaryController,
+);
+adminRoutes.get(
+  "/admin/finance/ledger",
+  ...admin,
+  validate({ query: financeLedgerQuery }),
+  financeLedgerController,
+);
+adminRoutes.get("/admin/finance/accounts", ...admin, accountsController);
+adminRoutes.get(
+  "/admin/withdrawals",
+  ...admin,
+  validate({ query: withdrawalsQuery }),
+  withdrawalsController,
+);
+for (const [action, handler, body] of [
+  ["approve", approveWithdrawalController],
+  ["reject", rejectWithdrawalController, rejectBody],
+  ["reopen", reopenWithdrawalController],
+] as const) {
+  adminRoutes.post(
+    `/admin/withdrawals/:id/${action}`,
+    ...admin,
+    validate({ params: orderParams, ...(body && { body }) }),
+    handler,
+  );
+}
+adminRoutes.post(
+  "/admin/adjustments",
+  ...admin,
+  validate({ body: adjustmentBody }),
+  adjustmentController,
+);
+
+// Home content (10N).
+adminRoutes.get("/admin/banners", ...admin, bannersController);
+adminRoutes.post(
+  "/admin/banners",
+  ...admin,
+  validate({ body: bannerBody }),
+  createBannerController,
+);
+adminRoutes.post(
+  "/admin/banners/reorder",
+  ...admin,
+  validate({ body: reorderBody }),
+  reorderBannersController,
+);
+adminRoutes.patch(
+  "/admin/banners/:id",
+  ...admin,
+  validate({ params: orderParams, body: bannerPatch }),
+  updateBannerController,
+);
+adminRoutes.delete(
+  "/admin/banners/:id",
+  ...admin,
+  validate({ params: orderParams }),
+  deleteBannerController,
+);
+
+// Settings (10O, PRD §3.22) and Vendora's own store settings (PRD D26).
+adminRoutes.get("/admin/settings", ...admin, settingsController);
+adminRoutes.patch(
+  "/admin/settings",
+  ...admin,
+  validate({ body: settingsPatch }),
+  updateSettingsController,
+);
+adminRoutes.get("/admin/vendora/store", ...vendora, storeSettingsController);
+adminRoutes.patch(
+  "/admin/vendora/store",
+  ...vendora,
+  validate({ body: storePatchBody }),
+  updateVendoraStoreController,
+);
+adminRoutes.post(
+  "/admin/demo/reset",
+  ...admin,
+  validate({ body: demoResetBody }),
+  demoResetController,
+);
+
+// Audit log (10P).
+adminRoutes.get(
+  "/admin/audit-log",
+  ...admin,
+  validate({ query: auditQuery }),
+  auditController,
 );

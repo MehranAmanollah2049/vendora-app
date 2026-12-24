@@ -146,7 +146,8 @@ export function Panel({
   );
 }
 
-const TH = "text-muted-foreground h-11 px-3 text-start text-xs font-medium";
+export const TH =
+  "text-muted-foreground h-11 px-3 text-start text-xs font-medium";
 /** A table cell of the admin lists. */
 export const TD = "border-border h-[72px] border-t px-3 align-middle";
 

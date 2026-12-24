@@ -8,6 +8,7 @@ import {
 import { useLocale } from "next-intl";
 
 import { useHydrated } from "~/hooks/use-hydrated";
+import type { Locale } from "~/i18n/routing";
 import { api } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
@@ -16,6 +17,17 @@ import type { DashboardDays } from "~/modules/seller/types";
 import { sellerKeys } from "~/modules/seller/queries";
 
 import type {
+  AdminAccount,
+  AdminAuditEntry,
+  AdminBanner,
+  AdminLedgerEntry,
+  AdminSettings,
+  AdminWithdrawal,
+  AuditActor,
+  BannerInput,
+  EmptyMeta,
+  FinanceSummary,
+  LedgerAccount,
   AdminDashboard,
   AdminProduct,
   AdminProductRow,
@@ -106,6 +118,19 @@ export const adminKeys = {
   storeList: (tab: StoreTab, page: number | "all") =>
     ["admin", "stores", "list", tab, page] as const,
   store: (id: string) => ["admin", "stores", "one", id] as const,
+  finance: ["admin", "finance"] as const,
+  financeSummary: (days: DashboardDays) =>
+    ["admin", "finance", "summary", days] as const,
+  ledger: (account: LedgerAccount, page: number | "all") =>
+    ["admin", "finance", "ledger", account, page] as const,
+  withdrawals: (page: number | "all") =>
+    ["admin", "finance", "withdrawals", page] as const,
+  accounts: ["admin", "finance", "accounts"] as const,
+  banners: ["admin", "banners"] as const,
+  settings: ["admin", "settings"] as const,
+  vendoraStore: ["admin", "vendora", "store"] as const,
+  audit: (actor: AuditActor, q: string, page: number | "all") =>
+    ["admin", "audit", actor, q, page] as const,
 };
 
 /** Only admins may ask (PRD §2). */
@@ -651,3 +676,233 @@ export function useStoreAction(id: string) {
       ]),
   });
 }
+
+/** A list: one page on desktop (`page`), every page so far on phones
+ * (`null`, the next on scroll). */
+function usePagedList<T, M extends PageMeta>(
+  key: readonly unknown[],
+  path: string,
+  params: Record<string, string>,
+  page: number | null,
+  on: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam, signal }) =>
+      api.list<T, M>(
+        `${path}?${new URLSearchParams({ ...params, page: String(pageParam) })}`,
+        { signal },
+      ),
+    initialPageParam: page ?? 1,
+    getNextPageParam: ({ meta }) =>
+      page === null && meta.page < meta.totalPages ? meta.page + 1 : undefined,
+    enabled: useIsAdmin() && on,
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Finance (10M).
+export function useFinanceSummary(days: DashboardDays) {
+  const query = useQuery({
+    queryKey: adminKeys.financeSummary(days),
+    queryFn: ({ signal }) =>
+      api.get<FinanceSummary>(`/admin/finance/summary?days=${days}`, {
+        signal,
+      }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+    placeholderData: keepPreviousData,
+  });
+  return useHydrationSafe(query);
+}
+
+export const useAdminLedger = (
+  account: LedgerAccount,
+  page: number | null,
+  on: boolean,
+) =>
+  usePagedList<AdminLedgerEntry, EmptyMeta>(
+    adminKeys.ledger(account, page ?? "all"),
+    "/admin/finance/ledger",
+    account === "all" ? {} : { account },
+    page,
+    on,
+  );
+
+export const useAdminWithdrawals = (page: number | null, on: boolean) =>
+  usePagedList<AdminWithdrawal, PageMeta>(
+    adminKeys.withdrawals(page ?? "all"),
+    "/admin/withdrawals",
+    {},
+    page,
+    on,
+  );
+
+/** Loaded with the Adjust button, so the dialog opens on the list. */
+export function useAdjustableAccounts() {
+  return useQuery({
+    queryKey: adminKeys.accounts,
+    queryFn: ({ signal }) =>
+      api.get<AdminAccount[]>("/admin/finance/accounts", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+}
+
+/** Money moved: the finance page, the queues, the stores and users. */
+function useMoneyMoved() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: adminKeys.all });
+}
+
+export type WithdrawalAction =
+  | { kind: "approve" | "reopen"; id: string }
+  | { kind: "reject"; id: string; reason: string };
+export function useWithdrawalAction() {
+  const moved = useMoneyMoved();
+  return useMutation({
+    mutationFn: (a: WithdrawalAction) =>
+      api.post<void>(
+        `/admin/withdrawals/${a.id}/${a.kind}`,
+        a.kind === "reject" ? { reason: a.reason } : {},
+      ),
+    onSuccess: moved,
+  });
+}
+
+export const adjust = (input: {
+  owner: string;
+  amount: number;
+  note: string;
+}) => api.post<void>("/admin/adjustments", input);
+export function useAdjust() {
+  const moved = useMoneyMoved();
+  return useMutation({ mutationFn: adjust, onSuccess: moved });
+}
+
+// Home content (10N).
+export function useAdminBanners() {
+  const query = useQuery({
+    queryKey: adminKeys.banners,
+    queryFn: ({ signal }) =>
+      api.get<AdminBanner[]>("/admin/banners", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+export type BannerAction =
+  | {
+      kind: "create";
+      input: BannerInput;
+      files?: Partial<Record<Locale, File>>;
+    }
+  | {
+      kind: "update";
+      id: string;
+      input: BannerInput;
+      files?: Partial<Record<Locale, File>>;
+    }
+  | { kind: "delete"; id: string }
+  | { kind: "reorder"; ids: string[] };
+
+/** Uploads each new image first; the home page and search refetch. */
+export function useBannerAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: BannerAction): Promise<unknown> => {
+      const path = "/admin/banners";
+      if (a.kind === "delete") return api.delete<void>(`${path}/${a.id}`);
+      if (a.kind === "reorder")
+        return api.post<void>(`${path}/reorder`, { ids: a.ids });
+      const image = { ...a.input.image } as Record<string, string>;
+      for (const [locale, file] of Object.entries(a.files ?? {})) {
+        if (!file) continue;
+        image[locale] = (
+          await api.upload<{ url: string }>("/uploads/images?kind=banner", file)
+        ).url;
+      }
+      const input = a.input.image || a.files ? { ...a.input, image } : a.input;
+      return a.kind === "create"
+        ? api.post<AdminBanner>(path, input)
+        : api.patch<void>(`${path}/${a.id}`, input);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.banners }),
+        queryClient.invalidateQueries({ queryKey: ["home"] }),
+        queryClient.invalidateQueries({ queryKey: ["search"] }),
+      ]),
+  });
+}
+
+// Settings (10O).
+export function useAdminSettings() {
+  const query = useQuery({
+    queryKey: adminKeys.settings,
+    queryFn: ({ signal }) =>
+      api.get<AdminSettings>("/admin/settings", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+export function useVendoraStore() {
+  const query = useQuery({
+    queryKey: adminKeys.vendoraStore,
+    queryFn: ({ signal }) =>
+      api.get<{ returnDays: number }>("/admin/vendora/store", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** Saves what changed: the settings, Vendora's returns, or both. */
+export function useSaveSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      settings,
+      returnDays,
+    }: {
+      settings?: Partial<AdminSettings>;
+      returnDays?: number;
+    }) => {
+      await Promise.all([
+        settings && api.patch<AdminSettings>("/admin/settings", settings),
+        returnDays !== undefined &&
+          api.patch<unknown>("/admin/vendora/store", { returnDays }),
+      ]);
+    },
+    // The Auto-process strip, the home page's free shipping, Vendora's page.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["home"] }),
+        queryClient.invalidateQueries({ queryKey: ["stores"] }),
+      ]),
+  });
+}
+
+/** Wipes everything and signs everyone out, so the page reloads after. */
+export const resetDemo = () =>
+  api.post<void>("/admin/demo/reset", { confirm: "RESET" });
+
+// Audit log (10P).
+export const useAuditLog = (
+  actor: AuditActor,
+  q: string,
+  page: number | null,
+  on: boolean,
+) =>
+  usePagedList<AdminAuditEntry, EmptyMeta>(
+    adminKeys.audit(actor, q, page ?? "all"),
+    "/admin/audit-log",
+    { ...(actor !== "all" && { actor }), ...(q && { q }) },
+    page,
+    on,
+  );

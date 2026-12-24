@@ -1,22 +1,9 @@
 // `pnpm db:seed:demo`: wipes the database and loads the deterministic demo
 // data (PRD §18.3). Refuses production or a non-local database unless run
 // with `--confirm` (the deploy phase seeds the demo database on purpose).
-import mongoose from "mongoose";
-
 import { EnvError, getEnv, type Env } from "../src/config/env.js";
 import { connectDb, disconnectDb } from "../src/db/connect.js";
-import { syncAllIndexes } from "../src/db/indexes.js";
-import { storage } from "../src/lib/drivers/storage.js";
-import { hashPassword } from "../src/lib/password.js";
-import { checkDemoData } from "./check.js";
-import type { SeedContext } from "./context.js";
-import { CATALOG } from "./data/catalog.js";
-import { imageNames } from "./data/products.js";
-import { buildDemoData, insertDemoData } from "./demo.js";
-import { copyImages, IMAGE_DIR, missingImages } from "./images.js";
-
-const DEMO_PASSWORD = "Password123!";
-const SELLER_PASSWORD = "seller";
+import { DEMO_PASSWORD, resetDemoData, SELLER_PASSWORD } from "./reset.js";
 
 function fail(message: string): never {
   console.error(`✖ ${message}`);
@@ -72,40 +59,17 @@ async function main() {
   const unsafe = adminProblem(env, email, password);
   if (unsafe) fail(unsafe);
 
-  const ctx: SeedContext = {
-    now: new Date(),
-    adminEmail: email,
-    adminPasswordHash: await hashPassword(password),
-    demoPasswordHash: await hashPassword(DEMO_PASSWORD),
-    sellerPasswordHash: await hashPassword(SELLER_PASSWORD),
-  };
-  const problems = checkDemoData(ctx);
-  if (problems.length > 0) {
-    fail(`Seed check failed:\n  ${problems.join("\n  ")}`);
-  }
-
-  const data = buildDemoData(ctx);
-  const images = CATALOG.flatMap(imageNames);
-  const missing = missingImages(images);
-  if (missing.length > 0) {
-    fail(
-      `${missing.length} product images are missing from ${IMAGE_DIR}:\n  ${missing.map((n) => `${n}.webp`).join("\n  ")}`,
-    );
-  }
-
   await connectDb();
-  const db = mongoose.connection.db;
-  if (!db) fail("No database connection.");
   try {
-    await db.dropDatabase();
-    await insertDemoData(db, data);
-    await copyImages(images, storage());
-    // The drop removed them; a running server won't rebuild them until restart.
-    await syncAllIndexes();
-
+    let counts: Record<string, number>;
+    try {
+      counts = await resetDemoData({ email, password });
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+    }
     console.log("Demo data loaded:");
-    for (const [name, docs] of Object.entries(data)) {
-      console.log(`  ${name.padEnd(12)} ${docs.length}`);
+    for (const [name, count] of Object.entries(counts)) {
+      console.log(`  ${name.padEnd(12)} ${count}`);
     }
     console.log(
       "✔ Seed check passed: two runs give the same data, specs and variants follow their categories, the totals match PRD §18.3, every reference resolves.",

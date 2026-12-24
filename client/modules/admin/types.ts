@@ -472,3 +472,108 @@ export type AdminStore = AdminStoreRow & {
   productCount: number;
   offerCount: number;
 };
+
+/** `GET /admin/finance/summary` (10M, PRD §7.3), cents. */
+export type FinanceSummary = Pick<
+  AdminDashboard,
+  "days" | "commissionRate" | "chart" | "topStores"
+> & {
+  kpis: Pick<
+    AdminDashboard["kpis"],
+    "gmv" | "orders" | "revenue" | "commissions"
+  > & {
+    sellerBalances: { available: number; pending: number };
+    deposits: number;
+  };
+};
+
+type StoreRef = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  isPlatform: boolean;
+};
+
+export const LEDGER_ACCOUNTS = ["all", "wallet", "store", "platform"] as const;
+export type LedgerAccount = (typeof LEDGER_ACCOUNTS)[number];
+
+/** A row of `GET /admin/finance/ledger`. */
+export type AdminLedgerEntry = {
+  id: string;
+  at: string;
+  account:
+    | { type: "platform"; id: null; name: "" }
+    | { type: "wallet"; id: string; name: string; avatarUrl: string | null }
+    | ({ type: "store" } & StoreRef);
+  kind: string;
+  bucket: "available" | "pending";
+  amount: number;
+  order: { id: string; number: string } | null;
+  note: string | null;
+};
+export type EmptyMeta = PageMeta & { empty: boolean };
+
+/** A row of `GET /admin/withdrawals`. */
+export type AdminWithdrawal = {
+  id: string;
+  store: StoreRef;
+  owner: string | null;
+  amount: number;
+  holderName: string;
+  ibanLast4: string;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+/** `GET /admin/finance/accounts`. */
+export type AdminAccount = {
+  owner: string;
+  type: "wallet" | "store";
+  name: string;
+  sub: string | null;
+  image: string | null;
+  available: number;
+};
+
+/** A row of `GET /admin/banners` (10N). */
+export type AdminBanner = {
+  id: string;
+  placement: BannerPlacement;
+  image: L10nValue;
+  link: string;
+  title: L10nValue | null;
+  order: number;
+  isActive: boolean;
+};
+export const BANNER_PLACEMENTS = ["home", "search"] as const;
+export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
+export type BannerInput = Partial<Omit<AdminBanner, "id" | "order">>;
+
+/** `GET /admin/settings` (10O, PRD §3.22). */
+export type AdminSettings = {
+  autoProcess: { enabled: boolean; intervalSec: number };
+  commissionRate: number;
+  shippingFee: number;
+  freeShippingOver: number | null;
+  paymentTimeoutMin: number;
+};
+
+export const AUDIT_ACTORS = ["all", "people", "auto"] as const;
+export type AuditActor = (typeof AUDIT_ACTORS)[number];
+
+/** A row of `GET /admin/audit-log` (10P). */
+export type AdminAuditEntry = {
+  id: string;
+  at: string;
+  actor: "auto" | { id: string; name: string; avatarUrl: string | null };
+  action: string;
+  entity: string;
+  entityId: string | null;
+  /** The changed record's name: plain or localized text. */
+  target: string | Partial<Record<Locale, string>> | null;
+  /** Changed fields; `from`/`to` are absent when too big to show. */
+  changes: { field: string; from?: unknown; to?: unknown }[];
+};

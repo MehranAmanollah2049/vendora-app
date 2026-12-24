@@ -56,8 +56,27 @@ async function checkedMetadata(data: Buffer): Promise<Metadata> {
   return metadata;
 }
 
-/** A square avatar or store logo, cropped around the centre.
- * shortcut: no banner shape yet; it joins with the admin tasks. */
+/** A banner (10N): fit 1600px, kept whole, transparency kept (PRD §14.8
+ * allows opaque ones too). */
+export async function toBannerImage(data: Buffer): Promise<Buffer> {
+  await checkedMetadata(data);
+  try {
+    return await sharp(data, { limitInputPixels: MAX_PIXELS })
+      .rotate()
+      .resize({
+        width: PRODUCT_MAX_SIDE,
+        height: PRODUCT_MAX_SIDE,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 82 })
+      .toBuffer();
+  } catch {
+    throw new UnsupportedImageError();
+  }
+}
+
+/** A square avatar or store logo, cropped around the centre. */
 export async function toAvatarImage(data: Buffer): Promise<Buffer> {
   await checkedMetadata(data);
   try {

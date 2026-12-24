@@ -1,0 +1,552 @@
+"use client";
+
+import { Switch } from "@base-ui/react/switch";
+import { Delete02Icon, Settings02Icon } from "@hugeicons/core-free-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { EmptyState } from "~/components/empty-state";
+import { SwitchTrack } from "~/components/filter-controls";
+import { LoadingText } from "~/components/loading-text";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "~/components/responsive-dialog";
+import { Swap } from "~/components/swap";
+import { useHydrated } from "~/hooks/use-hydrated";
+import { useRouter } from "~/i18n/navigation";
+import { useT } from "~/i18n/use-t";
+import { api } from "~/lib/api-client";
+import { moneyText, parseMoney } from "~/lib/money";
+import { toAsciiDigits } from "~/lib/numbers";
+import { cn } from "~/lib/utils";
+import {
+  resetDemo,
+  useAdminSettings,
+  useSaveSettings,
+  useVendoraStore,
+} from "~/modules/admin/queries";
+import type { AdminSettings } from "~/modules/admin/types";
+import { useErrorText } from "~/modules/auth/use-error-text";
+import { Button } from "~/ui/button";
+import { Icon } from "~/ui/icon";
+import { Input } from "~/ui/input";
+import { Skeleton } from "~/ui/skeleton";
+import { TOAST_MS } from "~/ui/sonner";
+import { useWaitingCount } from "~/widgets/admin-shell/auto-process";
+import { PanelPage } from "~/widgets/account-shell/panel-page";
+import { Field, MoneyInput } from "~/views/seller/sell-product-view";
+import { Chips, Panel, RETURNS } from "~/views/seller/store-view";
+
+import { PANEL } from "./dashboard-view";
+import { useUndo } from "./product-parts";
+
+const PHRASE = "RESET";
+
+type Form = {
+  auto: boolean;
+  interval: string;
+  rate: string;
+  fee: string;
+  free: string;
+  timeout: string;
+  returnDays: number;
+};
+
+const formOf = (s: AdminSettings, returnDays: number): Form => ({
+  auto: s.autoProcess.enabled,
+  interval: String(s.autoProcess.intervalSec),
+  // 0.05 → "5"; one decimal at most.
+  rate: String(Math.round(s.commissionRate * 1000) / 10),
+  fee: moneyText(s.shippingFee),
+  free: moneyText(s.freeShippingOver),
+  timeout: String(s.paymentTimeoutMin),
+  returnDays,
+});
+
+const int = (text: string) => {
+  const clean = toAsciiDigits(text).trim();
+  return /^\d+$/.test(clean) ? Number(clean) : null;
+};
+const inRange = (n: number | null, min: number, max: number) =>
+  n !== null && n >= min && n <= max;
+
+/** What the form says, as the API wants it, and what is wrong with it. */
+function read(f: Form) {
+  const rate = Number(toAsciiDigits(f.rate).trim());
+  const values = {
+    intervalSec: int(f.interval),
+    commissionRate: f.rate.trim() === "" ? NaN : rate / 100,
+    shippingFee: parseMoney(f.fee),
+    freeShippingOver: f.free.trim() === "" ? null : parseMoney(f.free),
+    paymentTimeoutMin: int(f.timeout),
+  };
+  return {
+    values,
+    bad: {
+      interval: !inRange(values.intervalSec, 5, 3600),
+      rate: !(rate >= 0 && rate <= 50) || f.rate.trim() === "",
+      fee: values.shippingFee === null,
+      free: f.free.trim() !== "" && values.freeShippingOver === null,
+      timeout: !inRange(values.paymentTimeoutMin, 5, 120),
+    },
+  };
+}
+
+/** Only what changed, so a save never overwrites another admin's edit. */
+function patchOf(saved: AdminSettings, f: Form) {
+  const { values: v } = read(f);
+  const patch: Partial<AdminSettings> & {
+    autoProcess?: Partial<AdminSettings["autoProcess"]>;
+  } = {};
+  const auto: Partial<AdminSettings["autoProcess"]> = {};
+  if (f.auto !== saved.autoProcess.enabled) auto.enabled = f.auto;
+  if (v.intervalSec !== saved.autoProcess.intervalSec)
+    auto.intervalSec = v.intervalSec!;
+  if (Object.keys(auto).length)
+    patch.autoProcess = auto as AdminSettings["autoProcess"];
+  if (Math.abs(v.commissionRate - saved.commissionRate) > 1e-9)
+    patch.commissionRate = v.commissionRate;
+  if (v.shippingFee !== saved.shippingFee) patch.shippingFee = v.shippingFee!;
+  if (v.freeShippingOver !== saved.freeShippingOver)
+    patch.freeShippingOver = v.freeShippingOver;
+  if (v.paymentTimeoutMin !== saved.paymentTimeoutMin)
+    patch.paymentTimeoutMin = v.paymentTimeoutMin!;
+  return patch;
+}
+
+/**
+ * Settings (10O, PRD §12.8, boards `AdminSettings`, `MobileAdminSettings`):
+ * Auto-process (switch + interval), money (commission, shipping fee, free
+ * shipping, payment timeout), the Vendora store's Returns, and Reset demo
+ * data. "Save changes" sits in the title row ("All changes saved" /
+ * "You have unsaved changes"); on phones it is the fixed bottom bar.
+ */
+export function AdminSettingsView() {
+  const t = useT("admin.settings");
+  const hydrated = useHydrated();
+  const errorText = useErrorText();
+  const undoOf = useUndo();
+  const settings = useAdminSettings();
+  const vendora = useVendoraStore();
+  const save = useSaveSettings();
+  const saved = settings.data;
+  const returnDays = vendora.data?.returnDays;
+  const [draft, setDraft] = useState<Form | null>(null);
+  const [tried, setTried] = useState(false);
+  const ready = saved && returnDays !== undefined;
+  const form = ready ? (draft ?? formOf(saved, returnDays)) : null;
+  const patch = ready && form ? patchOf(saved, form) : {};
+  const returnsChanged = !!form && form.returnDays !== returnDays;
+  const bad = form ? read(form).bad : null;
+  const dirty =
+    !!form &&
+    JSON.stringify(form) !== JSON.stringify(formOf(saved!, returnDays!));
+  const edit = (change: Partial<Form>) =>
+    form && setDraft({ ...form, ...change });
+
+  const onSave = () => {
+    if (!dirty || !saved || !form || save.isPending) return;
+    if (bad && Object.values(bad).some(Boolean)) return setTried(true);
+    const before = saved;
+    const beforeDays = returnDays;
+    const autoChanged = patch.autoProcess?.enabled !== undefined;
+    save.mutate(
+      {
+        ...(Object.keys(patch).length > 0 && { settings: patch }),
+        ...(returnsChanged && { returnDays: form.returnDays }),
+      },
+      {
+        onSuccess: () => {
+          setDraft(null);
+          setTried(false);
+          toast.success(
+            autoChanged ? t(form.auto ? "autoOn" : "autoOff") : t("saved"),
+            undoOf(() =>
+              Promise.all([
+                api.patch<unknown>("/admin/settings", {
+                  autoProcess: before.autoProcess,
+                  commissionRate: before.commissionRate,
+                  shippingFee: before.shippingFee,
+                  freeShippingOver: before.freeShippingOver,
+                  paymentTimeoutMin: before.paymentTimeoutMin,
+                }),
+                returnsChanged &&
+                  api.patch<unknown>("/admin/vendora/store", {
+                    returnDays: beforeDays,
+                  }),
+              ]),
+            ),
+          );
+        },
+        onError: (e) => toast.error(errorText(e), { duration: TOAST_MS.error }),
+      },
+    );
+  };
+
+  const status = !form ? undefined : dirty ? t("unsaved") : t("allSaved");
+  const saveButton = (
+    <Button
+      disabled={!hydrated || !dirty}
+      loading={save.isPending}
+      onClick={onSave}
+    >
+      {t("save")}
+    </Button>
+  );
+  const failed = settings.isError || vendora.isError;
+
+  return (
+    <PanelPage
+      title={t("title")}
+      back="/admin"
+      heading={
+        <div className="flex items-start justify-between gap-4 max-md:hidden">
+          <div>
+            <h1 className="text-[26px] font-bold">{t("title")}</h1>
+            <p className="text-muted-foreground mt-1 text-sm">{t("intro")}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="text-muted-foreground text-[13px]">
+              <LoadingText text={status} className="w-28" />
+            </span>
+            {saveButton}
+          </div>
+        </div>
+      }
+    >
+      <Swap
+        id={form ? "ready" : failed ? "error" : "loading"}
+        className="flex flex-col pb-4 md:gap-5 md:pt-5"
+      >
+        {form && bad ? (
+          <Fields form={form} bad={tried ? bad : null} edit={edit} />
+        ) : failed ? (
+          <section className={PANEL}>
+            <EmptyState
+              size="sm"
+              icon={Settings02Icon}
+              title={t("loadFailed")}
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    void settings.refetch();
+                    void vendora.refetch();
+                  }}
+                >
+                  {t("retry")}
+                </Button>
+              }
+            />
+          </section>
+        ) : (
+          <SettingsSkeleton />
+        )}
+      </Swap>
+      <div
+        data-action-bar
+        className="bg-background border-border fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] md:hidden"
+      >
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
+          <LoadingText text={status} className="w-28" />
+        </span>
+        {saveButton}
+      </div>
+    </PanelPage>
+  );
+}
+
+function Fields({
+  form,
+  bad,
+  edit,
+}: {
+  form: Form;
+  /** Shown once a save was tried. */
+  bad: ReturnType<typeof read>["bad"] | null;
+  edit: (change: Partial<Form>) => void;
+}) {
+  const t = useT("admin.settings");
+  const ts = useT("seller.store");
+  const waiting = useWaitingCount();
+  const unit = (
+    id: string,
+    value: string,
+    set: (v: string) => void,
+    after: string,
+    wrong: boolean,
+  ) => (
+    <span
+      className={cn(
+        "bg-input focus-within:border-foreground focus-within:bg-background flex h-11 items-center gap-1.5 rounded-lg border border-transparent px-3.5 transition-[background-color,border-color] duration-200",
+        wrong && "border-brand focus-within:border-brand",
+      )}
+    >
+      <input
+        id={id}
+        inputMode="decimal"
+        autoComplete="off"
+        value={value}
+        aria-invalid={wrong}
+        aria-describedby={wrong ? `${id}-error` : undefined}
+        onChange={(e) => set(e.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-base font-semibold outline-none sm:text-sm"
+      />
+      <span aria-hidden className="text-faint text-sm">
+        {after}
+      </span>
+    </span>
+  );
+  return (
+    <>
+      <Panel title={t("auto.title")} line={t("auto.line")}>
+        <Switch.Root
+          checked={form.auto}
+          onCheckedChange={(auto) => edit({ auto })}
+          nativeButton
+          render={<button type="button" />}
+          className="group/row flex w-full items-center justify-between gap-4 rounded-lg text-start outline-none"
+        >
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <b className="text-sm font-semibold">{t("auto.timer")}</b>
+            <small className="text-muted-foreground text-[13px]">
+              <LoadingText
+                text={
+                  waiting === undefined
+                    ? undefined
+                    : t("auto.waiting", { count: waiting })
+                }
+                className="w-32"
+              />
+            </small>
+          </span>
+          <SwitchTrack />
+        </Switch.Root>
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field
+            id="s-int"
+            label={t("auto.every")}
+            error={bad?.interval ? t("errors.interval") : undefined}
+          >
+            {unit(
+              "s-int",
+              form.interval,
+              (interval) => edit({ interval }),
+              t("auto.seconds"),
+              !!bad?.interval,
+            )}
+          </Field>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-sm font-semibold">{t("auto.moves")}</span>
+            <span className="text-muted-foreground text-[13px] leading-[1.45]">
+              {t("auto.movesList")}
+            </span>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title={t("money.title")} line={t("money.line")}>
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field
+            id="s-rate"
+            label={t("money.commission")}
+            error={bad?.rate ? t("errors.rate") : undefined}
+          >
+            {unit(
+              "s-rate",
+              form.rate,
+              (rate) => edit({ rate }),
+              "%",
+              !!bad?.rate,
+            )}
+          </Field>
+          <Field
+            id="s-fee"
+            label={t("money.fee")}
+            error={bad?.fee ? t("errors.money") : undefined}
+          >
+            <MoneyInput
+              id="s-fee"
+              value={form.fee}
+              bad={!!bad?.fee}
+              onChange={(fee) => edit({ fee })}
+            />
+          </Field>
+          <Field
+            id="s-free"
+            label={t("money.free")}
+            optional
+            error={bad?.free ? t("errors.free") : undefined}
+          >
+            <MoneyInput
+              id="s-free"
+              value={form.free}
+              bad={!!bad?.free}
+              onChange={(free) => edit({ free })}
+            />
+            <small className="text-muted-foreground text-[13px]">
+              {t("money.freeHint")}
+            </small>
+          </Field>
+          <Field
+            id="s-to"
+            label={t("money.timeout")}
+            error={bad?.timeout ? t("errors.timeout") : undefined}
+          >
+            {unit(
+              "s-to",
+              form.timeout,
+              (timeout) => edit({ timeout }),
+              t("money.minutes"),
+              !!bad?.timeout,
+            )}
+          </Field>
+        </div>
+      </Panel>
+
+      <Panel title={t("vendora.title")} line={t("vendora.line")}>
+        <Chips
+          label={ts("returns")}
+          hint={t("vendora.returnsHint")}
+          options={RETURNS}
+          value={form.returnDays as (typeof RETURNS)[number]}
+          onChange={(returnDays) => edit({ returnDays })}
+          name={(days) =>
+            days === 0 ? ts("noReturns") : ts("days", { count: days })
+          }
+        />
+      </Panel>
+
+      <DemoReset />
+    </>
+  );
+}
+
+/** "Reset demo data": a red section; the dialog wants the phrase typed. */
+function DemoReset() {
+  const t = useT("admin.settings.reset");
+  const errorText = useErrorText();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ok = typed.trim().toUpperCase() === PHRASE;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const run = () => {
+    if (!ok || busy) return;
+    setBusy(true);
+    resetDemo().then(
+      // Everyone is signed out and every cached answer is old: start again
+      // from the sign-in page.
+      () => {
+        queryClient.clear();
+        router.replace("/login");
+      },
+      (e: Error) => {
+        setBusy(false);
+        toast.error(errorText(e), { duration: TOAST_MS.error });
+      },
+    );
+  };
+  return (
+    <section
+      aria-label={t("title")}
+      className={cn(
+        PANEL,
+        "flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between md:p-5",
+      )}
+    >
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <b className="text-sm font-semibold">{t("title")}</b>
+        <small className="text-muted-foreground text-[13px] leading-[1.45]">
+          {t("line")}
+        </small>
+      </span>
+      <Button
+        variant="secondary"
+        icon={<IconDelete />}
+        className="text-link shrink-0"
+        onClick={() => setOpen(true)}
+      >
+        {t("button")}
+      </Button>
+      <ResponsiveDialog
+        open={open}
+        onOpenChange={(o) => {
+          if (o || busy) return;
+          setOpen(false);
+          setTyped("");
+        }}
+      >
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader title={t("confirmTitle")} />
+          <ResponsiveDialogBody className="gap-4 py-5">
+            <p className="text-muted-foreground text-sm leading-normal">
+              {t("confirmText")}
+            </p>
+            <Field id="reset-phrase" label={t("phrase", { phrase: PHRASE })}>
+              <Input
+                id="reset-phrase"
+                dir="ltr"
+                autoComplete="off"
+                value={typed}
+                placeholder={PHRASE}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </Field>
+          </ResponsiveDialogBody>
+          <ResponsiveDialogFooter confirm>
+            <Button
+              size="lg"
+              variant="destructive"
+              aria-disabled={!ok}
+              loading={busy}
+              onClick={run}
+            >
+              {t("ok")}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false);
+                setTyped("");
+              }}
+              className="font-semibold"
+            >
+              {t("cancel")}
+            </Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </section>
+  );
+}
+
+const IconDelete = () => <Icon icon={Delete02Icon} />;
+
+function SettingsSkeleton(): ReactNode {
+  return (
+    <div aria-hidden className="flex flex-col md:gap-5">
+      {[2, 4, 1].map((fields, i) => (
+        <div key={i} className={cn(PANEL, "flex flex-col gap-4 p-4 md:p-5")}>
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-3.5 w-64" />
+          <div className="grid gap-4 md:grid-cols-2">
+            {Array.from({ length: fields }, (_, j) => (
+              <div key={j} className="flex flex-col gap-2">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-11 w-full rounded-lg" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

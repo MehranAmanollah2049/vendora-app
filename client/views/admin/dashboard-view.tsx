@@ -35,7 +35,7 @@ import {
   type AdminDashboard,
   type QueueKey,
 } from "~/modules/admin/types";
-import { DASHBOARD_DAYS } from "~/modules/seller/types";
+import { DASHBOARD_DAYS, type DashboardDays } from "~/modules/seller/types";
 import { StoreLogo } from "~/modules/stores/components/store-logo";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
@@ -45,11 +45,11 @@ import { useWaitingCount } from "~/widgets/admin-shell/auto-process";
 import { SalesChart } from "~/widgets/seller-dashboard/sales-chart";
 
 /** A white panel on desktop; on phones a section under an 8px grey band. */
-const PANEL =
+export const PANEL =
   "bg-background max-md:border-muted md:border-border min-w-0 max-md:border-t-8 md:rounded-2xl md:border";
-const HEAD =
+export const HEAD =
   "md:border-border flex items-center justify-between gap-3 px-4 pt-4 pb-3 md:min-h-[60px] md:border-b md:px-5 md:py-0";
-const TITLE = "flex items-center gap-2 text-[17px] font-bold";
+export const TITLE = "flex items-center gap-2 text-[17px] font-bold";
 const ROW = "flex w-full items-center gap-3 px-4 py-3 md:px-5";
 
 const PERCENT = {
@@ -58,7 +58,7 @@ const PERCENT = {
   maximumFractionDigits: 0,
 } as const;
 
-const daysParser = parseAsNumberLiteral(DASHBOARD_DAYS).withDefault(30);
+export const daysParser = parseAsNumberLiteral(DASHBOARD_DAYS).withDefault(30);
 
 /** Each queue's card: where it opens and its icon. */
 const QUEUE_CARDS: Record<QueueKey, { href: string; icon: IconSvgElement }> = {
@@ -104,23 +104,7 @@ export function AdminDashboardView() {
               />
             </p>
           </div>
-          <div
-            role="group"
-            aria-label={t("period")}
-            className="bg-muted grid shrink-0 grid-cols-2 gap-0.5 rounded-[10px] p-[3px] md:inline-grid"
-          >
-            {DASHBOARD_DAYS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={days === value}
-                onClick={() => void setDays(value === 30 ? null : value)}
-                className="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground focus-visible:ring-ring h-[34px] rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 outline-none focus-visible:ring-2 aria-pressed:font-semibold aria-pressed:shadow-[0_1px_3px_rgb(15_16_18/0.12)] md:h-8"
-              >
-                {t("days", { count: value })}
-              </button>
-            ))}
-          </div>
+          <PeriodSwitch days={days} onChange={(v) => void setDays(v)} />
         </div>
       }
     >
@@ -238,13 +222,7 @@ function Kpis({ data }: { data: AdminDashboard | undefined }) {
       ? (k.gmv - k.previousGmv) / k.previousGmv
       : null;
   const lastDays = data && t("lastDays", { count: data.days });
-  const cards: {
-    key: string;
-    icon: IconSvgElement;
-    value: ReactNode;
-    sub: ReactNode;
-    up?: boolean;
-  }[] = [
+  const cards: Kpi[] = [
     {
       key: "gmv",
       icon: ChartHistogramIcon,
@@ -293,6 +271,57 @@ function Kpis({ data }: { data: AdminDashboard | undefined }) {
           : t("newSellers", { count: k.newSellers }),
     },
   ];
+  return <KpiGrid cards={cards} label={(key) => t(`kpis.${key}`)} />;
+}
+
+/** 7 days · 30 days (30 the default, so it leaves the URL). */
+export function PeriodSwitch({
+  days,
+  onChange,
+}: {
+  days: DashboardDays;
+  onChange: (days: DashboardDays | null) => void;
+}) {
+  const t = useT("admin.dashboard");
+  return (
+    <div
+      role="group"
+      aria-label={t("period")}
+      className="bg-muted grid shrink-0 grid-cols-2 gap-0.5 rounded-[10px] p-[3px] md:inline-grid"
+    >
+      {DASHBOARD_DAYS.map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={days === value}
+          onClick={() => onChange(value === 30 ? null : value)}
+          className="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground focus-visible:ring-ring h-[34px] rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 outline-none focus-visible:ring-2 aria-pressed:font-semibold aria-pressed:shadow-[0_1px_3px_rgb(15_16_18/0.12)] md:h-8"
+        >
+          {t("days", { count: value })}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export type Kpi = {
+  key: string;
+  icon: IconSvgElement;
+  value: ReactNode;
+  /** `undefined` while loading. */
+  sub: ReactNode;
+  up?: boolean;
+};
+
+/** The 5 KPI cards of the dashboard and Finance (2 a row on phones, the
+ * last full width). */
+export function KpiGrid({
+  cards,
+  label,
+}: {
+  cards: Kpi[];
+  label: (key: string) => string;
+}) {
   return (
     <div className="max-md:border-muted grid grid-cols-2 gap-3 px-4 pt-4 pb-4 max-md:border-t-8 md:grid-cols-5 md:gap-4 md:p-0">
       {cards.map((c) => (
@@ -302,7 +331,7 @@ function Kpis({ data }: { data: AdminDashboard | undefined }) {
         >
           <span className="text-muted-foreground flex items-center gap-1.5 text-[13px] font-medium">
             <Icon icon={c.icon} size={16} className="text-faint shrink-0" />
-            <span className="truncate">{t(`kpis.${c.key}`)}</span>
+            <span className="truncate">{label(c.key)}</span>
           </span>
           <strong className="text-[19px] leading-tight font-extrabold whitespace-nowrap md:text-[22px]">
             {c.value}
@@ -388,20 +417,36 @@ function Revenue({ data }: { data: AdminDashboard | undefined }) {
   );
 }
 
-/** The 5 stores that sold most, a bar each against the first. */
-function TopStores({
+/** The 5 stores that sold most, a bar each against the first; Finance
+ * shows them by commission (`commissions`). */
+export function TopStores({
   rows,
+  commissions = false,
 }: {
   rows: AdminDashboard["topStores"] | undefined;
+  commissions?: boolean;
 }) {
   const t = useT("admin.dashboard");
-  const best = rows?.[0]?.sales || 1;
+  const tf = useT("admin.finance");
+  const by = (s: AdminDashboard["topStores"][number]) =>
+    commissions ? s.commission : s.sales;
+  const sorted = commissions
+    ? rows?.toSorted((x, y) => y.commission - x.commission)
+    : rows;
+  const best = (sorted?.[0] && by(sorted[0])) || 1;
   const state = !rows ? "loading" : rows.length ? "ready" : "empty";
   return (
-    <section aria-label={t("topStores")} className={cn(PANEL, "flex flex-col")}>
+    <section
+      aria-label={commissions ? tf("byStore") : t("topStores")}
+      className={cn(PANEL, "flex flex-col")}
+    >
       <div className={HEAD}>
-        <h2 className={TITLE}>{t("topStores")}</h2>
-        <MoreLink href={ADMIN_NAV.stores.href}>{t("allStores")}</MoreLink>
+        <h2 className={TITLE}>
+          {commissions ? tf("byStore") : t("topStores")}
+        </h2>
+        {!commissions && (
+          <MoreLink href={ADMIN_NAV.stores.href}>{t("allStores")}</MoreLink>
+        )}
       </div>
       <Swap id={state}>
         {state === "loading" && (
@@ -422,13 +467,13 @@ function TopStores({
           <EmptyState
             size="sm"
             icon={Store01Icon}
-            title={t("noTop")}
-            description={t("noTopText")}
+            title={commissions ? tf("noCommissions") : t("noTop")}
+            description={commissions ? tf("noCommissionsText") : t("noTopText")}
           />
         )}
         {state === "ready" && (
           <ul className="divide-muted flex flex-col divide-y">
-            {rows!.map((s) => (
+            {sorted!.map((s) => (
               <li key={s.id} className={cn(ROW, "min-h-[65px]")}>
                 <StoreLogo store={s} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -436,18 +481,24 @@ function TopStores({
                   <span className="bg-muted block h-1.5 overflow-hidden rounded-full">
                     <i
                       className="bg-foreground block h-full rounded-full transition-[width] duration-500"
-                      style={{ width: `${(s.sales / best) * 100}%` }}
+                      style={{ width: `${(by(s) / best) * 100}%` }}
                     />
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-0.5">
                   <b className="font-price text-sm font-bold">
-                    <AnimatedNumber value={s.sales} money />
+                    <AnimatedNumber value={by(s)} money />
                   </b>
                   <small className="text-faint text-xs">
-                    {t.rich("commission", {
-                      n: () => <AnimatedNumber value={s.commission} money />,
-                    })}
+                    {commissions
+                      ? tf.rich("ofSales", {
+                          n: () => <AnimatedNumber value={s.sales} money />,
+                        })
+                      : t.rich("commission", {
+                          n: () => (
+                            <AnimatedNumber value={s.commission} money />
+                          ),
+                        })}
                   </small>
                 </span>
               </li>

@@ -22,9 +22,10 @@ export async function postEntry(
     amount,
     kind,
     ref,
+    note,
   }: { owner: AccountOwner } & Pick<
     LedgerEntryFields,
-    "bucket" | "amount" | "kind" | "ref"
+    "bucket" | "amount" | "kind" | "ref" | "note"
   >,
 ): Promise<void> {
   if (amount === 0) return;
@@ -47,6 +48,7 @@ export async function postEntry(
         balanceAfter: account[bucket],
         kind,
         ref,
+        note,
         at: new Date(),
       },
     ],
@@ -58,7 +60,7 @@ export async function postEntry(
 export async function postToWallet(
   session: ClientSession,
   userId: Types.ObjectId,
-  entry: Pick<LedgerEntryFields, "amount" | "kind" | "ref">,
+  entry: Pick<LedgerEntryFields, "amount" | "kind" | "ref" | "note">,
 ): Promise<void> {
   await postEntry(session, {
     owner: walletOf(userId),

@@ -25,3 +25,22 @@ export const readSettings = async (): Promise<Settings> => ({
   ...DEFAULTS,
   ...(await mongoose.connection.collection<Settings>("settings").findOne()),
 });
+
+export type SettingsPatch = Partial<Omit<Settings, "autoProcess">> & {
+  autoProcess?: Partial<Settings["autoProcess"]>;
+};
+
+/** Admin Settings (PRD §12.8): changes only what is sent; new orders and
+ * shipments read it from then on. */
+export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
+  const { autoProcess, ...rest } = patch;
+  const $set: Record<string, unknown> = { ...rest };
+  for (const [key, value] of Object.entries(autoProcess ?? {})) {
+    $set[`autoProcess.${key}`] = value;
+  }
+  // The seed's document, or the defaults on a fresh database.
+  const settings = mongoose.connection.collection("settings");
+  if (!(await settings.findOne())) await settings.insertOne({ ...DEFAULTS });
+  await settings.updateOne({}, { $set });
+  return readSettings();
+}

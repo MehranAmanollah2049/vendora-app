@@ -7,6 +7,7 @@ import { authOf } from "../../middleware/authenticate.js";
 import {
   IMAGE_CONTENT_TYPE,
   toAvatarImage,
+  toBannerImage,
   toProductImage,
 } from "../uploads/image.js";
 import {
@@ -103,7 +104,9 @@ export const uploadImageController: RequestHandler = async (req, res) => {
   const file = req.file!.buffer;
   const webp = await (kind === "product"
     ? toProductImage(file)
-    : toAvatarImage(file));
+    : kind === "banner"
+      ? toBannerImage(file)
+      : toAvatarImage(file));
   const { url } = await storage().put(
     `${crypto.randomUUID()}.webp`,
     webp,
@@ -120,5 +123,7 @@ export const uploadKindGuard: RequestHandler = (req, _res, next) => {
   if (kind !== "avatar" && !user.storeId && user.role !== "admin") {
     throw new ForbiddenError();
   }
+  // Banners are the admins' (10N).
+  if (kind === "banner" && user.role !== "admin") throw new ForbiddenError();
   next();
 };
