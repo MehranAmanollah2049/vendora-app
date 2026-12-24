@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
-import { SliderDots, type useSlider } from "~/components/slider";
+import { SliderDots, useSlider } from "~/components/slider";
 import { useHydrated } from "~/hooks/use-hydrated";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -13,7 +13,7 @@ import { cn } from "~/lib/utils";
 import { Ripple } from "~/ui/ripple";
 
 /** The photos (PRD §12.4): on phones edge to edge with dots, on desktop in a
- * square with the action rail and thumbnails. */
+ * square with the action rail and a draggable row of thumbnails. */
 export function Gallery({
   images,
   title,
@@ -34,6 +34,12 @@ export function Gallery({
   const hydrated = useHydrated();
   const total = images.length;
   const photo = (n: number) => t("photo", { n, total });
+  // Draggable, and follows the photo when a swipe or a color pick moves it.
+  const { ref: thumbsRef, go: thumbsGo } = useSlider(total, {
+    dragFree: true,
+    containScroll: "trimSnaps",
+  });
+  useEffect(() => thumbsGo(at), [at]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section
       aria-label={t("photos")}
@@ -95,28 +101,34 @@ export function Gallery({
               dotClassName="bg-foreground/18 data-current:bg-foreground size-1.5 data-current:w-[18px]"
             />
           </div>
-          <div className="flex flex-wrap gap-2 max-md:hidden">
-            {images.map((src, i) => (
-              <button
-                key={src}
-                type="button"
-                disabled={!hydrated}
-                aria-label={photo(i + 1)}
-                aria-current={i === at}
-                onClick={() => go(i)}
-                className="border-badge-border hover:border-faint aria-[current=true]:border-brand focus-visible:ring-ring relative size-14 overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-[current=true]:shadow-[inset_0_0_0_1px_var(--color-brand)]"
-              >
-                <Ripple />
-                <Image
-                  src={src}
-                  alt=""
-                  fill
-                  sizes="56px"
-                  draggable={false}
-                  className="object-contain p-1.5"
-                />
-              </button>
-            ))}
+          <div
+            ref={thumbsRef}
+            className="-m-1 overflow-hidden p-1 select-none max-md:hidden"
+          >
+            <ul className="flex gap-2">
+              {images.map((src, i) => (
+                <li key={src} className="shrink-0">
+                  <button
+                    type="button"
+                    disabled={!hydrated}
+                    aria-label={photo(i + 1)}
+                    aria-current={i === at}
+                    onClick={() => go(i)}
+                    className="border-badge-border hover:border-faint aria-[current=true]:border-brand focus-visible:ring-ring relative block size-14 overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-[current=true]:shadow-[inset_0_0_0_1px_var(--color-brand)]"
+                  >
+                    <Ripple />
+                    <Image
+                      src={src}
+                      alt=""
+                      fill
+                      sizes="56px"
+                      draggable={false}
+                      className="object-contain p-1.5"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </>
       )}
