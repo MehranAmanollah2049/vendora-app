@@ -40,6 +40,7 @@ import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import {
   AdminHeading,
+  AutoTimer,
   listState,
   LoadError,
   Panel,
@@ -234,13 +235,17 @@ function RequestCard({ request: r }: { request: AdminRequest }) {
 
   return (
     <li className="border-border flex flex-col gap-4 border-t p-4 first:border-t-0 md:px-5 md:py-[18px]">
-      <Person
-        request={r}
-        sub={t("asked", {
-          email: r.user.email,
-          at: formatDayTime(r.createdAt, locale),
-        })}
-      />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 [&>:first-child]:flex-1 max-md:[&>:first-child]:basis-full">
+        <Person
+          request={r}
+          sub={t("asked", {
+            email: r.user.email,
+            at: formatDayTime(r.createdAt, locale),
+          })}
+        />
+        {/* Under the name on phones, as the board shows. */}
+        <AutoTimer at={r.autoAt} variant="pill" className="max-md:ms-[52px]" />
+      </div>
       {store && (
         <>
           <StoreBlock

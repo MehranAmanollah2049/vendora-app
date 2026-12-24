@@ -9,6 +9,7 @@ import {
   isDuplicateKeyError,
   NotFoundError,
 } from "../../lib/errors.js";
+import { scheduleAuto, waitingAt } from "../autoprocess/auto-schedule.js";
 import { notify } from "../notifications/notification.service.js";
 import {
   Request,
@@ -124,6 +125,7 @@ export async function listAdminRequests(
             }
           : null,
       createdAt: r.createdAt.toISOString(),
+      autoAt: waitingAt(r),
     };
   });
   return {
@@ -300,4 +302,5 @@ export async function reopenRequest(id: string): Promise<void> {
     if (!modifiedCount) throw refuse();
     tellPerson(session, r, "pending");
   });
+  await scheduleAuto("request", r._id);
 }

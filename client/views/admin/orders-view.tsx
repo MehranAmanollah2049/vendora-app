@@ -38,7 +38,15 @@ import { RowsSkeleton, TabButton } from "~/views/seller/shipments-view";
 import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
-import { Cell, Person, PhoneRow, Row, Table, TD } from "./admin-parts";
+import {
+  AutoTimer,
+  Cell,
+  Person,
+  PhoneRow,
+  Row,
+  Table,
+  TD,
+} from "./admin-parts";
 import { PaymentBadge, ShipmentBadge } from "./order-badges";
 
 const Money = ({ value }: { value: number }) => (
@@ -393,7 +401,12 @@ function ShipmentRows({
               </>
             }
             end={<Money value={s.subtotal} />}
-            badge={<ShipmentBadge status={s.status} />}
+            badge={
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <ShipmentBadge status={s.status} />
+                <AutoTimer at={s.autoAt} label="stepIn" />
+              </span>
+            }
           />
         ))}
       </ul>
@@ -443,7 +456,10 @@ function ShipmentRows({
             />
           </td>
           <td className={TD}>
-            <ShipmentBadge status={s.status} />
+            <span className="flex min-w-0 flex-col items-start gap-1">
+              <ShipmentBadge status={s.status} />
+              <AutoTimer at={s.autoAt} label="stepIn" />
+            </span>
           </td>
           <td className={cn(TD, "text-end")}>
             <AnimatedNumber

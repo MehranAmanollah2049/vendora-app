@@ -1,8 +1,6 @@
 // The only place the server reads configuration (PRD §15.1).
 // Every variable is validated at boot; the process exits with a clear list of
 // what is missing or invalid instead of failing later at first use.
-// Variables the server doesn't read yet (QStash) join this schema in the task
-// that first uses them.
 import { z } from "zod";
 
 const LOG_LEVELS = [
@@ -31,6 +29,8 @@ const schema = z
       .string()
       .regex(/^mongodb(\+srv)?:\/\//, "Must be a mongodb:// URI"),
     APP_URL: z.url(),
+    // Public server origin: QStash calls the job handlers back here.
+    SERVER_URL: z.url().optional(),
     // Exact proxy hop count, never `true` (PRD §6).
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
 
@@ -55,7 +55,12 @@ const schema = z
     MAIL_FROM: z.string().optional(),
     STORAGE_DRIVER: z.enum(["local"]),
     UPLOAD_DIR: z.string().default("./uploads"),
-    JOB_DRIVER: z.enum(["local"]),
+    JOB_DRIVER: z.enum(["local", "qstash"]),
+    // For the qstash driver only, all from the same region.
+    QSTASH_URL: z.url().optional(),
+    QSTASH_TOKEN: z.string().optional(),
+    QSTASH_CURRENT_SIGNING_KEY: z.string().optional(),
+    QSTASH_NEXT_SIGNING_KEY: z.string().optional(),
     REALTIME_DRIVER: z.enum(["noop", "pusher"]),
     // For the pusher driver only.
     PUSHER_APP_ID: z.string().optional(),
@@ -104,6 +109,17 @@ const schema = z
         "PUSHER_CLUSTER",
       ] as const) {
         if (!env[key]) problem(key, "Required when REALTIME_DRIVER=pusher");
+      }
+    }
+    if (env.JOB_DRIVER === "qstash") {
+      for (const key of [
+        "SERVER_URL",
+        "QSTASH_URL",
+        "QSTASH_TOKEN",
+        "QSTASH_CURRENT_SIGNING_KEY",
+        "QSTASH_NEXT_SIGNING_KEY",
+      ] as const) {
+        if (!env[key]) problem(key, "Required when JOB_DRIVER=qstash");
       }
     }
     if (env.PAYMENT_DRIVER === "mockgateway") {

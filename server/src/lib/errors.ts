@@ -60,7 +60,8 @@ export type ErrorCode =
   | "VOICE_UNAVAILABLE"
   | "MAP_UNAVAILABLE"
   | "PAYMENT_PROVIDER_ERROR"
-  | "WEBHOOK_INVALID";
+  | "WEBHOOK_INVALID"
+  | "SIGNATURE_INVALID";
 
 export type ErrorDetails = Record<string, unknown>;
 

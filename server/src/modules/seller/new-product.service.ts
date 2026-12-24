@@ -22,6 +22,7 @@ import {
 } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
 import { normalizeSearch, searchTextOf } from "../../lib/search.js";
+import { scheduleAuto } from "../autoprocess/auto-schedule.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import type { AttributeDef } from "../catalog/category.types.js";
@@ -442,8 +443,6 @@ async function insertVariants(
  * possible duplicates; a real submission with duplicates needs `different`.
  * An admin's product (`byAdmin`, PRD §4.1) is `approved` at once, with
  * Vendora's offers (`storeId`) live and `createdBy.storeId` null.
- * shortcut: auto-process doesn't pick submissions up yet; it joins with the
- * job runner (§4.13).
  */
 export async function createProduct(
   user: { _id: Types.ObjectId },
@@ -503,6 +502,8 @@ export async function createProduct(
     if (byAdmin) {
       await refreshOfferStats(id, session);
       afterCommit(session, "price history", () => recordPrices(id));
+    } else {
+      afterCommit(session, "auto-process", () => scheduleAuto("product", id));
     }
     return {
       product: { id: id.toHexString(), slug, status },
@@ -552,6 +553,9 @@ export async function resubmitProduct(
     await Offer.deleteMany({ productId: current._id }, { session });
     await Variant.deleteMany({ productId: current._id }, { session });
     await insertVariants(session, current._id, storeId, input, variants);
+    afterCommit(session, "auto-process", () =>
+      scheduleAuto("product", current._id),
+    );
     return { id, slug: current.slug, status: "pending" as const };
   });
 }

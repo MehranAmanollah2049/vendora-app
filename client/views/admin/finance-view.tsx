@@ -67,7 +67,14 @@ import { LoadingMore, PanelPager } from "~/widgets/account-shell/panel-pager";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 import { SalesChart } from "~/widgets/seller-dashboard/sales-chart";
 
-import { AdminHeading, LoadError, TD, TH, listState } from "./admin-parts";
+import {
+  AdminHeading,
+  AutoTimer,
+  listState,
+  LoadError,
+  TD,
+  TH,
+} from "./admin-parts";
 import {
   daysParser,
   HEAD,
@@ -384,7 +391,12 @@ function WithdrawalRow({ w }: { w: AdminWithdrawal }) {
       <td className={cn(TD, "text-sm")}>{t("iban", { last4: w.ibanLast4 })}</td>
       <td className={TD}>
         {w.status === "pending" ? (
-          <span className="text-sm">{formatDateTime(w.createdAt, locale)}</span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm">
+              {formatDateTime(w.createdAt, locale)}
+            </span>
+            <AutoTimer at={w.autoAt} />
+          </span>
         ) : (
           <span className="flex min-w-0 flex-col items-start gap-1">
             <StatusBadge tone={TONE[w.status]}>
@@ -421,6 +433,7 @@ function WithdrawalPhoneRow({ w }: { w: AdminWithdrawal }) {
           {t("iban", { last4: w.ibanLast4 })} ·{" "}
           {formatDateTime(w.createdAt, locale)}
         </small>
+        <AutoTimer at={w.autoAt} />
         {w.status === "pending" ? (
           <span className="mt-1.5">
             <WithdrawalActions w={w} />

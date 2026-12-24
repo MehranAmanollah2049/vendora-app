@@ -25,6 +25,7 @@ export type SuggestionFields = {
   /** An admin's id, or `auto`. */
   decidedBy?: Types.ObjectId | "auto";
   reason?: string;
+  autoAt?: Date;
   /** An approved title's or description's English text before it. */
   previous?: string;
   createdAt: Date;
@@ -45,6 +46,8 @@ const suggestionSchema = new Schema<SuggestionFields>(
     },
     decidedBy: Schema.Types.Mixed,
     reason: String,
+    /** When auto-process moves it on (PRD §4.13). */
+    autoAt: Date,
     previous: String,
   },
   { timestamps: true },

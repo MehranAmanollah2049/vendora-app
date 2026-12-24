@@ -50,8 +50,8 @@ describe("local drivers", () => {
   it("jobs: the local driver calls the handler after the delay", async () => {
     vi.useFakeTimers();
     const handler = vi.fn(() => Promise.resolve());
-    onJob("advance", handler);
-    await jobs().publish("advance", { id: "s1" }, 30);
+    onJob("expire-order", handler);
+    await jobs().publish("expire-order", { id: "s1" }, 30);
     vi.advanceTimersByTime(29_000);
     expect(handler).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1_000);

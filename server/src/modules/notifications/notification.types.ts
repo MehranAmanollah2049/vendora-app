@@ -101,8 +101,14 @@ export type NotificationContent =
   | {
       /** To the owner of the store that sends it. */
       category: "seller";
-      type: "shipment.created";
+      type: "shipment.created" | "shipment.released";
       params: { number: string };
+    }
+  | {
+      /** To the store's owner, once an admin or auto-process decides. */
+      category: "seller";
+      type: "withdrawal.approved" | "withdrawal.rejected";
+      params: Record<string, never>;
     }
   | {
       /** A store's code, to its past buyers (PRD §4.14.1). `value`: percent,

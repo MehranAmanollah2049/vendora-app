@@ -39,6 +39,7 @@ import { PanelPage } from "~/widgets/account-shell/panel-page";
 
 import {
   AdminHeading,
+  AutoTimer,
   listState,
   LoadError,
   Panel,
@@ -225,13 +226,13 @@ function PostCard({ post: m }: { post: ModerationItem }) {
 
   return (
     <li className="border-border flex flex-col gap-2 border-t px-4 py-4 first:border-t-0 md:px-5">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-md:flex-wrap">
         <Initials
           name={m.author.name}
           src={m.author.avatarUrl}
           className="size-10 text-sm"
         />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-52px)]">
           <b className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold">
             <bdi dir="auto" className="truncate">
               {m.author.name}
@@ -256,6 +257,11 @@ function PostCard({ post: m }: { post: ModerationItem }) {
             {m.product.title} · {formatDateTime(m.createdAt, locale)}
           </small>
         </span>
+        <AutoTimer
+          at={m.autoAt}
+          variant="pill"
+          className="max-md:order-3 max-md:ms-[52px]"
+        />
         {(m.status === "approved" || hidden) && (
           <Button
             variant="secondary"

@@ -5,6 +5,7 @@ import { afterResponse } from "../../lib/after-response.js";
 import { NotFoundError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { pageOf, rankItems } from "../../lib/ranked-page.js";
+import { autoLater } from "../autoprocess/auto-schedule.js";
 import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
@@ -328,6 +329,7 @@ export async function askQuestion(
   afterResponse("question translation", () =>
     translatePost("question", question._id),
   );
+  autoLater("question", question._id);
   return { id: question.id, status: "pending" };
 }
 
@@ -365,6 +367,7 @@ export async function answerQuestion(
   afterResponse("answer translation", () =>
     translatePost("answer", answer._id),
   );
+  autoLater("answer", answer._id);
   return { id: answer.id, status: "pending" };
 }
 
@@ -402,6 +405,7 @@ export async function editPost(
   afterResponse(`${kind} translation`, () =>
     translatePost(kind, new Types.ObjectId(id)),
   );
+  autoLater(kind, new Types.ObjectId(id));
   return { id, status: "pending" };
 }
 

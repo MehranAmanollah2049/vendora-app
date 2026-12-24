@@ -6,6 +6,8 @@ import { trusted, Types } from "mongoose";
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { realtime } from "../../lib/drivers/realtime.js";
 import { ConflictError, NotFoundError } from "../../lib/errors.js";
+import { scheduleAuto, waitingAt } from "../autoprocess/auto-schedule.js";
+import { notify } from "../notifications/notification.service.js";
 import { Order } from "../orders/order.model.js";
 import { storeChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
@@ -243,6 +245,7 @@ export async function listAdminWithdrawals({
         status: w.status,
         reason: w.reason ?? null,
         createdAt: w.createdAt.toISOString(),
+        autoAt: waitingAt(w),
         decidedAt: w.status === "pending" ? null : w.updatedAt.toISOString(),
       };
     }),
@@ -264,12 +267,21 @@ const tellStore = (
   w: WithdrawalFields,
   status: WithdrawalFields["status"],
 ) =>
-  afterCommit(session, "withdrawal event", () =>
-    realtime().publish(storeChannel(w.storeId), "withdrawal.updated", {
+  afterCommit(session, "withdrawal event", async () => {
+    await realtime().publish(storeChannel(w.storeId), "withdrawal.updated", {
       id: w._id.toHexString(),
       status,
-    }),
-  );
+    });
+    if (status === "pending") return;
+    const store = await Store.findById(w.storeId).select("ownerId").lean();
+    if (!store?.ownerId) return;
+    await notify(store.ownerId, {
+      category: "seller",
+      type: `withdrawal.${status}`,
+      params: {},
+      link: "/seller/earnings",
+    });
+  });
 
 /** Approve: the reserved amount is paid out (simulated, nothing moves). */
 export async function approveWithdrawal(
@@ -342,6 +354,7 @@ export async function reopenWithdrawal(id: string): Promise<void> {
     }
     tellStore(session, w, "pending");
   });
+  await scheduleAuto("withdrawal", w._id);
 }
 
 /** An admin credits or debits a wallet or a store's available balance, with

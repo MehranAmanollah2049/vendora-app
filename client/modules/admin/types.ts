@@ -10,8 +10,13 @@ import type {
   ProductHead,
 } from "~/modules/seller/types";
 
-/** How many wait, and since when the oldest (ISO) waits. */
-export type Queue = { count: number; oldest: string | null };
+/** How many wait, since when the oldest waits, and when auto-process moves
+ * the next one on (ISO; `null` while it is off). */
+export type Queue = {
+  count: number;
+  oldest: string | null;
+  next: string | null;
+};
 
 export const QUEUES = [
   "requests",
@@ -109,6 +114,8 @@ export type AdminShipmentRow = {
   };
   buyer: Person;
   subtotal: number;
+  /** When auto-process moves it on (ISO); `null` unless it waits with auto-process on. */
+  autoAt: string | null;
 };
 
 export type AdminOrdersMeta = {
@@ -156,6 +163,8 @@ export type AdminProductRow = {
   newColors: number;
   offerCount: number;
   createdAt: string;
+  /** When auto-process moves it on (ISO); `null` unless it waits with auto-process on. */
+  autoAt: string | null;
 };
 
 export type AdminProductsMeta = {
@@ -232,6 +241,8 @@ export type AdminSuggestion = {
   status: SuggestionTab;
   reason: string | null;
   createdAt: string;
+  /** When auto-process moves it on (ISO); `null` unless it waits with auto-process on. */
+  autoAt: string | null;
 };
 
 export type AdminSuggestionsMeta = {
@@ -289,6 +300,8 @@ export type ModerationItem = {
     createdAt: string;
   }[];
   createdAt: string;
+  /** When auto-process moves it on (ISO); `null` unless it waits with auto-process on. */
+  autoAt: string | null;
 };
 
 export type ModerationMeta = {
@@ -401,6 +414,8 @@ export type AdminRequest = {
   /** `by`: the admin's name, `null` for auto-process. */
   decided: { by: string | null; at: string } | null;
   createdAt: string;
+  /** When auto-process moves it on (ISO); `null` unless it waits with auto-process on. */
+  autoAt: string | null;
 };
 
 export type AdminRequestsMeta = PageMeta & {
@@ -526,6 +541,8 @@ export type AdminWithdrawal = {
   reason: string | null;
   createdAt: string;
   decidedAt: string | null;
+  /** When auto-process moves it on (ISO); `null` unless it waits with auto-process on. */
+  autoAt: string | null;
 };
 
 /** `GET /admin/finance/accounts`. */

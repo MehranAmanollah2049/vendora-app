@@ -6,6 +6,7 @@ import { trusted, Types, type ClientSession, type Model } from "mongoose";
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { AppError, NotFoundError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
+import { scheduleAuto, waitingAt } from "../autoprocess/auto-schedule.js";
 import { Product } from "../catalog/product.model.js";
 import { notify } from "../notifications/notification.service.js";
 import type { NotificationContent } from "../notifications/notification.types.js";
@@ -13,6 +14,7 @@ import { Answer, type AnswerFields } from "../questions/answer.model.js";
 import {
   approveAnswer,
   approveQuestion,
+  postDecided,
   type DecidedBy,
 } from "../questions/question-approval.service.js";
 import { Question, type QuestionFields } from "../questions/question.model.js";
@@ -196,6 +198,7 @@ export async function listModeration(
             };
           }),
         createdAt: p.createdAt.toISOString(),
+        autoAt: waitingAt(p),
       },
     ];
   });
@@ -240,6 +243,9 @@ async function move(
       })
       .lean<Post>();
     if (!before) throw refuse();
+    afterCommit(session, "post event", () =>
+      postDecided(before.userId, type, before._id),
+    );
     const to = set.$set && (set.$set as { status: ModerationTab }).status;
     // It was public, or is now: what counts it changes.
     if (before.status === "approved" || to === "approved") {
@@ -393,6 +399,7 @@ export async function reopenPost(
     $set: { status: "pending" },
     $unset: { reason: 1, decidedBy: 1, decidedAt: 1 },
   });
+  await scheduleAuto(type, oid(id));
 }
 
 const oid = (id: string) => new Types.ObjectId(id);

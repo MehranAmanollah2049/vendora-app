@@ -13,8 +13,13 @@ import type {
   SellerPayload,
 } from "../requests/request.model.js";
 
-/** A waiting queue (PRD §4.13): how many, and since when the oldest waits. */
-export type Queue = { count: number; oldest: string | null };
+/** How many wait, since when the oldest waits, and when auto-process moves
+ * the next one on (ISO; `null` while it is off). */
+export type Queue = {
+  count: number;
+  oldest: string | null;
+  next: string | null;
+};
 
 /** `GET /admin/summary`: the panel frame on every admin page. */
 export type AdminSummary = {
@@ -87,7 +92,8 @@ export type AdminShipmentRow = {
     owner: string | null;
   };
   buyer: { name: string; avatarUrl: string | null; city: string };
-  subtotal: number;
+  subtotal: number; /** When auto-process moves it on (ISO), while it waits and auto-process is on. */
+  autoAt: string | null;
 };
 
 /** `GET /admin/orders/:id`: the buyer's order and what Vendora earns. */
@@ -131,6 +137,8 @@ export type AdminProductRow = {
   /** Active offers. */
   offerCount: number;
   createdAt: string;
+  /** When auto-process moves it on (ISO), while it waits and auto-process is on. */
+  autoAt: string | null;
 };
 
 /** `GET /admin/products/:id`: the review page. */
@@ -199,6 +207,8 @@ export type AdminSuggestion = {
   status: SuggestionTab;
   reason: string | null;
   createdAt: string;
+  /** When auto-process moves it on (ISO), while it waits and auto-process is on. */
+  autoAt: string | null;
 };
 
 /** Reviews & Q&A (PRD §4.15.1, §12.8): the kinds of post and their filter. */
@@ -250,6 +260,8 @@ export type ModerationItem = {
     createdAt: string;
   }[];
   createdAt: string;
+  /** When auto-process moves it on (ISO), while it waits and auto-process is on. */
+  autoAt: string | null;
 };
 
 /** A row of `GET /admin/brands` (10G): the L10n texts in full. */
@@ -289,6 +301,8 @@ export type AdminRequest = {
   /** `by`: the admin's name, `null` for auto-process. */
   decided: { by: string | null; at: string } | null;
   createdAt: string;
+  /** When auto-process moves it on (ISO), while it waits and auto-process is on. */
+  autoAt: string | null;
 };
 
 /** A row of `GET /admin/users` (10J). */
@@ -407,6 +421,8 @@ export type AdminWithdrawal = {
   reason: string | null;
   createdAt: string;
   decidedAt: string | null;
+  /** When auto-process moves it on (ISO), while it waits and auto-process is on. */
+  autoAt: string | null;
 };
 
 /** `GET /admin/finance/accounts`: where an adjustment can go. */

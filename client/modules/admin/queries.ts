@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useEffect } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import type { Locale } from "~/i18n/routing";
@@ -144,6 +145,15 @@ function useHydrationSafe<T extends { data: unknown }>(query: T): T {
 }
 
 /** The panel frame on every admin page: Auto-process and the queues. */
+/** Opening the dashboard moves on what is overdue because its job was lost
+ * (PRD §8.2); what moved comes back through `queue.updated`. */
+export function useSweep() {
+  const admin = useIsAdmin();
+  useEffect(() => {
+    if (admin) void api.post("/admin/jobs/sweep").catch(() => undefined);
+  }, [admin]);
+}
+
 export function useAdminSummary() {
   const query = useQuery({
     queryKey: adminKeys.summary,

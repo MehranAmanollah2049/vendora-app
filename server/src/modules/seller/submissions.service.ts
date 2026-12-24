@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
+import { autoLater } from "../autoprocess/auto-schedule.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { Offer } from "../catalog/offer.model.js";
@@ -179,8 +180,6 @@ export async function listSuggestions(
  * "Suggest an edit" (PRD §4.1.2): a store with an active offer on a live
  * product suggests a new title or description (English), or a note about
  * its photos or specs. One waiting suggestion per field and product.
- * shortcut: auto-process doesn't pick suggestions up yet; it joins with the
- * job runner (§4.13), and admins decide in 10D.
  */
 export async function suggestEdit(
   user: { _id: Types.ObjectId },
@@ -223,5 +222,6 @@ export async function suggestEdit(
     field,
     text,
   });
+  autoLater("suggestion", created._id);
   return { id: created._id.toHexString(), status: "pending" };
 }

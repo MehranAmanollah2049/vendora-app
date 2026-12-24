@@ -8,6 +8,7 @@ import { realtime } from "../../lib/drivers/realtime.js";
 import { ConflictError, NotFoundError } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
 import { searchTextOf } from "../../lib/search.js";
+import { scheduleAuto, waitingAt } from "../autoprocess/auto-schedule.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { withInherited } from "../catalog/product-detail.service.js";
@@ -87,6 +88,7 @@ export async function listAdminSuggestions(
         status: s.status,
         reason: s.status === "rejected" ? (s.reason ?? null) : null,
         createdAt: s.createdAt.toISOString(),
+        autoAt: waitingAt(s),
       },
     ];
   });
@@ -237,4 +239,5 @@ export async function reopenSuggestion(id: string): Promise<void> {
     }
     tellStore(session, s);
   });
+  await scheduleAuto("suggestion", s._id);
 }

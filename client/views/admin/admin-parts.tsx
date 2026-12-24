@@ -1,12 +1,21 @@
 "use client";
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
+import { useEffect, type ReactNode } from "react";
+
+import { useNow } from "~/hooks/use-now";
 
 import { EmptyState } from "~/components/empty-state";
+import { RollingText } from "~/components/rolling-text";
 import { Link, useRouter } from "~/i18n/navigation";
+import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
+import { api } from "~/lib/api-client";
+import { localizeDigits } from "~/lib/numbers";
+import { adminKeys, useAdminSummary } from "~/modules/admin/queries";
 import { Initials } from "~/modules/auth/components/initials";
 import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
@@ -332,5 +341,114 @@ export function BackLink({
       <Icon icon={ArrowLeft01Icon} size={18} flip />
       {children}
     </Link>
+  );
+}
+
+/** Whether auto-process runs now (the strip's switch). */
+export const useAutoOn = () =>
+  useAdminSummary().data?.autoProcess.enabled === true;
+
+/** Seconds a job may take before the page checks again itself, and before
+ * it asks the server to move on what its job never reached (PRD §8.2). */
+const RECHECK_S = 3;
+const SWEEP_S = 32;
+
+/** "0:24" until `at`, every second; `null` once it is due. A due item is
+ * re-checked without waiting for `queue.updated` (Pusher may be down), and
+ * swept if it is still there, so the page never stops on a frozen time. */
+function useCountdown(at: string): string | null {
+  const now = useNow();
+  const queryClient = useQueryClient();
+  const left = now === null ? 1 : Math.ceil(Date.parse(at) / 1000) - now;
+  const recheck = left <= -RECHECK_S;
+  const sweep = left <= -SWEEP_S;
+  useEffect(() => {
+    if (!recheck) return;
+    const done = sweep
+      ? api.post("/admin/jobs/sweep").catch(() => undefined)
+      : Promise.resolve();
+    void done.then(() =>
+      queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+    );
+  }, [recheck, sweep, queryClient]);
+  if (now === null) return "\u2007:\u2007\u2007";
+  if (left <= 0) return null;
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The admins' countdown (PRD §4.13; only they see it): "Auto-approval in
+ * 0:24", "Next step in 0:24" or "Next in 0:24". `pill` is the board's amber
+ * pill with the live dot (card rows); `note` the amber line under a status.
+ * Draws nothing while auto-process is off or the item has no timer.
+ */
+export function AutoTimer({
+  at,
+  label = "approvalIn",
+  variant = "note",
+  className,
+}: {
+  at: string | null;
+  label?: "approvalIn" | "stepIn" | "nextIn";
+  variant?: "pill" | "note";
+  className?: string;
+}) {
+  const on = useAutoOn();
+  if (!on || !at) return null;
+  return (
+    <Countdown at={at} label={label} variant={variant} className={className} />
+  );
+}
+
+function Countdown({
+  at,
+  label,
+  variant,
+  className,
+}: {
+  at: string;
+  label: "approvalIn" | "stepIn" | "nextIn";
+  variant: "pill" | "note";
+  className?: string;
+}) {
+  const t = useT("admin.auto");
+  const locale = useLocale() as Locale;
+  const time = useCountdown(at);
+  // Its time came: it is moving on now, not stuck at 0:00. The digits roll
+  // as every timer's do (PRD §14.1).
+  const text =
+    time === null
+      ? t(label === "approvalIn" ? "approving" : "movingNow")
+      : t.rich(label, {
+          time,
+          t: () => <RollingText text={localizeDigits(time, locale)} />,
+        });
+  if (variant === "note") {
+    return (
+      <small
+        role="timer"
+        className={cn(
+          "text-wait-text block truncate text-xs font-medium tabular-nums",
+          className,
+        )}
+      >
+        {text}
+      </small>
+    );
+  }
+  return (
+    <span
+      role="timer"
+      className={cn(
+        "pill-center bg-wait/10 text-wait-text h-[26px] shrink-0 gap-[7px] rounded-full px-2.5 text-xs font-semibold whitespace-nowrap tabular-nums",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className="bg-brand size-2 shrink-0 animate-[dot-pulse_1.6s_ease-out_infinite] rounded-full motion-reduce:animate-none"
+      />
+      {text}
+    </span>
   );
 }

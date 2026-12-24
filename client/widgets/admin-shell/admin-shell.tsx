@@ -7,7 +7,9 @@ import { EmptyState } from "~/components/empty-state";
 import { ACCOUNT_NAV } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { useIsAdmin } from "~/modules/admin/queries";
 import { ByViewer } from "~/modules/auth/components/by-viewer";
+import { useChannel } from "~/modules/realtime/use-channel";
 import { buttonVariants } from "~/ui/button";
 import { useFreshPanel } from "~/widgets/account-shell/account-shell";
 
@@ -47,6 +49,8 @@ export function AdminShell({
   children: ReactNode;
 }) {
   useFreshPanel();
+  // Queues, counts and timers stay live on every admin page.
+  useChannel(useIsAdmin() ? "private-admins" : null);
   return (
     <ByViewer
       className="flex flex-1 flex-col"

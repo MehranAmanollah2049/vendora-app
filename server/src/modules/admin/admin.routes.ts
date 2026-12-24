@@ -149,6 +149,7 @@ import {
   ordersController,
   shipmentsController,
   summaryController,
+  sweepController,
   storeController,
   storesController,
   updateStoreController,
@@ -165,6 +166,15 @@ export const adminRoutes = Router();
 const admin = [noStore, authenticate, requireAdmin, audit];
 
 adminRoutes.get("/admin/summary", ...admin, summaryController);
+// The dashboard's fallback for lost jobs (PRD §8.2); not an admin's act, so
+// not audited.
+adminRoutes.post(
+  "/admin/jobs/sweep",
+  noStore,
+  authenticate,
+  requireAdmin,
+  sweepController,
+);
 
 adminRoutes.get(
   "/admin/dashboard",
