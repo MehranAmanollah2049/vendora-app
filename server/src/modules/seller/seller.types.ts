@@ -194,6 +194,8 @@ export type EditableSubmission = {
   title: Record<string, string>;
   description: Record<string, string>;
   images: string[];
+  /** Each color's photo, by the color as `variants[].attrs.color` names it. */
+  colorImages: Record<string, string>;
   specs: Record<string, string | number | boolean | string[]>;
   /** The submission's own new colors; a variant names one by `name`. */
   colors: { name: string; hex: string }[];

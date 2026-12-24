@@ -92,7 +92,11 @@ describe("Vendora offers (10H)", () => {
       admin,
       "post",
       `/admin/vendora/products/${String(phone._id)}/variants`,
-      { attrs: { storage }, color: { name: "Forest Green", hex: "#2e6b4f" } },
+      {
+        attrs: { storage },
+        color: { name: "Forest Green", hex: "#2e6b4f" },
+        image: `/api/v1/uploads/${crypto.randomUUID()}.webp`,
+      },
     ).expect(201);
     const { id } = (added.body as { data: { id: string } }).data;
     const product = await Product.findById(phone._id).lean();

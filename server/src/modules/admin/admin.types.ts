@@ -165,6 +165,8 @@ export type AdminProduct = Omit<
     status: "pending" | "approved";
     /** The store that named it; `null` for the category's own. */
     store: string | null;
+    /** Its photo (PRD §4.1.1); `null` on an older product without one. */
+    image: string | null;
   }[];
   description: string;
   /** The languages title and description are written in. */
@@ -185,6 +187,8 @@ export type AdminProduct = Omit<
     title: L10n;
     description: L10n;
     images: string[];
+    /** Each color's photo, by color value. */
+    colorImages: Record<string, string>;
     specs: ProductFields["specs"];
   };
 };
