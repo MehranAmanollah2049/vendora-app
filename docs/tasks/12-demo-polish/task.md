@@ -42,17 +42,3 @@ Top categories, in this order:
 **Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only the new catalog, with no missing or badly cut photo and each color showing its own; both apps' checks pass.
 
 ---
-
-## Task 12B: Skullet skeletons
-
-Branch `feat/12b-skullet` · PR `Replace every skeleton with Skullet`
-
-Owner request, 2026-12-24. **Client only, loading states only: no change to data, API or layout of loaded content.** Replace every hand-made skeleton in the app with [Skullet](https://skullet.lochie.me/) (`skullet`, `skullet/react`), which measures the real content and draws a matching skeleton.
-
-- [ ] **12B.1** `client`: Add `skullet`; set up `SkulletProvider` (theme from the design tokens, light and dark, CSP nonce) and its styles. Every skeleton uses the **sweep** effect, set once in the provider, never per component.
-- [ ] **12B.2** `client`: Replace every existing skeleton (storefront, user, seller and admin panels; desktop and phone) with `Skeleton` / `SkeletonSuspense` and a sample for each; delete the old skeleton components once unused.
-- [ ] **12B.3** `client`: Check reduced motion, RTL, and that loaded content doesn't jump when the skeleton goes away.
-
-> **Note (owner, 2026-12-24): this is a trial.** Open the PR and send the owner the preview to judge. If the owner approves it, the PR is merged as usual. If the owner doesn't approve it, cancel the task: close the PR without merging, delete the branch, and leave `main` exactly as before (old skeletons kept, no `skullet` dependency); mark 12B here as cancelled.
-
-**Done when:** no hand-made skeleton is left, every loading state uses Skullet, the client's checks pass, and the owner has approved (or the task is cancelled and reverted as in the note).
