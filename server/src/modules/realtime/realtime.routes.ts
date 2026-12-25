@@ -21,6 +21,9 @@ realtimeRoutes.post(
   validate({ body: realtimeAuthBody }),
   (req, res) => {
     const { socketId, channel } = req.body as z.infer<typeof realtimeAuthBody>;
-    res.json({ data: authorizeChannel(authOf(req).user, socketId, channel) });
+    const { user, session } = authOf(req);
+    res.json({
+      data: authorizeChannel(user, session._id, socketId, channel),
+    });
   },
 );

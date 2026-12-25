@@ -10,9 +10,14 @@ export type RealtimeDriver = {
     event: string,
     payload: Record<string, unknown>,
   ): Promise<void>;
-  /** Signs a browser's subscription to a private channel. Check first that
-   * this person may listen to it. */
-  authorize(socketId: string, channel: string): { auth: string };
+  /** Signs a browser's subscription to a private channel, or a presence
+   * channel as `member` (who the others see in it). Check first that this
+   * person may listen to it. */
+  authorize(
+    socketId: string,
+    channel: string,
+    member?: string,
+  ): { auth: string; channel_data?: string };
 };
 
 const noopDriver: RealtimeDriver = {
@@ -39,9 +44,12 @@ export function createPusherDriver(
     async publish(channel, event, payload) {
       await pusher.trigger(channel, event, payload);
     },
-    authorize: (socketId, channel) => ({
-      auth: pusher.authorizeChannel(socketId, channel).auth,
-    }),
+    authorize: (socketId, channel, member) => {
+      const signed = member
+        ? pusher.authorizeChannel(socketId, channel, { user_id: member })
+        : pusher.authorizeChannel(socketId, channel);
+      return { auth: signed.auth, channel_data: signed.channel_data };
+    },
   };
 }
 

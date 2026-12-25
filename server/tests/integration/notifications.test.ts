@@ -324,7 +324,10 @@ describe("POST /api/v1/realtime/auth", () => {
     expect((await auth(own).expect(200)).body).toEqual({
       data: { auth: "noop" },
     });
+    // Presence (live sessions in Profile): one's own devices only.
+    await auth(`presence-user-${userId.toHexString()}`).expect(200);
     for (const channel of [
+      `presence-user-${new Types.ObjectId().toHexString()}`,
       `private-user-${new Types.ObjectId().toHexString()}`,
       store,
       "private-store-null",

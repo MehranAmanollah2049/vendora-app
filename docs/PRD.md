@@ -877,7 +877,7 @@ Built in 2B (notifications and realtime):
 - `GET /notifications/settings` → `{ data: { [category]: boolean } }`, every category of §4.19. `PUT /notifications/settings { [category]?: boolean }` (at least one) changes only the categories named and answers the same shape. Off ⇒ new notifications of that category aren't created (8J).
 - `GET /notifications/unread-count` → `{ data: { count } }`.
 - `POST /notifications/:id/read` (again is fine; `404` for someone else's) and `POST /notifications/read-all` → `204`.
-- `POST /realtime/auth { socketId, channel }` → `{ data: { auth } }`, Pusher's signature for one private channel (§8.1); `403 FORBIDDEN` for a channel that isn't the caller's. Needs the session and the CSRF token like any other call.
+- `POST /realtime/auth { socketId, channel }` → `{ data: { auth, channel_data? } }`, Pusher's signature for one private channel (§8.1), or for the account's presence channel `presence-user-<userId>`, where each open device joins as its session id (`channel_data`) so Profile shows which devices are active right now (owner, 2026-12-25); `403 FORBIDDEN` for a channel that isn't the caller's. A session's `lastUsedAt` moves on its requests, at most once a minute. Needs the session and the CSRF token like any other call.
 
 Built in 2C (Deliver to):
 

@@ -2,7 +2,7 @@
 // from the database every time, so sign-out, deactivation and role changes
 // apply to the very next request.
 import type { Request, RequestHandler } from "express";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, trusted, type Types } from "mongoose";
 
 import { authSettings, CSRF_HEADER } from "../config/auth.js";
 import { CsrfError, UnauthorizedError } from "../lib/errors.js";
@@ -73,10 +73,28 @@ export const authenticate: RequestHandler = async (req, res, next) => {
 
   if (isStateChanging(req)) assertCsrfToken(req, sessionId);
   await consume(PER_USER, userId);
+  await touchSession(session._id);
 
   req.auth = { user, session };
   next();
 };
+
+/** How often a session's "last active" moves: once a minute is enough for
+ * "Last active 6 min" in Profile, without a write per request. */
+const TOUCH_MS = 60_000;
+
+/** Records that this device was just used (conditional, so most requests
+ * write nothing). */
+async function touchSession(id: Types.ObjectId): Promise<void> {
+  const now = new Date();
+  await Session.updateOne(
+    {
+      _id: id,
+      lastUsedAt: trusted({ $lt: new Date(now.getTime() - TOUCH_MS) }),
+    },
+    { $set: { lastUsedAt: now } },
+  );
+}
 
 /** The signed-in user and session, for handlers behind `authenticate`. */
 export function authOf(req: Request) {
