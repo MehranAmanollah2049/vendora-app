@@ -9,10 +9,10 @@
 
 Branch `chore/13a-deploy-server` · PR `Server on Vercel`
 
-- [ ] **13A.1** `owner`: Vercel CLI login or a scoped token.
-- [ ] **13A.2** `repo`: Vercel project `vendora-server` from `server/`; MongoDB Atlas M0 and Vercel Blob; env vars set (`APP_URL` = the client's production URL).
-- [ ] **13A.3** `server`: Drivers for production: `STORAGE_DRIVER=vercel-blob`, `MAIL_DRIVER=smtp`, `REALTIME_DRIVER=pusher`, `JOB_DRIVER=qstash`, `PAYMENT_DRIVER=mockgateway`; `/api/v1/health` green.
-- [ ] **13A.4** `owner`: The keys from 0H as Vercel env vars of `vendora-server`, marked Sensitive, for Production only (exact steps from Claude). Same values as local, except: four **new** random own secrets (guide A), `COOKIE_SECURE=true`, `SEED_ADMIN_*` not the defaults, `SERVER_URL=https://<server>`, and `NOMINATIM_USER_AGENT` with the production URL. What changes in each service's own dashboard is 13C.
+- [x] **13A.1** `owner`: Vercel CLI login or a scoped token.
+- [x] **13A.2** `repo`: Vercel project `vendora-server` from `server/`; MongoDB Atlas M0 and Vercel Blob; env vars set (`APP_URL` = the client's production URL).
+- [x] **13A.3** `server`: Drivers for production: `STORAGE_DRIVER=vercel-blob`, `MAIL_DRIVER=smtp`, `REALTIME_DRIVER=pusher`, `JOB_DRIVER=qstash`, `PAYMENT_DRIVER=mockgateway`; `/api/v1/health` green.
+- [x] **13A.4** `owner`: The keys from 0H as Vercel env vars of `vendora-server`, marked Sensitive, for Production only (exact steps from Claude). Same values as local, except: four **new** random own secrets (guide A), `COOKIE_SECURE=true`, `SEED_ADMIN_*` not the defaults, `SERVER_URL=https://<server>`, and `NOMINATIM_USER_AGENT` with the production URL. What changes in each service's own dashboard is 13C.
 - [ ] **13A.5** `owner`: Before launch, replace every key that was pasted into a chat during 0H (Gmail, Google, Telegram, Pusher, QStash, MockGateway key and password, Gemini) and update the local env files too.
 
 **Done when:** the production health URL returns `api: up, db: up`.
@@ -23,8 +23,8 @@ Branch `chore/13a-deploy-server` · PR `Server on Vercel`
 
 Branch `chore/13b-deploy-client` · PR `Client on Vercel`
 
-- [ ] **13B.1** `repo`: Vercel project `vendora-store-app` from `client/` (taken: `vendora-project-app`, then `vendora-store-practice-app`), `API_URL` and `NEXT_PUBLIC_APP_URL` set, plus the two `NEXT_PUBLIC_PUSHER_*` and two `NEXT_PUBLIC_TELEGRAM_*` values from 0H (public by design; never a secret here); Vercel GitHub integration for both projects.
-- [ ] **13B.2** `repo`: Previews use their own database; README shows the production URLs.
+- [x] **13B.1** `repo`: Vercel project `vendora-store-app` from `client/` (taken: `vendora-project-app`, then `vendora-store-practice-app`), `API_URL` and `NEXT_PUBLIC_APP_URL` set, plus the two `NEXT_PUBLIC_PUSHER_*` and two `NEXT_PUBLIC_TELEGRAM_*` values from 0H (public by design; never a secret here); Vercel GitHub integration for both projects.
+- [x] **13B.2** `repo`: Previews use their own database; README shows the production URLs.
 
 **Done when:** a PR gets preview links and production loads the home page.
 
