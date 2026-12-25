@@ -8,7 +8,6 @@ import type { Locale } from "../../lib/locale.js";
 import { randomToken, safeEqual } from "../../lib/tokens.js";
 import { User, type UserDocument } from "../users/user.model.js";
 import { connectGoogle } from "./account.service.js";
-import type { IssuedTokens } from "./auth.cookies.js";
 import type { GoogleCallbackQuery } from "./auth.schemas.js";
 import {
   exchangeGoogleCode,
@@ -17,7 +16,8 @@ import {
   type GoogleIdentity,
 } from "./google.client.js";
 import { OAUTH_COOKIE_TTL_SECONDS, type OAuthState } from "./oauth-cookie.js";
-import { createSession, type ClientInfo } from "./session.service.js";
+import { finishSignIn, type SignInStep } from "./code-challenge.service.js";
+import type { ClientInfo } from "./session.service.js";
 
 /**
  * Where to land after signing in: a path on the app itself. Anything that
@@ -65,10 +65,10 @@ export async function completeGoogleSignIn(
   stored: OAuthState | undefined,
   client: ClientInfo,
   now = new Date(),
-): Promise<IssuedTokens> {
+): Promise<SignInStep> {
   const identity = await googleIdentity(query, stored);
   const user = await resolveAccount(identity, stored!.locale, now);
-  return createSession(user, "google", client, now);
+  return finishSignIn(user, "google", client, now);
 }
 
 /** The callback in connect mode: links Google to the signed-in account. */

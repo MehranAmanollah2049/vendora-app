@@ -34,7 +34,8 @@ import {
 } from "./email-change.service.js";
 
 export const securityController: RequestHandler = async (req, res) => {
-  res.json({ data: await securityOf(authOf(req).user) });
+  const { user, session } = authOf(req);
+  res.json({ data: await securityOf(user, session) });
 };
 
 /** This device stays signed in; every other one is signed out. */

@@ -3,7 +3,13 @@
 // with `--confirm` (the deploy phase seeds the demo database on purpose).
 import { EnvError, getEnv, type Env } from "../src/config/env.js";
 import { connectDb, disconnectDb } from "../src/db/connect.js";
-import { DEMO_PASSWORD, resetDemoData, SELLER_PASSWORD } from "./reset.js";
+import {
+  DEMO_PASSWORD,
+  DEMO_TOTP_SECRET,
+  resetDemoData,
+  SELLER_PASSWORD,
+  TWO_FACTOR_EMAIL,
+} from "./reset.js";
 
 function fail(message: string): never {
   console.error(`✖ ${message}`);
@@ -80,6 +86,7 @@ async function main() {
         `  admin   ${email} / (SEED_ADMIN_PASSWORD)`,
         `  seller  mehranamanollah3040@gmail.com (TechHub) / ${SELLER_PASSWORD}; seller2…seller6@example.com / ${DEMO_PASSWORD}`,
         `  buyer   user@example.com, user2…user10@example.com / ${DEMO_PASSWORD}`,
+        `  2FA     ${TWO_FACTOR_EMAIL}: authenticator-app key ${DEMO_TOTP_SECRET}`,
       ].join("\n"),
     );
   } finally {

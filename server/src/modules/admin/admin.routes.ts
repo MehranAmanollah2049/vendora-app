@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { authenticate } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
+import { requireVerified } from "../../middleware/require-verified.js";
 import { validate } from "../../middleware/validate.js";
 import {
   storeSettingsController,
@@ -662,6 +663,7 @@ adminRoutes.patch(
   "/admin/settings",
   ...admin,
   validate({ body: settingsPatch }),
+  requireVerified(),
   updateSettingsController,
 );
 adminRoutes.get("/admin/vendora/store", ...vendora, storeSettingsController);
@@ -669,6 +671,7 @@ adminRoutes.patch(
   "/admin/vendora/store",
   ...vendora,
   validate({ body: storePatchBody }),
+  requireVerified(),
   updateVendoraStoreController,
 );
 adminRoutes.post(

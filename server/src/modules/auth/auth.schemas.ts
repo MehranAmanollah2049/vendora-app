@@ -80,6 +80,15 @@ export const verifyCodeBody = z.strictObject({
 
 export type VerifyCodeBody = z.infer<typeof verifyCodeBody>;
 
+/** A recovery code (`k7d2m-q4xa9`); case, spaces and dashes are ignored. */
+const recoveryCode = z
+  .string("Enter a recovery code")
+  .trim()
+  .regex(/^[a-z2-7][a-z2-7 -]{8,18}[a-z2-7]$/i, "Enter a recovery code");
+
+export const recoveryCodeBody = z.strictObject({ recoveryCode });
+export type RecoveryCodeBody = z.infer<typeof recoveryCodeBody>;
+
 /** `GET /auth/google`, a page navigation: a bad or repeated parameter falls
  * back instead of answering an error, and strays are ignored. `returnTo` is
  * checked by `safeReturnTo`. */
@@ -151,3 +160,44 @@ export const uploadImageQuery = z.strictObject({
   kind: z.enum(["avatar", "product", "logo", "banner"]),
 });
 export type UploadImageQuery = z.infer<typeof uploadImageQuery>;
+
+// Passkeys: what `PublicKeyCredential.toJSON()` gives (base64url fields).
+// The inner `response` takes the fields browsers add over time.
+const b64url = z
+  .string()
+  .max(16_384)
+  .regex(/^[A-Za-z0-9_-]*$/, "Must be base64url");
+const credentialFields = {
+  id: b64url.min(1).max(1_024),
+  rawId: b64url.min(1).max(1_024),
+  type: z.literal("public-key"),
+  clientExtensionResults: z.record(z.string(), z.unknown()),
+  authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
+};
+
+export const addPasskeyBody = z.strictObject({
+  response: z.strictObject({
+    ...credentialFields,
+    response: z.looseObject({
+      clientDataJSON: b64url,
+      attestationObject: b64url,
+      transports: z.array(z.string().max(32)).max(10).optional(),
+    }),
+  }),
+});
+
+export const passkeySignInBody = z.strictObject({
+  response: z.strictObject({
+    ...credentialFields,
+    response: z.looseObject({
+      clientDataJSON: b64url,
+      authenticatorData: b64url,
+      signature: b64url,
+      userHandle: b64url.optional(),
+    }),
+  }),
+});
+
+export const renamePasskeyBody = z.strictObject({
+  name: z.string("Enter a name").trim().min(1, "Enter a name").max(60),
+});

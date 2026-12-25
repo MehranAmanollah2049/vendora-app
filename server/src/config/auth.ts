@@ -32,6 +32,12 @@ function buildAuthSettings() {
     csrfSecret: Buffer.from(env.CSRF_SECRET, "base64"),
     oauthSecret: Buffer.from(env.OAUTH_COOKIE_SECRET, "base64"),
     codeSecret: Buffer.from(env.CODE_HMAC_SECRET, "base64"),
+    /** AES-256 takes exactly 32 bytes. */
+    totpKey: Buffer.from(env.TOTP_ENCRYPTION_KEY, "base64").subarray(0, 32),
+    webauthn: {
+      rpId: env.WEBAUTHN_RP_ID ?? new URL(env.APP_URL).hostname,
+      origin: env.WEBAUTHN_ORIGIN ?? new URL(env.APP_URL).origin,
+    },
     accessTtlSeconds: 15 * 60,
     refreshTtlSeconds: 7 * DAY_SECONDS,
     absoluteTtlSeconds: 30 * DAY_SECONDS,

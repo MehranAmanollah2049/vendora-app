@@ -23,6 +23,7 @@ import type {
   SignupBody,
   TelegramBody,
   UpdateMeBody,
+  RecoveryCodeBody,
   VerifyCodeBody,
 } from "./auth.schemas.js";
 import { signIn, signUp } from "./auth.service.js";
@@ -30,6 +31,7 @@ import { CODE_RULES } from "./code-challenge.model.js";
 import {
   CodeExpiredError,
   getChallenge,
+  type CodeKind,
   resendCode,
   verifyCode,
 } from "./code-challenge.service.js";
@@ -82,34 +84,48 @@ export const getCodeController: RequestHandler = async (req, res) => {
 };
 
 /** Step two: the right code creates the Session. The challenge cookie goes
- * once the challenge ends, either way. */
-export const verifyCodeController: RequestHandler = async (req, res) => {
-  try {
-    const { user, tokens } = await verifyCode(
-      readChallengeCookie(req),
-      (req.body as VerifyCodeBody).code,
-      clientInfoOf(req),
-      requestLocale(req),
-    );
-    clearChallengeCookie(res);
-    setAuthCookies(res, tokens);
-    res.json({ data: { user: toPublicUser(user) } });
-  } catch (error) {
-    if (error instanceof CodeExpiredError || error instanceof UnauthorizedError)
+ * once the challenge ends, either way. `recovery`: a recovery code instead
+ * of the app's. */
+export const verifyCodeController =
+  (kind: CodeKind): RequestHandler =>
+  async (req, res) => {
+    try {
+      const body = req.body as VerifyCodeBody | RecoveryCodeBody;
+      const { user, tokens } = await verifyCode(
+        readChallengeCookie(req),
+        "code" in body ? body.code : body.recoveryCode,
+        kind,
+        clientInfoOf(req),
+        requestLocale(req),
+      );
       clearChallengeCookie(res);
-    throw error;
-  }
-};
+      setAuthCookies(res, tokens);
+      res.json({ data: { user: toPublicUser(user) } });
+    } catch (error) {
+      if (
+        error instanceof CodeExpiredError ||
+        error instanceof UnauthorizedError
+      )
+        clearChallengeCookie(res);
+      throw error;
+    }
+  };
 
-/** `POST /auth/telegram`: a Session straight away, no Sign-in code. */
+/** `POST /auth/telegram`: a Session straight away, no Sign-in code; with
+ * two-factor sign-in on, a 202 with the app-code challenge instead. */
 export const telegramController: RequestHandler = async (req, res) => {
-  const { user, tokens } = await signInWithTelegram(
+  const { user, step } = await signInWithTelegram(
     (req.body as TelegramBody).idToken,
     clientInfoOf(req),
     requestLocale(req),
   );
-  setAuthCookies(res, tokens);
-  res.json({ data: { user: toPublicUser(user) } });
+  if ("tokens" in step) {
+    setAuthCookies(res, step.tokens);
+    res.json({ data: { user: toPublicUser(user) } });
+    return;
+  }
+  setChallengeCookie(res, step.challengeId, CODE_RULES.challengeTtlSeconds);
+  res.status(202).json({ data: { challenge: step.challenge } });
 };
 
 export const resendCodeController: RequestHandler = async (req, res) => {

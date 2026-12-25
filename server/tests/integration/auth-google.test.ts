@@ -227,6 +227,29 @@ describe("account resolution", () => {
     expect(await Session.countDocuments({ userId: existing._id })).toBe(1);
   });
 
+  it("ends on the app-code step when two-factor sign-in is on", async () => {
+    const existing = await createUser({ email: "pat@example.com" });
+    existing.googleId = "google-123";
+    existing.twoFactor = {
+      secret: "sealed",
+      enabledAt: new Date(),
+      lastStep: 0,
+      recoveryCodes: [],
+    };
+    await existing.save();
+
+    const res = await signInWithGoogle({}, { returnTo: "/cart" });
+    expect(res.headers.location).toBe("/sign-in-code?returnTo=%2Fcart");
+    const c = setCookies(res);
+    expect(c.access_token).toBeUndefined();
+    expect(c.code_challenge?.value).toBeTruthy();
+    expect(await Session.countDocuments()).toBe(0);
+    expect(await CodeChallenge.findOne().lean()).toMatchObject({
+      purpose: "two_factor",
+      method: "google",
+    });
+  });
+
   it("links an existing account by email instead of creating a duplicate", async () => {
     const existing = await createUser({
       email: "pat@example.com",

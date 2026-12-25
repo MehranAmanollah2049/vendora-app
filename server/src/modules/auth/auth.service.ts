@@ -11,8 +11,10 @@ import type { LoginBody, SignupBody } from "./auth.schemas.js";
 import {
   startSignInChallenge,
   startSignUpChallenge,
+  startTwoFactorChallenge,
   type PublicChallenge,
 } from "./code-challenge.service.js";
+import { hasTwoFactor } from "./two-factor.service.js";
 
 /**
  * Email + password sign-in, step one (PRD §5). Unknown email, wrong
@@ -40,7 +42,10 @@ export async function signIn(
     await user.save();
   }
 
-  return startSignInChallenge(user, locale);
+  // With two-factor sign-in on, the app's code replaces the emailed one.
+  return hasTwoFactor(user)
+    ? startTwoFactorChallenge(user, "password")
+    : startSignInChallenge(user, locale);
 }
 
 /**

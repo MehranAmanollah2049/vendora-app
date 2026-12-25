@@ -4,7 +4,9 @@ import mongoose from "mongoose";
 
 import { syncAllIndexes } from "../src/db/indexes.js";
 import { storage } from "../src/lib/drivers/storage.js";
+import { authSettings } from "../src/config/auth.js";
 import { hashPassword } from "../src/lib/password.js";
+import { sealSecret } from "../src/lib/secret-box.js";
 import { checkDemoData } from "./check.js";
 import type { SeedContext } from "./context.js";
 import { CATALOG } from "./data/catalog.js";
@@ -14,6 +16,10 @@ import { copyImages, IMAGE_DIR, missingImages } from "./images.js";
 
 export const DEMO_PASSWORD = "Password123!";
 export const SELLER_PASSWORD = "seller";
+/** The authenticator-app secret of `TWO_FACTOR_EMAIL`, listed in the README
+ * so anyone can try the app-code step. */
+export const DEMO_TOTP_SECRET = "VENDORADEMOTWOFA";
+export const TWO_FACTOR_EMAIL = "user2@example.com";
 
 /** Checks the data first, so a broken seed never wipes anything. Needs a
  * connected database. Returns each collection's count. */
@@ -27,6 +33,7 @@ export async function resetDemoData(admin: {
     adminPasswordHash: await hashPassword(admin.password),
     demoPasswordHash: await hashPassword(DEMO_PASSWORD),
     sellerPasswordHash: await hashPassword(SELLER_PASSWORD),
+    twoFactorSecret: sealSecret(DEMO_TOTP_SECRET, authSettings().totpKey),
   };
   const problems = checkDemoData(ctx);
   if (problems.length > 0) {

@@ -2,8 +2,8 @@ import type { Types } from "mongoose";
 
 import type { NotificationCategory } from "../users/user.types.js";
 
-/** `password` includes the emailed code. */
-export type SignInMethod = "password" | "google" | "telegram";
+/** `password` includes the emailed or app code. */
+export type SignInMethod = "password" | "google" | "telegram" | "passkey";
 
 /** What can be told, and the values its text needs (PRD §3.19). The text
  * itself is the client's: `notifications.types.<type>` in every locale. A
@@ -150,6 +150,23 @@ export type NotificationContent =
       category: "security";
       type: "account.connected" | "account.disconnected";
       params: { provider: "google" | "telegram" };
+    }
+  | {
+      category: "security";
+      type: "two_factor.enabled" | "two_factor.disabled";
+      params: Record<string, never>;
+    }
+  | {
+      /** `left`: the recovery codes still unused. */
+      category: "security";
+      type: "two_factor.recovery_used";
+      params: { left: number };
+    }
+  | {
+      /** `name`: the passkey's, as shown in Profile. */
+      category: "security";
+      type: "passkey.added" | "passkey.removed";
+      params: { name: string };
     }
   | {
       /** An admin gave or took the admin role (10J). */

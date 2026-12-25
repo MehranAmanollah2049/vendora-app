@@ -34,6 +34,18 @@ export type PublicUser = {
   createdAt: string;
 };
 
+/** The authenticator app (PRD §5). `enabledAt` null: set up but not yet
+ * confirmed with a code. */
+export type TwoFactorFields = {
+  /** The base32 secret, sealed with TOTP_ENCRYPTION_KEY. */
+  secret: string;
+  enabledAt: Date | null;
+  /** The newest 30 s step a code was accepted for: no code works twice. */
+  lastStep: number;
+  /** HMACs (CODE_HMAC_SECRET) of the unused recovery codes. */
+  recoveryCodes: string[];
+};
+
 export type UserFields = {
   _id: Types.ObjectId;
   name: string;
@@ -51,6 +63,7 @@ export type UserFields = {
   locale: Locale;
   notificationPrefs: Record<NotificationCategory, boolean>;
   lastLoginAt: Date | null;
+  twoFactor: TwoFactorFields | null;
   createdAt: Date;
   updatedAt: Date;
 };

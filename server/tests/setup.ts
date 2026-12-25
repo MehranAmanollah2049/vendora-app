@@ -21,6 +21,7 @@ export const TEST_ENV: Record<string, string> = {
   CSRF_SECRET: randomBytes(32).toString("base64"),
   CODE_HMAC_SECRET: randomBytes(32).toString("base64"),
   OAUTH_COOKIE_SECRET: randomBytes(32).toString("base64"),
+  TOTP_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   GOOGLE_CLIENT_ID: "test-client-id",
   GOOGLE_CLIENT_SECRET: "test-client-secret",
   TELEGRAM_BOT_TOKEN: "123456:test-token",

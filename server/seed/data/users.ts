@@ -30,6 +30,12 @@ export type UserDoc = {
   locale: (typeof LOCALES)[number];
   notificationPrefs: Record<(typeof NOTIFICATION_CATEGORIES)[number], boolean>;
   lastLoginAt: Date;
+  twoFactor?: {
+    secret: string;
+    enabledAt: Date;
+    lastStep: number;
+    recoveryCodes: string[];
+  };
   createdAt: Date;
   updatedAt: Date;
 };
@@ -95,6 +101,22 @@ export function buildUsers(ctx: SeedContext): UserDoc[] {
           : {}),
       }),
     ),
-    ...BUYERS.map(([name, email]) => user(name, email)),
+    ...BUYERS.map(([name, email]) =>
+      user(
+        name,
+        email,
+        // One buyer with 2FA on (`DEMO_TOTP_SECRET`, seed/reset.ts).
+        email === "user2@example.com" && ctx.twoFactorSecret
+          ? {
+              twoFactor: {
+                secret: ctx.twoFactorSecret,
+                enabledAt: ctx.now,
+                lastStep: 0,
+                recoveryCodes: [],
+              },
+            }
+          : {},
+      ),
+    ),
   ];
 }

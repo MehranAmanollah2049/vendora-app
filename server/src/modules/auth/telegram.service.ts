@@ -9,8 +9,8 @@ import { UnauthorizedError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
 import { User, type UserDocument } from "../users/user.model.js";
-import type { IssuedTokens } from "./auth.cookies.js";
-import { createSession, type ClientInfo } from "./session.service.js";
+import { finishSignIn, type SignInStep } from "./code-challenge.service.js";
+import type { ClientInfo } from "./session.service.js";
 
 export const TELEGRAM = {
   issuer: "https://oauth.telegram.org",
@@ -80,7 +80,7 @@ export async function signInWithTelegram(
   client: ClientInfo,
   locale: Locale,
   now = new Date(),
-): Promise<{ user: UserDocument; tokens: IssuedTokens }> {
+): Promise<{ user: UserDocument; step: SignInStep }> {
   const { telegramId, username } = await verifyTelegramToken(idToken);
   const user = await User.findOne({ telegramId });
   if (!user) {
@@ -95,5 +95,5 @@ export async function signInWithTelegram(
   user.lastLoginAt = now;
   user.locale = locale;
   await user.save();
-  return { user, tokens: await createSession(user, "telegram", client, now) };
+  return { user, step: await finishSignIn(user, "telegram", client, now) };
 }

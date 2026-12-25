@@ -5,6 +5,7 @@ import "../lib/rate-limit.js";
 import "../modules/addresses/address.model.js";
 import "../modules/auth/code-challenge.model.js";
 import "../modules/auth/one-time-token.model.js";
+import "../modules/auth/passkey.model.js";
 import "../modules/auth/session.model.js";
 import "../modules/cart/cart.model.js";
 import "../modules/catalog/brand.model.js";

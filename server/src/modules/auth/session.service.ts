@@ -35,6 +35,9 @@ export async function createSession(
   method: SignInMethod,
   client: ClientInfo,
   now = new Date(),
+  /** The sign-in passed a check (a code or a passkey): it counts for
+   * sensitive actions (`requireVerified`). */
+  { verified = false } = {},
 ): Promise<IssuedTokens> {
   const settings = authSettings();
   const sessionId = new Types.ObjectId();
@@ -58,6 +61,7 @@ export async function createSession(
     ip: client.ip,
     deviceLabel: deviceLabel(userAgent),
     lastUsedAt: now,
+    verifiedAt: verified ? now : null,
     expiresAt,
     absoluteExpiresAt,
   });

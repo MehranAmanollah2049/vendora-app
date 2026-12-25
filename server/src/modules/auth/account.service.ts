@@ -19,6 +19,11 @@ import { userChannel } from "../realtime/realtime.service.js";
 import { User, type UserDocument } from "../users/user.model.js";
 import { emailChangeOf, type EmailChange } from "./email-change.service.js";
 import { isSessionLive, Session, type SessionFields } from "./session.model.js";
+import {
+  verifiedUntil,
+  verifyMethods,
+  type VerifyMethod,
+} from "./step-up.service.js";
 import { verifyTelegramToken } from "./telegram.service.js";
 
 export type Provider = "google" | "telegram";
@@ -30,6 +35,11 @@ export type Security = {
   google: boolean;
   /** `username` may be `null`: Telegram accounts need not have one. */
   telegram: { username: string | null } | null;
+  /** Null while two-factor sign-in is off (or set up but not confirmed). */
+  twoFactor: { recoveryCodesLeft: number } | null;
+  /** The check before sensitive actions (PRD §5): how this account can pass
+   * it (none: never asked) and until when this device has. */
+  verification: { methods: VerifyMethod[]; verifiedUntil: string | null };
 };
 
 /** One of your signed-in devices (`GET /me/sessions`). */
@@ -42,7 +52,7 @@ export type MySession = {
   current: boolean;
 };
 
-function tell(
+export function tell(
   userId: Types.ObjectId,
   content: Extract<NotificationContent, { category: "security" }>,
 ): void {
@@ -51,13 +61,23 @@ function tell(
   );
 }
 
-export async function securityOf(user: UserDocument): Promise<Security> {
+export async function securityOf(
+  user: UserDocument,
+  session: SessionFields,
+): Promise<Security> {
   return {
     hasPassword: user.passwordHash !== null,
     emailChange: await emailChangeOf(user),
     google: user.googleId !== null,
     telegram:
       user.telegramId === null ? null : { username: user.telegramUsername },
+    twoFactor: user.twoFactor?.enabledAt
+      ? { recoveryCodesLeft: user.twoFactor.recoveryCodes.length }
+      : null,
+    verification: {
+      methods: await verifyMethods(user),
+      verifiedUntil: verifiedUntil(session)?.toISOString() ?? null,
+    },
   };
 }
 

@@ -15,6 +15,7 @@ import {
 } from "../../lib/email-templates.js";
 import {
   AppError,
+  ConflictError,
   RateLimitError,
   UnauthorizedError,
   isDuplicateKeyError,
@@ -31,7 +32,13 @@ import {
   type CodeChallengeFields,
   type CodePurpose,
 } from "./code-challenge.model.js";
+import type { SignInMethod } from "../notifications/notification.types.js";
 import { createSession, type ClientInfo } from "./session.service.js";
+import {
+  hasTwoFactor,
+  useAppCode,
+  useRecoveryCode,
+} from "./two-factor.service.js";
 
 /** 5 / hour per email, sends and resends together: one inbox can't be
  * flooded with codes. Counted per purpose: a stranger signing up with
@@ -79,7 +86,11 @@ function toPublicChallenge(challenge: CodeChallengeFields): PublicChallenge {
       challenge.lastSentAt.getTime() + seconds(CODE_RULES.resendAfterSeconds),
     ).toISOString(),
     attemptsLeft: Math.max(0, CODE_RULES.maxAttempts - challenge.attempts),
-    resendsLeft: Math.max(0, CODE_RULES.maxResends - challenge.resendCount),
+    // The app makes a new code every 30 s: nothing to resend.
+    resendsLeft:
+      challenge.purpose === "two_factor"
+        ? 0
+        : Math.max(0, CODE_RULES.maxResends - challenge.resendCount),
   };
 }
 
@@ -121,10 +132,13 @@ const codeEmail = (purpose: CodePurpose, code: string, locale: Locale) =>
     ? signUpCodeEmail(code, locale)
     : signInCodeEmail(code, locale);
 
-type StartedChallenge = { challengeId: string; challenge: PublicChallenge };
+export type StartedChallenge = {
+  challengeId: string;
+  challenge: PublicChallenge;
+};
 
 /**
- * Stores a new challenge and sends its email. Any earlier challenge of the
+ * Stores a new challenge and sends its email (`two_factor` has none). Any earlier challenge of the
  * same purpose for this email ends, so guesses can't be spread across
  * parallel challenges; the other purpose stays, so a stranger signing up with
  * someone's email can't end that person's sign-in. Returns the raw challenge
@@ -132,12 +146,12 @@ type StartedChallenge = { challengeId: string; challenge: PublicChallenge };
  */
 async function startChallenge(
   fields: Pick<CodeChallengeFields, "purpose" | "email"> &
-    Partial<Pick<CodeChallengeFields, "userId" | "pending">>,
+    Partial<Pick<CodeChallengeFields, "userId" | "pending" | "method">>,
   code: string | null,
-  email: Omit<MailMessage, "to">,
+  email: Omit<MailMessage, "to"> | null,
   now: Date,
 ): Promise<StartedChallenge> {
-  await consume(codeEmailLimit(fields.purpose), fields.email, now);
+  if (email) await consume(codeEmailLimit(fields.purpose), fields.email, now);
 
   const challengeId = randomToken();
   const expiresAt = new Date(
@@ -161,6 +175,7 @@ async function startChallenge(
     { $set: { usedAt: now } },
   );
 
+  if (!email) return { challengeId, challenge: toPublicChallenge(challenge) };
   try {
     await send(fields.email, email);
   } catch (error) {
@@ -184,6 +199,35 @@ export function startSignInChallenge(
     codeEmail("sign_in", code, locale),
     now,
   );
+}
+
+/** Starts a `two_factor` challenge: the first step (`method`) is done, the
+ * app code is still due. */
+export function startTwoFactorChallenge(
+  user: UserDocument,
+  method: SignInMethod,
+  now = new Date(),
+): Promise<StartedChallenge> {
+  return startChallenge(
+    { purpose: "two_factor", userId: user._id, email: user.email, method },
+    null,
+    null,
+    now,
+  );
+}
+
+/** What a sign-in without the emailed code (Google, Telegram) ends with: a
+ * Session, or the app-code step when two-factor sign-in is on. */
+export type SignInStep = { tokens: IssuedTokens } | StartedChallenge;
+
+export async function finishSignIn(
+  user: UserDocument,
+  method: SignInMethod,
+  client: ClientInfo,
+  now = new Date(),
+): Promise<SignInStep> {
+  if (hasTwoFactor(user)) return startTwoFactorChallenge(user, method, now);
+  return { tokens: await createSession(user, method, client, now) };
 }
 
 /**
@@ -241,7 +285,8 @@ async function endChallenge(id: Types.ObjectId, now: Date): Promise<void> {
   );
 }
 
-/** The account a `sign_in` challenge belongs to, if it may still sign in. */
+/** The account a `sign_in` or `two_factor` challenge belongs to, if it may
+ * still sign in. */
 async function signInUser(
   challenge: CodeChallengeFields,
 ): Promise<UserDocument | undefined> {
@@ -270,15 +315,42 @@ async function createUser(
   }
 }
 
+/** Whether `code` is right for this challenge. An app or recovery code is
+ * spent here, so it never works twice. */
+async function codeIsRight(
+  challenge: CodeChallengeFields,
+  code: string,
+  kind: CodeKind,
+  now: Date,
+): Promise<boolean> {
+  if (challenge.purpose !== "two_factor") {
+    return (
+      kind === "code" &&
+      challenge.codeHash !== null &&
+      codeMatches(code, challenge.codeHash, authSettings().codeSecret)
+    );
+  }
+  const user = await signInUser(challenge);
+  if (!user) return false;
+  return kind === "code"
+    ? useAppCode(user, code, now)
+    : useRecoveryCode(user, code);
+}
+
+/** `code`: the 6 digits (emailed, or from the app); `recovery`: a recovery
+ * code, `two_factor` only. */
+export type CodeKind = "code" | "recovery";
+
 /**
- * `POST /auth/code/verify`. A try is reserved before the code is compared,
- * so of many parallel guesses at most the tries left are ever checked. The
- * right code spends the challenge and creates the Session (and, for a
- * sign-up, the User).
+ * `POST /auth/code/verify` and `/auth/code/recovery`. A try is reserved
+ * before the code is compared, so of many parallel guesses at most the tries
+ * left are ever checked. The right code spends the challenge and creates the
+ * Session (and, for a sign-up, the User).
  */
 export async function verifyCode(
   challengeId: string | undefined,
   code: string,
+  kind: CodeKind,
   client: ClientInfo,
   locale: Locale,
   now = new Date(),
@@ -291,10 +363,7 @@ export async function verifyCode(
   );
   if (!reserved) throw new CodeExpiredError();
 
-  if (
-    reserved.codeHash === null ||
-    !codeMatches(code, reserved.codeHash, authSettings().codeSecret)
-  ) {
+  if (!(await codeIsRight(reserved, code, kind, now))) {
     const attemptsLeft = CODE_RULES.maxAttempts - reserved.attempts;
     if (attemptsLeft > 0) throw new CodeInvalidError(attemptsLeft);
     await endChallenge(reserved._id, now);
@@ -324,7 +393,12 @@ export async function verifyCode(
   user.lastLoginAt = now;
   user.locale = locale;
   await user.save();
-  return { user, tokens: await createSession(user, "password", client, now) };
+  const method = spent.method ?? "password";
+  // Every code step (emailed or app) counts as a check.
+  return {
+    user,
+    tokens: await createSession(user, method, client, now, { verified: true }),
+  };
 }
 
 /**
@@ -339,6 +413,12 @@ export async function resendCode(
 ): Promise<PublicChallenge> {
   const current = await findLive(challengeId, now);
   if (!current) throw new CodeExpiredError();
+  if (current.purpose === "two_factor") {
+    throw new ConflictError(
+      "CONFLICT",
+      "The code is in your authenticator app",
+    );
+  }
 
   const secondsUntil = (time: number) =>
     Math.ceil((time - now.getTime()) / 1000);
@@ -384,4 +464,46 @@ export async function resendCode(
     await send(current.email, codeEmail(current.purpose, code, locale));
   }
   return toPublicChallenge(updated);
+}
+
+/** Emails the code for the check before a sensitive action. Its cookie isn't
+ * needed: a signed-in person has one such code at a time. */
+export function startVerifyChallenge(
+  user: UserDocument,
+  locale: Locale,
+  now = new Date(),
+): Promise<StartedChallenge> {
+  const code = generateCode();
+  // shortcut: sends the sign-in code email; write a "confirm it's you"
+  // email once its wording confuses people.
+  return startChallenge(
+    { purpose: "verify", userId: user._id, email: user.email },
+    code,
+    signInCodeEmail(code, locale),
+    now,
+  );
+}
+
+/** The emailed check code: a try is reserved first, as in `verifyCode`. */
+export async function useVerifyCode(
+  user: UserDocument,
+  code: string,
+  now = new Date(),
+): Promise<boolean> {
+  const reserved = await CodeChallenge.findOneAndUpdate(
+    { purpose: "verify", userId: user._id, ...liveFilter(now) },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" },
+  );
+  if (
+    !reserved?.codeHash ||
+    !codeMatches(code, reserved.codeHash, authSettings().codeSecret)
+  ) {
+    return false;
+  }
+  const spent = await CodeChallenge.updateOne(
+    { _id: reserved._id, usedAt: null, codeHash: reserved.codeHash },
+    { $set: { usedAt: now } },
+  );
+  return spent.modifiedCount === 1;
 }

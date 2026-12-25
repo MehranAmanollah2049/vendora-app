@@ -23,6 +23,7 @@
     "db:seed:demo": "tsx seed/run.ts"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
     "@upstash/qstash": "^2.13.0",
     "@vercel/blob": "^3.0.1",
     "@vercel/functions": "3.13.0",

@@ -3,6 +3,7 @@ import { Router } from "express";
 import { authenticate, authOf } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
+import { requireVerified } from "../../middleware/require-verified.js";
 import { validate } from "../../middleware/validate.js";
 import {
   activeOrdersController,
@@ -33,6 +34,7 @@ orderRoutes.post(
   noStore,
   authenticate,
   validate({ body: checkoutBody }),
+  requireVerified(),
   checkouts,
   checkoutController,
 );
@@ -56,6 +58,7 @@ orderRoutes.post(
   noStore,
   authenticate,
   validate({ params: orderParams }),
+  requireVerified(),
   verifications,
   retryPaymentController,
 );

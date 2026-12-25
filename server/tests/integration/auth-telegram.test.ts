@@ -87,6 +87,25 @@ describe("POST /auth/telegram", () => {
     expect(saved?.lastLoginAt).toBeInstanceOf(Date);
   });
 
+  it("answers with the app-code step when two-factor sign-in is on", async () => {
+    const user = await connectedUser();
+    user.twoFactor = {
+      secret: "sealed",
+      enabledAt: new Date(),
+      lastStep: 0,
+      recoveryCodes: [],
+    };
+    await user.save();
+    const res = await post({ idToken: await idToken() }).expect(202);
+    expect(
+      (res.body as { data: { challenge: { purpose: string } } }).data.challenge
+        .purpose,
+    ).toBe("two_factor");
+    expect(setCookies(res).access_token).toBeUndefined();
+    expect(setCookies(res).code_challenge?.value).toBeTruthy();
+    expect(await Session.countDocuments()).toBe(0);
+  });
+
   it("reads the user id when Telegram sends it as a string", async () => {
     const user = await connectedUser();
     const res = await post({

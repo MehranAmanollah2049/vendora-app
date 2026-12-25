@@ -39,6 +39,12 @@ const schema = z
     CSRF_SECRET: secret,
     CODE_HMAC_SECRET: secret,
     OAUTH_COOKIE_SECRET: secret,
+    // Encrypts authenticator-app secrets at rest (PRD §5).
+    TOTP_ENCRYPTION_KEY: secret,
+    // Passkeys (PRD §5): the client's domain and origin, where the browser
+    // makes them. Default to APP_URL's.
+    WEBAUTHN_RP_ID: z.string().min(1).optional(),
+    WEBAUTHN_ORIGIN: z.url().optional(),
     GOOGLE_CLIENT_ID: z.string().min(1),
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     TELEGRAM_BOT_TOKEN: z

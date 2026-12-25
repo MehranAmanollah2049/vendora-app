@@ -4,6 +4,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { authOf } from "../../middleware/authenticate.js";
 import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
+import { requireVerified } from "../../middleware/require-verified.js";
 import { validate } from "../../middleware/validate.js";
 import {
   addVariantController,
@@ -269,6 +270,7 @@ sellerRoutes.post(
   "/seller/withdrawals",
   ...seller,
   validate({ body: withdrawalBody }),
+  requireVerified(),
   requestWithdrawalController,
 );
 
@@ -347,6 +349,7 @@ sellerRoutes.patch(
   "/seller/store",
   ...seller,
   validate({ body: storePatchBody }),
+  requireVerified(),
   updateStoreController,
 );
 
