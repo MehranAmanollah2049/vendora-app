@@ -258,7 +258,14 @@ authRoutes.post(
 authRoutes.post("/auth/refresh", refreshPerIp, refreshController);
 authRoutes.get("/auth/csrf", authenticate, csrfController);
 authRoutes.post("/auth/logout", authenticate, logoutController);
-authRoutes.post("/auth/logout-all", authenticate, logoutAllController);
+// Signing other devices out asks for the check too (owner, 2026-12-25): a
+// stranger holding one session can't throw the owner out of the others.
+authRoutes.post(
+  "/auth/logout-all",
+  authenticate,
+  verified,
+  logoutAllController,
+);
 
 authRoutes.get("/me", authenticate, meController);
 authRoutes.patch(
@@ -289,7 +296,12 @@ authRoutes.post(
   changeEmailController,
 );
 authRoutes.get("/me/sessions", authenticate, sessionsController);
-authRoutes.delete("/me/sessions/:id", authenticate, endSessionController);
+authRoutes.delete(
+  "/me/sessions/:id",
+  authenticate,
+  verified,
+  endSessionController,
+);
 authRoutes.post(
   "/me/telegram",
   authenticate,

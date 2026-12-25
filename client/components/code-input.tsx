@@ -17,13 +17,12 @@ import { cn } from "~/lib/utils";
 
 export const CODE_LENGTH = 6;
 
-/** A digit slides this far, from or past the box's clipped edge, with a
- * light blur; entering and leaving move the same way (owner, 2026-12-25). */
+/** A digit slides this far toward the box's clipped edge; entering and
+ * leaving move the same way (owner, 2026-12-25). */
 const SLIDE = 26;
-/** Blur and slide move together, the blur growing toward the edge, so a
- * digit has all but vanished as it reaches the box's edge (owner,
- * 2026-12-25). */
-const TRAIL = ["blur(0px)", "blur(2px)", "blur(7px)"];
+/** It fades as it slides, gone by the edge. Opacity here is the owner's
+ * choice (2026-12-25), an exception to the no-fade rule of §14.1. */
+const FADE = [1, 0.5, 0];
 const PATH = [0, -SLIDE * 0.5, -SLIDE];
 const MOTION = { duration: 0.32, ease: [0.25, 1, 0.5, 1] } as const;
 
@@ -84,7 +83,7 @@ export function CodeInput({
     return () => controls.complete();
   }, [shake, reduce]);
 
-  // A new digit rises into its box from the bottom out of a blur, and a
+  // A new digit rises into its box from the bottom, fading in, and a
   // removed one leaves through the top (owner, 2026-12-25, from their
   // recording); a pasted code runs across the boxes. Each move plays out on
   // its own, so holding Backspace sends every digit up in turn.
@@ -102,7 +101,7 @@ export function CodeInput({
         const turn = String(++leaving.current);
         ghost.dataset.turn = turn;
         ghost.textContent = localizeDigits(before[index], locale);
-        void animate(ghost, { filter: TRAIL, y: PATH }, MOTION).then(() => {
+        void animate(ghost, { opacity: FADE, y: PATH }, MOTION).then(() => {
           // A newer digit may be leaving this box by now: leave it be.
           if (ghost.dataset.turn === turn) ghost.textContent = "";
         });
@@ -111,7 +110,7 @@ export function CodeInput({
       if (!digit || !value[index] || value[index] === before[index]) continue;
       animate(
         digit,
-        { filter: [...TRAIL].reverse(), y: PATH.map((y) => -y).reverse() },
+        { opacity: [...FADE].reverse(), y: PATH.map((y) => -y).reverse() },
         { ...MOTION, delay: order++ * 0.04 },
       );
     }
