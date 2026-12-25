@@ -55,10 +55,21 @@ export async function verifyTelegramToken(
   } catch (error) {
     throw authFailed(`id_token rejected (${(error as Error).name})`);
   }
-  if (!Number.isSafeInteger(payload.id)) throw authFailed("no id claim");
+  // Real tokens may carry `id` as a string; both forms mean the same user.
+  const id = payload.id;
+  const telegramId =
+    Number.isSafeInteger(id) ||
+    (typeof id === "string" && /^\d{1,19}$/.test(id))
+      ? String(id)
+      : null;
+  if (!telegramId) {
+    // Claim names and types only (no values), to see what Telegram sent.
+    const claims = Object.entries(payload).map(([k, v]) => `${k}:${typeof v}`);
+    throw authFailed(`no id claim (${claims.join(", ")})`);
+  }
   const username = payload.preferred_username;
   return {
-    telegramId: String(payload.id),
+    telegramId,
     username: typeof username === "string" ? username : null,
   };
 }
