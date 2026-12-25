@@ -78,7 +78,7 @@ export function VerifyProvider() {
       onOpenChange={(next) => !next && finish(false)}
       onOpenChangeComplete={(isOpen) => !isOpen && setAsk(undefined)}
     >
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         {ask && <VerifyContent methods={ask.methods} onDone={finish} />}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
