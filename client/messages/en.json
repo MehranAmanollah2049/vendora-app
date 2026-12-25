@@ -1570,7 +1570,6 @@
         "cancelled": "Cancelled, or your device needs a tap first. Tap Continue.",
         "exists": "This device already has a passkey for Vendora.",
         "domain": "Passkeys don't work on this address. Use the main Vendora site.",
-        "unsupported": "This device can't make a passkey.",
         "rejected": "We couldn't check this passkey. Try again.",
         "network": "Can't reach Vendora. Check your connection and try again.",
         "generic": "Something went wrong. Try again.",

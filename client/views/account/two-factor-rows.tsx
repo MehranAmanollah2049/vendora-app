@@ -857,14 +857,32 @@ function AddPasskeyDialog({
     >
       <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader title={t("addTitle")} />
-        {mounted && <AddPasskeyBody key={run} onDone={onDone} />}
+        {mounted && (
+          <AddPasskeyBody
+            key={run}
+            onDone={onDone}
+            onClose={() => onOpenChange(false)}
+          />
+        )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
 }
 
-function AddPasskeyBody({ onDone }: { onDone: () => void }) {
+function AddPasskeyBody({
+  onDone,
+  onClose,
+}: {
+  onDone: () => void;
+  onClose: () => void;
+}) {
   const t = useT("account.twoFactor");
+  // The device refused after all: the dialog closes and the row shows the
+  // disabled button with its warning, no error message (owner, 2026-12-25).
+  const supported = usePasskeySupport();
+  useEffect(() => {
+    if (supported === false) onClose();
+  }, [supported, onClose]);
   const undo = useUndo();
   const refresh = useRefreshPasskeys();
   const ceremony = usePasskeyCeremony({

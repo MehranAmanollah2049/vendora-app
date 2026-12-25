@@ -97,7 +97,13 @@ function VerifyContent({
   const offered = methods.filter((m) => m !== "passkey" || supported);
   const [chosen, setChosen] = useState<VerifyMethod>();
   const waiting = supported === undefined && methods.includes("passkey");
-  const mode = waiting ? undefined : (chosen ?? offered[0]);
+  // A way that stopped being offered (the device can't use passkeys after
+  // all) gives way to the next one.
+  const mode = waiting
+    ? undefined
+    : chosen && offered.includes(chosen)
+      ? chosen
+      : offered[0];
 
   const others = offered.length > 1 && (
     <div className="flex flex-col items-start gap-2.5 pt-1">

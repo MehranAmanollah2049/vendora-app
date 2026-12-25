@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "~/lib/api-client";
 
+import { markPasskeysUnsupported } from "./use-passkey-support";
+
 /** Why a passkey step failed, for a message the person understands. */
 export type PasskeyFailure =
   | { key: "cancelled" }
   | { key: "exists" }
   | { key: "domain" }
-  | { key: "unsupported" }
   | { key: "rejected" }
   | { key: "network" }
   | { key: "generic" }
@@ -33,7 +34,11 @@ export function passkeyFailure(error: unknown): PasskeyFailure | null {
   if (name === "NotAllowedError") return { key: "cancelled" };
   if (name === "InvalidStateError") return { key: "exists" };
   if (name === "SecurityError") return { key: "domain" };
-  if (name === "NotSupportedError") return { key: "unsupported" };
+  if (name === "NotSupportedError") {
+    // Not a message: every passkey control hides or disables itself.
+    markPasskeysUnsupported();
+    return null;
+  }
   return { key: "generic" };
 }
 
