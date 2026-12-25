@@ -1726,7 +1726,8 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                          |                                                                                                                                                   |
 | `TELEGRAM_BOT_TOKEN`                                                                                |                                                                                                                                                   |
 | `MAIL_DRIVER`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                | Gmail app password; production refuses `console`                                                                                                  |
-| `STORAGE_DRIVER`, `BLOB_READ_WRITE_TOKEN`                                                           |                                                                                                                                                   |
+| `STORAGE_DRIVER`, `BLOB_READ_WRITE_TOKEN`                                                           | Vercel sets the token when the Blob store is linked; image URLs stay `/api/v1/uploads/<key>` and redirect to Blob                                 |
+| `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA`                                                               | set by Vercel; `preview` uses the `vendora_preview` database                                                                                      |
 | `PAYMENT_DRIVER`, `MOCKGATEWAY_SLUG`, `MOCKGATEWAY_API_KEY`, `MOCKGATEWAY_WEBHOOK_SECRET`           | gateway made from the Stripe template: its slug, its `sk_test_…` key and our own password it sends back in each webhook's `X-API-Key` header (§6) |
 | `REALTIME_DRIVER`, `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`                 |                                                                                                                                                   |
 | `JOB_DRIVER`, `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_URL` = the region's URL; token and keys belong to that region                                                                             |
@@ -1763,22 +1764,22 @@ All keys for local development are collected once in **task 0H**, with a click-b
 
 ### 16.2 Production ($0)
 
-| Piece    | Where                                                                                        |
-| -------- | -------------------------------------------------------------------------------------------- |
-| server   | Vercel project `vendora-server` (root `server/`, Express support, as inventory-app)          |
-| client   | Vercel project `vendora-client` (root `client/`)                                             |
-| database | MongoDB Atlas **M0** added from Vercel dashboard → Storage (Marketplace) on `vendora-server` |
-| images   | **Vercel Blob** added from Storage on `vendora-server`                                       |
-| realtime | Pusher Sandbox (same app as local)                                                           |
-| jobs     | Upstash QStash free (Vercel Marketplace integration or direct)                               |
-| payments | MockGateway free, webhook → `https://<server>/api/v1/webhooks/mockgateway`                   |
+| Piece    | Where                                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| server   | Vercel project `vendora-server` (root `server/`, Express support, as inventory-app)                                                                |
+| client   | Vercel project `vendora-store-app` (root `client/`; `vendora-store-app.vercel.app`, else `vendora-project-app`, else `vendora-store-practice-app`) |
+| database | MongoDB Atlas **M0** added from Vercel dashboard → Storage (Marketplace) on `vendora-server`                                                       |
+| images   | **Vercel Blob** added from Storage on `vendora-server`                                                                                             |
+| realtime | Pusher Sandbox (same app as local)                                                                                                                 |
+| jobs     | Upstash QStash free (Vercel Marketplace integration or direct)                                                                                     |
+| payments | MockGateway free, webhook → `https://<server>/api/v1/webhooks/mockgateway`                                                                         |
 
 No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
 ### 16.3 Deployment phase (last phase, 4 tasks)
 
 - **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, with each key from 0H as an env var.
-- **Task B — client**: create the Vercel project from `client/`, set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
+- **Task B — client**: create the Vercel project from `client/` (named as §16.2), set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
 - **Task C — outside services**: every change a third-party service needs for production (Google redirect URI, Telegram Allowed URLs, MockGateway URLs…), each one tried live (table in task 13C).
 - **Task D — verify and owner handoff**: Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
 

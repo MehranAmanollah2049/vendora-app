@@ -15,11 +15,19 @@ const globalCache = globalThis as typeof globalThis & {
 };
 const cache: Cache = (globalCache.__vendoraMongo ??= {});
 
+/** Previews share the Atlas cluster but never production's data; a URI
+ * without a database (Atlas gives one) means `vendora`, not Mongo's `test`. */
+export function databaseName(uri: string, vercelEnv?: string): string {
+  if (vercelEnv === "preview") return "vendora_preview";
+  return /^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]+)/.exec(uri)?.[1] ?? "vendora";
+}
+
 export function connectDb(): Promise<typeof mongoose> {
   if (!cache.promise) {
     const env = getEnv();
     cache.promise = mongoose
       .connect(env.MONGODB_URI, {
+        dbName: databaseName(env.MONGODB_URI, env.VERCEL_ENV),
         maxPoolSize: env.NODE_ENV === "production" ? 5 : 10,
         serverSelectionTimeoutMS: 5000,
       })

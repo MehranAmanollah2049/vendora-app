@@ -53,8 +53,10 @@ const schema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     MAIL_FROM: z.string().optional(),
-    STORAGE_DRIVER: z.enum(["local"]),
+    STORAGE_DRIVER: z.enum(["local", "vercel-blob"]),
     UPLOAD_DIR: z.string().default("./uploads"),
+    // For the vercel-blob driver only; Vercel sets it when the store is linked.
+    BLOB_READ_WRITE_TOKEN: z.string().optional(),
     JOB_DRIVER: z.enum(["local", "qstash"]),
     // For the qstash driver only, all from the same region.
     QSTASH_URL: z.url().optional(),
@@ -92,6 +94,8 @@ const schema = z
 
     // Set by Vercel on deployments; reported by GET /health.
     VERCEL_GIT_COMMIT_SHA: z.string().optional(),
+    // Set by Vercel; previews use their own database (PRD §16.3).
+    VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
   })
   .superRefine((env, ctx) => {
     const problem = (key: keyof typeof env, message: string) =>
@@ -100,6 +104,12 @@ const schema = z
       for (const key of ["SMTP_USER", "SMTP_PASS", "MAIL_FROM"] as const) {
         if (!env[key]) problem(key, "Required when MAIL_DRIVER=smtp");
       }
+    }
+    if (env.STORAGE_DRIVER === "vercel-blob" && !env.BLOB_READ_WRITE_TOKEN) {
+      problem(
+        "BLOB_READ_WRITE_TOKEN",
+        "Required when STORAGE_DRIVER=vercel-blob",
+      );
     }
     if (env.REALTIME_DRIVER === "pusher") {
       for (const key of [
