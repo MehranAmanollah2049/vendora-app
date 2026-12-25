@@ -73,7 +73,7 @@ export function TelegramButton() {
           />
         }
       >
-        Telegram
+        {t("social.telegram")}
       </TooltipTrigger>
       <TooltipContent align="end">{t("social.telegramHint")}</TooltipContent>
     </Tooltip>

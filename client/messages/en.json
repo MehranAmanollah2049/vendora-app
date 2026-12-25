@@ -1454,7 +1454,9 @@
     },
     "social": {
       "or": "or",
-      "telegramHint": "For accounts that connected Telegram in their profile"
+      "telegramHint": "For accounts that connected Telegram in their profile",
+      "google": "Google",
+      "telegram": "Telegram"
     },
     "code": {
       "pageTitle": "Sign-in code · Vendora",

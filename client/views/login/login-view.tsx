@@ -82,7 +82,7 @@ export function LoginView() {
 
   const social = (
     <>
-      <GoogleButton>Google</GoogleButton>
+      <GoogleButton>{t("social.google")}</GoogleButton>
       <TelegramButton />
     </>
   );
