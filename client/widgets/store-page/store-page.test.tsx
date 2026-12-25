@@ -165,6 +165,36 @@ it("asks guests to sign in, then brings them back", () => {
   expect(calls).toEqual([]);
 });
 
+it("fills the heart at once and takes it back if the like fails", async () => {
+  signIn();
+  let fail = () => {};
+  const loaded = vi.fn<() => void>();
+  const real = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation((input, init) => {
+    if (init?.method === "PUT") {
+      return new Promise((resolve) => {
+        fail = () =>
+          resolve(Response.json({ error: { code: "X" } }, { status: 500 }));
+      });
+    }
+    if (String(input).endsWith("/me/store-likes")) loaded();
+    return real(input, init);
+  });
+  show();
+  await waitFor(() => expect(loaded).toHaveBeenCalled());
+  await new Promise((r) => setTimeout(r));
+  click("Like TechHub, 5 likes");
+  await screen.findAllByRole("button", {
+    name: "Like TechHub, 6 likes",
+    pressed: true,
+  });
+  fail();
+  await screen.findAllByRole("button", {
+    name: "Like TechHub, 5 likes",
+    pressed: false,
+  });
+});
+
 it("posts a review of a delivered product, once it is complete", async () => {
   signIn();
   reviewable = [item("old", true), item("phone", false)];
