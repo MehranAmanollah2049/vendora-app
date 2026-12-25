@@ -183,7 +183,7 @@ describe("the check with a passkey", () => {
   const age = () =>
     Session.updateMany(
       {},
-      { $set: { verifiedAt: new Date(Date.now() - 11 * 60_000) } },
+      { $set: { verifiedAt: new Date(Date.now() - 6 * 60_000) } },
     );
 
   it("asks a passkey-only account, which passes with the passkey", async () => {

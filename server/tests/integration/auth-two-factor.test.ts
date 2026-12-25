@@ -182,13 +182,13 @@ describe("signing in with 2FA on", () => {
 });
 
 describe("the check before sensitive actions", () => {
-  it("asks again after 10 minutes, but never for the language", async () => {
+  it("asks again after 5 minutes, but never for the language", async () => {
     const { jar, secret } = await withTwoFactor();
     // Turning 2FA on clears earlier checks (owner, 2026-12-25): a change
     // right after asks for the new app's code.
     await call(jar, "patch", "/me").send({ name: "Ada" }).expect(403);
 
-    vi.setSystemTime(Date.now() + 11 * 60_000);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
     const asked = await call(jar, "patch", "/me")
       .send({ name: "Bo" })
       .expect(403);
@@ -207,14 +207,14 @@ describe("the check before sensitive actions", () => {
       .send({ code: appCode(secret) })
       .expect(200);
     expect(dataOf<{ verifiedUntil: string }>(passed).verifiedUntil).toBe(
-      new Date(Date.now() + 10 * 60_000).toISOString(),
+      new Date(Date.now() + 5 * 60_000).toISOString(),
     );
     await call(jar, "patch", "/me").send({ name: "Bo" }).expect(200);
   });
 
   it("takes a recovery code, and turning 2FA off goes back to the emailed code", async () => {
     const { jar, recoveryCodes } = await withTwoFactor();
-    vi.setSystemTime(Date.now() + 11 * 60_000);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
     await call(jar, "post", "/me/two-factor/disable").expect(403);
     await call(jar, "post", "/me/verify/recovery")
       .send({ recoveryCode: recoveryCodes[0] })

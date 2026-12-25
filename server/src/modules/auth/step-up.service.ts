@@ -1,6 +1,6 @@
 // The check before a sensitive action (PRD §5): payments, withdrawals and
 // profile or settings changes. Only for accounts with two-factor sign-in or
-// a passkey; one check (any method) lasts 10 minutes on that device, and a
+// a passkey; one check (any method) lasts 5 minutes on that device, and a
 // sign-in that passed a code or a passkey counts as one.
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 
@@ -21,7 +21,7 @@ import {
   useRecoveryCode,
 } from "./two-factor.service.js";
 
-export const VERIFY_WINDOW_MS = 10 * 60 * 1000;
+export const VERIFY_WINDOW_MS = 5 * 60 * 1000;
 
 /** `passkey` first: the client offers them in this order, and hides
  * `passkey` on a device that can't use one. `email` only for an account
@@ -54,7 +54,7 @@ export class VerificationRequiredError extends AppError {
 }
 
 /** Passes when the account has nothing to check with, or this device
- * passed a check in the last 10 minutes. */
+ * passed a check in the last 5 minutes. */
 export async function assertVerified(
   user: UserDocument,
   session: SessionFields,

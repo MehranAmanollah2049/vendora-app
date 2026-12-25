@@ -21,7 +21,7 @@ export const CODE_LENGTH = 6;
  * light blur; entering and leaving move the same way (owner, 2026-12-25). */
 const SLIDE = 36;
 const BLUR = "blur(3px)";
-const MOTION = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const;
+const MOTION = { duration: 0.38, ease: [0.33, 1, 0.68, 1] } as const;
 
 /** Digits of any set (Persian, Arabic-Indic) as ASCII; the rest dropped. */
 const onlyDigits = (text: string) => toAsciiDigits(text).replace(/\D/g, "");
@@ -82,40 +82,39 @@ export function CodeInput({
 
   // A new digit rises into its box from the bottom out of a blur, and a
   // removed one leaves through the top (owner, 2026-12-25, from their
-  // recording); a pasted code runs across the boxes.
+  // recording); a pasted code runs across the boxes. Each move plays out on
+  // its own, so holding Backspace sends every digit up in turn.
   const shown = useRef(value);
+  const leaving = useRef(0);
   useEffect(() => {
     const before = shown.current;
     shown.current = value;
     if (reduce) return;
     let order = 0;
-    const controls: ReturnType<typeof animate>[] = [];
     for (let index = 0; index < CODE_LENGTH; index++) {
       // The old digit leaves on its own layer, under the box's clip.
       const ghost = ghosts.current[index];
       if (ghost && before[index] && before[index] !== value[index]) {
+        const turn = String(++leaving.current);
+        ghost.dataset.turn = turn;
         ghost.textContent = localizeDigits(before[index], locale);
-        const leave = animate(
+        void animate(
           ghost,
           { filter: ["blur(0px)", BLUR], y: [0, -SLIDE] },
           MOTION,
-        );
-        void leave.then(() => {
-          ghost.textContent = "";
+        ).then(() => {
+          // A newer digit may be leaving this box by now: leave it be.
+          if (ghost.dataset.turn === turn) ghost.textContent = "";
         });
-        controls.push(leave);
       }
       const digit = digits.current[index];
       if (!digit || !value[index] || value[index] === before[index]) continue;
-      controls.push(
-        animate(
-          digit,
-          { filter: [BLUR, "blur(0px)"], y: [SLIDE, 0] },
-          { ...MOTION, delay: order++ * 0.04 },
-        ),
+      animate(
+        digit,
+        { filter: [BLUR, "blur(0px)"], y: [SLIDE, 0] },
+        { ...MOTION, delay: order++ * 0.04 },
       );
     }
-    return () => controls.forEach((control) => control.complete());
     // `locale` only spells the digits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, reduce]);

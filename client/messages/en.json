@@ -1541,7 +1541,7 @@
     },
     "verify": {
       "title": "Confirm it's you",
-      "lead": "This keeps your payments and account safe. It lasts 10 minutes on this device.",
+      "lead": "This keeps your payments and account safe. It lasts 5 minutes on this device.",
       "passkeyTitle": "Checking it's you…",
       "passkeyLine": "Confirm with your face or fingerprint.",
       "appLabel": "Code from your authenticator app",
