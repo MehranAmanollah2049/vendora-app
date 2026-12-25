@@ -167,10 +167,6 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
       if (seen.has(key)) problems.push(`${at}: duplicate variant ${key}`);
       seen.add(key);
     }
-    // One photo per color, nothing more (owner, 2026-12-25).
-    if (p.images.length < 1 || p.images.length > 30) {
-      problems.push(`${at} needs 1-30 images`);
-    }
     // Each color shows its own photo (PRD §4.1.1).
     const photoOf = new Map<string, number>();
     for (const v of own) {
@@ -184,6 +180,10 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
     }
     if (new Set(photoOf.values()).size !== photoOf.size) {
       problems.push(`${at}: two colors share a photo`);
+    }
+    // One photo per color, nothing more (owner, 2026-12-25).
+    if (p.images.length !== Math.max(1, photoOf.size)) {
+      problems.push(`${at}: ${p.images.length} photos for ${photoOf.size} colors`);
     }
   }
   return problems;
