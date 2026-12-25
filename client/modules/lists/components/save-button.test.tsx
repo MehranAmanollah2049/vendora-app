@@ -210,4 +210,25 @@ describe("SaveButton", () => {
     expect(push).toHaveBeenCalledWith(expect.stringContaining("/login?"));
     expect(calls).toEqual([]);
   });
+
+  it("fills the heart on the tap and empties it if the save fails", async () => {
+    const real = fetch;
+    let fail = () => {};
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init?.method === "PUT"
+        ? new Promise((resolve) => {
+            fail = () =>
+              resolve(Response.json({ error: { code: "X" } }, { status: 500 }));
+          })
+        : real(url, init),
+    );
+    const user = show();
+    await ready();
+    await user.click(heart());
+    expect(heart().getAttribute("aria-pressed")).toBe("true");
+    fail();
+    await waitFor(() =>
+      expect(heart().getAttribute("aria-pressed")).toBe("false"),
+    );
+  });
 });

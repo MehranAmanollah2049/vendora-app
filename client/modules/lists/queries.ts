@@ -40,7 +40,8 @@ const withItem = (lists: FavoriteList[], change: Change, productId: string) =>
 
 export type Change = { add: string[]; remove: string[] };
 
-/** Puts a product into some lists and takes it out of others. */
+/** Puts a product into some lists and takes it out of others. The hearts and
+ * ticks change at once and come back if it fails. */
 export function useChangeLists(productId: string) {
   const client = useQueryClient();
   const errorText = useErrorText();
@@ -52,14 +53,18 @@ export function useChangeLists(productId: string) {
         ...remove.map((list) => api.delete(path(list))),
       ]);
     },
-    onSuccess: (_, change) => {
-      client.setQueryData<FavoriteList[]>(listKeys.all, (lists = []) =>
-        withItem(lists, change, productId),
+    onMutate: (change) => {
+      const before = client.getQueryData<FavoriteList[]>(listKeys.all);
+      client.setQueryData<FavoriteList[]>(
+        listKeys.all,
+        (lists) => lists && withItem(lists, change, productId),
       );
-      // The ticks change at once; the photos and the lists' pages come back.
-      void client.invalidateQueries({ queryKey: listKeys.all });
+      return { before };
     },
-    onError: (error) => {
+    // The photos and the lists' pages come back.
+    onSuccess: () => void client.invalidateQueries({ queryKey: listKeys.all }),
+    onError: (error, _change, context) => {
+      client.setQueryData(listKeys.all, context?.before);
       toast.error(errorText(error), { duration: TOAST_MS.error });
       // Some of them may have gone through.
       void client.invalidateQueries({ queryKey: listKeys.all });

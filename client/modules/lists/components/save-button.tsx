@@ -19,7 +19,8 @@ import { SaveToList } from "./save-to-list";
 /**
  * The heart on cards and the product page (PRD §4.6). With Favorites only it
  * saves at once; with lists of one's own it opens "Save to list" first. The
- * heart fills (and bursts) once the save is done; a filled one empties.
+ * heart fills (and bursts) on the tap and empties again if the save fails; a
+ * filled one empties.
  */
 export function SaveButton({
   productId,
