@@ -66,6 +66,8 @@ export function buildSubmissions(
         _id,
         title: { en: title },
         slug: `${from.slug}-${suffix.toLowerCase().replace(/\s+/g, "-")}`,
+        // Only its one variant's color photo (one photo per color).
+        images: [from.images[variant.image]!],
         description: { en: from.description.en },
         status: rejected ? "rejected" : "pending",
         ...(rejected && { rejectReason: rejected }),
@@ -90,6 +92,7 @@ export function buildSubmissions(
         _id: variantId,
         productId: _id,
         sku: `VD-${_id.toHexString().slice(-6).toUpperCase()}-01`,
+        image: 0,
         createdAt: at(days),
         updatedAt: at(days),
       },
