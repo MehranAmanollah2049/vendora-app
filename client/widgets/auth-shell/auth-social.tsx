@@ -22,7 +22,8 @@ export function AuthSocial({
       <div className="text-faint before:bg-border after:bg-border flex items-center gap-3 text-[13px] before:h-px before:flex-1 after:h-px after:flex-1">
         {t("or")}
       </div>
-      <div className="flex flex-col gap-2.5">
+      {/* `top` brings its own gap, so a late one opens without a jump. */}
+      <div className="flex flex-col">
         {top}
         <div className="grid auto-cols-fr grid-flow-col gap-2.5">
           {children}
