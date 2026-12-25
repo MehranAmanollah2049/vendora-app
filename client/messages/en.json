@@ -78,11 +78,6 @@
         "text": "Simulated, no real money"
       }
     },
-    "guest": {
-      "title": "Sign in to Vendora",
-      "lead": "See your orders, wallet and lists, and check out faster.",
-      "action": "Sign in or sign up"
-    },
     "overview": "Overview",
     "dashboard": "Dashboard",
     "reviews": "Reviews & questions",
