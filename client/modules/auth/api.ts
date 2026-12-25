@@ -1,9 +1,17 @@
 import { api } from "~/lib/api-client";
 
 import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from "@simplewebauthn/browser";
+
+import type {
   Challenge,
   LoginInput,
   MySession,
+  Passkey,
   ProfileInput,
   Security,
   SignupInput,
@@ -34,10 +42,30 @@ export function verifyCode(code: string) {
   return api.post<{ user: User }>("/auth/code/verify", { code });
 }
 
+/** A recovery code instead of the app's code, on a `two_factor` challenge.
+ * The same tries as `verifyCode`. */
+export function verifyRecoveryCode(recoveryCode: string) {
+  return api.post<{ user: User }>("/auth/code/recovery", { recoveryCode });
+}
+
 /** Telegram's ID token signs in the account that connected it. `401
- * TELEGRAM_NOT_LINKED` when none did, `401 TELEGRAM_AUTH_FAILED` otherwise. */
+ * TELEGRAM_NOT_LINKED` when none did, `401 TELEGRAM_AUTH_FAILED` otherwise.
+ * With 2FA on, a `202` challenge for the app's code instead. */
 export function telegramSignIn(idToken: string) {
-  return api.post<{ user: User }>("/auth/telegram", { idToken });
+  return api.post<{ user: User } | { challenge: Challenge }>("/auth/telegram", {
+    idToken,
+  });
+}
+
+/** Passkey sign-in, no account named: the options, then the device's answer. */
+export function passkeySignInOptions() {
+  return api.post<{ options: PublicKeyCredentialRequestOptionsJSON }>(
+    "/auth/passkey/options",
+  );
+}
+
+export function passkeySignIn(response: AuthenticationResponseJSON) {
+  return api.post<{ user: User }>("/auth/passkey", { response });
 }
 
 /** A new code; the old one stops working. `429` before `resendAvailableAt`. */
@@ -122,4 +150,74 @@ export function disconnect(provider: "google" | "telegram") {
 
 export function logout() {
   return api.post<void>("/auth/logout");
+}
+
+/** The check before payments and account changes (PRD §5): the app's or the
+ * emailed code. */
+export function verifyWithCode(code: string) {
+  return api.post<{ verifiedUntil: string }>("/me/verify", { code });
+}
+
+export function verifyWithRecoveryCode(recoveryCode: string) {
+  return api.post<{ verifiedUntil: string }>("/me/verify/recovery", {
+    recoveryCode,
+  });
+}
+
+/** Emails a code; only for an account whose only method is a passkey. */
+export function sendVerifyEmail() {
+  return api.post<{ challenge: Challenge }>("/me/verify/email");
+}
+
+export function verifyPasskeyOptions() {
+  return api.post<{ options: PublicKeyCredentialRequestOptionsJSON }>(
+    "/me/verify/passkey/options",
+  );
+}
+
+export function verifyWithPasskey(response: AuthenticationResponseJSON) {
+  return api.post<{ verifiedUntil: string }>("/me/verify/passkey", {
+    response,
+  });
+}
+
+/** A new (unconfirmed) authenticator key; `409` while 2FA is on. */
+export function startTwoFactorSetup() {
+  return api.post<{ secret: string; uri: string }>("/me/two-factor/setup");
+}
+
+/** Turns 2FA on with the app's first code; `422` for a wrong one. */
+export function enableTwoFactor(code: string) {
+  return api.post<{ recoveryCodes: string[] }>("/me/two-factor", { code });
+}
+
+export function disableTwoFactor() {
+  return api.post<void>("/me/two-factor/disable");
+}
+
+/** New recovery codes; the old ones stop working. */
+export function newRecoveryCodes() {
+  return api.post<{ recoveryCodes: string[] }>("/me/two-factor/recovery-codes");
+}
+
+export function fetchPasskeys(signal?: AbortSignal) {
+  return api.get<Passkey[]>("/me/passkeys", { signal });
+}
+
+export function passkeyOptions() {
+  return api.post<{ options: PublicKeyCredentialCreationOptionsJSON }>(
+    "/me/passkeys/options",
+  );
+}
+
+export function addPasskey(response: RegistrationResponseJSON) {
+  return api.post<Passkey>("/me/passkeys", { response });
+}
+
+export function renamePasskey(input: { id: string; name: string }) {
+  return api.patch<Passkey>(`/me/passkeys/${input.id}`, { name: input.name });
+}
+
+export function removePasskey(id: string) {
+  return api.delete<void>(`/me/passkeys/${id}`);
 }

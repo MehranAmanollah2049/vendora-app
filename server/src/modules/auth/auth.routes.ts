@@ -29,6 +29,10 @@ import {
   telegramBody,
   updateMeBody,
   verifyCodeBody,
+  recoveryCodeBody,
+  addPasskeyBody,
+  passkeySignInBody,
+  renamePasskeyBody,
   changeEmailBody,
   changePasswordBody,
   uploadImageQuery,
@@ -56,6 +60,25 @@ import {
   uploadImageController,
   uploadKindGuard,
 } from "./account.controller.js";
+import {
+  addPasskeyController,
+  passkeyOptionsController,
+  passkeySignInController,
+  passkeySignInOptionsController,
+  passkeysController,
+  recoveryCodesController,
+  removePasskeyController,
+  renamePasskeyController,
+  twoFactorDisableController,
+  twoFactorEnableController,
+  twoFactorSetupController,
+  verifyCodeStepController,
+  verifyEmailStepController,
+  verifyPasskeyOptionsController,
+  verifyPasskeyStepController,
+  verifyRecoveryStepController,
+} from "./two-factor.controller.js";
+import { requireVerified } from "../../middleware/require-verified.js";
 
 const QUARTER_HOUR = 15 * 60;
 
@@ -120,6 +143,13 @@ const passwordChangePerUser = perUser("password-change:user", 5, QUARTER_HOUR);
 /** Each one emails someone. */
 const emailChangePerUser = perUser("email-change:user", 5, 60 * 60);
 const uploadPerUser = perUser("upload:user", 30, 60 * 60);
+/** Slows guessing app codes or the password from a stolen session. */
+// 2 minutes (owner, 2026-12-25): a mistyped code shouldn't lock anyone out
+// for long.
+const twoFactorPerUser = perUser("two-factor:user", 10, 2 * 60);
+const passkeyPerUser = perUser("passkey:user", 20, 60 * 60);
+/** Profile changes need a recent check (PRD §5). */
+const verified = requireVerified();
 
 const refreshPerIp = rateLimit({
   name: "refresh:ip",
@@ -153,7 +183,26 @@ authRoutes.post(
   "/auth/code/verify",
   codeVerifyPerIp,
   validate({ body: verifyCodeBody }),
-  verifyCodeController,
+  verifyCodeController("code"),
+);
+// The app-code step with a recovery code; the same tries and limit.
+authRoutes.post(
+  "/auth/code/recovery",
+  codeVerifyPerIp,
+  validate({ body: recoveryCodeBody }),
+  verifyCodeController("recovery"),
+);
+// Passkey sign-in: anonymous like login, and counted with it.
+authRoutes.post(
+  "/auth/passkey/options",
+  loginPerIp,
+  passkeySignInOptionsController,
+);
+authRoutes.post(
+  "/auth/passkey",
+  loginPerIp,
+  validate({ body: passkeySignInBody }),
+  passkeySignInController,
 );
 // Limited by the challenge itself and the per-email code limit.
 authRoutes.post("/auth/code/resend", resendCodeController);
@@ -216,6 +265,8 @@ authRoutes.patch(
   "/me",
   authenticate,
   validate({ body: updateMeBody }),
+  // The language switcher saves the locale here on every page: no check.
+  requireVerified((req) => Object.keys(req.body as object).join() === "locale"),
   updateMeController,
 );
 
@@ -226,6 +277,7 @@ authRoutes.patch(
   authenticate,
   passwordChangePerUser,
   validate({ body: changePasswordBody }),
+  verified,
   changePasswordController,
 );
 authRoutes.post(
@@ -233,6 +285,7 @@ authRoutes.post(
   authenticate,
   emailChangePerUser,
   validate({ body: changeEmailBody }),
+  verified,
   changeEmailController,
 );
 authRoutes.get("/me/sessions", authenticate, sessionsController);
@@ -241,14 +294,111 @@ authRoutes.post(
   "/me/telegram",
   authenticate,
   validate({ body: telegramBody }),
+  verified,
   connectTelegramController,
 );
 authRoutes.delete(
   "/me/telegram",
   authenticate,
+  verified,
   disconnectController("telegram"),
 );
-authRoutes.delete("/me/google", authenticate, disconnectController("google"));
+authRoutes.delete(
+  "/me/google",
+  authenticate,
+  verified,
+  disconnectController("google"),
+);
+authRoutes.post(
+  "/me/two-factor/setup",
+  authenticate,
+  twoFactorPerUser,
+  verified,
+  twoFactorSetupController,
+);
+authRoutes.post(
+  "/me/two-factor",
+  authenticate,
+  twoFactorPerUser,
+  validate({ body: verifyCodeBody }),
+  verified,
+  twoFactorEnableController,
+);
+authRoutes.post(
+  "/me/two-factor/disable",
+  authenticate,
+  verified,
+  twoFactorDisableController,
+);
+authRoutes.post(
+  "/me/two-factor/recovery-codes",
+  authenticate,
+  verified,
+  recoveryCodesController,
+);
+authRoutes.get("/me/passkeys", authenticate, passkeysController);
+authRoutes.post(
+  "/me/passkeys/options",
+  authenticate,
+  passkeyPerUser,
+  verified,
+  passkeyOptionsController,
+);
+authRoutes.post(
+  "/me/passkeys",
+  authenticate,
+  passkeyPerUser,
+  validate({ body: addPasskeyBody }),
+  verified,
+  addPasskeyController,
+);
+authRoutes.patch(
+  "/me/passkeys/:id",
+  authenticate,
+  validate({ body: renamePasskeyBody }),
+  verified,
+  renamePasskeyController,
+);
+authRoutes.delete(
+  "/me/passkeys/:id",
+  authenticate,
+  verified,
+  removePasskeyController,
+);
+// The check itself: per user, like the app codes it takes.
+authRoutes.post(
+  "/me/verify",
+  authenticate,
+  twoFactorPerUser,
+  validate({ body: verifyCodeBody }),
+  verifyCodeStepController,
+);
+authRoutes.post(
+  "/me/verify/recovery",
+  authenticate,
+  twoFactorPerUser,
+  validate({ body: recoveryCodeBody }),
+  verifyRecoveryStepController,
+);
+authRoutes.post(
+  "/me/verify/email",
+  authenticate,
+  emailChangePerUser,
+  verifyEmailStepController,
+);
+authRoutes.post(
+  "/me/verify/passkey/options",
+  authenticate,
+  passkeyPerUser,
+  verifyPasskeyOptionsController,
+);
+authRoutes.post(
+  "/me/verify/passkey",
+  authenticate,
+  twoFactorPerUser,
+  validate({ body: passkeySignInBody }),
+  verifyPasskeyStepController,
+);
 // The file is read only after the person is known.
 authRoutes.post(
   "/uploads/images",

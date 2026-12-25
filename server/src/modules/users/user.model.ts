@@ -42,6 +42,18 @@ const userSchema = new Schema<UserFields>(
       { _id: false },
     ),
     lastLoginAt: { type: Date, default: null },
+    twoFactor: {
+      type: new Schema(
+        {
+          secret: { type: String, required: true },
+          enabledAt: { type: Date, default: null },
+          lastStep: { type: Number, default: 0 },
+          recoveryCodes: { type: [String], default: [] },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { timestamps: true },
 );

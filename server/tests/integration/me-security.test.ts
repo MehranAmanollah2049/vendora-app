@@ -284,6 +284,11 @@ describe("connected accounts", () => {
       emailChange: null,
       google: false,
       telegram: { username: "ada" },
+      twoFactor: null,
+      verification: {
+        methods: [],
+        verifiedUntil: expect.any(String) as string,
+      },
     });
     await call(jar, "delete", "/me/telegram").expect(204);
     // Nothing connected: nothing to tell.

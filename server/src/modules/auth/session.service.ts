@@ -35,6 +35,9 @@ export async function createSession(
   method: SignInMethod,
   client: ClientInfo,
   now = new Date(),
+  /** The sign-in passed a check (a code or a passkey): it counts for
+   * sensitive actions (`requireVerified`). */
+  { verified = false } = {},
 ): Promise<IssuedTokens> {
   const settings = authSettings();
   const sessionId = new Types.ObjectId();
@@ -58,6 +61,7 @@ export async function createSession(
     ip: client.ip,
     deviceLabel: deviceLabel(userAgent),
     lastUsedAt: now,
+    verifiedAt: verified ? now : null,
     expiresAt,
     absoluteExpiresAt,
   });
@@ -228,4 +232,11 @@ export async function revokeUserSessions(
     { $set: { revokedAt: now, revokedReason: reason } },
     { session: dbSession },
   );
+}
+
+/** The ways to pass the check changed (2FA on or off, a passkey added or
+ * removed): a check passed before no longer counts, on any device (owner,
+ * 2026-12-25). The next checked action asks again. */
+export async function forgetChecks(userId: Types.ObjectId): Promise<void> {
+  await Session.updateMany({ userId }, { $set: { verifiedAt: null } });
 }

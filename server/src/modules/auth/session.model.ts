@@ -20,6 +20,9 @@ export type SessionFields = {
   ip: string;
   deviceLabel: string;
   lastUsedAt: Date;
+  /** When this device last passed a 2FA or passkey check (sign-in counts);
+   * sensitive actions need one in the last 10 minutes (PRD §5). */
+  verifiedAt: Date | null;
   expiresAt: Date;
   absoluteExpiresAt: Date;
   revokedAt: Date | null;
@@ -39,6 +42,7 @@ const sessionSchema = new Schema<SessionFields>(
     ip: { type: String, default: "" },
     deviceLabel: { type: String, default: "" },
     lastUsedAt: { type: Date, required: true },
+    verifiedAt: { type: Date, default: null },
     expiresAt: { type: Date, required: true },
     absoluteExpiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },

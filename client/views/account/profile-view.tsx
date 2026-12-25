@@ -51,25 +51,24 @@ import {
 } from "~/modules/auth/queries";
 import { loginSchema, resetSchema } from "~/modules/auth/schemas";
 import type { MySession, Security, User } from "~/modules/auth/types";
+import { useEnsureVerified } from "~/modules/auth/use-ensure-verified";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
-import { Skeleton } from "~/ui/skeleton";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
 
-const LABEL = "text-sm font-semibold";
-/** A white panel on desktop; on phones a full-width section under an 8px
- * grey band, like the other panel pages. */
-const PANEL =
-  "bg-background md:border-border min-w-0 max-md:border-t-8 max-md:border-muted max-md:first:border-t-0 md:rounded-2xl md:border";
-/** One settings row: rows are split by hairlines, never boxed. */
-const ROW =
-  "border-border flex min-w-0 items-center gap-3 border-t px-4 py-3.5 first:border-t-0 md:gap-4 md:px-5 md:py-4";
-const TILE = "bg-muted grid size-10 shrink-0 place-items-center rounded-xl";
-const ACTION = "h-[34px] shrink-0";
-/** Rows that load after the email row: a hairline above them. */
-const LATER = "border-border flex flex-col border-t";
+import {
+  ACTION,
+  LABEL,
+  LATER,
+  PANEL,
+  ROW,
+  Row,
+  RowSkeleton,
+  TILE,
+} from "./profile-parts";
+import { TwoFactorRows } from "./two-factor-rows";
 
 /**
  * Profile & security (PRD §12.6, boards `AccountProfile`,
@@ -114,54 +113,14 @@ function PanelHead({
   );
 }
 
-/** A settings row: icon tile, title and value, one action. */
-function Row({
-  icon,
-  title,
-  children,
-  action,
-}: {
-  icon: ReactNode;
-  title: ReactNode;
-  children: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <li className={ROW}>
-      <span className={TILE}>{icon}</span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          {title}
-        </span>
-        <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px] md:text-sm">
-          {children}
-        </span>
-      </span>
-      {action}
-    </li>
-  );
-}
-
-function RowSkeleton() {
-  return (
-    <li className={ROW} aria-hidden>
-      <Skeleton className="size-10 rounded-xl" />
-      <span className="flex flex-1 flex-col gap-2">
-        <Skeleton className="h-3.5 w-24" />
-        <Skeleton className="h-3 w-36" />
-      </span>
-      <Skeleton className="h-[34px] w-20 rounded-lg" />
-    </li>
-  );
-}
-
 /** `?google=connected|failed`, where the trip to Google ends: said once. */
 function useGoogleResult() {
   const t = useT("account.profile");
   useEffect(() => {
     const url = new URL(window.location.href);
     const result = url.searchParams.get("google");
-    if (!result) return;
+    // Sent back to pass the check first: `SecurityRows` asks for it.
+    if (!result || result === "verify") return;
     if (result === "connected")
       toast.success(t("connectedToast", { provider: "Google" }));
     else toast.error(t("googleFailed"));
@@ -175,6 +134,7 @@ function useGoogleResult() {
 /** The person's own card: never a skeleton, their name fades in. */
 function ProfileCard({ user }: { user: User | undefined }) {
   const t = useT("account.profile");
+  const ensure = useEnsureVerified();
   const [open, setOpen] = useState(false);
   return (
     <section aria-label={t("profile")} className={PANEL}>
@@ -197,7 +157,7 @@ function ProfileCard({ user }: { user: User | undefined }) {
           size="sm"
           className={ACTION}
           disabled={!user}
-          onClick={() => setOpen(true)}
+          onClick={async () => (await ensure()) && setOpen(true)}
         >
           {t("editProfile")}
         </Button>
@@ -294,14 +254,20 @@ function EditProfileDialog({
   );
 }
 
-/** Email, password and the connected accounts in one list. */
+/** Email, password, the connected accounts, two-factor sign-in and the
+ * passkeys in one list. Changes ask "Confirm it's you" first when the
+ * account has 2FA or a passkey (PRD §5). */
 function SecurityPanel({ email }: { email: string | undefined }) {
   const t = useT("account.profile");
+  const ensure = useEnsureVerified();
   const [emailOpen, setEmailOpen] = useState(false);
   const data = useSecurity().data;
   return (
     <section aria-label={t("security")} className={PANEL}>
-      <PanelHead title={t("security")} line={t("passwordLine")} />
+      <PanelHead
+        title={t("security")}
+        line={t(data?.twoFactor ? "passwordLineApp" : "passwordLine")}
+      />
       <ul className="flex flex-col">
         <Row
           icon={<Icon icon={Mail01Icon} />}
@@ -320,7 +286,7 @@ function SecurityPanel({ email }: { email: string | undefined }) {
               size="sm"
               className={ACTION}
               disabled={!email}
-              onClick={() => setEmailOpen(true)}
+              onClick={async () => (await ensure()) && setEmailOpen(true)}
             >
               {t("change")}
             </Button>
@@ -499,6 +465,7 @@ function SecurityRows({
   const forgot = useForgotPassword();
   const disconnect = useDisconnect();
   const connectTelegram = useConnectTelegram();
+  const ensure = useEnsureVerified();
   const [busy, setBusy] = useState<"google" | "telegram">();
   const [pwOpen, setPwOpen] = useState(false);
 
@@ -507,7 +474,8 @@ function SecurityRows({
     if (!security.telegram) loadTelegramLogin().catch(() => undefined);
   }, [security.telegram]);
 
-  const off = (provider: "google" | "telegram", name: string) => {
+  const off = async (provider: "google" | "telegram", name: string) => {
+    if (!(await ensure())) return;
     setBusy(provider);
     disconnect.mutate(provider, {
       onSuccess: () =>
@@ -517,6 +485,7 @@ function SecurityRows({
     });
   };
   const onTelegram = async () => {
+    if (!(await ensure())) return;
     setBusy("telegram");
     try {
       const idToken = await requestTelegramToken(await loadTelegramLogin());
@@ -537,7 +506,8 @@ function SecurityRows({
       setBusy(undefined);
     }
   };
-  const onGoogle = () => {
+  const onGoogle = async () => {
+    if (!(await ensure())) return;
     // A page navigation: Google brings the person back here. The API, not a
     // page: the router can't go there.
     setBusy("google");
@@ -557,6 +527,22 @@ function SecurityRows({
       },
     );
 
+  // Back from `GET /auth/google/link` without a recent check: pass it, then
+  // go to Google again.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("google") !== "verify") return;
+    // After this commit, so the check's dialog is mounted.
+    const timer = setTimeout(() => {
+      url.searchParams.delete("google");
+      window.history.replaceState(window.history.state, "", url);
+      void onGoogle();
+    });
+    return () => clearTimeout(timer);
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const telegramName = security.telegram?.username;
   const connection = (
     provider: "google" | "telegram",
@@ -569,7 +555,7 @@ function SecurityRows({
       size="sm"
       className={ACTION}
       loading={busy === provider}
-      onClick={() => !busy && (on ? off(provider, name) : onConnect())}
+      onClick={() => !busy && (on ? void off(provider, name) : onConnect())}
     >
       {on ? t("disconnect") : t("connect")}
     </Button>
@@ -586,8 +572,10 @@ function SecurityRows({
             size="sm"
             className={ACTION}
             loading={forgot.isPending}
-            onClick={() =>
-              security.hasPassword ? setPwOpen(true) : onSetPassword()
+            onClick={async () =>
+              security.hasPassword
+                ? (await ensure()) && setPwOpen(true)
+                : onSetPassword()
             }
           >
             {security.hasPassword ? t("change") : t("setPassword")}
@@ -599,7 +587,12 @@ function SecurityRows({
       <Row
         icon={<GoogleIcon />}
         title="Google"
-        action={connection("google", "Google", security.google, onGoogle)}
+        action={connection(
+          "google",
+          "Google",
+          security.google,
+          () => void onGoogle(),
+        )}
       >
         <bdi className={cn("truncate", security.google && "text-ok")}>
           {security.google ? t("isConnected") : t("notConnected")}
@@ -623,6 +616,7 @@ function SecurityRows({
               : t("isConnected")}
         </bdi>
       </Row>
+      <TwoFactorRows security={security} />
       {security.hasPassword && (
         <PasswordDialog
           open={pwOpen}

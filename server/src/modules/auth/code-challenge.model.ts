@@ -1,8 +1,17 @@
 import { model, Schema, type HydratedDocument, type Types } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
+import type { SignInMethod } from "../notifications/notification.types.js";
 
-export const CODE_PURPOSES = ["sign_in", "sign_up"] as const;
+/** `two_factor`: the code comes from the person's authenticator app, so
+ * nothing is emailed or stored. `verify`: an emailed code for the check
+ * before a sensitive action (an account with a passkey but no app). */
+export const CODE_PURPOSES = [
+  "sign_in",
+  "sign_up",
+  "two_factor",
+  "verify",
+] as const;
 export type CodePurpose = (typeof CODE_PURPOSES)[number];
 
 /** The limits of PRD §5. */
@@ -23,7 +32,10 @@ export type CodeChallengeFields = {
   email: string;
   /** Sign-up only: the account to create once the code is right. */
   pending: { name: string; passwordHash: string } | null;
-  /** Null for a sign-up with a taken email: no code can ever be right. */
+  /** `two_factor` only: how the first step signed in, for the Session. */
+  method: SignInMethod | null;
+  /** Null for a sign-up with a taken email (no code can ever be right) and
+   * for `two_factor`. */
   codeHash: string | null;
   attempts: number;
   resendCount: number;
@@ -53,6 +65,7 @@ const codeChallengeSchema = new Schema<CodeChallengeFields>(
       ),
       default: null,
     },
+    method: { type: String, default: null },
     codeHash: { type: String, default: null },
     attempts: { type: Number, default: 0 },
     resendCount: { type: Number, default: 0 },

@@ -18,6 +18,9 @@ export function useErrorText() {
       if (error.code === "OWN_ACCOUNT") return t("ownAccount");
       if (error.code === "LAST_ADMIN") return t("lastAdmin");
       if (error.code === "STORE_SUSPENDED") return t("storeSuspended");
+      // The check was cancelled (PRD §5).
+      if (error.code === "VERIFICATION_REQUIRED")
+        return t("verificationRequired");
       if (error.status === 0) return t("network");
     }
     return t("generic");

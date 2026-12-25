@@ -30,7 +30,7 @@ Every task lists:
 | #   | Phase                                                | Tasks   | Status                    |
 | --- | ---------------------------------------------------- | ------- | ------------------------- |
 | 00  | [Foundation](00-foundation/task.md)                  | 0A–0H   | Done                      |
-| 01  | [Auth pages](01-auth/task.md)                        | 1A–1D   | Done                      |
+| 01  | [Auth pages](01-auth/task.md)                        | 1A–1E   | In progress (1E)          |
 | 02  | [Storefront shell](02-storefront-shell/task.md)      | 2A–2F   | Done                      |
 | 03  | [Home](03-home/task.md)                              | 3A–3B   | Done                      |
 | 04  | [Product lists and search](04-product-lists/task.md) | 4A–4E   | Done                      |

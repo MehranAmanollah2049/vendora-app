@@ -13,8 +13,15 @@ import {
 import { useT } from "~/i18n/use-t";
 import type { Locale } from "~/i18n/routing";
 import { localizeDigits, toAsciiDigits } from "~/lib/numbers";
+import { cn } from "~/lib/utils";
 
 export const CODE_LENGTH = 6;
+
+/** A digit slides this far, from or past the box's clipped edge, with a
+ * light blur; entering and leaving move the same way (owner, 2026-12-25). */
+const SLIDE = 36;
+const BLUR = "blur(3px)";
+const MOTION = { duration: 0.32, ease: [0.25, 1, 0.5, 1] } as const;
 
 /** Digits of any set (Persian, Arabic-Indic) as ASCII; the rest dropped. */
 const onlyDigits = (text: string) => toAsciiDigits(text).replace(/\D/g, "");
@@ -33,6 +40,7 @@ export function CodeInput({
   shake,
   label,
   describedBy,
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -43,12 +51,16 @@ export function CodeInput({
   shake: number;
   label: string;
   describedBy?: string;
+  /** Lower boxes, for dialogs. */
+  compact?: boolean;
 }) {
   const t = useT("auth.code");
   const locale = useLocale() as Locale;
   const reduce = useReducedMotion();
   const group = useRef<HTMLDivElement>(null);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = useRef<(HTMLSpanElement | null)[]>([]);
+  const ghosts = useRef<(HTMLSpanElement | null)[]>([]);
 
   const focus = (index: number) => {
     const box = boxes.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))];
@@ -67,6 +79,45 @@ export function CodeInput({
     );
     return () => controls.complete();
   }, [shake, reduce]);
+
+  // A new digit rises into its box from the bottom out of a blur, and a
+  // removed one leaves through the top (owner, 2026-12-25, from their
+  // recording); a pasted code runs across the boxes. Each move plays out on
+  // its own, so holding Backspace sends every digit up in turn.
+  const shown = useRef(value);
+  const leaving = useRef(0);
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = value;
+    if (reduce) return;
+    let order = 0;
+    for (let index = 0; index < CODE_LENGTH; index++) {
+      // The old digit leaves on its own layer, under the box's clip.
+      const ghost = ghosts.current[index];
+      if (ghost && before[index] && before[index] !== value[index]) {
+        const turn = String(++leaving.current);
+        ghost.dataset.turn = turn;
+        ghost.textContent = localizeDigits(before[index], locale);
+        void animate(
+          ghost,
+          { filter: ["blur(0px)", BLUR], y: [0, -SLIDE] },
+          MOTION,
+        ).then(() => {
+          // A newer digit may be leaving this box by now: leave it be.
+          if (ghost.dataset.turn === turn) ghost.textContent = "";
+        });
+      }
+      const digit = digits.current[index];
+      if (!digit || !value[index] || value[index] === before[index]) continue;
+      animate(
+        digit,
+        { filter: [BLUR, "blur(0px)"], y: [SLIDE, 0] },
+        { ...MOTION, delay: order++ * 0.04 },
+      );
+    }
+    // `locale` only spells the digits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, reduce]);
 
   /** Puts `digits` in from box `index` on, keeping the boxes before it. */
   const fill = (index: number, digits: string) => {
@@ -126,31 +177,62 @@ export function CodeInput({
       role="group"
       aria-label={label}
       aria-describedby={describedBy}
-      className="grid grid-cols-6 gap-2"
+      className={cn("grid gap-2", "grid-cols-6")}
     >
       {Array.from({ length: CODE_LENGTH }, (_, index) => (
-        <input
+        <div
           key={index}
-          ref={(element) => {
-            boxes.current[index] = element;
-          }}
-          type="text"
-          inputMode="numeric"
-          // Lets phones offer the code from the email.
-          autoComplete={index === 0 ? "one-time-code" : "off"}
-          maxLength={CODE_LENGTH}
-          aria-label={t("digit", { n: index + 1, total: CODE_LENGTH })}
-          aria-invalid={invalid || undefined}
-          autoFocus={index === 0}
-          readOnly={readOnly}
-          value={localizeDigits(value[index] ?? "", locale)}
-          onChange={(event) => handleChange(index, event)}
-          onKeyDown={(event) => handleKeyDown(index, event)}
-          onPaste={(event) => handlePaste(index, event)}
-          onFocus={(event) => event.target.select()}
-          data-filled={value[index] ? "" : undefined}
-          className="border-badge-border bg-background font-price caret-brand selection:text-foreground data-filled:border-foreground aria-invalid:border-link focus:border-brand focus:ring-brand/12 h-[58px] w-full min-w-0 rounded-xl border text-center text-[28px] font-bold transition-[border-color,box-shadow] duration-200 outline-none selection:bg-transparent focus:ring-3 md:text-[22px]"
-        />
+          className="relative min-w-0 overflow-hidden rounded-xl"
+        >
+          <input
+            ref={(element) => {
+              boxes.current[index] = element;
+            }}
+            type="text"
+            inputMode="numeric"
+            // Lets phones offer the code from the email.
+            autoComplete={index === 0 ? "one-time-code" : "off"}
+            maxLength={CODE_LENGTH}
+            aria-label={t("digit", { n: index + 1, total: CODE_LENGTH })}
+            aria-invalid={invalid || undefined}
+            autoFocus={index === 0}
+            readOnly={readOnly}
+            value={localizeDigits(value[index] ?? "", locale)}
+            onChange={(event) => handleChange(index, event)}
+            onKeyDown={(event) => handleKeyDown(index, event)}
+            onPaste={(event) => handlePaste(index, event)}
+            onFocus={(event) => event.target.select()}
+            data-filled={value[index] ? "" : undefined}
+            className={cn(
+              "border-badge-border bg-background font-price data-filled:border-foreground aria-invalid:border-link focus:border-brand w-full min-w-0 rounded-xl border text-center font-bold text-transparent caret-transparent transition-[border-color] duration-200 outline-none selection:bg-transparent selection:text-transparent",
+              compact ? "h-12 text-xl" : "h-[58px] text-[28px] md:text-[22px]",
+            )}
+          />
+          {/* The digit drawn over the box, so it can animate; the input keeps
+            the value for typing, paste and autofill. */}
+          <span
+            aria-hidden
+            ref={(element) => {
+              digits.current[index] = element;
+            }}
+            className={cn(
+              "font-price text-foreground pointer-events-none absolute inset-0 grid place-items-center font-bold",
+              compact ? "text-xl" : "text-[28px] md:text-[22px]",
+            )}
+          >
+            {localizeDigits(value[index] ?? "", locale)}
+          </span>
+          <span
+            aria-hidden
+            ref={(element) => {
+              ghosts.current[index] = element;
+            }}
+            className={cn(
+              "font-price text-foreground pointer-events-none absolute inset-0 grid place-items-center font-bold",
+              compact ? "text-xl" : "text-[28px] md:text-[22px]",
+            )}
+          />
+        </div>
       ))}
     </div>
   );

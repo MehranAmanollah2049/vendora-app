@@ -17,6 +17,11 @@ vi.mock("~/i18n/navigation", () => ({
   ),
 }));
 
+// The page reads `?step` from the address, as the router would give it.
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 const challenge = (resendIn: number) => ({
   purpose: "sign_in",
   email: "user@example.com",
@@ -65,6 +70,45 @@ beforeEach(() => {
 });
 
 describe("SignInCodeView", () => {
+  it("asks for the app's code with 2FA on, and takes a recovery code instead", async () => {
+    const tfa = { ...challenge(0), purpose: "two_factor", resendsLeft: 0 };
+    const fetchMock = stubApi({
+      "GET /auth/code": () => [200, { data: { challenge: tfa } }],
+      "POST /auth/code/recovery": () => [
+        200,
+        { data: { user: { id: "1", name: "Alex", role: "user" } } },
+      ],
+    });
+    renderView();
+    expect(
+      await screen.findByRole("heading", { name: "Enter your app code" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Resend code")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Use a recovery code" }),
+    ).toHaveAttribute("href", "/sign-in-code?returnTo=%2Fcart&step=recovery");
+
+    window.history.replaceState(
+      null,
+      "",
+      "/sign-in-code?returnTo=%2Fcart&step=recovery",
+    );
+    const user = renderView();
+    await user.type(
+      (await screen.findAllByLabelText("Recovery code")).at(-1)!,
+      "k7d2m-q4xa9{Enter}",
+    );
+    expect(
+      (await screen.findAllByText("You're signed in")).length,
+    ).toBeGreaterThan(0);
+    const sent = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith("/auth/code/recovery"),
+    );
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
+      recoveryCode: "k7d2m-q4xa9",
+    });
+  });
+
   it("counts down tries on a wrong code, then signs in and goes back", async () => {
     const wrong: [number, unknown] = [
       401,

@@ -7,4 +7,7 @@ export const RUNTIME_COLLECTIONS = {
   carts: "carts",
   webhookEvents: "webhookevents",
   geoCache: "geocache",
+  // Made by people in Profile, never by the seed (a seed reset ends them).
+  passkeys: "passkeys",
+  webauthnChallenges: "webauthnchallenges",
 } as const;

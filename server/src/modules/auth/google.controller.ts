@@ -6,7 +6,12 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { RateLimitError } from "../../lib/errors.js";
 import { localePath } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
-import { setAuthCookies } from "./auth.cookies.js";
+import { setAuthCookies, setChallengeCookie } from "./auth.cookies.js";
+import { CODE_RULES } from "./code-challenge.model.js";
+import {
+  assertVerified,
+  VerificationRequiredError,
+} from "./step-up.service.js";
 import { clientInfoOf } from "./auth.controller.js";
 import { googleCallbackQuery, googleStartQuery } from "./auth.schemas.js";
 import { GoogleAuthError } from "./google.client.js";
@@ -35,8 +40,18 @@ export const googleStartController: RequestHandler = (req, res) => {
  * which connects the account it picks to this one. Not CSRF-checked: a
  * forged start can only open Google's chooser, and what is picked is linked
  * to the person's own account. */
-export const googleLinkStartController: RequestHandler = (req, res) => {
+export const googleLinkStartController: RequestHandler = async (req, res) => {
   const { locale } = googleStartQuery.parse(req.query);
+  // A profile change: without a recent check, back to the profile, which
+  // asks for it (`?google=verify`) and starts again.
+  const { user, session } = authOf(req);
+  try {
+    await assertVerified(user, session);
+  } catch (error) {
+    if (!(error instanceof VerificationRequiredError)) throw error;
+    res.redirect(302, localePath(locale, `${PROFILE}?google=verify`));
+    return;
+  }
   const { url, state } = startGoogleSignIn(
     PROFILE,
     locale,
@@ -48,7 +63,9 @@ export const googleLinkStartController: RequestHandler = (req, res) => {
 
 const PROFILE = "/account/profile";
 
-/** `GET /auth/google/callback`: session cookies, then 302 to `returnTo`. In
+/** `GET /auth/google/callback`: session cookies, then 302 to `returnTo`;
+ * with two-factor sign-in on, the challenge cookie and 302 to
+ * `/sign-in-code` instead. In
  * connect mode, back to the profile with `?google=connected`. */
 export const googleCallbackController: RequestHandler = async (req, res) => {
   const query = googleCallbackQuery.safeParse(req.query);
@@ -63,14 +80,24 @@ export const googleCallbackController: RequestHandler = async (req, res) => {
     res.redirect(302, localePath(stored.locale, `${PROFILE}?google=connected`));
     return;
   }
-  const tokens = await completeGoogleSignIn(
+  const step = await completeGoogleSignIn(
     query.data,
     stored,
     clientInfoOf(req),
   );
   clearOAuthCookie(res);
-  setAuthCookies(res, tokens);
-  res.redirect(302, localePath(stored!.locale, stored!.returnTo));
+  if ("tokens" in step) {
+    setAuthCookies(res, step.tokens);
+    res.redirect(302, localePath(stored!.locale, stored!.returnTo));
+    return;
+  }
+  // Two-factor sign-in is on: the app-code step, then `returnTo`.
+  setChallengeCookie(res, step.challengeId, CODE_RULES.challengeTtlSeconds);
+  const next = new URLSearchParams({ returnTo: stored!.returnTo });
+  res.redirect(
+    302,
+    localePath(stored!.locale, `/sign-in-code?${next.toString()}`),
+  );
 };
 
 /** Turns any failure on the Google routes (rate limit included) into the

@@ -1,8 +1,9 @@
 "use client";
 
-import { Clock01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Clock01Icon, Key01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { CODE_LENGTH, CodeInput } from "~/components/code-input";
@@ -19,6 +20,7 @@ import {
   useCodeChallenge,
   useResendCode,
   useVerifyCode,
+  useVerifyRecoveryCode,
 } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
 import type { Challenge } from "~/modules/auth/types";
@@ -29,6 +31,7 @@ import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
+import { AuthField } from "~/widgets/auth-shell/auth-field";
 import { AuthNote } from "~/widgets/auth-shell/auth-note";
 import { AuthNotice } from "~/widgets/auth-shell/auth-notice";
 import { AuthScreen } from "~/widgets/auth-shell/auth-screen";
@@ -122,15 +125,20 @@ function ResendCode({
 function CodeStep({
   challenge,
   formHref,
+  recoveryHref,
   onDone,
   onExpired,
 }: {
   challenge: Challenge;
   formHref: string;
+  /** The recovery-code screen, on a `two_factor` challenge. */
+  recoveryHref: string;
   onDone: () => void;
   onExpired: () => void;
 }) {
   const t = useT("auth.code");
+  const tt = useT("auth.twoFactor");
+  const app = challenge.purpose === "two_factor";
   const errorText = useErrorText();
   const verify = useVerifyCode();
   const [code, setCode] = useState("");
@@ -165,20 +173,29 @@ function CodeStep({
   return (
     <AuthScreen
       backHref={formHref}
-      title={t("title")}
+      title={app ? tt("title") : t("title")}
       lead={
-        <>
-          {t.rich("lead", {
-            email: () => (
-              <bdi dir="ltr" className="text-foreground font-semibold">
-                {maskEmail(challenge.email)}
-              </bdi>
+        app ? (
+          tt.rich("lead", {
+            b: (chunks) => (
+              <span className="text-foreground font-semibold">{chunks}</span>
             ),
-          })}{" "}
-          <Link href={formHref} className={linkClass}>
-            {t("changeEmail")}
-          </Link>
-        </>
+            email: () => <bdi dir="ltr">{maskEmail(challenge.email)}</bdi>,
+          })
+        ) : (
+          <>
+            {t.rich("lead", {
+              email: () => (
+                <bdi dir="ltr" className="text-foreground font-semibold">
+                  {maskEmail(challenge.email)}
+                </bdi>
+              ),
+            })}{" "}
+            <Link href={formHref} className={linkClass}>
+              {t("changeEmail")}
+            </Link>
+          </>
+        )
       }
       onSubmit={(event) => {
         event.preventDefault();
@@ -220,18 +237,107 @@ function CodeStep({
           <FieldError id="code-error" message={error} />
         </div>
         <div className="text-muted-foreground flex min-h-5 items-center justify-between gap-2 text-[13px]">
-          <ResendCode
-            challenge={challenge}
-            onResent={() => {
-              setCode("");
-              setError(undefined);
-            }}
-            onExpired={onExpired}
-          />
-          <span className="text-faint">{t("expiresIn")}</span>
+          {app ? (
+            <>
+              <Link href={recoveryHref} className={linkClass}>
+                {tt("useRecovery")}
+              </Link>
+              <span className="text-faint">{tt("every30")}</span>
+            </>
+          ) : (
+            <>
+              <ResendCode
+                challenge={challenge}
+                onResent={() => {
+                  setCode("");
+                  setError(undefined);
+                }}
+                onExpired={onExpired}
+              />
+              <span className="text-faint">{t("expiresIn")}</span>
+            </>
+          )}
         </div>
       </div>
-      <AuthNote>{t("spam")}</AuthNote>
+      <AuthNote>{app ? tt("lost") : t("spam")}</AuthNote>
+    </AuthScreen>
+  );
+}
+
+/** A recovery code instead of the app's (board `AuthRecoveryCode`). */
+function RecoveryStep({
+  codeHref,
+  onDone,
+  onExpired,
+}: {
+  codeHref: string;
+  onDone: () => void;
+  onExpired: () => void;
+}) {
+  const t = useT("auth.twoFactor");
+  const tc = useT("auth.code");
+  const errorText = useErrorText();
+  const verify = useVerifyRecoveryCode();
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string>();
+
+  return (
+    <AuthScreen
+      backHref={codeHref}
+      title={t("recoveryTitle")}
+      lead={t("recoveryLead")}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (verify.isPending) return;
+        if (!value.trim()) return setError(t("recoveryMissing"));
+        verify.mutate(value.trim(), {
+          onSuccess: onDone,
+          onError: (err) => {
+            const errorCode = err instanceof ApiError ? err.code : undefined;
+            if (errorCode === "CODE_INVALID") {
+              const left = Number((err as ApiError).details?.attemptsLeft ?? 0);
+              setError(t("recoveryWrong", { left }));
+            } else if (
+              errorCode === "CODE_EXPIRED" ||
+              errorCode === "INVALID_CREDENTIALS"
+            ) {
+              onExpired();
+            } else toast.error(errorText(err));
+          },
+        });
+      }}
+      actions={
+        <Button
+          type="submit"
+          size="lg"
+          loading={verify.isPending}
+          className="w-full"
+        >
+          {tc("submit")}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <AuthField
+          label={t("recoveryLabel")}
+          icon={Key01Icon}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          dir="ltr"
+          placeholder="xxxxx-xxxxx"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setError(undefined);
+          }}
+          error={error}
+        />
+        <Link href={codeHref} className={`${linkClass} self-start text-[13px]`}>
+          {t("useApp")}
+        </Link>
+      </div>
+      <AuthNote>{t("recoveryNote")}</AuthNote>
     </AuthScreen>
   );
 }
@@ -283,9 +389,20 @@ function CodeSkeleton() {
 /**
  * `/sign-in-code` (boards `AuthCode`, `MobileAuthCode`): the second step of a
  * password sign-in or a sign-up. Reads the challenge behind the cookie, so a
- * reload keeps it; without one, back to `/login`.
+ * reload keeps it; without one, back to `/login`. A `two_factor` challenge asks
+ * for the authenticator app's code, or (`?step=recovery`) a recovery code.
  */
 export function SignInCodeView() {
+  // `?step` is read on the client; the static page starts on the skeleton,
+  // as it does while the challenge loads.
+  return (
+    <Suspense fallback={<CodeSkeleton />}>
+      <CodeView />
+    </Suspense>
+  );
+}
+
+function CodeView() {
   const t = useT("auth");
   const errorText = useErrorText();
   const router = useRouter();
@@ -293,6 +410,11 @@ export function SignInCodeView() {
   const challenge = useCodeChallenge();
   const isNew = challenge.data?.purpose === "sign_up";
   const formHref = withReturnTo(isNew ? "/signup" : "/login", returnTo);
+  const codeHref = withReturnTo("/sign-in-code", returnTo);
+  const recoveryHref = `${codeHref}${codeHref.includes("?") ? "&" : "?"}step=recovery`;
+  const recovery =
+    useSearchParams().get("step") === "recovery" &&
+    challenge.data?.purpose === "two_factor";
   const [outcome, setOutcome] = useState<"done" | "expired">();
 
   const missing =
@@ -322,9 +444,19 @@ export function SignInCodeView() {
         />
       );
     }
+    if (challenge.data && !missing && recovery) {
+      return (
+        <RecoveryStep
+          codeHref={codeHref}
+          onDone={() => setOutcome("done")}
+          onExpired={() => setOutcome("expired")}
+        />
+      );
+    }
     if (challenge.data && !missing) {
       return (
         <CodeStep
+          recoveryHref={recoveryHref}
           challenge={challenge.data}
           formHref={formHref}
           onDone={() => setOutcome("done")}
@@ -360,7 +492,7 @@ export function SignInCodeView() {
   const loading = !outcome && (missing || challenge.isPending);
   return (
     <Swap
-      id={loading ? "loading" : "ready"}
+      id={loading ? "loading" : recovery ? "recovery" : "ready"}
       className="flex min-h-0 flex-1 flex-col"
     >
       {content()}
