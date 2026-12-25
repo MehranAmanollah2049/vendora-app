@@ -10,6 +10,7 @@ import { Link, useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
 import { GoogleButton } from "~/modules/auth/components/google-button";
+import { PasskeyButton } from "~/modules/auth/components/passkey-button";
 import { TelegramButton } from "~/modules/auth/components/telegram-button";
 import { useLogin } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
@@ -96,7 +97,9 @@ export function LoginView() {
           <Button type="submit" size="lg" loading={busy} className="w-full">
             {t("signIn.submit")}
           </Button>
-          <AuthSocial className="-mt-2 max-lg:hidden">{social}</AuthSocial>
+          <AuthSocial className="-mt-2 max-lg:hidden" top={<PasskeyButton />}>
+            {social}
+          </AuthSocial>
           <AuthSwitch
             question={t("signIn.newHere")}
             href={withReturnTo("/signup", returnTo)}
@@ -111,7 +114,7 @@ export function LoginView() {
           label={t("fields.email")}
           icon={Mail01Icon}
           type="email"
-          autoComplete="username"
+          autoComplete="username webauthn"
           placeholder="you@example.com"
           error={message("email")}
           {...register("email")}
@@ -131,7 +134,9 @@ export function LoginView() {
           {...register("password")}
         />
       </div>
-      <AuthSocial className="lg:hidden">{social}</AuthSocial>
+      <AuthSocial className="lg:hidden" top={<PasskeyButton autofill />}>
+        {social}
+      </AuthSocial>
     </AuthScreen>
   );
 }

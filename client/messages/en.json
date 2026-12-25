@@ -612,7 +612,78 @@
       "sendLink": "Send link",
       "checkInbox": "Check your inbox",
       "sentBody": "We sent a link to <b></b>. Open it within 30 minutes to finish the change.",
-      "done": "Done"
+      "done": "Done",
+      "passwordLineApp": "Signing in with a password also asks for a code from your authenticator app."
+    },
+    "twoFactor": {
+      "on": "On",
+      "app": "Two-factor sign-in",
+      "appOn": "Codes from your authenticator app · {left, plural, one {# recovery code} other {# recovery codes}} left",
+      "appOff": "Ask for a code from an authenticator app when you sign in with a password.",
+      "manage": "Manage",
+      "turnOn": "Turn on",
+      "passkeys": "Passkeys",
+      "pkCount": "{count, plural, one {# passkey} other {# passkeys}}",
+      "pkLine": "Sign in with your face or fingerprint. No password, no code.",
+      "add": "Add",
+      "noSupport": "This device can't use passkeys",
+      "manageLead": "Signing in with a password, paying, or changing your account asks for a code from your authenticator app.",
+      "codesLeft": "{left, plural, one {# recovery code} other {# recovery codes}} left",
+      "newCodes": "New codes",
+      "turnOff": "Turn off",
+      "done": "Done",
+      "setupTitle": "Set up an authenticator app",
+      "qr": "QR code for your authenticator app",
+      "copy": "Copy",
+      "keyCopied": "Key copied",
+      "wrongCode": "That code is wrong. Check the app and try again.",
+      "codesTitle": "Save your recovery codes",
+      "codesWarn": "Save these now. They won't be shown again.",
+      "codesLine": "If you lose your phone, each code signs you in once.",
+      "codesCopied": "Recovery codes copied",
+      "download": "Download",
+      "print": "Print",
+      "savedThem": "I've saved my recovery codes somewhere safe",
+      "tickFirst": "Tick the box once they're saved",
+      "fileTitle": "Vendora recovery codes",
+      "offTitle": "Turn off two-factor sign-in?",
+      "offBody": "Signing in with a password goes back to a code from your email, and your recovery codes stop working.",
+      "offDone": "Two-factor sign-in is off",
+      "cancel": "Cancel",
+      "passkeysLead": "Sign in with your face or fingerprint. No password, no code. Payments and account changes use it too.",
+      "added": "Added {date}",
+      "used": "Used {when}",
+      "notUsed": "Not used yet",
+      "renameOne": "Rename {name}",
+      "removeOne": "Remove {name}",
+      "addHere": "Add a passkey on this device",
+      "addTitle": "Add a passkey",
+      "adding": "Adding a passkey…",
+      "addedToast": "Passkey added on this device",
+      "undo": "Undo",
+      "exists": "This device already has a passkey for Vendora.",
+      "renameTitle": "Rename passkey",
+      "name": "Name",
+      "nameHint": "Helps you tell your devices apart.",
+      "save": "Save",
+      "renamed": "Passkey renamed",
+      "removeTitle": "Remove the passkey on “{name}”?",
+      "removeBody": "That device stops signing you in to Vendora. You can add it again any time.",
+      "remove": "Remove",
+      "removed": "Passkey removed",
+      "isOn": "Two-factor sign-in is on",
+      "recoveryCodes": "Recovery codes",
+      "codesLow": "Only {left, plural, one {# code} other {# codes}} left. Make new ones so you don't run out.",
+      "offTitleShort": "Turn off two-factor sign-in",
+      "offLine": "Password sign-in goes back to an emailed code.",
+      "scanTitle": "Scan this QR code",
+      "apps": "Google Authenticator, Microsoft Authenticator, 1Password, or any app that makes 6-digit codes.",
+      "orKey": "Or enter this key in the app",
+      "codeLabel": "Enter the 6-digit code from the app",
+      "copyKey": "Copy key",
+      "setupFailed": "Couldn't make your key.",
+      "retry": "Try again",
+      "off": "Off"
     }
   },
   "delivery": {
@@ -1148,7 +1219,7 @@
       },
       "session": {
         "created": {
-          "title": "New sign-in with {method, select, google {Google} telegram {Telegram} other {your password}}",
+          "title": "New sign-in with {method, select, google {Google} telegram {Telegram} passkey {a passkey} other {your password}}",
           "body": "{device}. Not you? Change your password."
         }
       },
@@ -1293,6 +1364,30 @@
           "title": "Your withdrawal was declined",
           "body": "The amount is back in your balance."
         }
+      },
+      "two_factor": {
+        "enabled": {
+          "title": "Two-factor sign-in is on",
+          "body": "Signing in with a password now asks for your app's code. Not you? Reset your password."
+        },
+        "disabled": {
+          "title": "Two-factor sign-in is off",
+          "body": "Signing in with a password asks for an emailed code again. Not you? Reset your password."
+        },
+        "recovery_used": {
+          "title": "A recovery code was used",
+          "body": "{left, plural, =0 {None left: make new codes in Profile.} one {# left.} other {# left.}} Not you? Reset your password."
+        }
+      },
+      "passkey": {
+        "added": {
+          "title": "New passkey: {name}",
+          "body": "It can sign in to your account. Not you? Remove it in Profile."
+        },
+        "removed": {
+          "title": "Passkey removed: {name}",
+          "body": "It can't sign in any more. Not you? Change your password."
+        }
       }
     }
   },
@@ -1431,7 +1526,8 @@
       "featuredFull": "16 brands are featured already. Remove one first.",
       "ownAccount": "You can't change your own role or access.",
       "lastAdmin": "This is the last active admin. Make someone else an admin first.",
-      "storeSuspended": "Your store is suspended, so its panel is read-only."
+      "storeSuspended": "Your store is suspended, so its panel is read-only.",
+      "verificationRequired": "Confirm it's you to continue."
     },
     "emailChanged": {
       "pageTitle": "Confirm your email · Vendora",
@@ -1442,6 +1538,48 @@
       "taken": "This email is taken",
       "takenLead": "Another account started using it. Choose another one in your profile.",
       "loadFailed": "Couldn't confirm your email"
+    },
+    "verify": {
+      "title": "Confirm it's you",
+      "lead": "This keeps your payments and account safe. It lasts 10 minutes on this device.",
+      "passkeyTitle": "Checking it's you…",
+      "passkeyLine": "Confirm with your face or fingerprint.",
+      "appLabel": "Code from your authenticator app",
+      "emailLabel": "Code from your email",
+      "emailSent": "We sent a 6-digit code to <email></email>.",
+      "wrong": "That code is wrong. Try again.",
+      "recoveryLabel": "Recovery code",
+      "recoveryHint": "One of the codes you saved when you turned on two-factor sign-in. Each works once.",
+      "recoveryWrong": "That code is wrong or was already used.",
+      "confirm": "Confirm",
+      "use": {
+        "passkey": "Use your passkey instead",
+        "app": "Use the authenticator app instead",
+        "recovery": "Use a recovery code",
+        "email": "Email me a code instead"
+      }
+    },
+    "passkey": {
+      "done": "Done",
+      "failed": "That didn't work",
+      "failedLine": "Try again, or use another way.",
+      "retry": "Try again",
+      "signIn": "Sign in with a passkey",
+      "signInFailed": "We couldn't sign you in with that passkey."
+    },
+    "twoFactor": {
+      "title": "Enter your app code",
+      "lead": "Open your authenticator app and enter the 6-digit code for <b>Vendora</b> (<email></email>).",
+      "useRecovery": "Use a recovery code",
+      "every30": "A new code every 30 seconds",
+      "lost": "Lost your phone? Use one of the recovery codes you saved when you turned this on.",
+      "recoveryTitle": "Use a recovery code",
+      "recoveryLead": "Enter one of the 10 codes you saved when you turned on two-factor sign-in. Each code works once.",
+      "recoveryLabel": "Recovery code",
+      "recoveryMissing": "Enter a recovery code",
+      "recoveryWrong": "That code is wrong or was already used. {left, plural, one {# try} other {# tries}} left.",
+      "useApp": "Use the authenticator app instead",
+      "recoveryNote": "Signed in again? Make new codes in Profile, under Two-factor sign-in."
     }
   },
   "search": {

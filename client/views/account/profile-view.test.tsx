@@ -37,6 +37,8 @@ const SECURITY: Security = {
   emailChange: null,
   google: true,
   telegram: null,
+  twoFactor: null,
+  verification: { methods: [], verifiedUntil: null },
 };
 const SESSIONS: MySession[] = [
   {

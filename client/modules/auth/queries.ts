@@ -1,4 +1,8 @@
 import {
+  startAuthentication,
+  startRegistration,
+} from "@simplewebauthn/browser";
+import {
   skipToken,
   useMutation,
   useQuery,
@@ -12,6 +16,18 @@ import { ApiError, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
 
 import {
+  addPasskey,
+  disableTwoFactor,
+  enableTwoFactor,
+  fetchPasskeys,
+  newRecoveryCodes,
+  passkeyOptions,
+  passkeySignIn,
+  passkeySignInOptions,
+  removePasskey,
+  renamePasskey,
+  startTwoFactorSetup,
+  verifyRecoveryCode,
   changeEmail,
   changePassword,
   checkResetLink,
@@ -44,6 +60,7 @@ export const authKeys = {
   resetLink: (token: string) => [...authKeys.all, "reset-link", token] as const,
   security: () => [...authKeys.all, "security"] as const,
   sessions: () => [...authKeys.all, "sessions"] as const,
+  passkeys: () => [...authKeys.all, "passkeys"] as const,
 };
 
 /** The signed-in user, or `null` for a guest (PRD §13.2): fresh until a
@@ -129,7 +146,7 @@ function switchUser(queryClient: QueryClient, user: User | null) {
 }
 
 /** A call that signs in. */
-function useSignIn(mutationFn: (input: string) => Promise<{ user: User }>) {
+function useSignIn<I>(mutationFn: (input: I) => Promise<{ user: User }>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
@@ -140,7 +157,34 @@ function useSignIn(mutationFn: (input: string) => Promise<{ user: User }>) {
 /** Step two: the code. */
 export const useVerifyCode = () => useSignIn(verifyCode);
 
-export const useTelegramSignIn = () => useSignIn(telegramSignIn);
+/** A recovery code instead of the app's code. */
+export const useVerifyRecoveryCode = () => useSignIn(verifyRecoveryCode);
+
+/** Signs in, or (2FA on) seeds the code page with the app-code challenge. */
+export function useTelegramSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: telegramSignIn,
+    onSuccess: (data) =>
+      "user" in data
+        ? switchUser(queryClient, data.user)
+        : queryClient.setQueryData(authKeys.challenge(), data.challenge),
+  });
+}
+
+/** Signs in with a passkey: the device asks for the face or
+ * fingerprint. `autofill` waits for the person to pick one in the email
+ * field's suggestions instead of opening the prompt. */
+export const usePasskeySignIn = () =>
+  useSignIn(async (autofill?: boolean) => {
+    const { options } = await passkeySignInOptions();
+    return passkeySignIn(
+      await startAuthentication({
+        optionsJSON: options,
+        useBrowserAutofill: !!autofill,
+      }),
+    );
+  });
 
 export function useResendCode() {
   const queryClient = useQueryClient();
@@ -231,8 +275,8 @@ export function useSaveProfile() {
 }
 
 /** A mutation that changes what the security panels show. */
-function useSecurityChange<T>(
-  mutationFn: (input: T) => Promise<unknown>,
+function useSecurityChange<T, O>(
+  mutationFn: (input: T) => Promise<O>,
   key: () => readonly string[] = authKeys.security,
 ) {
   const queryClient = useQueryClient();
@@ -251,3 +295,42 @@ export const useEndSession = () =>
   useSecurityChange(endSession, authKeys.sessions);
 export const useLogoutOthers = () =>
   useSecurityChange(logoutOthers, authKeys.sessions);
+
+/** Turns on 2FA, makes new recovery codes and turns it off: each changes
+ * what Profile shows. */
+export const useStartTwoFactorSetup = () =>
+  useMutation({ mutationFn: startTwoFactorSetup });
+export const useEnableTwoFactor = () => useSecurityChange(enableTwoFactor);
+export const useNewRecoveryCodes = () => useSecurityChange(newRecoveryCodes);
+export const useDisableTwoFactor = () => useSecurityChange(disableTwoFactor);
+
+export function usePasskeys() {
+  return useQuery({
+    queryKey: authKeys.passkeys(),
+    queryFn: ({ signal }) => fetchPasskeys(signal),
+    meta: PERSONAL,
+  });
+}
+
+/** A passkey change: the list and the check's methods change with it. */
+function usePasskeyChange<I, O>(mutationFn: (input: I) => Promise<O>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
+        queryClient.invalidateQueries({ queryKey: authKeys.security() }),
+      ]),
+  });
+}
+
+/** Adds a passkey for this device: the device asks for the face or
+ * fingerprint. */
+export const useAddPasskey = () =>
+  usePasskeyChange(async () => {
+    const { options } = await passkeyOptions();
+    return addPasskey(await startRegistration({ optionsJSON: options }));
+  });
+export const useRenamePasskey = () => usePasskeyChange(renamePasskey);
+export const useRemovePasskey = () => usePasskeyChange(removePasskey);

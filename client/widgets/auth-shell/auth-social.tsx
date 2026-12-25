@@ -8,9 +8,12 @@ import { cn } from "~/lib/utils";
  * bottom bar; desktop has it under the primary button (PRD §12.9). */
 export function AuthSocial({
   className,
+  top,
   children,
 }: {
   className?: string;
+  /** A full-width button above the row: "Sign in with a passkey". */
+  top?: ReactNode;
   children: ReactNode;
 }) {
   const t = useT("auth.social");
@@ -19,7 +22,12 @@ export function AuthSocial({
       <div className="text-faint before:bg-border after:bg-border flex items-center gap-3 text-[13px] before:h-px before:flex-1 after:h-px after:flex-1">
         {t("or")}
       </div>
-      <div className="grid auto-cols-fr grid-flow-col gap-2.5">{children}</div>
+      <div className="flex flex-col gap-2.5">
+        {top}
+        <div className="grid auto-cols-fr grid-flow-col gap-2.5">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

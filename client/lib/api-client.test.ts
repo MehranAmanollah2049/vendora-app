@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { api, ApiError, session } from "./api-client";
+import { api, ApiError, session, verification } from "./api-client";
 
 type Call = { url: string; init: RequestInit };
 
@@ -409,5 +409,59 @@ describe("429", () => {
       code: "RATE_LIMITED",
       retryAfterSeconds: 42,
     });
+  });
+});
+
+describe("verification", () => {
+  const required = () =>
+    json(403, {
+      error: {
+        code: "VERIFICATION_REQUIRED",
+        message: "Confirm it's you",
+        details: { methods: ["passkey", "app"] },
+      },
+    });
+  afterEach(() => {
+    verification.ask = undefined;
+  });
+
+  it("asks once for requests checked together, then sends each again", async () => {
+    setCookie("t");
+    const ask = vi.fn(() => Promise.resolve(true));
+    verification.ask = ask;
+    responses.push(
+      required(),
+      required(),
+      json(200, { data: 1 }),
+      json(200, { data: 2 }),
+    );
+    await expect(
+      Promise.all([api.post("/checkout"), api.post("/wallet/deposits")]),
+    ).resolves.toEqual([1, 2]);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith(["passkey", "app"]);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("keeps the server's error when the check is cancelled", async () => {
+    setCookie("t");
+    verification.ask = () => Promise.resolve(false);
+    responses.push(required());
+    await expect(api.post("/checkout")).rejects.toMatchObject({
+      status: 403,
+      code: "VERIFICATION_REQUIRED",
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("never asks about the check's own calls", async () => {
+    setCookie("t");
+    const ask = vi.fn(() => Promise.resolve(true));
+    verification.ask = ask;
+    responses.push(required());
+    await expect(api.post("/me/verify", { code: "1" })).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(ask).not.toHaveBeenCalled();
   });
 });

@@ -20,7 +20,10 @@ const CSRF_EXEMPT = new Set([
   "/auth/signup",
   "/auth/telegram",
   "/auth/code/verify",
+  "/auth/code/recovery",
   "/auth/code/resend",
+  "/auth/passkey/options",
+  "/auth/passkey",
   "/auth/refresh",
   "/auth/forgot-password",
   "/auth/reset-password",
@@ -46,7 +49,10 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
   "/auth/telegram",
   "/auth/code",
   "/auth/code/verify",
+  "/auth/code/recovery",
   "/auth/code/resend",
+  "/auth/passkey/options",
+  "/auth/passkey",
   "/auth/refresh",
   "/auth/logout",
   "/auth/logout-all",
@@ -343,6 +349,36 @@ async function send(
   return options.envelope ? parsed : parsed.data;
 }
 
+/**
+ * "Confirm it's you" before payments and account changes (PRD §5): set by
+ * `VerifyProvider`, it resolves true once a check passed. Without it a `403
+ * VERIFICATION_REQUIRED` reaches the caller as is.
+ */
+export const verification: {
+  ask?: (methods: string[]) => Promise<boolean>;
+} = {};
+
+let verifying: Promise<boolean> | undefined;
+
+/** One dialog, however many requests asked at the same time. */
+function askToVerify(error: ApiError): Promise<boolean> {
+  const methods = error.details?.methods;
+  verifying ??= (
+    verification.ask?.(Array.isArray(methods) ? methods.map(String) : []) ??
+    Promise.resolve(false)
+  ).finally(() => {
+    verifying = undefined;
+  });
+  return verifying;
+}
+
+/** A checked request the check itself doesn't answer. */
+const needsCheck = (error: unknown, path: string): error is ApiError =>
+  error instanceof ApiError &&
+  error.status === 403 &&
+  error.code === "VERIFICATION_REQUIRED" &&
+  !path.startsWith("/me/verify");
+
 const isSignedOutError = (error: unknown): error is ApiError =>
   error instanceof ApiError &&
   error.status === 401 &&
@@ -360,7 +396,7 @@ async function request<T>(
   options?: Options,
 ): Promise<T> {
   try {
-    return (await sendWithRefresh(method, path, options)) as T;
+    return (await sendWithCheck(method, path, options)) as T;
   } catch (error) {
     const quiet =
       NO_SIGNED_OUT_HANDOVER.has(path) ||
@@ -370,6 +406,21 @@ async function request<T>(
     }
     throw error;
   }
+}
+
+/** A checked request that wasn't allowed yet is sent again, once, after the
+ * person passes the check; cancelling keeps the server's error. */
+async function sendWithCheck(
+  method: Method,
+  path: string,
+  options?: Options,
+): Promise<unknown> {
+  try {
+    return await sendWithRefresh(method, path, options);
+  } catch (error) {
+    if (!needsCheck(error, path) || !(await askToVerify(error))) throw error;
+  }
+  return sendWithRefresh(method, path, options);
 }
 
 async function sendWithRefresh(

@@ -15,6 +15,7 @@ import { Button } from "~/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 
 import { useTelegramSignIn } from "../queries";
+import { withReturnTo } from "../return-to";
 import { useErrorText } from "../use-error-text";
 import { useReturnTo } from "../use-return-to";
 
@@ -43,8 +44,11 @@ export function TelegramButton() {
       const idToken = await requestTelegramToken(await loadTelegramLogin());
       // Closed without confirming: nothing to say.
       if (!idToken) return;
-      await signIn.mutateAsync(idToken);
-      router.replace(returnTo);
+      const result = await signIn.mutateAsync(idToken);
+      // Two-factor sign-in on: the app's code first.
+      if ("challenge" in result) {
+        router.push(withReturnTo("/sign-in-code", returnTo));
+      } else router.replace(returnTo);
     } catch (error) {
       toast.error(
         error instanceof TelegramPopupBlockedError
