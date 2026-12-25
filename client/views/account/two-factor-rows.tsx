@@ -145,7 +145,9 @@ export function TwoFactorRows({ security }: { security: Security }) {
     setOpen(next);
   };
   const backToList = () => setOpen(fromList ? "passkeys" : undefined);
-  const fromListTo = (next: Open, passkey?: Passkey) => {
+  // The check may have been cleared by the last change (a passkey added).
+  const fromListTo = async (next: Open, passkey?: Passkey) => {
+    if (!(await ensure())) return;
     setTarget(passkey);
     setFromList(true);
     setOpen(next);
@@ -257,9 +259,9 @@ export function TwoFactorRows({ security }: { security: Security }) {
         onOpenChange={close("passkeys")}
         list={list ?? []}
         canAdd={canAdd}
-        onAdd={() => fromListTo("add")}
-        onRename={(passkey) => fromListTo("rename", passkey)}
-        onRemove={(passkey) => fromListTo("remove", passkey)}
+        onAdd={() => void fromListTo("add")}
+        onRename={(passkey) => void fromListTo("rename", passkey)}
+        onRemove={(passkey) => void fromListTo("remove", passkey)}
       />
       <AddPasskeyDialog
         open={open === "add"}

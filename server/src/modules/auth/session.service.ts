@@ -233,3 +233,10 @@ export async function revokeUserSessions(
     { session: dbSession },
   );
 }
+
+/** The ways to pass the check changed (2FA on or off, a passkey added or
+ * removed): a check passed before no longer counts, on any device (owner,
+ * 2026-12-25). The next checked action asks again. */
+export async function forgetChecks(userId: Types.ObjectId): Promise<void> {
+  await Session.updateMany({ userId }, { $set: { verifiedAt: null } });
+}

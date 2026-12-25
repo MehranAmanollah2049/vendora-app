@@ -74,9 +74,9 @@ export function CodeInput({
     return () => controls.complete();
   }, [shake, reduce]);
 
-  // A new digit rises into its box out of a blur, and a removed one drops out
-  // of it (owner, 2026-12-25, from their recording); a pasted code runs across
-  // the boxes.
+  // A new digit rises into its box from the bottom out of a blur, and a
+  // removed one leaves through the top (owner, 2026-12-25, from their
+  // recording); a pasted code runs across the boxes.
   const shown = useRef(value);
   useEffect(() => {
     const before = shown.current;
@@ -91,7 +91,7 @@ export function CodeInput({
         ghost.textContent = localizeDigits(before[index], locale);
         const leave = animate(
           ghost,
-          { filter: ["blur(0px)", "blur(3px)"], y: [0, 32] },
+          { filter: ["blur(0px)", "blur(3px)"], y: [0, -32] },
           { duration: 0.22, ease: [0.4, 0, 1, 1] },
         );
         void leave.then(() => {

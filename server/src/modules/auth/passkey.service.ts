@@ -34,7 +34,11 @@ import {
   type PasskeyDocument,
   type PasskeyFields,
 } from "./passkey.model.js";
-import { createSession, type ClientInfo } from "./session.service.js";
+import {
+  createSession,
+  forgetChecks,
+  type ClientInfo,
+} from "./session.service.js";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 /** Per account; plenty for every device a person owns. */
@@ -163,6 +167,7 @@ export async function addPasskey(
       transports: credential.transports ?? [],
       name: deviceLabel(userAgent),
     });
+    await forgetChecks(user._id);
     tell(user._id, {
       category: "security",
       type: "passkey.added",
@@ -204,6 +209,7 @@ export async function removePasskey(
 ): Promise<void> {
   const passkey = await Passkey.findOneAndDelete(passkeyFilter(userId, id));
   if (!passkey) throw new NotFoundError("Passkey not found");
+  await forgetChecks(userId);
   tell(userId, {
     category: "security",
     type: "passkey.removed",

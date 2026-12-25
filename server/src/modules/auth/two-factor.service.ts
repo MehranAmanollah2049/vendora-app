@@ -19,6 +19,7 @@ import {
 import { User, type UserDocument } from "../users/user.model.js";
 import type { UserFields } from "../users/user.types.js";
 import { tell } from "./account.service.js";
+import { forgetChecks } from "./session.service.js";
 
 export const RECOVERY_CODE_COUNT = 10;
 const WRONG_CODE = "That code is wrong";
@@ -156,6 +157,7 @@ export async function enableTwoFactor(
   if (enabled.modifiedCount === 0) {
     throw new ConflictError("CONFLICT", "Start the setup again");
   }
+  await forgetChecks(user._id);
   tell(user._id, {
     category: "security",
     type: "two_factor.enabled",
@@ -169,6 +171,7 @@ export async function enableTwoFactor(
 export async function disableTwoFactor(user: UserDocument): Promise<void> {
   if (!hasTwoFactor(user)) throw notOn();
   await User.updateOne({ _id: user._id }, { $set: { twoFactor: null } });
+  await forgetChecks(user._id);
   tell(user._id, {
     category: "security",
     type: "two_factor.disabled",

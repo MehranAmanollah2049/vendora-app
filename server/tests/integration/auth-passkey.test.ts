@@ -72,6 +72,16 @@ async function signInOptions() {
   );
 }
 
+/** Passes the check with `key`: adding a passkey clears earlier checks. */
+async function checkWith(key: ReturnType<typeof softPasskey>) {
+  const options = await call(jar, "post", "/me/verify/passkey/options").expect(
+    200,
+  );
+  await call(jar, "post", "/me/verify/passkey")
+    .send({ response: key.get(challengeOf(options)) })
+    .expect(200);
+}
+
 let jar: Jar;
 beforeEach(async () => {
   await createUser();
@@ -80,15 +90,19 @@ beforeEach(async () => {
 
 describe("adding passkeys", () => {
   it("adds one named after the device, lists, renames and removes it", async () => {
-    const { passkey } = await addPasskey(jar);
+    const { passkey, key } = await addPasskey(jar);
     expect(passkey.name).toBe("Chrome on Windows");
     const list = await call(jar, "get", "/me/passkeys").expect(200);
     expect(dataOf<object[]>(list)).toEqual([
       expect.objectContaining({ id: passkey.id, lastUsedAt: null }),
     ]);
 
-    // The first passkey needed no check; it counts from now on. The sign-in
-    // a moment ago (emailed code) is still a fresh check.
+    // Adding it cleared the sign-in's check (owner, 2026-12-25): the new
+    // passkey passes the next one.
+    await call(jar, "patch", `/me/passkeys/${passkey.id}`)
+      .send({ name: "Work laptop" })
+      .expect(403);
+    await checkWith(key);
     await call(jar, "patch", `/me/passkeys/${passkey.id}`)
       .send({ name: "Work laptop" })
       .expect(200);
@@ -112,6 +126,7 @@ describe("adding passkeys", () => {
       .expect(400);
     expect(errorOf(forged).code).toBe("PASSKEY_FAILED");
     await addPasskey(jar, key);
+    await checkWith(key);
     const options = await call(jar, "post", "/me/passkeys/options").expect(200);
     await call(jar, "post", "/me/passkeys")
       .send({ response: key.create(challengeOf(options)) })

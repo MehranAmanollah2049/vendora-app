@@ -119,6 +119,9 @@ describe("turning it on", () => {
       verification: { methods: ["app", "recovery"] },
     });
     // Already on: a new setup is refused, so the secret can't be swapped.
+    await call(jar, "post", "/me/verify")
+      .send({ code: appCode(secret) })
+      .expect(200);
     await call(jar, "post", "/me/two-factor/setup").expect(409);
   });
 });
@@ -181,8 +184,9 @@ describe("signing in with 2FA on", () => {
 describe("the check before sensitive actions", () => {
   it("asks again after 10 minutes, but never for the language", async () => {
     const { jar, secret } = await withTwoFactor();
-    // Turning 2FA on was a check: a change right after passes.
-    await call(jar, "patch", "/me").send({ name: "Ada" }).expect(200);
+    // Turning 2FA on clears earlier checks (owner, 2026-12-25): a change
+    // right after asks for the new app's code.
+    await call(jar, "patch", "/me").send({ name: "Ada" }).expect(403);
 
     vi.setSystemTime(Date.now() + 11 * 60_000);
     const asked = await call(jar, "patch", "/me")
@@ -231,7 +235,10 @@ describe("the check before sensitive actions", () => {
   });
 
   it("makes new recovery codes and the old ones stop working", async () => {
-    const { jar, recoveryCodes } = await withTwoFactor();
+    const { jar, secret, recoveryCodes } = await withTwoFactor();
+    await call(jar, "post", "/me/verify")
+      .send({ code: appCode(secret) })
+      .expect(200);
     const res = await call(jar, "post", "/me/two-factor/recovery-codes").expect(
       200,
     );
