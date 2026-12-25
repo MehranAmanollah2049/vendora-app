@@ -4,12 +4,14 @@ import { getEnv } from "../../config/env.js";
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { afterResponse } from "../../lib/after-response.js";
 import { sendMail } from "../../lib/drivers/mail.js";
+import { realtime } from "../../lib/drivers/realtime.js";
 import { passwordResetEmail } from "../../lib/email-templates.js";
 import { AppError, ValidationError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { passwordProblem } from "../../lib/password-policy.js";
 import { hashPassword } from "../../lib/password.js";
 import { notify } from "../notifications/notification.service.js";
+import { userChannel } from "../realtime/realtime.service.js";
 import { User, type UserDocument } from "../users/user.model.js";
 import type { ResetPasswordBody } from "./auth.schemas.js";
 import {
@@ -86,6 +88,10 @@ export async function resetPassword(input: ResetPasswordBody): Promise<void> {
     );
     if (!updated) throw new InvalidResetLinkError();
     await revokeUserSessions(owner._id, "password_changed", session, now);
+    // Signed-in devices recheck `/me` and sign out on the spot.
+    afterCommit(session, "sessions ended event", () =>
+      realtime().publish(userChannel(owner._id), "me.updated", {}),
+    );
     afterCommit(session, "password reset notification", () =>
       notify(owner._id, {
         category: "security",

@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "../../src/app.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
+import { realtime } from "../../src/lib/drivers/realtime.js";
 import { Session } from "../../src/modules/auth/session.model.js";
 import { TELEGRAM } from "../../src/modules/auth/telegram.service.js";
 import { Notification } from "../../src/modules/notifications/notification.model.js";
@@ -220,9 +221,18 @@ describe("sessions", () => {
         ?.id,
     ).toBe(sessionIdOf(jar));
 
+    const publish = vi.spyOn(realtime(), "publish");
     await call(jar, "delete", `/me/sessions/${sessionIdOf(second)}`).expect(
       204,
     );
+    await settleAfterResponse();
+    // The ended device hears it and rechecks `/me` at once.
+    expect(publish).toHaveBeenCalledWith(
+      expect.stringMatching(/^private-user-/),
+      "me.updated",
+      {},
+    );
+    publish.mockRestore();
     await call(second, "get", "/me").expect(401);
     await call(jar, "post", "/auth/logout-all").expect(204);
     await call(third, "get", "/me").expect(401);

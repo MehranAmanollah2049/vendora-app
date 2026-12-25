@@ -4,6 +4,7 @@
 import { isValidObjectId, trusted, Types } from "mongoose";
 
 import { afterResponse } from "../../lib/after-response.js";
+import { realtime } from "../../lib/drivers/realtime.js";
 import {
   ConflictError,
   isDuplicateKeyError,
@@ -14,6 +15,7 @@ import { passwordProblem } from "../../lib/password-policy.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { notify } from "../notifications/notification.service.js";
 import type { NotificationContent } from "../notifications/notification.types.js";
+import { userChannel } from "../realtime/realtime.service.js";
 import { User, type UserDocument } from "../users/user.model.js";
 import { emailChangeOf, type EmailChange } from "./email-change.service.js";
 import { isSessionLive, Session, type SessionFields } from "./session.model.js";
@@ -106,12 +108,14 @@ export async function changePassword(
   });
 }
 
-function endSessions(
+/** Ends sessions, then tells the user's devices to recheck `/me`: the ended
+ * ones get a `401` and sign out on the spot. */
+async function endSessions(
   userId: Types.ObjectId,
   which: { id?: Types.ObjectId; exceptId?: Types.ObjectId },
   reason: "logout" | "password_changed",
 ) {
-  return Session.updateMany(
+  const ended = await Session.updateMany(
     {
       userId,
       revokedAt: null,
@@ -120,6 +124,12 @@ function endSessions(
     },
     { $set: { revokedAt: new Date(), revokedReason: reason } },
   );
+  if (ended.modifiedCount > 0) {
+    afterResponse("sessions ended event", () =>
+      realtime().publish(userChannel(userId), "me.updated", {}),
+    );
+  }
+  return ended;
 }
 
 /** Your live sessions, most recently used first. */
