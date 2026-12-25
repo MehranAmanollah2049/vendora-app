@@ -20,7 +20,12 @@ export function checkDemoData(ctx: SeedContext): string[] {
   problems.push(
     ...checkCategories(data),
     ...checkRefs(data),
-    ...checkProducts(data),
+    // Submissions are products too: same rules, one shared slug space.
+    ...checkProducts({
+      ...data,
+      products: [...data.products, ...data.submittedProducts],
+      variants: [...data.variants, ...data.submittedVariants],
+    }),
     ...checkTotals(ctx, data),
     ...checkLedger(data),
     ...checkPendingSales(data),
