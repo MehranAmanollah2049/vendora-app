@@ -310,7 +310,7 @@ export function cancelPaidShipment(
       ref,
     });
     const store = await Store.findById(s.storeId)
-      .select("isPlatform")
+      .select("isPlatform ownerId")
       .session(session)
       .lean();
     await postEntry(session, {
@@ -363,6 +363,16 @@ export function cancelPaidShipment(
           link: `/account/orders/${orderId.toHexString()}`,
         }),
       );
+    } else if (store?.ownerId) {
+      const ownerId = store.ownerId;
+      afterCommit(session, "shipment notice", () =>
+        notify(ownerId, {
+          category: "seller",
+          type: "shipment.buyer_cancelled",
+          params: { number: order.number },
+          link: `/seller/shipments/${s._id.toHexString()}`,
+        }),
+      );
     }
     return orderId.toHexString();
   });
@@ -389,8 +399,8 @@ export async function settleOrder(
   return status;
 }
 
-/** A shipment's open pages hear it moved: the buyer's order pages and the
- * store's panel (PRD §8.1). */
+/** A shipment's open pages hear it moved: the buyer's order pages, the
+ * store's panel and the admins' order pages (PRD §8.1). */
 export async function shipmentMoved({
   shipmentId,
   storeId,
@@ -416,6 +426,8 @@ export async function shipmentMoved({
       id,
       status,
     }),
+    // Also when it ends (delivered, cancelled), which no queue timer reports.
+    realtime().publish("private-admins", "queue.updated", { kind: "shipment" }),
   ]);
 }
 

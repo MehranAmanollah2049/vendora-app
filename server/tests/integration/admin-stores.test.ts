@@ -6,7 +6,9 @@ import type {
   AdminStore,
   AdminStoreRow,
 } from "../../src/modules/admin/admin.types.js";
+import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
+import { Notification } from "../../src/modules/notifications/notification.model.js";
 import { Store } from "../../src/modules/stores/store.model.js";
 import { User } from "../../src/modules/users/user.model.js";
 import { createUser, signIn, type Jar } from "../helpers/auth.js";
@@ -88,6 +90,13 @@ describe("admin stores", () => {
     }
     const before = await total();
     await suspend().expect(204);
+    await settleAfterResponse();
+    const told = () =>
+      Notification.find({ userId: store.ownerId }).sort({ _id: 1 }).lean();
+    expect((await told()).at(-1)).toMatchObject({
+      type: "store.suspended",
+      params: { reason: "Fake reviews on several products." },
+    });
     expect(await total()).toBeLessThan(before);
     expect((await Offer.findById(only._id).lean())?.status).toBe("suspended");
     const me = await buyer();
@@ -113,6 +122,8 @@ describe("admin stores", () => {
     await send(admin, "patch", `/admin/stores/${id}`, {
       status: "active",
     }).expect(204);
+    await settleAfterResponse();
+    expect((await told()).at(-1)).toMatchObject({ type: "store.activated" });
     expect(await total()).toBe(before);
     expect((await Offer.findById(only._id).lean())?.status).toBe("active");
     if (paused) {

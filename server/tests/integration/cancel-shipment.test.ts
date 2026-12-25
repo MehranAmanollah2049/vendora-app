@@ -9,8 +9,10 @@ import { Offer } from "../../src/modules/catalog/offer.model.js";
 import { Product } from "../../src/modules/catalog/product.model.js";
 import { DiscountCode } from "../../src/modules/discounts/discount-code.model.js";
 import { Redemption } from "../../src/modules/discounts/redemption.model.js";
+import { Notification } from "../../src/modules/notifications/notification.model.js";
 import type { OrderDetail } from "../../src/modules/orders/order.types.js";
 import { Shipment } from "../../src/modules/orders/shipment.model.js";
+import { Store } from "../../src/modules/stores/store.model.js";
 import {
   Account,
   type AccountOwner,
@@ -166,9 +168,19 @@ describe("POST /api/v1/shipments/:id/cancel", () => {
       expect.arrayContaining([
         ["wallet.updated", {}],
         ["order.updated", { id, status: "paid" }],
+        ["queue.updated", { kind: "shipment" }],
       ]),
     );
     publish.mockRestore();
+    // The store hears the buyer gave up on it.
+    const { ownerId } = (await Store.findById(b.storeId).lean())!;
+    expect(
+      await Notification.findOne({ userId: ownerId }).sort({ _id: -1 }).lean(),
+    ).toMatchObject({
+      category: "seller",
+      type: "shipment.buyer_cancelled",
+      link: `/seller/shipments/${theirs.id}`,
+    });
   });
 
   it("cancels the order and frees its code with the last shipment", async () => {

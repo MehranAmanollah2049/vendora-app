@@ -101,8 +101,26 @@ export type NotificationContent =
   | {
       /** To the owner of the store that sends it. */
       category: "seller";
-      type: "shipment.created" | "shipment.released";
+      type:
+        "shipment.created" | "shipment.released" | "shipment.buyer_cancelled";
       params: { number: string };
+    }
+  | {
+      /** To the store's owner, as an admin suspends or reopens it (10K). */
+      category: "seller";
+      type: "store.suspended";
+      params: { reason: string };
+    }
+  | {
+      category: "seller";
+      type: "store.activated";
+      params: Record<string, never>;
+    }
+  | {
+      /** A top-up was paid and is in the wallet. `amount` in dollars. */
+      category: "payments";
+      type: "wallet.topped_up";
+      params: { amount: number };
     }
   | {
       /** To the store's owner, once an admin or auto-process decides. */

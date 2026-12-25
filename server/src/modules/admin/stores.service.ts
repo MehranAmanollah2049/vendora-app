@@ -10,6 +10,7 @@ import { ConflictError, NotFoundError } from "../../lib/errors.js";
 import { Offer } from "../catalog/offer.model.js";
 import { recordPrices } from "../catalog/price-history.service.js";
 import { refreshOfferStats } from "../catalog/product-stats.service.js";
+import { notify } from "../notifications/notification.service.js";
 import { storeChannel } from "../realtime/realtime.service.js";
 import { Store, type StoreFields } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
@@ -117,7 +118,9 @@ export async function setStoreStatus(
   id: string,
   { status, reason }: StorePatch,
 ): Promise<void> {
-  const store = await Store.findById(id).select("isPlatform status").lean();
+  const store = await Store.findById(id)
+    .select("isPlatform status ownerId")
+    .lean();
   if (!store) throw new NotFoundError("Store not found");
   if (store.isPlatform) {
     throw new ConflictError("CONFLICT", "Vendora can't be suspended");
@@ -152,6 +155,24 @@ export async function setStoreStatus(
     }
     afterCommit(session, "store status", async () => {
       await realtime().publish(storeChannel(store._id), "store.updated", {});
+      if (store.ownerId) {
+        await notify(
+          store.ownerId,
+          status === "suspended"
+            ? {
+                category: "seller",
+                type: "store.suspended",
+                params: { reason: reason ?? "" },
+                link: "/seller",
+              }
+            : {
+                category: "seller",
+                type: "store.activated",
+                params: {},
+                link: "/seller",
+              },
+        );
+      }
       for (const productId of products) await recordPrices(productId);
     });
   });
