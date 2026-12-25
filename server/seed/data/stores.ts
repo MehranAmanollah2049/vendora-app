@@ -106,17 +106,17 @@ export const SELLER_STORES = [
     ),
   },
   {
-    slug: "peak-outfitters",
-    name: "Peak Outfitters",
+    slug: "golden-thread",
+    name: "Golden Thread",
     owner: ["Rojin Karim", "seller6@example.com"],
     businessType: "individual",
     city: ["IQ", "Duhok", "Nawroz Street 15"],
     phone: "+964 751 555 0106",
     description: t(
-      "Gear for sports, hiking and the outdoors.",
-      "تجهیزات ورزشی، کوهنوردی و طبیعت‌گردی.",
-      "معدات للرياضة والتنزه والهواء الطلق.",
-      "کەلوپەلی وەرزش، شاخەوانی و سروشت.",
+      "Gold and silver jewelry, bags and accessories.",
+      "جواهرات طلا و نقره، کیف و اکسسوری.",
+      "مجوهرات ذهبية وفضية وحقائب وإكسسوارات.",
+      "خشڵی زێڕ و زیو، جانتا و ئێکسسوار.",
     ),
   },
 ] as const;

@@ -15,6 +15,8 @@ const STORE_LEAVES: Record<string, string[]> = {
     "cases-covers",
     "chargers-cables",
     "laptops",
+    "laptop-accessories",
+    "laptop-sleeves",
     "tvs",
     "wearables",
   ],
@@ -26,17 +28,28 @@ const STORE_LEAVES: Record<string, string[]> = {
     "cases-covers",
   ],
   "urban-threads": ["mens-clothing", "womens-clothing"],
-  "sole-society": ["mens-shoes", "womens-shoes", "running"],
+  "sole-society": ["mens-shoes", "womens-shoes"],
   "home-nest": [
-    "home-decor",
+    "cookware",
+    "drinkware",
+    "bathroom",
     "storage-organization",
     "lighting",
-    "appliances",
+    "refrigerators",
+    "washing-machines",
+    "vacuums",
+    "dishwashers",
     "skin-care",
     "natural-organic",
     "personal-care",
   ],
-  "peak-outfitters": ["exercise-fitness", "running", "outdoor-recreation"],
+  "golden-thread": [
+    "jewelry-rings",
+    "jewelry-necklaces",
+    "jewelry-earrings",
+    "jewelry-bracelets",
+    "bags-accessories",
+  ],
 };
 
 const ELECTRONICS = new Set([
@@ -48,7 +61,11 @@ const ELECTRONICS = new Set([
   "headphones",
   "cameras",
   "wearables",
-  "appliances",
+  "laptop-accessories",
+  "refrigerators",
+  "washing-machines",
+  "vacuums",
+  "dishwashers",
 ]);
 
 const NOTES: L10n[] = [

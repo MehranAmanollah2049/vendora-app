@@ -224,8 +224,32 @@ function checkVariants(
     return attrs;
   });
   const used = new Set(variants.map((v) => v[COLOR]));
+
+  // The gallery, then each color's own photo (PRD §4.1.1); a variant shows
+  // its color's.
+  const images = [...input.images];
+  const photoOf = new Map<string, number>();
+  input.variants.forEach(({ attrs }, i) => {
+    const named = attrs[COLOR];
+    if (!colorAxis || named === undefined) return;
+    const url = input.colorImages[named];
+    if (!url) {
+      errors[`colorImages.${named}`] = "Add a photo of this color";
+      return;
+    }
+    if (!images.includes(url)) images.push(url);
+    photoOf.set(variants[i]![COLOR]!, images.indexOf(url));
+  });
+  const photos = new Set(Object.values(input.colorImages));
+  if (input.images.filter((u) => !photos.has(u)).length > 10) {
+    errors.images = "Use up to 10 photos";
+  }
   return {
-    variants,
+    variants: variants.map((attrs) => ({
+      attrs,
+      image: photoOf.get(attrs[COLOR]!),
+    })),
+    images,
     colors: colors.filter((c) => used.has(c.value)),
     errors,
   };
@@ -369,7 +393,7 @@ async function checkSubmission(
       categoryId: category._id,
       brandId: brand._id,
       description: cleanL10n(input.description),
-      images: input.images.map((url) => ({ url })),
+      images: checked.images.map((url) => ({ url })),
       specs: input.specs,
       variantAxes: axes.map((a) => a.key),
       colors: checked.colors,
@@ -404,14 +428,14 @@ async function insertVariants(
   productId: Types.ObjectId,
   storeId: Types.ObjectId,
   input: NewProductInput,
-  attrs: Record<string, string>[],
+  variantsIn: { attrs: Record<string, string>; image?: number }[],
   status: "pending" | "active" = "pending",
 ) {
   const now = new Date();
   const sku = (n: number) =>
     `VD-${productId.toHexString().slice(-6).toUpperCase()}-${String(n + 1).padStart(2, "0")}`;
   const variants = await Variant.insertMany(
-    attrs.map((a, n) => ({ productId, attrs: a, sku: sku(n) })),
+    variantsIn.map((v, n) => ({ productId, ...v, sku: sku(n) })),
     { session },
   );
   await Offer.insertMany(

@@ -167,8 +167,22 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
       if (seen.has(key)) problems.push(`${at}: duplicate variant ${key}`);
       seen.add(key);
     }
-    if (p.images.length < 2 || p.images.length > 10) {
-      problems.push(`${at} needs 2-10 images`);
+    if (p.images.length < 2 || p.images.length > 30) {
+      problems.push(`${at} needs 2-30 images`);
+    }
+    // Each color shows its own photo (PRD §4.1.1).
+    const photoOf = new Map<string, number>();
+    for (const v of own) {
+      if (!p.images[v.image]) problems.push(`${at}: ${v.sku} has no photo`);
+      const color = v.attrs.color;
+      if (!color) continue;
+      if ((photoOf.get(color) ?? v.image) !== v.image) {
+        problems.push(`${at}: ${color} has two photos`);
+      }
+      photoOf.set(color, v.image);
+    }
+    if (new Set(photoOf.values()).size !== photoOf.size) {
+      problems.push(`${at}: two colors share a photo`);
     }
   }
   return problems;

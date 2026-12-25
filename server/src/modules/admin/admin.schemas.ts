@@ -94,6 +94,8 @@ export const productEditBody = newProductBody.pick({
   description: true,
   images: true,
   specs: true,
+  /** Replaces those colors' photos; the others keep theirs. */
+  colorImages: true,
 });
 export type ProductEditInput = z.infer<typeof productEditBody>;
 

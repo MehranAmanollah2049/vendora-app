@@ -104,6 +104,7 @@ const body = (more: object = {}) => {
     images: [IMAGE],
     specs: specsOf(form),
     colors: [{ name: "Forest Green", hex: "#2e6b4f" }],
+    colorImages: { "Forest Green": IMAGE },
     variants: [
       { attrs: { color: "Forest Green", storage: storage.value }, ...offer },
     ],
@@ -185,6 +186,7 @@ describe("PATCH /seller/products/:id", () => {
       category: leaf.slug,
       brand: brand.slug,
       colors: [{ name: "Forest Green", hex: "#2E6B4F" }],
+      colorImages: { "Forest Green": IMAGE },
       variants: [{ attrs: { color: "Forest Green" }, price: 59_900 }],
     });
 

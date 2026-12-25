@@ -89,7 +89,10 @@ const specsOf = (f: CategoryForm) =>
       ]),
   );
 
-const IMAGE = `/api/v1/uploads/${crypto.randomUUID()}.webp`;
+const upload = () => `/api/v1/uploads/${crypto.randomUUID()}.webp`;
+const IMAGE = upload();
+const FIRST = upload();
+const GREEN = upload();
 const offer = { price: 59_900, stock: 4, warrantyMonths: 12, shipsInDays: 2 };
 
 /** A phone nobody sells: the first color and storage, and a new color. */
@@ -106,6 +109,7 @@ const body = (more: object = {}) => {
     images: [IMAGE],
     specs: specsOf(form),
     colors: [{ name: "Forest Green", hex: "#2e6b4f" }],
+    colorImages: { [color.value]: FIRST, "Forest Green": GREEN },
     variants: [
       { attrs: { color: color.value, storage: storage.value }, ...offer },
       { attrs: { color: "Forest Green", storage: storage.value }, ...offer },
@@ -152,7 +156,8 @@ describe("POST /seller/products", () => {
       status: "pending",
       variantAxes: ["color", "storage"],
       title: { en: "Zentrix Orbit 7 Mini", fa: "زنتریکس اوربیت ۷ مینی" },
-      images: [{ url: IMAGE }],
+      // The gallery, then each color's photo.
+      images: [{ url: IMAGE }, { url: FIRST }, { url: GREEN }],
       colors: [
         {
           value: "forest-green",
@@ -164,7 +169,12 @@ describe("POST /seller/products", () => {
     });
     expect(product.createdBy.storeId).toEqual(storeId);
     const variants = await Variant.find({ productId: product._id }).lean();
-    expect(variants.map((v) => v.attrs.color)).toContain("forest-green");
+    expect(variants.find((v) => v.attrs.color === "forest-green")!.image).toBe(
+      2,
+    );
+    expect(variants.find((v) => v.attrs.color !== "forest-green")!.image).toBe(
+      1,
+    );
     const offers = await Offer.find({ productId: product._id }).lean();
     expect(offers).toHaveLength(2);
     expect(
@@ -173,6 +183,21 @@ describe("POST /seller/products", () => {
 
     // Buyers don't see it before an admin approves it.
     await request(app).get(`/api/v1/products/${data.slug}`).expect(404);
+  });
+
+  it("needs a photo of every color the variants use", async () => {
+    const res = await send(
+      jar,
+      "post",
+      "/seller/products",
+      body({ colorImages: { "Forest Green": GREEN } }),
+    ).expect(422);
+    const { fields } = (
+      res.body as { error: { details: { fields: Record<string, string> } } }
+    ).error.details;
+    expect(Object.keys(fields)).toEqual([
+      `colorImages.${form.axes[0]!.options[0]!.value}`,
+    ]);
   });
 
   it("dry runs find a similar title of the same brand, writing nothing", async () => {

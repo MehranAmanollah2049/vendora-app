@@ -146,7 +146,9 @@ export function buildOrders(
           productId: offer.productId,
           variantId: offer.variantId,
           title: product.title,
-          image: product.images[0]!.url,
+          // The photo of the color bought (PRD §4.1.1).
+          image:
+            product.images[variantOf.get(String(offer.variantId))!.image]!.url,
           variantLabel: labelOf(
             product,
             variantOf.get(String(offer.variantId))!,

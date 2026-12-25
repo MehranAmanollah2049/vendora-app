@@ -106,6 +106,17 @@ export async function editableSubmission(
     Offer.find({ productId: product._id, storeId }).lean(),
   ]);
   const colorName = new Map(product.colors.map((c) => [c.value, c.label.en]));
+  // The wizard's input again: the colors' photos apart from the gallery.
+  const colorImages: Record<string, string> = {};
+  for (const v of variants) {
+    const url = v.image == null ? undefined : product.images[v.image]?.url;
+    const color = v.attrs.color;
+    if (url && color) colorImages[colorName.get(color) ?? color] = url;
+  }
+  const photos = new Set(Object.values(colorImages));
+  const gallery = product.images
+    .map((i) => i.url)
+    .filter((u) => !photos.has(u));
   return {
     id,
     status: product.status,
@@ -115,7 +126,8 @@ export async function editableSubmission(
     brand: brand?.slug ?? null,
     title: product.title,
     description: product.description,
-    images: product.images.map((i) => i.url),
+    images: gallery.length ? gallery : product.images.map((i) => i.url),
+    colorImages,
     specs: product.specs,
     colors: product.colors.map((c) => ({ name: c.label.en, hex: c.hex })),
     variants: variants.flatMap((v) => {

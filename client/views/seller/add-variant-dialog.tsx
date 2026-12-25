@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { FieldError } from "~/components/field-error";
+import { ColorPhoto } from "~/components/image-upload";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -16,12 +17,14 @@ import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
-import { useAddVariant } from "~/modules/seller/queries";
+import { uploadProductPhoto, useAddVariant } from "~/modules/seller/queries";
 import type { SellAxis, SellProduct } from "~/modules/seller/types";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
 import { TOAST_MS } from "~/ui/sonner";
+
+import { usePhotoErrorText } from "./new-product-steps";
 
 const HEX = /^#[0-9A-F]{6}$/i;
 const same = (a: string, b: string) =>
@@ -31,7 +34,8 @@ const same = (a: string, b: string) =>
  * "Add a color" (PRD §12.7, §4.2): chips of the colors Vendora already has
  * (minus the product's, on a color-only product), or a new one (name, color
  * picker and hex) that an admin checks before buyers see it. On a product
- * with more axes ("Add a variant") it picks one option of each too.
+ * with more axes ("Add a variant") it picks one option of each too. A color
+ * no variant has yet asks for its photo (PRD §4.1.1).
  */
 export function AddVariantDialog({
   product,
@@ -82,6 +86,9 @@ function Body({
   const [hex, setHex] = useState("");
   const [tried, setTried] = useState(false);
   const [serverName, setServerName] = useState<string>();
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoAsked, setPhotoAsked] = useState(false);
+  const photoError = usePhotoErrorText();
 
   const colorAxis = product.axes.find((a) => a.type === "color");
   const used = new Set(
@@ -106,6 +113,13 @@ function Body({
           ? t("nameKnown", { name: match.label })
           : serverName;
   const hexError = isNew && !HEX.test(hex.trim()) ? t("badHex") : undefined;
+  const chosen = colorAxis?.options.find(
+    (o) => o.value === attrs[colorAxis.key],
+  );
+  // The server asks for one too when an older variant of the color has none.
+  const needsPhoto =
+    isNew || photoAsked || (!!chosen && !used.has(chosen.value));
+  const photoMissing = needsPhoto && !photo ? t("addPhoto") : undefined;
   const missing = product.axes.some(
     (a) => !attrs[a.key] && !(a === colorAxis && isNew),
   );
@@ -137,7 +151,7 @@ function Body({
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
-    if (problem || nameError || hexError) {
+    if (problem || nameError || hexError || photoMissing) {
       setTried(true);
       return;
     }
@@ -145,12 +159,11 @@ function Body({
       Object.entries(attrs).filter(([, v]) => v),
     );
     add.mutate(
-      isNew
-        ? {
-            attrs: picked,
-            color: { name: clean, hex: hex.trim().toUpperCase() },
-          }
-        : { attrs: picked },
+      {
+        attrs: picked,
+        ...(isNew && { color: { name: clean, hex: hex.trim().toUpperCase() } }),
+        ...(needsPhoto && photo && { image: photo }),
+      },
       {
         onSuccess: ({ id }) => {
           const color = isNew
@@ -165,6 +178,9 @@ function Body({
             error instanceof ApiError && error.fieldErrors["color.name"];
           if (field) {
             setServerName(t("nameTaken"));
+            setTried(true);
+          } else if (error instanceof ApiError && error.fieldErrors.image) {
+            setPhotoAsked(true);
             setTried(true);
           } else {
             toast.error(
@@ -309,6 +325,30 @@ function Body({
               {t("adminChecks")}
             </p>
           </>
+        )}
+        {needsPhoto && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold">{t("photo")}</span>
+            <ColorPhoto
+              name={isNew ? clean : (chosen?.label ?? "")}
+              hex={
+                isNew
+                  ? HEX.test(hex.trim())
+                    ? hex.trim()
+                    : null
+                  : (chosen?.hex ?? null)
+              }
+              value={photo}
+              invalid={tried}
+              onChange={setPhoto}
+              upload={uploadProductPhoto}
+              errorOf={photoError}
+            />
+            <FieldError
+              id="add-variant-photo-error"
+              message={tried ? photoMissing : undefined}
+            />
+          </div>
         )}
         <FieldError
           id="add-variant-error"

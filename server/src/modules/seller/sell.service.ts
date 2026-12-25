@@ -236,13 +236,14 @@ const sameName = (a: string, b: string) =>
  * Adds a variant a seller wants to sell (PRD §4.2): `attrs` takes one
  * allowed option per axis. With `color`, a new seller color goes on the
  * product for that axis, in review until an admin approves it (Vendora's,
- * added by an admin, is approved at once). Adding a variant doesn't change
- * the product, so it needs no approval itself.
+ * added by an admin, is approved at once). A color no variant has yet needs
+ * its `image`, which joins the product's photos (PRD §4.1.1). Adding a
+ * variant doesn't change the product, so it needs no approval itself.
  */
 export async function addVariant(
   storeId: Types.ObjectId,
   productId: string,
-  { attrs, color }: AddVariantInput,
+  { attrs, color, image }: AddVariantInput,
 ): Promise<{ id: string }> {
   const product = await approved(productId);
   const axes = await axesOf(product, storeId);
@@ -290,7 +291,36 @@ export async function addVariant(
     }
   }
 
+  const colorValue = colorAxis && attrs[colorAxis.key];
+  const sameColor =
+    colorValue && !added
+      ? await Variant.findOne({
+          productId: product._id,
+          [`attrs.${colorAxis.key}`]: colorValue,
+        })
+          .select("image")
+          .lean()
+      : null;
+  const needsPhoto = Boolean(colorValue) && sameColor?.image == null;
+  if (needsPhoto && !image) {
+    throw new ValidationError({ image: "Add a photo of this color" });
+  }
+
   return inTransaction(async (session) => {
+    let photo = sameColor?.image ?? undefined;
+    if (needsPhoto) {
+      const at = product.images.findIndex((i) => i.url === image);
+      if (at >= 0) photo = at;
+      else {
+        // The index the photo lands at, read in the transaction.
+        const { images } = (await Product.findByIdAndUpdate(
+          product._id,
+          { $push: { images: { url: image } } },
+          { session, new: true, projection: { images: 1 } },
+        ).lean())!;
+        photo = images.length - 1;
+      }
+    }
     if (added) {
       // Two stores naming a color at once: only one gets it.
       const { modifiedCount } = await Product.updateOne(
@@ -311,6 +341,7 @@ export async function addVariant(
           {
             productId: product._id,
             attrs,
+            image: photo,
             sku: `VD-${product._id.toHexString().slice(-6).toUpperCase()}-${String(count + 1).padStart(2, "0")}`,
           },
         ],

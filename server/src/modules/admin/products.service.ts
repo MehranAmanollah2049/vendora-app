@@ -214,7 +214,7 @@ export async function getAdminProduct(
       ? Brand.findById(product.brandId).select("name slug").lean()
       : null,
     Variant.find({ productId: product._id })
-      .select("attrs")
+      .select("attrs image")
       .sort({ sku: 1 })
       .lean(),
     Offer.find({
@@ -237,6 +237,15 @@ export async function getAdminProduct(
   const colorDef = defs.get("color");
   const used = [...new Set(variants.map((v) => v.attrs.color ?? ""))].filter(
     Boolean,
+  );
+  const colorImages = Object.fromEntries(
+    used.flatMap((value) => {
+      const v = variants.find(
+        (x) => x.attrs.color === value && x.image != null,
+      );
+      const url = v && product.images[v.image!]?.url;
+      return url ? [[value, url]] : [];
+    }),
   );
   const head = await headsOf([product], locale);
   const brandSlug = brand?.slug ?? null;
@@ -286,6 +295,7 @@ export async function getAdminProduct(
         hex: own?.hex ?? option?.hex ?? null,
         status: own?.status ?? "approved",
         store: own ? (colorStores(own.storeId)?.name ?? null) : null,
+        image: colorImages[value] ?? null,
       };
     }),
     description: name(product.description),
@@ -319,6 +329,7 @@ export async function getAdminProduct(
       title: product.title,
       description: product.description,
       images: product.images.map((i) => i.url),
+      colorImages,
       specs: product.specs,
       category: category.slug,
     },
@@ -562,33 +573,68 @@ export async function editProduct(
     withInherited(category),
     Brand.findOne({ slug: input.brand, isActive: true }).select("name").lean(),
   ]);
-  const errors = {
+  const variants = await Variant.find({ productId: product._id })
+    .select("attrs image")
+    .lean();
+  // Each color's photo (PRD §4.1.1): the one sent, or the one it has.
+  const photoOf = new Map<string, string>();
+  for (const v of variants) {
+    const url = v.image == null ? undefined : product.images[v.image]?.url;
+    if (v.attrs.color && url) photoOf.set(v.attrs.color, url);
+  }
+  const errors: Record<string, string> = {
     ...(brand ? {} : { brand: "Pick a brand from the list" }),
     ...checkSpecs(input.specs, [...defs.values()]),
   };
+  for (const [color, url] of Object.entries(input.colorImages)) {
+    if (variants.some((v) => v.attrs.color === color)) photoOf.set(color, url);
+    else errors[`colorImages.${color}`] = "No variant has this color";
+  }
   if (!brand || Object.keys(errors).length) throw new ValidationError(errors);
+  const images = [...input.images];
+  for (const url of photoOf.values())
+    if (!images.includes(url)) images.push(url);
   const clean = (text: Record<string, string | undefined>) =>
     Object.fromEntries(
       Object.entries(text).filter(([, v]) => v),
     ) as ProductFields["title"];
   const title = clean(input.title);
-  await Product.updateOne(
-    { _id: product._id },
-    {
-      $set: {
-        brandId: brand._id,
-        title,
-        description: clean(input.description),
-        images: input.images.map((url) => ({ url })),
-        specs: input.specs,
-        searchText: searchTextOf(
-          [title, brand.name, ...path.map((c) => c.name)].flatMap((t) =>
-            Object.values(t),
+  await inTransaction(async (session) => {
+    await Product.updateOne(
+      { _id: product._id },
+      {
+        $set: {
+          brandId: brand._id,
+          title,
+          description: clean(input.description),
+          images: images.map((url) => ({ url })),
+          specs: input.specs,
+          searchText: searchTextOf(
+            [title, brand.name, ...path.map((c) => c.name)].flatMap((t) =>
+              Object.values(t),
+            ),
           ),
-        ),
+        },
       },
-    },
-  );
+      { session },
+    );
+    const moved = variants.filter(
+      (v) => v.attrs.color && photoOf.has(v.attrs.color),
+    );
+    if (moved.length) {
+      await Variant.bulkWrite(
+        moved.map((v) => ({
+          updateOne: {
+            filter: { _id: v._id },
+            update: {
+              $set: { image: images.indexOf(photoOf.get(v.attrs.color!)!) },
+            },
+          },
+        })),
+        { session },
+      );
+    }
+  });
 }
 
 const attrsKey = (attrs: Record<string, string>, axes: string[]) =>
@@ -652,13 +698,39 @@ export async function mergeProduct(id: string, intoId: string): Promise<void> {
     let made = bVariants.length;
     const sku = () =>
       `VD-${b._id.toHexString().slice(-6).toUpperCase()}-${String(++made).padStart(2, "0")}`;
+    // A made variant shows its color's photo: B's own, or A's, added to B.
+    const bImages = b.images.map((i) => i.url);
+    const photoOnB = async (v: (typeof aVariants)[number]) => {
+      const same = bVariants.find(
+        (x) => x.attrs.color === v.attrs.color && x.image != null,
+      );
+      if (!v.attrs.color || same) return same?.image ?? undefined;
+      const url = v.image == null ? undefined : a.images[v.image]?.url;
+      if (!url) return undefined;
+      if (!bImages.includes(url)) {
+        bImages.push(url);
+        await Product.updateOne(
+          { _id: b._id },
+          { $push: { images: { url } } },
+          { session },
+        );
+      }
+      return bImages.indexOf(url);
+    };
     const targetOf = new Map<string, { id: Types.ObjectId; live: boolean }>();
     for (const v of aVariants) {
       const key = attrsKey(v.attrs, axes);
       let into = target.get(key);
       if (!into) {
         const [created] = await Variant.create(
-          [{ productId: b._id, attrs: v.attrs, sku: sku() }],
+          [
+            {
+              productId: b._id,
+              attrs: v.attrs,
+              image: await photoOnB(v),
+              sku: sku(),
+            },
+          ],
           { session },
         );
         into = created!._id;

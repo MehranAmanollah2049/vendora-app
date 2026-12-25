@@ -7,6 +7,7 @@ import { createApp } from "../../src/app.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
 import type { PublicProductDetail } from "../../src/modules/catalog/product-detail.types.js";
 import { Product } from "../../src/modules/catalog/product.model.js";
+import { Variant } from "../../src/modules/catalog/variant.model.js";
 import type {
   CatalogHit,
   SellProduct,
@@ -126,7 +127,7 @@ describe("GET /seller/catalog", () => {
 
   it("narrows to a category and wants 2 letters", async () => {
     const q = phone.title.en.split(" ")[0]!;
-    const books = data.categories.find((c) => c.slug === "books")!;
+    const books = data.categories.find((c) => c.slug === "gold-silver")!;
     const res = await send(
       jar,
       "get",
@@ -216,6 +217,7 @@ describe("selling an existing variant", () => {
 
 describe("POST /seller/products/:id/variants", () => {
   const path = `/seller/products/${String(phone._id)}/variants`;
+  const PHOTO = `/api/v1/uploads/${crypto.randomUUID()}.webp`;
 
   it("adds a variant from the category's options, once", async () => {
     const { axes, variants } = await view();
@@ -232,14 +234,17 @@ describe("POST /seller/products/:id/variants", () => {
               v.attrs.storage === attrs.storage,
           ),
       )!;
-    const res = await send(jar, "post", path, { attrs: free }).expect(201);
+    const res = await send(jar, "post", path, {
+      attrs: free,
+      image: PHOTO,
+    }).expect(201);
     const { id } = (res.body as { data: { id: string } }).data;
     expect((await view()).variants.find((v) => v.id === id)).toMatchObject({
       attrs: free,
       pending: false,
       offer: null,
     });
-    await send(jar, "post", path, { attrs: free }).expect(409);
+    await send(jar, "post", path, { attrs: free, image: PHOTO }).expect(409);
     await send(jar, "post", path, {
       attrs: { ...free, storage: "nope" },
     }).expect(422);
@@ -251,9 +256,15 @@ describe("POST /seller/products/:id/variants", () => {
     const res = await send(jar, "post", path, {
       attrs: { storage },
       color: { name: "  Forest   Green ", hex: "#2e6b4f" },
+      image: PHOTO,
     }).expect(201);
     const { id } = (res.body as { data: { id: string } }).data;
     const product = await Product.findById(phone._id).lean();
+    // Its photo joins the product's, and the variant shows it.
+    expect(product!.images.at(-1)).toEqual({ url: PHOTO });
+    expect((await Variant.findById(id).lean())!.image).toBe(
+      product!.images.length - 1,
+    );
     expect(product!.colors).toEqual([
       {
         value: "forest-green",
@@ -287,6 +298,17 @@ describe("POST /seller/products/:id/variants", () => {
       attrs: { storage },
       color: { name: "forest green", hex: "#000000" },
     }).expect(422);
+  });
+
+  it("needs a photo of a color no variant has yet", async () => {
+    const res = await send(jar, "post", path, {
+      attrs: { storage: phoneVariants[0]!.attrs.storage! },
+      color: { name: "Forest Green", hex: "#2e6b4f" },
+    }).expect(422);
+    expect(
+      (res.body as { error: { details: { fields: object } } }).error.details
+        .fields,
+    ).toHaveProperty("image");
   });
 
   it("refuses a name the category has, and a bad code", async () => {

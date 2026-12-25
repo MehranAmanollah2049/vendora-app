@@ -100,7 +100,9 @@ describe("GET /brands/:slug", () => {
       .map((o) => String(o.storeId));
     expect(brand.storeCount).toBe(new Set(stores).size);
     expect(brand.departments).toEqual([
-      { slug: "electronics", name: "Electronics" },
+      { slug: "mobile", name: "Mobile" },
+      { slug: "digital", name: "Digital" },
+      { slug: "laptop", name: "Laptop" },
     ]);
   });
 

@@ -12,7 +12,7 @@ const TERMS = [
   "running shoes",
   "iphone 18",
   "apple watch",
-  "atomic habits",
+  "necklace",
 ];
 
 export type SearchTermDoc = {

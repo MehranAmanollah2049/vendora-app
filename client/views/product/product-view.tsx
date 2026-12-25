@@ -7,7 +7,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import { useQueryStates } from "nuqs";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { Breadcrumb } from "~/components/breadcrumb";
@@ -94,7 +94,10 @@ export function ProductView({
   const [params, setParams] = useQueryStates(choiceParsers);
   const { variant, offer } = choiceOf(product, params);
   const { title, titleEn, brand, categories, images } = product;
-  const slider = useSlider(images.length, { startIndex: variant.image ?? 0 });
+  // The first photo only: a changing option would restart Embla, which jumps.
+  const [startIndex] = useState(variant.image ?? 0);
+  // Slower than the house 20: a color pick can cross several photos at once.
+  const slider = useSlider(images.length, { startIndex, duration: 35 });
 
   const pickVariant = (next: ProductVariant) => {
     void setParams({ variant: next.id, offer: null });

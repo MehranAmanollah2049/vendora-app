@@ -1811,7 +1811,9 @@
     "photo": "Photo {n}",
     "cover": "Cover",
     "makeCover": "Make cover",
-    "removePhoto": "Remove photo {n}"
+    "removePhoto": "Remove photo {n}",
+    "addPhoto": "Add photo",
+    "colorPhoto": "Photo of {name}"
   },
   "seller": {
     "title": "Seller",
@@ -1988,7 +1990,9 @@
         "okColor": "Add color",
         "okVariant": "Add variant",
         "variant": "The variant",
-        "added": "{name} added. Fill in your offer below."
+        "added": "{name} added. Fill in your offer below.",
+        "photo": "Photo of this color",
+        "addPhoto": "Add a photo of this color."
       },
       "createProduct": "Create a product",
       "cantFind": "Can’t find your product?",
@@ -2044,6 +2048,7 @@
         "pickColor": "Pick at least one color.",
         "pickEach": "Pick at least one of each.",
         "addPhoto": "Add at least one photo.",
+        "addColorPhotos": "Add a photo of every color.",
         "describe": "Write at least 20 characters.",
         "offerFields": "Every variant needs a price and a stock count.",
         "confirmDifferent": "Confirm this is a different product, or sell the existing one instead.",
@@ -2091,7 +2096,9 @@
         "notTransparent": "needs a transparent background.",
         "tooSmall": "use at least 800 × 800 px.",
         "notImage": "not a PNG or WebP image.",
-        "fine": "Use photos with a transparent background and no text or watermark. Buyers see them on white."
+        "fine": "Use photos with a transparent background and no text or watermark. Buyers see them on white.",
+        "colors": "A photo of each color",
+        "colorsFine": "Buyers see this photo when they pick the color."
       },
       "description": {
         "title": "Title",

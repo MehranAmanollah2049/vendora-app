@@ -43,10 +43,22 @@ const newColor = z.strictObject({
   hex: z.string().regex(/^#[0-9A-F]{6}$/i, "Use a code like #2E6B4F"),
 });
 
+const storedImage = z
+  .string()
+  .regex(STORED_IMAGE_URL, "Upload the photo first");
+/** A photo per color, by the color as a variant's `attrs.color` names it
+ * (PRD §4.1.1): color is the one axis that changes the look. */
+export const colorImages = z
+  .record(z.string().max(60), storedImage)
+  .refine((c) => Object.keys(c).length <= 20, "Use up to 20 colors")
+  .default({});
+
 export const addVariantBody = z.strictObject({
   /** One option value per axis; without the color axis when `color` is set. */
   attrs,
   color: newColor.optional(),
+  /** The color's photo; needed when no variant has its color yet. */
+  image: storedImage.optional(),
 });
 export type AddVariantInput = z.infer<typeof addVariantBody>;
 
@@ -186,13 +198,16 @@ export const newProductBody = z.strictObject({
   title: l10n(120, 3),
   description: l10n(2000, 20),
   images: z
-    .array(z.string().regex(STORED_IMAGE_URL, "Upload the photo first"))
+    .array(storedImage)
     .min(1, "Add at least one photo")
-    .max(10, "Use up to 10 photos")
+    // 10 in the gallery, a product being edited also has its colors'.
+    .max(30, "Use up to 30 photos")
     .refine((all) => new Set(all).size === all.length, "A photo is twice"),
   specs: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), specValue),
   /** New seller colors; a variant's `attrs.color` names one by its name. */
   colors: z.array(newColor).max(20).default([]),
+  /** Needed for every color the variants use. */
+  colorImages,
   variants: z
     .array(saleRules(z.strictObject({ attrs, ...offerFields })))
     .min(1, "Add at least one variant")

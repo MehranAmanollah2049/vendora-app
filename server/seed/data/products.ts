@@ -55,6 +55,8 @@ export type VariantDoc = {
   productId: Types.ObjectId;
   attrs: Record<string, string>;
   sku: string;
+  /** Index in the product's images of its color's photo (PRD §4.1.1). */
+  image: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -69,14 +71,24 @@ export const slugOf = (text: string) =>
     .replace(/^-|-$/g, "");
 
 /**
- * File names (without .webp) of a product's two images, the cover first. The
+ * File names (without .webp) of a product's images: the cover (its first
+ * color), a second view, then a photo of each other color (PRD §4.1.1). The
  * double dash can't appear in a slug, so "AirPods Max" never takes the cover
  * of "AirPods Max 2".
  */
 export const imageNames = (e: CatalogEntry) => [
   slugOf(e.title),
   `${slugOf(e.title)}--2`,
+  ...(e.axes.color ?? [])
+    .slice(1)
+    .map((c) => `${slugOf(e.title)}--${c.replace(/_/g, "-")}`),
 ];
+
+/** The index in `imageNames` of a variant's color photo. */
+const photoOf = (e: CatalogEntry, attrs: Record<string, string>) => {
+  const i = attrs.color ? e.axes.color!.indexOf(attrs.color) : 0;
+  return i > 0 ? i + 1 : 0;
+};
 
 /** Every combination of the axis options, in the catalog's order. */
 function combinations(axes: Record<string, string[]>) {
@@ -87,16 +99,9 @@ function combinations(axes: Record<string, string[]>) {
   );
 }
 
-const FORMAT_PRICE: Record<string, number> = {
-  paperback: 1,
-  hardcover: 1.6,
-  e_book: 0.6,
-  audiobook: 1.3,
-};
-
 /** The variant's list price in cents before any store's markup. */
 export function basePrice(e: CatalogEntry, attrs: Record<string, string>) {
-  let usd = e.price * (attrs.format ? FORMAT_PRICE[attrs.format]! : 1);
+  let usd = e.price;
   for (const [axis, value] of Object.entries(attrs)) {
     const i = e.axes[axis]!.indexOf(value);
     if (axis === "storage") {
@@ -199,21 +204,13 @@ function specText(def: AttributeDef, value: Spec, l: Locale): string {
 }
 
 /** The first line of a description. */
-function introOf(e: CatalogEntry, publisher: L10n, l: Locale): string {
-  const by = publisher[l] ?? publisher.en;
-  return e.author
-    ? {
-        en: `${e.title} by ${e.author}, published by ${by}.`,
-        fa: `کتاب ${e.title} نوشتهٔ ${e.author}، از انتشارات ${by}.`,
-        ar: `كتاب ${e.title} للكاتب ${e.author}، من نشر ${by}.`,
-        ckb: `کتێبی ${e.title} لە نووسینی ${e.author}، بڵاوکراوەی ${by}.`,
-      }[l]
-    : {
-        en: `${e.title}: brand new, with everything that comes in the box.`,
-        fa: `محصول ${e.title}، کاملاً نو و با همهٔ وسایل داخل جعبه.`,
-        ar: `منتج ${e.title}، جديد تماماً مع كل محتويات العلبة.`,
-        ckb: `بەرهەمی ${e.title}، بە تەواوی نوێ و لەگەڵ هەموو شتەکانی ناو قوتووەکە.`,
-      }[l];
+function introOf(e: CatalogEntry, l: Locale): string {
+  return {
+    en: `${e.title}: brand new, with everything that comes in the box.`,
+    fa: `محصول ${e.title}، کاملاً نو و با همهٔ وسایل داخل جعبه.`,
+    ar: `منتج ${e.title}، جديد تماماً مع كل محتويات العلبة.`,
+    ckb: `بەرهەمی ${e.title}، بە تەواوی نوێ و لەگەڵ هەموو شتەکانی ناو قوتووەکە.`,
+  }[l];
 }
 
 /** The model part of a title: "Apple iPhone 17" → "iPhone 17". */
@@ -256,7 +253,7 @@ export function buildProducts(
         const def = attrs.find((a) => a.key === key)!;
         return `- **${def.name[l] ?? def.name.en}:** ${specText(def, value, l)}`;
       });
-      return [introOf(e, brand.name, l), "", ...lines].join("\n");
+      return [introOf(e, l), "", ...lines].join("\n");
     };
 
     products.push({
@@ -295,6 +292,7 @@ export function buildProducts(
         _id: oid(`variant:${slug}:${JSON.stringify(a)}`),
         productId: _id,
         attrs: a,
+        image: photoOf(e, a),
         sku: `VD-${_id.toHexString().slice(-6).toUpperCase()}-${String(i + 1).padStart(2, "0")}`,
         createdAt,
         updatedAt: createdAt,

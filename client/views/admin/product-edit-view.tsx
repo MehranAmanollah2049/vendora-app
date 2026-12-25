@@ -53,7 +53,18 @@ const draftOf = (p: AdminProduct): Draft => ({
     ]),
   ),
   photos: p.editable.images,
+  colorPhotos: p.editable.colorImages,
 });
+
+/** Each color the variants use, by value, for its photo. */
+const colorsOfProduct = (p: AdminProduct) =>
+  p.colors.map((c) => ({ pick: c.value, name: c.label, hex: c.hex }));
+
+/** The colors whose photo changed. */
+const changedPhotos = (draft: Draft, before: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(draft.colorPhotos).filter(([c, url]) => before[c] !== url),
+  );
 
 /**
  * Edit a product (PRD §4.1, §12.8 "create/edit (same wizard)"): the
@@ -123,7 +134,14 @@ function EditForm({
         try {
           await action.mutateAsync({
             kind: "edit",
-            body: { brand, title, description, images, specs },
+            body: {
+              brand,
+              title,
+              description,
+              images,
+              specs,
+              colorImages: changedPhotos(draft, before.colorImages),
+            },
           });
         } catch (error) {
           if (
@@ -147,6 +165,7 @@ function EditForm({
             description: before.description as typeof description,
             images: before.images,
             specs: before.specs,
+            colorImages: before.colorImages,
           },
         });
         if (pending) await action.mutateAsync({ kind: "reopen" });
@@ -199,6 +218,8 @@ function EditForm({
               )}
               {step === 4 && (
                 <PhotosStep
+                  form={form}
+                  colors={colorsOfProduct(product)}
                   draft={draft}
                   tried={tried}
                   setDraft={setDraft}

@@ -36,7 +36,11 @@ const nextConfig: NextConfig = {
   },
   // Uploaded photos, through the rewrite below. Vercel Blob's host joins with
   // its storage driver.
-  images: { localPatterns: [{ pathname: "/api/v1/uploads/**" }] },
+  images: {
+    localPatterns: [{ pathname: "/api/v1/uploads/**" }],
+    // Product photos are transparent cut-outs; the default 75 visibly softens them.
+    qualities: [90],
+  },
   // Voice search (PRD §4.18) is the only thing that asks for it.
   async headers() {
     return [

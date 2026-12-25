@@ -29,7 +29,7 @@ import {
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
 import { OptionChip, SwitchTrack } from "~/components/filter-controls";
-import { ProductPhotos } from "~/components/image-upload";
+import { ColorPhoto, ProductPhotos } from "~/components/image-upload";
 import { L10nFields } from "~/components/l10n-field";
 import { ResponsiveSelect } from "~/components/responsive-select";
 import { Swap } from "~/components/swap";
@@ -54,6 +54,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 
 import {
+  colorsOf,
   NEW,
   offerProblems,
   specProblem,
@@ -737,18 +738,24 @@ function NewColorForm({
 // ---------- 4. Photos ----------
 
 export function PhotosStep({
+  form,
+  colors: given,
   draft,
   tried,
   setDraft,
   update,
 }: {
+  form: CategoryForm | undefined;
+  /** The colors needing a photo; the picked ones by default. */
+  colors?: ReturnType<typeof colorsOf>;
   draft: Draft;
   tried: boolean;
   setDraft: Dispatch<SetStateAction<Draft>>;
   update: Update;
 }) {
   const t = useT("seller.new.photos");
-  const errorText = useErrorText();
+  const errorOf = usePhotoErrorText();
+  const colors = given ?? colorsOf(form, draft);
   return (
     <>
       <ProductPhotos
@@ -759,20 +766,55 @@ export function PhotosStep({
         onAdd={(url) => setDraft((d) => ({ ...d, photos: [...d.photos, url] }))}
         onChange={(photos) => update({ photos })}
         upload={uploadProductPhoto}
-        errorOf={(error) =>
-          error instanceof ApiError && error.code === "IMAGE_NOT_TRANSPARENT"
-            ? t("notTransparent")
-            : error instanceof ApiError &&
-                /800/.test(error.fieldErrors.file ?? "")
-              ? t("tooSmall")
-              : error instanceof ApiError && error.status === 415
-                ? t("notImage")
-                : errorText(error)
-        }
+        errorOf={errorOf}
       />
       <Fine>{t("fine")}</Fine>
+      {colors.length > 0 && (
+        <>
+          <SubHeading>{t("colors")}</SubHeading>
+          <div className="flex flex-col gap-2.5">
+            {colors.map((c) => (
+              <ColorPhoto
+                key={c.pick}
+                name={c.name}
+                hex={c.hex}
+                value={draft.colorPhotos[c.pick] ?? null}
+                invalid={tried}
+                onChange={(url) =>
+                  setDraft((d) => {
+                    const old = d.colorPhotos[c.pick];
+                    return {
+                      ...d,
+                      // A gallery showing the old photo shows the new one.
+                      photos: d.photos.map((u) => (u === old ? url : u)),
+                      colorPhotos: { ...d.colorPhotos, [c.pick]: url },
+                    };
+                  })
+                }
+                upload={uploadProductPhoto}
+                errorOf={errorOf}
+              />
+            ))}
+          </div>
+          <Fine>{t("colorsFine")}</Fine>
+        </>
+      )}
     </>
   );
+}
+
+/** What to tell about a product photo the server refused. */
+export function usePhotoErrorText() {
+  const t = useT("seller.new.photos");
+  const errorText = useErrorText();
+  return (error: unknown) =>
+    error instanceof ApiError && error.code === "IMAGE_NOT_TRANSPARENT"
+      ? t("notTransparent")
+      : error instanceof ApiError && /800/.test(error.fieldErrors.file ?? "")
+        ? t("tooSmall")
+        : error instanceof ApiError && error.status === 415
+          ? t("notImage")
+          : errorText(error);
 }
 
 // ---------- 5. Description ----------

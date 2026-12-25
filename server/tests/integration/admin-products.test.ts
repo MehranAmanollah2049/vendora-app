@@ -115,6 +115,7 @@ const body = (more: object = {}) => {
     images: [IMAGE],
     specs: specsOf(form),
     colors: [{ name: "Forest Green", hex: "#2e6b4f" }],
+    colorImages: { [color.value]: IMAGE, "Forest Green": IMAGE },
     variants: [
       { attrs: { color: color.value, storage: storage.value }, ...offer },
       { attrs: { color: "Forest Green", storage: storage.value }, ...offer },
@@ -304,6 +305,42 @@ describe("admin products", () => {
     expect(product!.searchText).toContain("renamed");
   });
 
+  it("replaces a color's photo and keeps the other colors'", async () => {
+    const id = String(phone._id);
+    const before = await Variant.find({ productId: phone._id }).lean();
+    const [first, ...rest] = [...new Set(before.map((v) => v.attrs.color!))];
+    const photoOf = (
+      color: string,
+      p: { images: { url: string }[] },
+      vs: typeof before,
+    ) => p.images[vs.find((v) => v.attrs.color === color)!.image!]!.url;
+    const old = (await Product.findById(id).lean())!;
+    const PHOTO = `/api/v1/uploads/${crypto.randomUUID()}.webp`;
+    await send(admin, "patch", `/admin/products/${id}`, {
+      brand: brand.slug,
+      title: old.title,
+      description: old.description,
+      images: [IMAGE],
+      specs: old.specs,
+      colorImages: { [first!]: PHOTO },
+    }).expect(204);
+    const after = await Variant.find({ productId: phone._id }).lean();
+    const product = (await Product.findById(id).lean())!;
+    expect(product.images[0]).toEqual({ url: IMAGE });
+    expect(photoOf(first!, product, after)).toBe(PHOTO);
+    for (const color of rest) {
+      expect(photoOf(color, product, after)).toBe(photoOf(color, old, before));
+    }
+    await send(admin, "patch", `/admin/products/${id}`, {
+      brand: brand.slug,
+      title: old.title,
+      description: old.description,
+      images: [IMAGE],
+      specs: old.specs,
+      colorImages: { nope: PHOTO },
+    }).expect(422);
+  });
+
   it("approves or rejects a seller color on a live product", async () => {
     const storage = (await Variant.findOne({ productId: phone._id }).lean())!
       .attrs.storage!;
@@ -316,6 +353,7 @@ describe("admin products", () => {
           {
             attrs: { storage },
             color: { name, hex },
+            image: IMAGE,
           },
         ).expect(201),
       );

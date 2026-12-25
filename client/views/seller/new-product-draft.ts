@@ -25,6 +25,8 @@ export type Draft = {
   picks: Record<string, string[]>;
   newColors: { name: string; hex: string }[];
   photos: string[];
+  /** A photo per picked color, by its pick (`NEW` + name for a new one). */
+  colorPhotos: Record<string, string>;
   /** Per variant key. */
   offers: Record<string, { price: string; stock: string }>;
   warranty: string;
@@ -41,6 +43,7 @@ export const EMPTY_DRAFT: Draft = {
   picks: {},
   newColors: [],
   photos: [],
+  colorPhotos: {},
   offers: {},
   warranty: "12",
   ships: "2",
@@ -106,6 +109,24 @@ export function variantsOf(
   return form.axes.length ? all : [];
 }
 
+/** The picked colors, each needing its own photo (PRD §4.1.1). */
+export function colorsOf(form: CategoryForm | undefined, draft: Draft) {
+  const axis = form?.axes.find((a) => a.type === "color");
+  if (!axis) return [];
+  const picked = draft.picks[axis.key] ?? [];
+  return [
+    ...axis.options
+      .filter((o) => picked.includes(o.value))
+      .map((o) => ({ pick: o.value, name: o.label, hex: o.hex })),
+    ...draft.newColors
+      .filter((c) => picked.includes(NEW + c.name))
+      .map((c) => ({ pick: NEW + c.name, name: c.name, hex: c.hex })),
+  ];
+}
+
+const sentName = (pick: string) =>
+  pick.startsWith(NEW) ? pick.slice(NEW.length) : pick;
+
 export const offerProblems = (offer: Draft["offers"][string] | undefined) => ({
   price: !parseMoney(offer?.price ?? ""),
   stock: !/^\d+$/.test(toAsciiDigits((offer?.stock ?? "").trim())),
@@ -135,7 +156,11 @@ export function stepProblem(
           : "pickEach"
         : null;
     case 4:
-      return draft.photos.length ? null : "addPhoto";
+      return !draft.photos.length
+        ? "addPhoto"
+        : colorsOf(form, draft).some((c) => !draft.colorPhotos[c.pick])
+          ? "addColorPhotos"
+          : null;
     case 5:
       return draft.description.en.trim().length < 20 ? "describe" : null;
     case 6:
@@ -181,12 +206,16 @@ export function toBody(form: CategoryForm, draft: Draft): NewProduct {
     images: draft.photos,
     specs,
     colors: draft.newColors.filter((c) => used.has(NEW + c.name)),
+    colorImages: Object.fromEntries(
+      colorsOf(form, draft).flatMap((c) =>
+        draft.colorPhotos[c.pick]
+          ? [[sentName(c.pick), draft.colorPhotos[c.pick]!]]
+          : [],
+      ),
+    ),
     variants: variants.map((v) => ({
       attrs: Object.fromEntries(
-        Object.entries(v.attrs).map(([k, value]) => [
-          k,
-          value.startsWith(NEW) ? value.slice(NEW.length) : value,
-        ]),
+        Object.entries(v.attrs).map(([k, value]) => [k, sentName(value)]),
       ),
       price: parseMoney(draft.offers[v.key]!.price)!,
       stock: numberOf(draft.offers[v.key]!.stock),
@@ -209,6 +238,7 @@ export function stepOfField(field: string): number {
       colors: 3,
       variants: 3,
       images: 4,
+      colorImages: 4,
       description: 5,
     }[head] ?? 7
   );
@@ -257,6 +287,12 @@ export function draftOf(sub: EditableSubmission, form: CategoryForm): Draft {
     picks,
     newColors: sub.colors,
     photos: sub.images,
+    colorPhotos: Object.fromEntries(
+      Object.entries(sub.colorImages).map(([name, url]) => [
+        added.has(name) ? NEW + name : name,
+        url,
+      ]),
+    ),
     offers,
     warranty: String(first?.warrantyMonths ?? EMPTY_DRAFT.warranty),
     ships: String(first?.shipsInDays ?? EMPTY_DRAFT.ships),
