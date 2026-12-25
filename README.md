@@ -44,6 +44,8 @@ Demo logins (all on the sign-in page; the 6-digit Sign-in code is printed in the
 | Seller | `seller2…seller6@example.com`                              | `Password123!`                          |
 | Buyer  | `user@example.com`, `user2…user10@example.com`             | `Password123!`                          |
 
+`user2@example.com` has two-factor sign-in on: after the password it asks for the authenticator-app code instead of the emailed one. Add the key `VENDORADEMOTWOFA` to any authenticator app (Google Authenticator, 1Password…). It also works on production, where `@example.com` mail never arrives.
+
 ## Root commands
 
 | Command                                                                | What it does                                                         |
