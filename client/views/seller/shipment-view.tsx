@@ -458,10 +458,14 @@ export function TrackingDialog({
   const errorText = useErrorText();
   const action = useShipmentAction(s.id, scope);
   const [shown, setShown] = useState(kind);
+  // What the shipment was when the dialog opened: a save refreshes it, and the
+  // title and line must not change on the way out.
+  const [was, setWas] = useState({ tracking: !!s.tracking, status: s.status });
   const [number, setNumber] = useState("");
   const [tried, setTried] = useState(false);
   if (kind && kind !== shown) {
     setShown(kind);
+    setWas({ tracking: !!s.tracking, status: s.status });
     setTried(false);
     setNumber(s.tracking?.number ?? "");
     if (!s.tracking) {
@@ -471,7 +475,6 @@ export function TrackingDialog({
       );
     }
   }
-  if (!kind && shown && !action.isPending) setShown(undefined);
   const bad = !TRACKING.test(number.trim());
   const sending = shown === "sending";
   const save = () => {
@@ -493,17 +496,21 @@ export function TrackingDialog({
     );
   };
   return (
-    <ResponsiveDialog open={!!kind} onOpenChange={(o) => !o && onClose()}>
+    <ResponsiveDialog
+      open={!!kind}
+      onOpenChange={(o) => !o && !action.isPending && onClose()}
+      onOpenChangeComplete={(isOpen) => !isOpen && setShown(undefined)}
+    >
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader
           title={t(
-            sending ? "next.sending" : s.tracking ? "editTitle" : "addTitle",
+            sending ? "next.sending" : was.tracking ? "editTitle" : "addTitle",
           )}
         />
         <ResponsiveDialogBody>
           <p className="text-muted-foreground mb-4 text-sm leading-[1.55]">
             {t(
-              !sending && (s.status === "paid" || s.status === "checking")
+              !sending && (was.status === "paid" || was.status === "checking")
                 ? "trackingTextLater"
                 : "trackingText",
             )}
