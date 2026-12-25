@@ -78,7 +78,7 @@ Owner decision 2026-12-25 (step-up): with 2FA or a passkey on, they also guard s
 - [x] **1E.6** `seed`: a demo user with 2FA on (known secret listed in the README) so the flow can be tried locally.
 - [x] **1E.8** `server`: **the check before sensitive actions** (`requireVerified`, `Session.verifiedAt`, `/me/verify*`): `403 VERIFICATION_REQUIRED` with the methods on the routes of the owner decision above; `GET /me/security` says which methods and until when.
 - [ ] **1E.9** `client`: the **verify sheet** (board `VerifySheet`): opens on `VERIFICATION_REQUIRED` anywhere (checkout, wallet, withdrawals, profile, store and admin settings), offers the methods in order (passkey only where the device supports it), then repeats the request; the Google connect button checks first (`?google=verify`).
-- [ ] **1E.7** `owner`: add `TOTP_ENCRYPTION_KEY` (Claude generates it), `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGIN` to the production server env, if Claude can't set them; exact clicks given then.
+- [x] **1E.7** `owner`: add `TOTP_ENCRYPTION_KEY` (Claude generates it), `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGIN` to the production server env, if Claude can't set them; exact clicks given then.
 
 Known limit: a passkey is tied to the domain it was made on, so passkeys work on `localhost` and production but not on Vercel preview URLs, and a later domain change makes users create new ones.
 
