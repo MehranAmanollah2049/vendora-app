@@ -42,7 +42,7 @@ Every task lists:
 | 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Done                      |
 | 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Done (one PR)             |
 | 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A–12B | 12A in review             |
-| 13  | [Deploy](13-deploy/task.md)                          | 13A–13D | Not started               |
+| 13  | [Deploy](13-deploy/task.md)                          | 13A–13D | In progress (13A, 13B)    |
 
 Status values: `Not started` · `In progress (task X)` · `Done`.
 

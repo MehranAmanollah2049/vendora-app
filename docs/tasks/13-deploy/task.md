@@ -23,7 +23,7 @@ Branch `chore/13a-deploy-server` · PR `Server on Vercel`
 
 Branch `chore/13b-deploy-client` · PR `Client on Vercel`
 
-- [ ] **13B.1** `repo`: Vercel project `vendora-client` from `client/`, `API_URL` and `NEXT_PUBLIC_APP_URL` set, plus the two `NEXT_PUBLIC_PUSHER_*` and two `NEXT_PUBLIC_TELEGRAM_*` values from 0H (public by design; never a secret here); Vercel GitHub integration for both projects.
+- [ ] **13B.1** `repo`: Vercel project `vendora-store-app` from `client/` (taken: `vendora-project-app`, then `vendora-store-practice-app`), `API_URL` and `NEXT_PUBLIC_APP_URL` set, plus the two `NEXT_PUBLIC_PUSHER_*` and two `NEXT_PUBLIC_TELEGRAM_*` values from 0H (public by design; never a secret here); Vercel GitHub integration for both projects.
 - [ ] **13B.2** `repo`: Previews use their own database; README shows the production URLs.
 
 **Done when:** a PR gets preview links and production loads the home page.

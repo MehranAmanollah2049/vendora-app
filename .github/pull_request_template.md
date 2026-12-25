@@ -33,7 +33,7 @@ Completes <!-- e.g. 4A.1–4A.6 --> (`docs/tasks/<NN-phase>/task.md`).
 
 ## Preview links
 
-<!-- Vercel previews for client and server, once deploy exists. -->
+<!-- The Vercel bot comments the preview links. Production: client https://vendora-store-app.vercel.app · server https://vendora-server.vercel.app/api/v1/health -->
 
 ## Env vars
 

@@ -57,6 +57,13 @@ Demo logins (all on the sign-in page; the 6-digit Sign-in code is printed in the
 | `pnpm check [server\|client] [--no-build]`                             | every check for an app, printing only failures                       |
 | `pnpm doc prd <section\|Dnn\|toc>` / `pnpm doc task <id>`              | print one slice of the PRD or one task                               |
 
+## Production
+
+- Client: https://vendora-store-app.vercel.app
+- Server: https://vendora-server.vercel.app/api/v1/health
+
+Every PR gets Vercel preview links from the Vercel bot; previews use their own database (`vendora_preview`).
+
 ## Docs
 
 - `docs/PRD.md`: requirements (single source of truth).
