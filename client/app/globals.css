@@ -844,3 +844,47 @@
     transform: scale(1.14);
   }
 }
+
+/* 6-digit codes (owner, 2026-12-25, from their recording): a digit rises a
+   little into its box out of a blur, and leaves upward the same way. CSS, so
+   phones run it on the compositor. Opacity here is the owner's choice, an
+   exception to the no-fade rule of §14.1. */
+@keyframes code-digit-in {
+  from {
+    opacity: 0.15;
+    filter: blur(6px);
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes code-digit-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(-8px);
+  }
+}
+.code-digit-in {
+  will-change: transform, opacity, filter;
+  animation: code-digit-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.code-digit-out {
+  will-change: transform, opacity, filter;
+  animation: code-digit-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still ends (and so removes the leaving digit), just at once. */
+  .code-digit-in,
+  .code-digit-out {
+    animation-duration: 1ms;
+  }
+}
