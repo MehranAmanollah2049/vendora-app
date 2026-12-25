@@ -6,7 +6,7 @@ Inventory-app signs in with Telegram's older Login Widget: a popup that returns 
 
 What we saw on 2026-12-19:
 
-- BotFather's Login Widget page ("Allowed URLs") belongs to the current library, and it refuses `localhost`.
+- BotFather's Login Widget page (its **Trusted Origins** and **Redirect URIs** lists, set up in PRD §5) belongs to the current library, and it refuses `localhost`.
 - With no allowed URL, both popups refuse our bot from `localhost`, so neither could be tried end to end locally.
 
 ## Considered Options

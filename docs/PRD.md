@@ -755,6 +755,8 @@ All state lives in the URL (nuqs) so lists are shareable:
 - **Email + password** sign-in is two steps: password, then a **6-digit Sign-in code** emailed (10 min, 5 tries, resend after 60 s, max 3). Sign-up also confirms with a code; no User exists until the code is confirmed; no email enumeration.
 - **Google** (Authorization Code + PKCE, server-side, redirect URI on the client domain through the `/api` rewrite). New Google users are created with role `user`; an existing account with the same email is linked. No code step. Any failure lands on `/login` with an error toast, in the language they left.
 - **Telegram** (Telegram's current login library opened from our own button; the server checks the ID token it returns: Telegram's signature, our bot's id, at most 5 min old; ADR 0002, not inventory-app's legacy widget). Works only for accounts that connected Telegram in Profile. No code step.
+  - **Setup** (@BotFather → `/mybots` → the bot → **Login Widget**; confirmed live 2026-12-25): **Trusted Origins** holds the client origin (`https://vendora-store-app.vercel.app`); without it Telegram answers `origin required`. **Redirect URIs** holds, matched exactly, every page that shows a Telegram button, because the library sends the current page (`location.origin + location.pathname`) as its redirect URI: `/login` and `/account/profile`, each also with the `/fa`, `/ar` and `/ckb` prefixes (8 URLs). A new page with the button adds its 4 URLs there. **Native Login** stays empty; **Advanced → Signing Algorithm** stays RS256 (the only one the server accepts). The Client ID is the bot id (`NEXT_PUBLIC_TELEGRAM_BOT_ID`); the Client Secret is unused (no redirect flow) and never stored. `/setdomain` belongs to the legacy widget and changes nothing here.
+  - **Devices**: on desktop the library opens a popup and gets the token back by `postMessage`; phone browsers open it as a tab, the same way (our button opens it straight from the tap so it isn't blocked, and a blocked popup shows an error); inside Telegram's own browser the library signs in without a popup. Pages must not send `Cross-Origin-Opener-Policy: same-origin`.
 - **Forgot / reset password** (30-min single-use link, revokes all sessions), **email change** with verification link, **sessions list**, sign out / sign out everywhere, rate limits (Mongo fixed window) — all as in inventory-app.
 - **Differences**:
   - No invites (no `invited` status, no invite endpoints). Roles come from a Request (§4.23) or an admin changing a role.
@@ -1744,17 +1746,17 @@ Each app documents every variable in its `.env.example`. Secrets live in `server
 
 All keys for local development are collected once in **task 0H**, with a click-by-click guide per service (`bash scripts/doc.sh task 0H`). "When" is the phase that first uses them.
 
-| Service        | When                    | What                                                                                                  |
-| -------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                          |
-| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                 |
-| Telegram       | Phase 1                 | bot from @BotFather; its Login Widget allowed URL is the production one only (localhost is refused)   |
-| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                        |
-| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                              |
-| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook) |
-| Gemini         | Translation step        | Google AI Studio API key                                                                              |
-| Groq           | AI fallback             | console.groq.com → API Keys → Create API Key (free, no card)                                          |
-| Vercel         | Deploy phase            | CLI login or scoped token                                                                             |
+| Service        | When                    | What                                                                                                                  |
+| -------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Gmail SMTP     | Phase 1 (auth)          | Gmail address + app password                                                                                          |
+| Google OAuth   | Phase 1                 | OAuth client (local redirect URI), later the prod URI                                                                 |
+| Telegram       | Phase 1                 | bot from @BotFather; its Login Widget Trusted Origin and Redirect URIs are production only (localhost is refused; §5) |
+| Pusher         | Phase 2 (realtime base) | one Channels app on the Sandbox plan, for local and production                                                        |
+| Upstash QStash | Phase with auto-process | free account (or Vercel Marketplace integration in prod)                                                              |
+| MockGateway    | Phase 07 (money core)   | free account, gateway from the Stripe template (slug, key, webhook secret, redirect URL, CLI webhook)                 |
+| Gemini         | Translation step        | Google AI Studio API key                                                                                              |
+| Groq           | AI fallback             | console.groq.com → API Keys → Create API Key (free, no card)                                                          |
+| Vercel         | Deploy phase            | CLI login or scoped token                                                                                             |
 
 ## 16. Environments and deployment
 
@@ -1780,7 +1782,7 @@ No Vercel cron needed (QStash + TTL indexes + the admin sweep).
 
 - **Task A — server**: create the Vercel project from `server/`, set env vars, add MongoDB Atlas and Vercel Blob from the Storage page, deploy, check `/api/v1/health`, with each key from 0H as an env var.
 - **Task B — client**: create the Vercel project from `client/` (named as §16.2), set env vars (`API_URL` = server URL), deploy. Enable the **Vercel GitHub integration** for both projects so the **Vercel bot comments on every PR** with the preview links; the PR template and the README show the **production** URLs next to them (no extra workflow needed). Preview deployments use their own DB name (`vendora_preview`).
-- **Task C — outside services**: every change a third-party service needs for production (Google redirect URI, Telegram Allowed URLs, MockGateway URLs…), each one tried live (table in task 13C).
+- **Task C — outside services**: every change a third-party service needs for production (Google redirect URI, Telegram Trusted Origin and Redirect URIs, MockGateway URLs…), each one tried live (table in task 13C).
 - **Task D — verify and owner handoff**: Gmail delivery tested (sign-up code arrives), live Pusher updates, a full purchase with a MockGateway test card, auto-process tick observed, `pnpm db:seed:demo` run against production (guarded by a confirm flag), admin password changed, README production section filled.
 
 ## 17. Repository, tooling and workflow
