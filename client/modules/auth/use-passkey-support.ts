@@ -2,21 +2,13 @@ import { useEffect, useState } from "react";
 
 let known: Promise<boolean> | undefined;
 
-/** iPhones and iPads all have Face ID or Touch ID. */
-const IOS = /iPhone|iPad|iPod/;
-
-/** Whether this device checks a passkey itself (face or fingerprint).
- * `getClientCapabilities` (Safari 17.4+, Chrome 133+) answers best; the older
- * `isUserVerifyingPlatformAuthenticatorAvailable` can say no on an iPhone
- * with Face ID, so iOS with WebAuthn counts as yes either way. */
+/** Whether this device checks a passkey itself (face or fingerprint), from
+ * what the browser reports, never from the device's name:
+ * `getClientCapabilities` (the newer standard: Safari 17.4+, Chrome 133+)
+ * first, then `isUserVerifyingPlatformAuthenticatorAvailable`. */
 async function detect(): Promise<boolean> {
   const pkc = window.PublicKeyCredential;
   if (!pkc) return false;
-  const ios =
-    IOS.test(navigator.userAgent) ||
-    // iPadOS asks for desktop pages and says "Macintosh".
-    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  if (ios) return true;
   try {
     const caps = await (
       pkc as unknown as {
