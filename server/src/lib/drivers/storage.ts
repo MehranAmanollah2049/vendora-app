@@ -1,7 +1,11 @@
-// Uploaded files (PRD §8.3): `STORAGE_DRIVER=local` writes to `UPLOAD_DIR`.
-// `modules/uploads` serves them. Vercel Blob joins with uploads.
+// Uploaded files (PRD §8.3): `STORAGE_DRIVER=local` writes to `UPLOAD_DIR`,
+// `vercel-blob` to Vercel Blob. Either way a file's URL is
+// `/api/v1/uploads/<key>`: `modules/uploads` serves it or redirects to Blob,
+// so stored URLs never depend on the driver.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+
+import { del, put } from "@vercel/blob";
 
 import { API_BASE_PATH } from "../../config/api.js";
 import { getEnv } from "../../config/env.js";
@@ -46,8 +50,38 @@ export function createLocalDriver(dir: string): StorageDriver {
   };
 }
 
+/** Where Blob serves `key`: the store id is the token's 4th `_` part, as
+ * `@vercel/blob` itself reads it. */
+export function blobUrl(token: string, key: string): string {
+  return `https://${token.split("_")[3]}.public.blob.vercel-storage.com/${key}`;
+}
+
+export function createBlobDriver(token: string): StorageDriver {
+  return {
+    async put(key, data, contentType) {
+      assertKey(key);
+      await put(key, data, {
+        access: "public",
+        token,
+        contentType,
+        addRandomSuffix: false,
+        cacheControlMaxAge: 31536000,
+      });
+      return { key, url: `${API_BASE_PATH}/uploads/${key}` };
+    },
+    async delete(key) {
+      assertKey(key);
+      await del(blobUrl(token, key), { token });
+    },
+  };
+}
+
 let cached: StorageDriver | undefined;
 
 export function storage(): StorageDriver {
-  return (cached ??= createLocalDriver(getEnv().UPLOAD_DIR));
+  const env = getEnv();
+  return (cached ??=
+    env.STORAGE_DRIVER === "vercel-blob"
+      ? createBlobDriver(env.BLOB_READ_WRITE_TOKEN!)
+      : createLocalDriver(env.UPLOAD_DIR));
 }

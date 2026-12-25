@@ -20,6 +20,8 @@ export function connectDb(): Promise<typeof mongoose> {
     const env = getEnv();
     cache.promise = mongoose
       .connect(env.MONGODB_URI, {
+        // Previews share the Atlas cluster but never production's data.
+        ...(env.VERCEL_ENV === "preview" && { dbName: "vendora_preview" }),
         maxPoolSize: env.NODE_ENV === "production" ? 5 : 10,
         serverSelectionTimeoutMS: 5000,
       })

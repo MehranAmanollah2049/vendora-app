@@ -107,7 +107,7 @@ export const telegramBody = z.strictObject({
 export type TelegramBody = z.infer<typeof telegramBody>;
 
 /** A photo this server stored (`POST /uploads/images`), never a link to
- * another site. shortcut: local driver URLs only, widen with Vercel Blob. */
+ * another site. Both storage drivers use this URL. */
 export const STORED_IMAGE_URL = new RegExp(
   `^${API_BASE_PATH}/uploads/${LOCAL_FILE_NAME.source.slice(1)}`,
 );

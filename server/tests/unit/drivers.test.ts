@@ -15,7 +15,7 @@ import {
   createPusherDriver,
   realtime,
 } from "../../src/lib/drivers/realtime.js";
-import { createLocalDriver } from "../../src/lib/drivers/storage.js";
+import { blobUrl, createLocalDriver } from "../../src/lib/drivers/storage.js";
 import { parseTranslations } from "../../src/lib/drivers/translate.js";
 
 afterEach(() => {
@@ -176,5 +176,13 @@ describe("local drivers", () => {
     expect(() => parseTranslations(answer([]), 1)).toThrow();
     expect(() => parseTranslations(answer([" "]), 1)).toThrow();
     expect(() => parseTranslations("{}", 1)).toThrow();
+  });
+});
+
+describe("blobUrl", () => {
+  it("points at the store named in the token", () => {
+    expect(blobUrl("vercel_blob_rw_AbC123_secret", "k.webp")).toBe(
+      "https://AbC123.public.blob.vercel-storage.com/k.webp",
+    );
   });
 });

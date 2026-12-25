@@ -86,6 +86,12 @@ describe("parseEnv", () => {
     ]);
   });
 
+  it("wants the Blob token for the vercel-blob driver", () => {
+    expect(problemsFor({ ...TEST_ENV, STORAGE_DRIVER: "vercel-blob" })).toEqual(
+      [expect.stringMatching(/^BLOB_READ_WRITE_TOKEN:/)],
+    );
+  });
+
   it("refuses a driver that isn't built", () => {
     expect(problemsFor({ ...TEST_ENV, JOB_DRIVER: "cron" })).toEqual([
       expect.stringMatching(/^JOB_DRIVER:/),
