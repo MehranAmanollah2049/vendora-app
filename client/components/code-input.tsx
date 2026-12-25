@@ -149,7 +149,7 @@ export function CodeInput({
           onPaste={(event) => handlePaste(index, event)}
           onFocus={(event) => event.target.select()}
           data-filled={value[index] ? "" : undefined}
-          className="border-badge-border bg-background font-price caret-brand selection:text-foreground data-filled:border-foreground aria-invalid:border-link focus:border-brand focus:ring-brand/12 h-[58px] w-full min-w-0 rounded-xl border text-center text-[22px] font-bold transition-[border-color,box-shadow] duration-200 outline-none selection:bg-transparent focus:ring-3"
+          className="border-badge-border bg-background font-price caret-brand selection:text-foreground data-filled:border-foreground aria-invalid:border-link focus:border-brand focus:ring-brand/12 h-[58px] w-full min-w-0 rounded-xl border text-center text-[28px] font-bold transition-[border-color,box-shadow] duration-200 outline-none selection:bg-transparent focus:ring-3 md:text-[22px]"
         />
       ))}
     </div>
