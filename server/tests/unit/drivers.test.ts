@@ -15,6 +15,7 @@ import {
   createPusherDriver,
   realtime,
 } from "../../src/lib/drivers/realtime.js";
+import { databaseName } from "../../src/db/connect.js";
 import { blobUrl, createLocalDriver } from "../../src/lib/drivers/storage.js";
 import { parseTranslations } from "../../src/lib/drivers/translate.js";
 
@@ -184,5 +185,16 @@ describe("blobUrl", () => {
     expect(blobUrl("vercel_blob_rw_AbC123_secret", "k.webp")).toBe(
       "https://AbC123.public.blob.vercel-storage.com/k.webp",
     );
+  });
+});
+
+describe("databaseName", () => {
+  it("keeps the URI's database, else vendora, and previews apart", () => {
+    expect(databaseName("mongodb://h:1,h:2/shop?replicaSet=rs")).toBe("shop");
+    expect(databaseName("mongodb+srv://u:p@c.net/?retryWrites=true")).toBe(
+      "vendora",
+    );
+    expect(databaseName("mongodb+srv://u:p@c.net")).toBe("vendora");
+    expect(databaseName("mongodb://h/shop", "preview")).toBe("vendora_preview");
   });
 });
