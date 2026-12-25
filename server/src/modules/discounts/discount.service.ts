@@ -36,12 +36,20 @@ export function split(amount: number, parts: number[]): number[] {
   return shares;
 }
 
-/** Checks a code against a cart and works out what it takes off (PRD §4.14).
- * Throws the reason when it can't be used. */
+/** A line a code can count: what is bought, at the price it is bought at. */
+export type CodeLine = { offerId: string; price: number; qty: number };
+
+/** The cart's lines that can be bought. */
+export const cartLines = (cart: PublicCart): CodeLine[] =>
+  cart.shipments.flatMap((s) => s.lines).filter((l) => l.stock > 0);
+
+/** Checks a code against what is bought (a cart's lines, or an unpaid
+ * order's) and works out what it takes off (PRD §4.14). Throws the reason
+ * when it can't be used. */
 export async function discountOf(
   text: string,
   userId: Types.ObjectId,
-  cart: PublicCart,
+  buying: CodeLine[],
   offers: Awaited<ReturnType<typeof offersOf>>,
 ): Promise<Discount> {
   const code = await DiscountCode.findOne({ code: text }).lean();
@@ -61,10 +69,10 @@ export async function discountOf(
   const used = await Redemption.countDocuments({ codeId: code._id, userId });
   if (used >= code.perUserLimit) throw userLimit();
 
-  const lines = cart.shipments
-    .flatMap((s) => s.lines)
-    .filter((l) => l.stock > 0)
-    .map((line) => ({ ...line, ...offers.get(line.offerId)! }));
+  const lines = buying.flatMap((line) => {
+    const found = offers.get(line.offerId);
+    return found ? [{ ...line, ...found }] : [];
+  });
   const { categoryIds, brandIds, platformOnly } = code.scope;
   const inScope = categoryIds?.length
     ? new Set(

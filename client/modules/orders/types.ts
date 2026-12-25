@@ -65,6 +65,8 @@ export type OrderDetail = Order & {
     shipping: number;
     total: number;
   };
+  /** The code on it, if any. */
+  discountCode: string | null;
   /** Gone back to the wallet from it. */
   refunded: number;
   shipments: {

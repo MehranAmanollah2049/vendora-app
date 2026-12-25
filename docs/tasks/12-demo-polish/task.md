@@ -39,4 +39,6 @@ Top categories, in this order:
 
 - [x] **12A.6** `server` `client`: **A photo per color in the panels** (owner, 2026-12-24). Color is the only variant axis that changes the look, so it is the only one that needs its own photo. The seller's new-product wizard asks for a photo for every color its variants use (`POST /seller/products` takes `colorImages`), Add variant asks for one when it brings a new color (`image`), and the admin's product edit can replace or add a color's photo (`PATCH /admin/products/:id` takes `colorImages`). The server sets each variant's `image` from it. PRD §4.1, §4.2, §7.
 
+- [x] `seed`: One photo per color, nothing more (owner, 2026-12-25): the 310 second views are gone (some showed another colorway, the Stanley Quencher's a mint one under green); a product needs 1–30 photos.
+
 **Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only the new catalog, with no missing or badly cut photo and each color showing its own; both apps' checks pass.

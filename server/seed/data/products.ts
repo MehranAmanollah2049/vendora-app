@@ -71,24 +71,21 @@ export const slugOf = (text: string) =>
     .replace(/^-|-$/g, "");
 
 /**
- * File names (without .webp) of a product's images: the cover (its first
- * color), a second view, then a photo of each other color (PRD §4.1.1). The
- * double dash can't appear in a slug, so "AirPods Max" never takes the cover
- * of "AirPods Max 2".
+ * File names (without .webp) of a product's images: one photo per color, the
+ * cover first (its first color), nothing more (owner, 2026-12-25; PRD §4.1.1).
+ * The double dash can't appear in a slug, so "AirPods Max" never takes the
+ * cover of "AirPods Max 2".
  */
 export const imageNames = (e: CatalogEntry) => [
   slugOf(e.title),
-  `${slugOf(e.title)}--2`,
   ...(e.axes.color ?? [])
     .slice(1)
     .map((c) => `${slugOf(e.title)}--${c.replace(/_/g, "-")}`),
 ];
 
 /** The index in `imageNames` of a variant's color photo. */
-const photoOf = (e: CatalogEntry, attrs: Record<string, string>) => {
-  const i = attrs.color ? e.axes.color!.indexOf(attrs.color) : 0;
-  return i > 0 ? i + 1 : 0;
-};
+const photoOf = (e: CatalogEntry, attrs: Record<string, string>) =>
+  attrs.color ? e.axes.color!.indexOf(attrs.color) : 0;
 
 /** Every combination of the axis options, in the catalog's order. */
 function combinations(axes: Record<string, string[]>) {

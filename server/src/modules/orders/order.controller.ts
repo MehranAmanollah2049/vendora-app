@@ -19,6 +19,8 @@ import {
   listMyOrders,
   ORDERS_PER_PAGE,
 } from "./order.service.js";
+import type { DiscountBody } from "../discounts/discount.schemas.js";
+import { setOrderCode } from "./order-code.service.js";
 import { retryPayment, verifyPayment } from "./payment.service.js";
 
 const KEY_HEADER = "Idempotency-Key";
@@ -93,4 +95,12 @@ export const myOrdersController: RequestHandler = async (req, res) => {
       counts,
     },
   });
+};
+
+/** `PUT` puts the body's code on an unpaid order; `DELETE` takes it off. */
+export const orderCodeController: RequestHandler = async (req, res) => {
+  const { id } = req.params as OrderParams;
+  const code = req.method === "PUT" ? (req.body as DiscountBody).code : null;
+  await setOrderCode(authOf(req).user._id, id, code);
+  res.status(204).end();
 };

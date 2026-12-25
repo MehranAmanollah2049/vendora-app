@@ -32,7 +32,7 @@ export const b = plain.find(
 
 export const send = (
   jar: Jar,
-  method: "post" | "patch" | "delete" | "get",
+  method: "post" | "put" | "patch" | "delete" | "get",
   path: string,
   body: object,
   headers: Record<string, string> = {},

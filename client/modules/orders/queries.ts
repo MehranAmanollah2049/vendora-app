@@ -208,6 +208,19 @@ export function useMyOrders(
 
 /** "Pay $X" on an unpaid order: the page to pay it on, or none when it was
  * paid meanwhile or is over. */
+/** Puts a code on an unpaid order, or takes it off with `null` (PRD §7);
+ * done once the order shows it. */
+export function useOrderCode(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string | null) =>
+      code === null
+        ? api.delete(`/orders/${id}/discount`)
+        : api.put(`/orders/${id}/discount`, { code }),
+    onSuccess: () => client.invalidateQueries({ queryKey: orderKeys.all }),
+  });
+}
+
 export function useRetryPayment() {
   const client = useQueryClient();
   return useMutation({

@@ -43,6 +43,7 @@ const ORDER: OrderDetail = {
     country: "IQ",
   },
   totals: { itemsSubtotal: 174_899, discount: 0, shipping: 0, total: 174_899 },
+  discountCode: null,
   refunded: 0,
   shipments: [
     {

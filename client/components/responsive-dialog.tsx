@@ -4,6 +4,7 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useT } from "~/i18n/use-t";
 import {
   createContext,
+  memo,
   useContext,
   type ComponentProps,
   type ReactNode,
@@ -38,6 +39,16 @@ const PhoneContext = createContext(false);
 /** A full-screen phone dialog (PRD §14.4). */
 const FullContext = createContext(false);
 
+/** The dialog's content as it was last open: while it closes, nothing the
+ * page changes (a cleared selection, a reset mode) reaches it, so it leaves
+ * exactly as it was (owner, 2026-12-25). State inside it still updates. */
+const Held = memo(
+  function Held({ children }: { open: boolean; children: ReactNode }) {
+    return children;
+  },
+  (_, next) => !next.open,
+);
+
 export function ResponsiveDialog({
   open,
   onOpenChange,
@@ -65,7 +76,7 @@ export function ResponsiveDialog({
           onOpenChangeComplete={onOpenChangeComplete}
           {...(phone && { showSwipeHandle: !full })}
         >
-          {children}
+          <Held open={open}>{children}</Held>
         </Root>
       </FullContext.Provider>
     </PhoneContext.Provider>

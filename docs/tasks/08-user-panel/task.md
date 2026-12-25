@@ -58,6 +58,9 @@ Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
 - [x] **8D.1** `server`: `GET /me/orders/:id` (built as fields added to `GET /orders/:id`, which the result page already used), cancel shipment (paid / checking) with refund to the wallet (§4.12), pay an unpaid order again.
 - [x] **8D.2** `client`: Shipment cards with the 4-step stepper and times, tracking row with copy (from sending), cancel dialog with reason, address and payment blocks, live updates.
 
+- [x] `server` + `client`: A discount code on an unpaid order (owner, 2026-12-25): `PUT`/`DELETE /orders/:id/discount`, the "Discount code" panel on the order page; the unpaid timers' digits roll, on the order page and the Orders cards.
+- [x] `client`: Every dialog keeps its content as it was while it closes (owner, 2026-12-25): `ResponsiveDialog` holds it until it is gone.
+
 **Done when:** cancelling refunds the wallet and updates the page live.
 
 - [ ] **8D.4** `client`: Shipment items have no color dot: shipments keep only `variantLabel`, not the variant's hex. Snapshot `hex` at checkout if the owner wants the dot.

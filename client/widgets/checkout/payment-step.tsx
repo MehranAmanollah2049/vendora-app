@@ -97,7 +97,14 @@ export function PaymentStep({
           {discount.data ? (
             <Applied discount={discount.data} onRemove={() => onCode(null)} />
           ) : (
-            <CodeForm code={code} onCode={onCode} discount={discount} />
+            <CodeForm
+              code={code}
+              busy={discount.isFetching}
+              error={discount.error}
+              onApply={(typed) =>
+                typed === code ? void discount.refetch() : onCode(typed)
+              }
+            />
           )}
         </Swap>
       </section>
@@ -249,11 +256,20 @@ function Method({
   );
 }
 
-function CodeForm({
+/** A code to type and Apply, with why it can't be used; also on an unpaid
+ * order's page. */
+export function CodeForm({
   code,
-  onCode,
-  discount: { error, isFetching, refetch },
-}: Pick<Parameters<typeof PaymentStep>[0], "code" | "onCode" | "discount">) {
+  busy: isFetching,
+  error,
+  onApply,
+}: {
+  /** The code tried last. */
+  code: string | null;
+  busy: boolean;
+  error: Error | null;
+  onApply: (code: string) => void;
+}) {
   const t = useT("checkout.pay");
   const reasonOf = useCodeError();
   const [text, setText] = useState(code ?? "");
@@ -276,8 +292,7 @@ function CodeForm({
         setEmpty(!typed);
         setEdited(false);
         if (!typed) return;
-        if (typed === code) void refetch();
-        else onCode(typed);
+        onApply(typed);
       }}
     >
       <div className="flex gap-2">
@@ -328,6 +343,9 @@ function useCodeError() {
         return t("userLimit");
       case "CODE_NO_ELIGIBLE_ITEMS":
         return t("noItems");
+      // An unpaid order's page took a payment meanwhile.
+      case "PAYMENT_STARTED":
+        return t("paying");
       case "CODE_MIN_SUBTOTAL":
         return t("minSubtotal", {
           amount: formatMoney(Number(error.details?.missing), locale),

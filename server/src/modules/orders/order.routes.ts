@@ -5,6 +5,7 @@ import { noStore } from "../../middleware/no-store.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
 import { requireVerified } from "../../middleware/require-verified.js";
 import { validate } from "../../middleware/validate.js";
+import { discountBody } from "../discounts/discount.schemas.js";
 import {
   activeOrdersController,
   cancelOrderController,
@@ -12,6 +13,7 @@ import {
   checkoutController,
   getOrderController,
   myOrdersController,
+  orderCodeController,
   retryPaymentController,
   verifyPaymentController,
 } from "./order.controller.js";
@@ -61,6 +63,27 @@ orderRoutes.post(
   requireVerified(),
   verifications,
   retryPaymentController,
+);
+
+// The cart's code check shares its limit: codes can't be guessed here instead.
+const codes = rateLimit(
+  { name: "discount:user", limit: 60, windowSeconds: 15 * 60 },
+  (req) => authOf(req).user._id.toHexString(),
+);
+orderRoutes.put(
+  "/orders/:id/discount",
+  noStore,
+  authenticate,
+  validate({ params: orderParams, body: discountBody }),
+  codes,
+  orderCodeController,
+);
+orderRoutes.delete(
+  "/orders/:id/discount",
+  noStore,
+  authenticate,
+  validate({ params: orderParams }),
+  orderCodeController,
 );
 
 orderRoutes.get(

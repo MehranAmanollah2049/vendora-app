@@ -18,6 +18,7 @@ import { memo, useEffect, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { MoreLink } from "~/components/more-link";
+import { RollingText } from "~/components/rolling-text";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { useNow } from "~/hooks/use-now";
 import { Link } from "~/i18n/navigation";
@@ -116,7 +117,7 @@ function HoldLine({ expiresAt }: { expiresAt: string }) {
         {t.rich("payWithin", {
           b: () => (
             <b className="tabular-nums" dir="ltr">
-              {time}
+              <RollingText text={time} />
             </b>
           ),
         })}
