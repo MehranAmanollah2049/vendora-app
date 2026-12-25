@@ -197,6 +197,8 @@ describe("the check before sensitive actions", () => {
       details: { methods: ["app", "recovery"] },
     });
     await call(jar, "patch", "/me").send({ locale: "fa" }).expect(200);
+    // Signing other devices out is checked too (owner, 2026-12-25).
+    await call(jar, "post", "/auth/logout-all").expect(403);
     await call(jar, "post", "/wallet/deposits")
       .set("Idempotency-Key", randomUUID())
       .send({ amount: 2500 })

@@ -764,6 +764,7 @@ function PasswordDialog({
 
 function SessionsPanel() {
   const t = useT("account.profile");
+  const ensure = useEnsureVerified();
   const sessions = useSessions();
   const data = sessions.data;
   const [confirming, setConfirming] = useState(false);
@@ -778,7 +779,7 @@ function SessionsPanel() {
               variant="danger"
               size="sm"
               className="shrink-0"
-              onClick={() => setConfirming(true)}
+              onClick={async () => (await ensure()) && setConfirming(true)}
             >
               {t("outOthersOk")}
             </Button>
@@ -821,6 +822,7 @@ function SessionsPanel() {
 
 function SessionRow({ session }: { session: MySession }) {
   const t = useT("account.profile");
+  const ensure = useEnsureVerified();
   const errorText = useErrorText();
   const timeAgo = useTimeAgo();
   const end = useEndSession();
@@ -858,8 +860,9 @@ function SessionRow({ session }: { session: MySession }) {
           size="sm"
           className={ACTION}
           loading={end.isPending}
-          onClick={() =>
+          onClick={async () =>
             !end.isPending &&
+            (await ensure()) &&
             end.mutate(session.id, {
               onSuccess: () =>
                 toast.success(t("signedOutOf", { device: session.device })),
