@@ -1851,7 +1851,8 @@
         "usedUp": "This code has been used up",
         "userLimit": "You've already used this code",
         "noItems": "None of your items qualify for this code",
-        "minSubtotal": "Add {amount} more to use this code"
+        "minSubtotal": "Add {amount} more to use this code",
+        "paying": "This order is being paid already."
       },
       "details": "Order details",
       "shipments": "{count, plural, one {<n></n> shipment} other {<n></n> shipments}}",

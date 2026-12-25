@@ -1851,7 +1851,8 @@
         "usedUp": "نفد هذا الرمز",
         "userLimit": "سبق أن استخدمت هذا الرمز",
         "noItems": "لا يشمل هذا الرمز منتجاتك",
-        "minSubtotal": "أضف {amount} لاستخدام هذا الرمز"
+        "minSubtotal": "أضف {amount} لاستخدام هذا الرمز",
+        "paying": "دفع هذا الطلب جارٍ بالفعل."
       },
       "details": "تفاصيل الطلب",
       "shipments": "{count, plural, one {شحنة واحدة} two {شحنتان} few {<n></n> شحنات} other {<n></n> شحنة}}",

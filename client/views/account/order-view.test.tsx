@@ -80,6 +80,7 @@ beforeEach(() => {
       shipping: 998,
       total: 10_998,
     },
+    discountCode: null,
     refunded: 0,
     shipments: [
       shipment("a", "checking"),
@@ -93,6 +94,17 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       const path = new URL(url, "http://x").pathname;
       if (path.endsWith("/countries")) return Response.json({ data: [] });
+      if (path.endsWith("/discount")) {
+        const body = init?.body ? JSON.parse(String(init.body)) : null;
+        sent.push({ path: `${init?.method} ${path}`, body });
+        const code = (body as { code?: string } | null)?.code ?? null;
+        order = {
+          ...order,
+          discountCode: code,
+          totals: { ...order.totals, discount: code ? 1_000 : 0 },
+        };
+        return new Response(null, { status: 204 });
+      }
       if (path.endsWith("/cancel")) {
         sent.push({ path, body: JSON.parse(String(init?.body)) });
         order = {
@@ -182,4 +194,30 @@ it("offers Pay and Cancel while unpaid, and no shipment cancel", async () => {
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Cancel shipment" })).toBeNull();
   expect(screen.getByText("Not paid yet")).toBeTruthy();
+});
+
+it("puts a discount code on an unpaid order and takes it off", async () => {
+  order = {
+    ...order,
+    status: "pending_payment",
+    paidAt: null,
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    shipments: [shipment("a", "awaiting_payment", { history: [] })],
+  };
+  show();
+  const panel = await screen.findByRole("region", { name: "Discount code" });
+  await userEvent.type(
+    within(panel).getByRole("textbox", { name: "Discount code" }),
+    "save10",
+  );
+  await userEvent.click(within(panel).getByRole("button", { name: "Apply" }));
+  expect(await within(panel).findByText(/SAVE10 applied/)).toBeTruthy();
+  await userEvent.click(
+    within(panel).getByRole("button", { name: "Remove code" }),
+  );
+  await within(panel).findByRole("button", { name: "Apply" });
+  expect(sent).toEqual([
+    { path: "PUT /api/v1/orders/o1/discount", body: { code: "SAVE10" } },
+    { path: "DELETE /api/v1/orders/o1/discount", body: null },
+  ]);
 });

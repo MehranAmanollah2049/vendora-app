@@ -3,7 +3,9 @@
 import { RadioGroup } from "@base-ui/react/radio-group";
 import {
   ArrowLeft01Icon,
+  Cancel01Icon,
   CancelCircleIcon,
+  CheckmarkCircle02Icon,
   Copy01Icon,
   CreditCardIcon,
   HourglassIcon,
@@ -23,6 +25,7 @@ import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { RadioRow } from "~/components/filter-controls";
 import { MoreLink } from "~/components/more-link";
+import { RollingText } from "~/components/rolling-text";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -57,6 +60,7 @@ import {
   useCancelOrder,
   useCancelShipment,
   useOrder,
+  useOrderCode,
   useRetryPayment,
 } from "~/modules/orders/queries";
 import {
@@ -70,6 +74,7 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
+import { CodeForm } from "~/widgets/checkout/payment-step";
 import { SellerLogo } from "~/widgets/product-page/parts";
 
 type Shipment = OrderDetail["shipments"][number];
@@ -172,6 +177,9 @@ export function OrderView({ id }: { id: string }) {
               <aside className="flex flex-col md:sticky md:top-6 md:gap-4">
                 <AddressPanel order={order} />
                 <PaymentPanel order={order} />
+                {order.status === "pending_payment" && (
+                  <CodePanel order={order} />
+                )}
                 <SummaryPanel order={order} />
               </aside>
             </div>
@@ -257,7 +265,7 @@ function PayBanner({
           {t.rich("payText", {
             b: () => (
               <b className="text-foreground tabular-nums" dir="ltr">
-                {time}
+                <RollingText text={time} />
               </b>
             ),
           })}
@@ -525,6 +533,49 @@ function PaymentPanel({ order }: { order: OrderDetail }) {
           {t("cardNote")}
         </p>
       )}
+    </SidePanel>
+  );
+}
+
+/** Unpaid: a discount code can still go on, or come off (owner, 2026-12-25);
+ * the total and the Pay button follow. */
+function CodePanel({ order }: { order: OrderDetail }) {
+  const t = useT("checkout.pay");
+  const set = useOrderCode(order.id);
+  const applied = order.discountCode;
+  return (
+    <SidePanel title={t("code")}>
+      <Swap id={applied ? "applied" : "form"}>
+        {applied ? (
+          <div role="status" className="flex min-h-11 items-center gap-2.5">
+            <Icon icon={CheckmarkCircle02Icon} className="text-ok" />
+            <p className="min-w-0 flex-1 text-sm font-semibold">
+              {t.rich("applied", {
+                code: applied,
+                n: () => (
+                  <AnimatedNumber value={-order.totals.discount} money />
+                ),
+              })}
+            </p>
+            <Button
+              variant="icon"
+              aria-label={t("removeCode")}
+              loading={set.isPending}
+              onClick={() => !set.isPending && set.mutate(null)}
+              className="text-muted-foreground -me-2.5"
+            >
+              <Icon icon={Cancel01Icon} size={16} />
+            </Button>
+          </div>
+        ) : (
+          <CodeForm
+            code={set.variables ?? null}
+            busy={set.isPending}
+            error={set.error}
+            onApply={(code) => set.mutate(code)}
+          />
+        )}
+      </Swap>
     </SidePanel>
   );
 }
