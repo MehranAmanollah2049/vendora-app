@@ -86,6 +86,9 @@ export function PostMenu({
   const remove = kind === "review" ? removeReview : removePost;
   const [popover, setPopover] = useState(false);
   const [step, setStep] = useState<"menu" | "confirm" | null>(null);
+  // The last step stays on screen while the sheet closes.
+  const [shownStep, setShownStep] = useState(step);
+  if (step && step !== shownStep) setShownStep(step);
   const [editing, setEditing] = useState(false);
 
   const trigger = {
@@ -155,7 +158,7 @@ export function PostMenu({
         }}
       >
         <ResponsiveDialogContent>
-          {step === "menu" ? (
+          {(step ?? shownStep) === "menu" ? (
             <>
               <ResponsiveDialogHeader title={copy.own} />
               <ResponsiveDialogBody className="gap-0 px-3 pb-5">
