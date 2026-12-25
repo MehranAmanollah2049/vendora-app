@@ -4,6 +4,7 @@ import { FaceIdIcon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Collapse } from "~/components/collapse";
 import { useRouter } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
@@ -65,17 +66,22 @@ export function PasskeyButton({ autofill = false }: { autofill?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autofill]);
 
-  if (!supported) return null;
+  // The browser answers after the first paint: the button opens smoothly
+  // instead of pushing the form (PRD §14.1).
   return (
-    <Button
-      type="button"
-      variant="secondary"
-      className="w-full"
-      loading={busy}
-      icon={<Icon icon={FaceIdIcon} size={18} />}
-      onClick={() => !busy && void run(false)}
-    >
-      {t("signIn")}
-    </Button>
+    <Collapse show={!!supported}>
+      <div className="pb-2.5">
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          loading={busy}
+          icon={<Icon icon={FaceIdIcon} size={18} />}
+          onClick={() => !busy && void run(false)}
+        >
+          {t("signIn")}
+        </Button>
+      </div>
+    </Collapse>
   );
 }
