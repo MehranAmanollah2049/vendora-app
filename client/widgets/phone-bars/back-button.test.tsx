@@ -7,10 +7,8 @@ import en from "~/messages/en.json";
 
 import { BackButton } from "./back-button";
 
-const back = vi.hoisted(() => vi.fn<() => void>());
 const follow = vi.hoisted(() => vi.fn<(href: string) => void>());
 vi.mock("~/i18n/navigation", () => ({
-  useRouter: () => ({ back }),
   Link: ({ href, onClick, ...props }: React.ComponentProps<"a">) => (
     <a
       href={href}
@@ -24,13 +22,19 @@ vi.mock("~/i18n/navigation", () => ({
   ),
 }));
 
+const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
+
 beforeEach(() => {
-  back.mockClear();
+  go.mockClear();
   follow.mockClear();
 });
 
 /** Taps it on `path`, after `before`. */
-async function tap(before: string[], path = "/brands/nike") {
+async function tap(
+  before: string[],
+  path = "/brands/nike",
+  to?: (path: string) => boolean,
+) {
   window.history.replaceState(null, "", path);
   const entries = [...before, path].map((url) => ({
     url: window.location.origin + url,
@@ -41,7 +45,7 @@ async function tap(before: string[], path = "/brands/nike") {
   });
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <BackButton href="/brands" />
+      <BackButton href="/brands" to={to} />
     </NextIntlClientProvider>,
   );
   await userEvent.click(screen.getByRole("link", { name: "Back" }));
@@ -49,7 +53,7 @@ async function tap(before: string[], path = "/brands/nike") {
 
 it("goes to the page the visitor came from", async () => {
   await tap(["/", "/products?q=nike"]);
-  expect(back).toHaveBeenCalledOnce();
+  expect(go).toHaveBeenCalledExactlyOnceWith(-1);
   expect(follow).not.toHaveBeenCalled();
 });
 
@@ -59,10 +63,22 @@ it.each([
 ])("goes to the page above: %s", async (_, before) => {
   await tap(before);
   expect(follow).toHaveBeenCalledExactlyOnceWith("/brands");
-  expect(back).not.toHaveBeenCalled();
+  expect(go).not.toHaveBeenCalled();
 });
 
 it("goes back between the sign-in pages", async () => {
   await tap(["/login"], "/forgot-password");
-  expect(back).toHaveBeenCalledOnce();
+  expect(go).toHaveBeenCalledExactlyOnceWith(-1);
+});
+
+it("goes back past the pages `to` skips", async () => {
+  const notProduct = (path: string) => !path.startsWith("/p/");
+  await tap(["/fa/products?q=nike", "/fa/p/1/a"], "/fa/p/2/b", notProduct);
+  expect(go).toHaveBeenCalledExactlyOnceWith(-2);
+});
+
+it("goes to `href` when no earlier page fits", async () => {
+  await tap(["/checkout?step=payment"], "/checkout", (p) => p === "/cart");
+  expect(follow).toHaveBeenCalledExactlyOnceWith("/brands");
+  expect(go).not.toHaveBeenCalled();
 });

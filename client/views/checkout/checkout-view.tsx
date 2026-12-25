@@ -332,7 +332,8 @@ function Header({ step }: { step: Exclude<Step, "cart"> }) {
   return (
     <CheckoutHeader step={step}>
       <div className="flex h-14 items-center gap-1 ps-1 pe-2 md:hidden">
-        <BackButton href={BACK[step]} />
+        {/* Always the step before, even after jumping steps with the step bar. */}
+        <BackButton href={BACK[step]} to={(path) => path === BACK[step]} />
         <h1 className="text-xl font-bold">{t(`cart.steps.${step}`)}</h1>
         <div className="ms-auto flex">
           <LanguageAndBell />
