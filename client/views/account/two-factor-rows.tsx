@@ -92,10 +92,15 @@ type Open = "tfa" | "off" | "passkeys" | "add" | "rename" | "remove";
 type TfaStep = "manage" | "setup" | "codes";
 
 /** The "On" mark, like the email row's "Verified". */
-function OnBadge() {
+function OnBadge({ className }: { className?: string }) {
   const t = useT("account.twoFactor");
   return (
-    <span className="text-ok inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
+    <span
+      className={cn(
+        "text-ok inline-flex shrink-0 items-center gap-1 text-xs font-semibold",
+        className,
+      )}
+    >
       <Icon icon={Tick02Icon} size={14} />
       {t("on")}
     </span>
@@ -167,7 +172,8 @@ export function TwoFactorRows({ security }: { security: Security }) {
         title={
           <>
             {t("app")}
-            {on && <OnBadge />}
+            {/* Phones say "On" in the line under it instead. */}
+            {on && <OnBadge className="max-md:hidden" />}
           </>
         }
         action={
