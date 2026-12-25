@@ -1,9 +1,9 @@
 # Phase 12: Demo data and polish
 
-> **Goal:** the demo runs on Digikala's catalog and every loading state uses Skullet.
+> **Goal:** the demo runs on Digikala's catalog.
 > **PRD:** §18.3, §14.
 
-> **Note (owner, 2026-12-24): phase compacted to two tasks.** The demo activity seed, the translations pass and the design, motion and accessibility pass (§4.20, §14.1, §14.4, §18.2) are planned after 12A lands, on the new products.
+> **Note (owner, 2026-12-24): phase compacted to one task.** (12B, Skullet skeletons, was tried and not approved, 2026-12-25.) The demo activity seed, the translations pass and the design, motion and accessibility pass (§4.20, §14.1, §14.4, §18.2) are planned after 12A lands, on the new products.
 
 ---
 
@@ -40,19 +40,3 @@ Top categories, in this order:
 - [x] **12A.6** `server` `client`: **A photo per color in the panels** (owner, 2026-12-24). Color is the only variant axis that changes the look, so it is the only one that needs its own photo. The seller's new-product wizard asks for a photo for every color its variants use (`POST /seller/products` takes `colorImages`), Add variant asks for one when it brings a new color (`image`), and the admin's product edit can replace or add a color's photo (`PATCH /admin/products/:id` takes `colorImages`). The server sets each variant's `image` from it. PRD §4.1, §4.2, §7.
 
 **Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only the new catalog, with no missing or badly cut photo and each color showing its own; both apps' checks pass.
-
----
-
-## Task 12B: Skullet skeletons
-
-Branch `feat/12b-skullet` · PR `Replace every skeleton with Skullet`
-
-Owner request, 2026-12-24. **Client only, loading states only: no change to data, API or layout of loaded content.** Replace every hand-made skeleton in the app with [Skullet](https://skullet.lochie.me/) (`skullet`, `skullet/react`), which measures the real content and draws a matching skeleton.
-
-- [ ] **12B.1** `client`: Add `skullet`; set up `SkulletProvider` (theme from the design tokens, light and dark, CSP nonce) and its styles. Every skeleton uses the **sweep** effect, set once in the provider, never per component.
-- [ ] **12B.2** `client`: Replace every existing skeleton (storefront, user, seller and admin panels; desktop and phone) with `Skeleton` / `SkeletonSuspense` and a sample for each; delete the old skeleton components once unused.
-- [ ] **12B.3** `client`: Check reduced motion, RTL, and that loaded content doesn't jump when the skeleton goes away.
-
-> **Note (owner, 2026-12-24): this is a trial.** Open the PR and send the owner the preview to judge. If the owner approves it, the PR is merged as usual. If the owner doesn't approve it, cancel the task: close the PR without merging, delete the branch, and leave `main` exactly as before (old skeletons kept, no `skullet` dependency); mark 12B here as cancelled.
-
-**Done when:** no hand-made skeleton is left, every loading state uses Skullet, the client's checks pass, and the owner has approved (or the task is cancelled and reverted as in the note).
