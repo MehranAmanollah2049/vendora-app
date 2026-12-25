@@ -65,8 +65,7 @@ function render(email: Layout): Email {
 .em-top{padding:18px 20px !important}
 .em-body{padding:24px 20px !important}
 .em-title{font-size:22px !important}
-.em-digit{width:38px !important;height:50px !important;font-size:22px !important}
-.em-gap{width:4px !important}
+.em-code{font-size:28px !important;letter-spacing:6px !important}
 .em-btn{display:block !important;text-align:center}
 }
 </style>
@@ -377,10 +376,6 @@ export function accountExistsEmail(locale: Locale): Email {
 
 function codeEmail(copy: Copy[Locale], code: string, locale: Locale): Email {
   const shown = localizeDigits(code, locale);
-  const digit = (d: string) =>
-    `<td class="em-digit" align="center" style="width:44px;height:56px;background:#FFFFFF;border:1px solid #E2E3E6;border-radius:10px;font-size:24px;font-weight:700">${d}</td>`;
-  const digits = [...shown].map(digit);
-  const gap = `<td class="em-gap" style="width:10px"></td>`;
 
   return render({
     locale,
@@ -388,7 +383,9 @@ function codeEmail(copy: Copy[Locale], code: string, locale: Locale): Email {
     title: copy.title,
     lead: copy.lead,
     // Digits read left to right in every locale.
-    html: `<table role="presentation" dir="ltr" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;background:#F6F6F7;border-radius:12px"><tr><td align="center" style="padding:12px 0"><table role="presentation" cellpadding="0" cellspacing="8" style="border-collapse:separate"><tr>${digits.slice(0, 3).join("")}${gap}${digits.slice(3).join("")}</tr></table></td></tr></table>
+    // One text run, not a box per digit, so a tap or double-click copies all
+    // six and mail apps can offer "Copy code".
+    html: `<p dir="ltr" class="em-code" style="margin:0 0 16px;padding:18px 0;background:#F6F6F7;border-radius:12px;text-align:center;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:8px;color:#0F1012;user-select:all;-webkit-user-select:all">${shown}</p>
 <p style="${SMALL}">${escapeHtml(copy.fine)}</p>`,
     text: `${shown}\n\n${copy.fine}`,
     why: copy.why,
