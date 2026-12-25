@@ -26,6 +26,7 @@ import {
 } from "~/components/responsive-dialog";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
+import { TabCount } from "~/components/tab-count";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { Link } from "~/i18n/navigation";
@@ -233,9 +234,9 @@ function TabButton({ value, count }: { value: Tab; count?: number }) {
       {count === undefined ? (
         <span className="skeleton size-[18px] shrink-0 rounded-full md:size-5" />
       ) : (
-        <AnimatedNumber
-          value={count}
-          className="pill-center bg-muted text-badge-text group-data-active:bg-primary group-data-active:text-primary-foreground h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold transition-colors duration-200 md:h-5 md:min-w-5 md:px-1.5"
+        <TabCount
+          count={count}
+          className="group-data-active:bg-primary group-data-active:text-primary-foreground transition-colors duration-200"
         />
       )}
     </TabsTrigger>

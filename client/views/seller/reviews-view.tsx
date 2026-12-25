@@ -21,7 +21,6 @@ import {
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { RadioRow } from "~/components/filter-controls";
 import { Glide } from "~/components/glide";
@@ -35,6 +34,7 @@ import {
 import { ResponsiveSelect } from "~/components/responsive-select";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
+import { TabCount } from "~/components/tab-count";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import type { Locale } from "~/i18n/routing";
@@ -405,10 +405,7 @@ function TabButton({
       {count === undefined ? (
         <span className="skeleton size-[18px] shrink-0 rounded-full md:size-5" />
       ) : (
-        <AnimatedNumber
-          value={count}
-          className="pill-center bg-muted text-badge-text h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold md:h-5 md:min-w-5 md:px-1.5"
-        />
+        <TabCount count={count} />
       )}
     </TabsTrigger>
   );

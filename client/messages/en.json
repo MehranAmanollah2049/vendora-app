@@ -1284,6 +1284,10 @@
         "cancelled": {
           "title": "A shipment of order {number} was cancelled",
           "body": "The store cancelled it. Your money is back in your wallet."
+        },
+        "buyer_cancelled": {
+          "title": "The buyer cancelled a shipment",
+          "body": "Order {number}: the items are back in stock."
         }
       },
       "email": {
@@ -1382,6 +1386,22 @@
         "removed": {
           "title": "Passkey removed: {name}",
           "body": "It can't sign in any more. Not you? Change your password."
+        }
+      },
+      "store": {
+        "suspended": {
+          "title": "Your store is suspended",
+          "body": "{reason}"
+        },
+        "activated": {
+          "title": "Your store is active again",
+          "body": "Your offers are back on sale."
+        }
+      },
+      "wallet": {
+        "topped_up": {
+          "title": "{amount, number, ::currency/USD .00/w} added to your wallet",
+          "body": "Your top-up is ready to spend."
         }
       }
     }
@@ -2765,7 +2785,8 @@
         "city": "Enter a city",
         "line1": "Enter the street address"
       }
-    }
+    },
+    "suspendedNote": "Your store is suspended: your offers are hidden and the panel is read-only."
   },
   "l10n": {
     "translateAll": "Translate all",
