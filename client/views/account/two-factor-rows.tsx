@@ -780,21 +780,26 @@ function PasskeysDialog({
                       : t("notUsed")}
                   </span>
                 </span>
-                <Button
-                  variant="icon"
-                  aria-label={t("renameOne", { name: passkey.name })}
-                  onClick={() => onRename(passkey)}
-                >
-                  <Icon icon={PencilEdit02Icon} size={18} />
-                </Button>
-                <Button
-                  variant="icon"
-                  className="-ms-2"
-                  aria-label={t("removeOne", { name: passkey.name })}
-                  onClick={() => onRemove(passkey)}
-                >
-                  <Icon icon={Delete02Icon} size={18} />
-                </Button>
+                {/* One tight pair: no row gap between them, and the 44px tap
+                    areas overlap a little so the icons sit close (owner,
+                    2026-12-25). */}
+                <span className="flex shrink-0">
+                  <Button
+                    variant="icon"
+                    aria-label={t("renameOne", { name: passkey.name })}
+                    onClick={() => onRename(passkey)}
+                  >
+                    <Icon icon={PencilEdit02Icon} size={18} />
+                  </Button>
+                  <Button
+                    variant="icon"
+                    className="-ms-2.5"
+                    aria-label={t("removeOne", { name: passkey.name })}
+                    onClick={() => onRemove(passkey)}
+                  >
+                    <Icon icon={Delete02Icon} size={18} />
+                  </Button>
+                </span>
               </div>
             ))}
             {list.length === 0 && (
