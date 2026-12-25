@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import {
   useEffect,
   useRef,
+  useState,
   type ChangeEvent,
   type ClipboardEvent,
   type KeyboardEvent,
@@ -17,14 +18,19 @@ import { cn } from "~/lib/utils";
 
 export const CODE_LENGTH = 6;
 
-/** A digit slides this far toward the box's clipped edge; entering and
- * leaving move the same way (owner, 2026-12-25). */
-const SLIDE = 26;
-/** It fades as it slides, gone by the edge. Opacity here is the owner's
- * choice (2026-12-25), an exception to the no-fade rule of §14.1. */
-const FADE = [1, 0.5, 0];
-const PATH = [0, -SLIDE * 0.5, -SLIDE];
-const MOTION = { duration: 0.32, ease: [0.25, 1, 0.5, 1] } as const;
+/** Each digit's text, drawn over its box (the input keeps the value). */
+const DIGIT =
+  "font-price text-foreground pointer-events-none absolute inset-0 grid place-items-center font-bold";
+
+/** What the boxes show: per box, a turn that changes whenever its digit
+ * does (so its layer restarts its CSS animation), when a pasted digit starts,
+ * and the digits on their way out. */
+type Shown = {
+  value: string;
+  turn: number[];
+  delay: number[];
+  leaving: { id: number; index: number; digit: string }[];
+};
 
 /** Digits of any set (Persian, Arabic-Indic) as ASCII; the rest dropped. */
 const onlyDigits = (text: string) => toAsciiDigits(text).replace(/\D/g, "");
@@ -62,8 +68,6 @@ export function CodeInput({
   const reduce = useReducedMotion();
   const group = useRef<HTMLDivElement>(null);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
-  const digits = useRef<(HTMLSpanElement | null)[]>([]);
-  const ghosts = useRef<(HTMLSpanElement | null)[]>([]);
 
   const focus = (index: number) => {
     const box = boxes.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))];
@@ -83,40 +87,40 @@ export function CodeInput({
     return () => controls.complete();
   }, [shake, reduce]);
 
-  // A new digit rises into its box from the bottom, fading in, and a
-  // removed one leaves through the top (owner, 2026-12-25, from their
-  // recording); a pasted code runs across the boxes. Each move plays out on
-  // its own, so holding Backspace sends every digit up in turn.
-  const shown = useRef(value);
-  const leaving = useRef(0);
-  useEffect(() => {
-    const before = shown.current;
-    shown.current = value;
-    if (reduce) return;
+  // A new digit rises into its box out of a blur and a removed one blurs
+  // away upward (owner, 2026-12-25, from their recording). CSS animations
+  // (`code-digit-in` / `code-digit-out`, globals.css), so phones run them off
+  // the main thread: a digit's layer is new each time it changes, and a
+  // leaving digit removes itself when its animation ends.
+  const [shown, setShown] = useState<Shown>(() => ({
+    value,
+    turn: Array<number>(CODE_LENGTH).fill(0),
+    delay: Array<number>(CODE_LENGTH).fill(0),
+    leaving: [],
+  }));
+  if (shown.value !== value) {
+    const turn = [...shown.turn];
+    const delay = Array<number>(CODE_LENGTH).fill(0);
+    const leaving = [...shown.leaving];
     let order = 0;
+    let id = leaving.reduce(
+      (top, l) => Math.max(top, l.id),
+      shown.turn.reduce((x, y) => x + y, 0),
+    );
     for (let index = 0; index < CODE_LENGTH; index++) {
-      // The old digit leaves on its own layer, under the box's clip.
-      const ghost = ghosts.current[index];
-      if (ghost && before[index] && before[index] !== value[index]) {
-        const turn = String(++leaving.current);
-        ghost.dataset.turn = turn;
-        ghost.textContent = localizeDigits(before[index], locale);
-        void animate(ghost, { opacity: FADE, y: PATH }, MOTION).then(() => {
-          // A newer digit may be leaving this box by now: leave it be.
-          if (ghost.dataset.turn === turn) ghost.textContent = "";
-        });
+      if (value[index] === shown.value[index]) continue;
+      const old = shown.value[index];
+      if (old) leaving.push({ id: ++id, index, digit: old });
+      if (value[index]) {
+        turn[index]! += 1;
+        // A pasted code runs across the boxes.
+        delay[index] = order++ * 30;
       }
-      const digit = digits.current[index];
-      if (!digit || !value[index] || value[index] === before[index]) continue;
-      animate(
-        digit,
-        { opacity: [...FADE].reverse(), y: PATH.map((y) => -y).reverse() },
-        { ...MOTION, delay: order++ * 0.04 },
-      );
     }
-    // `locale` only spells the digits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, reduce]);
+    setShown({ value, turn, delay, leaving });
+  }
+  const gone = (id: number) =>
+    setShown((s) => ({ ...s, leaving: s.leaving.filter((l) => l.id !== id) }));
 
   /** Puts `digits` in from box `index` on, keeping the boxes before it. */
   const fill = (index: number, digits: string) => {
@@ -169,6 +173,7 @@ export function CodeInput({
     if (digits && !readOnly) fill(index, digits);
   };
 
+  const size = compact ? "text-xl" : "text-[28px] md:text-[22px]";
   return (
     <div
       ref={group}
@@ -204,33 +209,39 @@ export function CodeInput({
             data-filled={value[index] ? "" : undefined}
             className={cn(
               "border-badge-border bg-background font-price data-filled:border-foreground aria-invalid:border-link focus:border-brand w-full min-w-0 rounded-xl border text-center font-bold text-transparent caret-transparent transition-[border-color] duration-200 outline-none selection:bg-transparent selection:text-transparent",
-              compact ? "h-12 text-xl" : "h-[58px] text-[28px] md:text-[22px]",
+              compact ? "h-12" : "h-[58px]",
+              size,
             )}
           />
           {/* The digit drawn over the box, so it can animate; the input keeps
             the value for typing, paste and autofill. */}
-          <span
-            aria-hidden
-            ref={(element) => {
-              digits.current[index] = element;
-            }}
-            className={cn(
-              "font-price text-foreground pointer-events-none absolute inset-0 grid place-items-center font-bold",
-              compact ? "text-xl" : "text-[28px] md:text-[22px]",
-            )}
-          >
-            {localizeDigits(value[index] ?? "", locale)}
-          </span>
-          <span
-            aria-hidden
-            ref={(element) => {
-              ghosts.current[index] = element;
-            }}
-            className={cn(
-              "font-price text-foreground pointer-events-none absolute inset-0 grid place-items-center font-bold",
-              compact ? "text-xl" : "text-[28px] md:text-[22px]",
-            )}
-          />
+          {shown.leaving
+            .filter((l) => l.index === index)
+            .map((l) => (
+              <span
+                key={`out-${l.id}`}
+                aria-hidden
+                onAnimationEnd={() => gone(l.id)}
+                className={cn(DIGIT, size, "code-digit-out")}
+              >
+                {localizeDigits(l.digit, locale)}
+              </span>
+            ))}
+          {value[index] && (
+            <span
+              key={`in-${shown.turn[index]}`}
+              aria-hidden
+              style={{ animationDelay: `${shown.delay[index]}ms` }}
+              className={cn(
+                DIGIT,
+                size,
+                // Not on the first paint: only a digit that just came.
+                shown.turn[index]! > 0 && "code-digit-in",
+              )}
+            >
+              {localizeDigits(value[index], locale)}
+            </span>
+          )}
         </div>
       ))}
     </div>
