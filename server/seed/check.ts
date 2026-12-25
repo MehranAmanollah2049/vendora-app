@@ -111,8 +111,17 @@ function fits(def: AttributeDef, value: unknown): boolean {
   }
 }
 
+type ProductRules = Pick<DemoData, "categories" | "brands" | "variants"> & {
+  products: Omit<DemoData["products"][number], "status" | "createdBy">[];
+};
+
 /** Specs and variants follow their leaf category's attributes (task 0G.5). */
-function checkProducts({ categories, brands, products, variants }: DemoData) {
+function checkProducts({
+  categories,
+  brands,
+  products,
+  variants,
+}: ProductRules) {
   const problems: string[] = [];
   const byId = new Map(categories.map((c) => [c._id.toHexString(), c]));
   const parents = new Set(categories.map((c) => c.parentId?.toHexString()));
@@ -188,7 +197,9 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
     }
     // One photo per color, nothing more (owner, 2026-12-25).
     if (p.images.length !== Math.max(1, photoOf.size)) {
-      problems.push(`${at}: ${p.images.length} photos for ${photoOf.size} colors`);
+      problems.push(
+        `${at}: ${p.images.length} photos for ${photoOf.size} colors`,
+      );
     }
   }
   return problems;
