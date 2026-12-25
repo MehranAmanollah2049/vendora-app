@@ -144,7 +144,9 @@ const passwordChangePerUser = perUser("password-change:user", 5, QUARTER_HOUR);
 const emailChangePerUser = perUser("email-change:user", 5, 60 * 60);
 const uploadPerUser = perUser("upload:user", 30, 60 * 60);
 /** Slows guessing app codes or the password from a stolen session. */
-const twoFactorPerUser = perUser("two-factor:user", 10, QUARTER_HOUR);
+// 2 minutes (owner, 2026-12-25): a mistyped code shouldn't lock anyone out
+// for long.
+const twoFactorPerUser = perUser("two-factor:user", 10, 2 * 60);
 const passkeyPerUser = perUser("passkey:user", 20, 60 * 60);
 /** Profile changes need a recent check (PRD §5). */
 const verified = requireVerified();

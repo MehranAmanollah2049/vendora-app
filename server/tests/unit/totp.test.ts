@@ -53,7 +53,7 @@ describe("TOTP", () => {
 
   it("builds the otpauth link", () => {
     expect(otpauthUri("ABC", "a@b.co")).toBe(
-      "otpauth://totp/Vendora%3Aa%40b.co?secret=ABC&issuer=Vendora&algorithm=SHA1&digits=6&period=30",
+      "otpauth://totp/Vendora%3Aa%40b.co?secret=ABC&issuer=Vendora",
     );
   });
 });

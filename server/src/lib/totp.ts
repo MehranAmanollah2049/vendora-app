@@ -81,5 +81,7 @@ export function matchTotp(
 export function otpauthUri(secret: string, account: string): string {
   const issuer = "Vendora";
   const label = encodeURIComponent(`${issuer}:${account}`);
-  return `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
+  // SHA-1, 6 digits and 30 seconds are every app's defaults: left out, the
+  // link is shorter and its QR code less dense.
+  return `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}`;
 }
