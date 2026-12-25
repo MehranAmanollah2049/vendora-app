@@ -308,7 +308,7 @@ function TwoFactorDialog({
   };
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange} full>
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <Swap id={step} className="flex min-h-0 flex-1 flex-col">
           {step === "manage" ? (
             <ManageStep
@@ -694,7 +694,7 @@ function TurnOffDialog({
   const disable = useDisableTwoFactor();
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader title={t("offTitle")} />
         <ResponsiveDialogBody>
           <p className="text-muted-foreground text-sm leading-[1.55]">
@@ -749,7 +749,7 @@ function PasskeysDialog({
   const timeAgo = useTimeAgo();
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange} full>
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader title={t("passkeys")} />
         <ResponsiveDialogBody>
           <p className="text-muted-foreground text-sm leading-[1.55]">
@@ -840,7 +840,7 @@ function AddPasskeyDialog({
   const t = useT("account.twoFactor");
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader title={t("addTitle")} />
         {open && <AddPasskeyBody onDone={onDone} />}
       </ResponsiveDialogContent>
@@ -959,7 +959,7 @@ function RenameDialog({
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(isOpen) => !isOpen && setShownFor(undefined)}
     >
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <form
           noValidate
           className="contents"
@@ -1014,7 +1014,7 @@ function RemoveDialog({
   const remove = useRemovePasskey();
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-[400px]">
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader
           title={t("removeTitle", { name: passkey?.name ?? "" })}
         />
