@@ -60,10 +60,15 @@ it("toasts a new notification, refreshes the bell, and View opens the page", asy
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  expect(realtime.listen.mock.calls[0]![0]).toBe("private-user-u1");
-  act(() =>
-    realtime.listen.mock.calls[0]![1]("notification.created", { id: "n1" }),
+  const channels = realtime.listen.mock.calls.map((call) => call[0]);
+  // Its own channel, and the account's presence (live sessions in Profile).
+  expect(channels).toEqual(
+    expect.arrayContaining(["private-user-u1", "presence-user-u1"]),
   );
+  const own = realtime.listen.mock.calls.find(
+    (call) => call[0] === "private-user-u1",
+  )!;
+  act(() => own[1]("notification.created", { id: "n1" }));
   expect(
     await screen.findByText("New sign-in with Google"),
   ).toBeInTheDocument();

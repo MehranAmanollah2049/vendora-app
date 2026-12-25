@@ -28,6 +28,7 @@ import {
 import { Swap } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
 import { useTimeAgo } from "~/i18n/use-time-ago";
+import { useAtNow } from "~/hooks/use-now";
 import { API_BASE, ApiError } from "~/lib/api-client";
 import {
   loadTelegramLogin,
@@ -53,6 +54,7 @@ import { loginSchema, resetSchema } from "~/modules/auth/schemas";
 import type { MySession, Security, User } from "~/modules/auth/types";
 import { useEnsureVerified } from "~/modules/auth/use-ensure-verified";
 import { useErrorText } from "~/modules/auth/use-error-text";
+import { useLiveSessions } from "~/modules/realtime/presence";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
@@ -826,6 +828,15 @@ function SessionRow({ session }: { session: MySession }) {
   const errorText = useErrorText();
   const timeAgo = useTimeAgo();
   const end = useEndSession();
+  // Live: every device with a tab open shows "Active now"; one that leaves
+  // turns "Last active 1 min" and counts on (owner, 2026-12-25).
+  const live = useLiveSessions();
+  const active = session.current || live.online.has(session.id);
+  const seen = Math.max(
+    Date.parse(session.lastUsedAt),
+    live.leftAt.get(session.id) ?? 0,
+  );
+  const when = useAtNow(() => timeAgo(new Date(seen).toISOString()), "");
   const phone = /iPhone|Android|iPad|Mobile/i.test(session.device);
   return (
     <li className={ROW}>
@@ -846,12 +857,17 @@ function SessionRow({ session }: { session: MySession }) {
         <span
           className={cn(
             "text-[13px] md:text-sm",
-            session.current ? "text-ok font-medium" : "text-muted-foreground",
+            active ? "text-ok font-medium" : "text-muted-foreground",
           )}
         >
-          {session.current
-            ? t("activeNow")
-            : t("lastActive", { when: timeAgo(session.lastUsedAt) })}
+          {active ? (
+            t("activeNow")
+          ) : (
+            <LoadingText
+              text={when ? t("lastActive", { when }) : undefined}
+              className="w-28"
+            />
+          )}
         </span>
       </span>
       {!session.current && (
