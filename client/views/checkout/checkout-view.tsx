@@ -187,7 +187,9 @@ export function CheckoutView() {
         ? t("checkout.pay.walletLow")
         : reason === "PAYMENT_PROVIDER_ERROR"
           ? t("checkout.pay.pageDown")
-          : errorText(error),
+          : reason === "TOO_MANY_UNPAID"
+            ? t("checkout.pay.tooManyUnpaid")
+            : errorText(error),
       { duration: TOAST_MS.error },
     );
   };

@@ -1828,6 +1828,7 @@
       "how": "How would you like to pay?",
       "walletOk": "Paid instantly from your balance",
       "walletLow": "Not enough balance for this order",
+      "tooManyUnpaid": "Pay or cancel your unpaid orders first",
       "walletOkShort": "Balance <n></n>, paid instantly",
       "walletLowShort": "Balance <n></n>, not enough",
       "walletFailed": "Couldn't load your balance",
