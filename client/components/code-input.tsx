@@ -17,6 +17,12 @@ import { cn } from "~/lib/utils";
 
 export const CODE_LENGTH = 6;
 
+/** A digit slides this far, from or past the box's clipped edge, with a
+ * light blur; entering and leaving move the same way (owner, 2026-12-25). */
+const SLIDE = 36;
+const BLUR = "blur(3px)";
+const MOTION = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const;
+
 /** Digits of any set (Persian, Arabic-Indic) as ASCII; the rest dropped. */
 const onlyDigits = (text: string) => toAsciiDigits(text).replace(/\D/g, "");
 
@@ -91,8 +97,8 @@ export function CodeInput({
         ghost.textContent = localizeDigits(before[index], locale);
         const leave = animate(
           ghost,
-          { filter: ["blur(0px)", "blur(3px)"], y: [0, -32] },
-          { duration: 0.22, ease: [0.4, 0, 1, 1] },
+          { filter: ["blur(0px)", BLUR], y: [0, -SLIDE] },
+          MOTION,
         );
         void leave.then(() => {
           ghost.textContent = "";
@@ -104,8 +110,8 @@ export function CodeInput({
       controls.push(
         animate(
           digit,
-          { filter: ["blur(3px)", "blur(0px)"], y: [8, 0] },
-          { duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: order++ * 0.04 },
+          { filter: [BLUR, "blur(0px)"], y: [SLIDE, 0] },
+          { ...MOTION, delay: order++ * 0.04 },
         ),
       );
     }
