@@ -1,5 +1,6 @@
 // Demo product images (task 0G): transparent WebP files in seed/images/,
-// named after the product's slug (the second one: <slug>--2). The runner copies
+// named after the product's slug (its first color; each other color:
+// <slug>--<color>). The runner copies
 // them into local storage under a fixed UUID key, so every run gives the same
 // URLs.
 import { createHash } from "node:crypto";

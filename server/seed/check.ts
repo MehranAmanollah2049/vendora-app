@@ -167,8 +167,9 @@ function checkProducts({ categories, brands, products, variants }: DemoData) {
       if (seen.has(key)) problems.push(`${at}: duplicate variant ${key}`);
       seen.add(key);
     }
-    if (p.images.length < 2 || p.images.length > 30) {
-      problems.push(`${at} needs 2-30 images`);
+    // One photo per color, nothing more (owner, 2026-12-25).
+    if (p.images.length < 1 || p.images.length > 30) {
+      problems.push(`${at} needs 1-30 images`);
     }
     // Each color shows its own photo (PRD §4.1.1).
     const photoOf = new Map<string, number>();
