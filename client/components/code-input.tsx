@@ -19,8 +19,12 @@ export const CODE_LENGTH = 6;
 
 /** A digit slides this far, from or past the box's clipped edge, with a
  * light blur; entering and leaving move the same way (owner, 2026-12-25). */
-const SLIDE = 36;
-const BLUR = "blur(3px)";
+const SLIDE = 26;
+/** Blur and slide move together, the blur growing toward the edge, so a
+ * digit has all but vanished as it reaches the box's edge (owner,
+ * 2026-12-25). */
+const TRAIL = ["blur(0px)", "blur(2px)", "blur(7px)"];
+const PATH = [0, -SLIDE * 0.5, -SLIDE];
 const MOTION = { duration: 0.32, ease: [0.25, 1, 0.5, 1] } as const;
 
 /** Digits of any set (Persian, Arabic-Indic) as ASCII; the rest dropped. */
@@ -98,11 +102,7 @@ export function CodeInput({
         const turn = String(++leaving.current);
         ghost.dataset.turn = turn;
         ghost.textContent = localizeDigits(before[index], locale);
-        void animate(
-          ghost,
-          { filter: ["blur(0px)", BLUR], y: [0, -SLIDE] },
-          MOTION,
-        ).then(() => {
+        void animate(ghost, { filter: TRAIL, y: PATH }, MOTION).then(() => {
           // A newer digit may be leaving this box by now: leave it be.
           if (ghost.dataset.turn === turn) ghost.textContent = "";
         });
@@ -111,7 +111,7 @@ export function CodeInput({
       if (!digit || !value[index] || value[index] === before[index]) continue;
       animate(
         digit,
-        { filter: [BLUR, "blur(0px)"], y: [SLIDE, 0] },
+        { filter: [...TRAIL].reverse(), y: PATH.map((y) => -y).reverse() },
         { ...MOTION, delay: order++ * 0.04 },
       );
     }
