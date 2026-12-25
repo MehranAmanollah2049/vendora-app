@@ -722,13 +722,16 @@ function ReportDialog({
   reviewId: string | null;
   onClose: () => void;
 }) {
+  // The form stays while the dialog closes; a new review starts a new one.
+  const [shown, setShown] = useState(reviewId);
+  if (reviewId && reviewId !== shown) setShown(reviewId);
   return (
     <ResponsiveDialog
       open={!!reviewId}
       onOpenChange={(open) => !open && onClose()}
     >
       <ResponsiveDialogContent>
-        {reviewId && <ReportForm reviewId={reviewId} onClose={onClose} />}
+        {shown && <ReportForm key={shown} reviewId={shown} onClose={onClose} />}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

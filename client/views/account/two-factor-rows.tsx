@@ -838,11 +838,23 @@ function AddPasskeyDialog({
   onDone: () => void;
 }) {
   const t = useT("account.twoFactor");
+  // Mounted from opening until the close ends, so it never empties on the
+  // way out; each opening starts a new attempt.
+  const [run, setRun] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  if (open && !mounted) {
+    setMounted(true);
+    setRun((n) => n + 1);
+  }
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(isOpen) => !isOpen && setMounted(false)}
+    >
       <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader title={t("addTitle")} />
-        {open && <AddPasskeyBody onDone={onDone} />}
+        {mounted && <AddPasskeyBody key={run} onDone={onDone} />}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

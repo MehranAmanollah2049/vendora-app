@@ -1098,7 +1098,11 @@ function AttributeDialog({
   const undoOf = useUndo();
   const action = useCategoryAction();
   const fail = useTranslateFail();
-  const editing = attribute && attribute !== "new" ? attribute : null;
+  // The last attribute stays while the dialog closes, so its title and
+  // fields don't change on the way out.
+  const [kept, setKept] = useState(attribute);
+  const current = attribute ?? kept;
+  const editing = current && current !== "new" ? current : null;
   const locked = !!editing && c.productCount > 0;
   const start = (): Draft => ({
     key: editing?.key ?? "",
@@ -1116,10 +1120,9 @@ function AttributeDialog({
     better: editing?.better ?? null,
   });
   const [d, setD] = useState(start);
-  const [shown, setShown] = useState(attribute);
-  if (attribute !== shown) {
-    setShown(attribute);
-    if (attribute) setD(start());
+  if (attribute && attribute !== kept) {
+    setKept(attribute);
+    setD(start());
   }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
