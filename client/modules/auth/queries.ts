@@ -1,7 +1,4 @@
-import {
-  startAuthentication,
-  startRegistration,
-} from "@simplewebauthn/browser";
+import { startAuthentication } from "@simplewebauthn/browser";
 import {
   skipToken,
   useMutation,
@@ -16,12 +13,10 @@ import { ApiError, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
 
 import {
-  addPasskey,
   disableTwoFactor,
   enableTwoFactor,
   fetchPasskeys,
   newRecoveryCodes,
-  passkeyOptions,
   passkeySignIn,
   passkeySignInOptions,
   removePasskey,
@@ -175,6 +170,9 @@ export function useTelegramSignIn() {
 /** Signs in with a passkey: the device asks for the face or
  * fingerprint. `autofill` waits for the person to pick one in the email
  * field's suggestions instead of opening the prompt. */
+/** The device's answer signs in (the options were fetched ahead). */
+export const useFinishPasskeySignIn = () => useSignIn(passkeySignIn);
+
 export const usePasskeySignIn = () =>
   useSignIn(async (autofill?: boolean) => {
     const { options } = await passkeySignInOptions();
@@ -325,12 +323,15 @@ function usePasskeyChange<I, O>(mutationFn: (input: I) => Promise<O>) {
   });
 }
 
-/** Adds a passkey for this device: the device asks for the face or
- * fingerprint. */
-export const useAddPasskey = () =>
-  usePasskeyChange(async () => {
-    const { options } = await passkeyOptions();
-    return addPasskey(await startRegistration({ optionsJSON: options }));
-  });
+/** After a passkey was added (or one added was undone): the list and the
+ * check's methods are read again. */
+export function useRefreshPasskeys() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
+      queryClient.invalidateQueries({ queryKey: authKeys.security() }),
+    ]);
+}
 export const useRenamePasskey = () => usePasskeyChange(renamePasskey);
 export const useRemovePasskey = () => usePasskeyChange(removePasskey);

@@ -12,6 +12,7 @@ import {
   SecurityCheckIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
+import { startRegistration } from "@simplewebauthn/browser";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
@@ -36,24 +37,27 @@ import { ApiError } from "~/lib/api-client";
 import { formatDate } from "~/lib/dates";
 import { cn } from "~/lib/utils";
 import { localizeDigits } from "~/lib/numbers";
-import { removePasskey, renamePasskey } from "~/modules/auth/api";
 import {
-  PasskeyPrompt,
-  type PasskeyState,
-} from "~/modules/auth/components/passkey-prompt";
+  addPasskey,
+  passkeyOptions,
+  removePasskey,
+  renamePasskey,
+} from "~/modules/auth/api";
+import { PasskeyPrompt } from "~/modules/auth/components/passkey-prompt";
 import {
   authKeys,
-  useAddPasskey,
   useDisableTwoFactor,
   useEnableTwoFactor,
   useNewRecoveryCodes,
   usePasskeys,
+  useRefreshPasskeys,
   useRemovePasskey,
   useRenamePasskey,
   useStartTwoFactorSetup,
 } from "~/modules/auth/queries";
 import type { Passkey, Security } from "~/modules/auth/types";
 import { useEnsureVerified } from "~/modules/auth/use-ensure-verified";
+import { usePasskeyCeremony } from "~/modules/auth/use-passkey-ceremony";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { usePasskeySupport } from "~/modules/auth/use-passkey-support";
 import { Button } from "~/ui/button";
@@ -85,8 +89,6 @@ function useUndo() {
 const MAX_PASSKEYS = 10;
 /** From here on the recovery-code count turns amber. */
 const LOW_CODES = 3;
-/** How long the green check shows before the dialog moves on. */
-const DONE_MS = 650;
 
 type Open = "tfa" | "off" | "passkeys" | "add" | "rename" | "remove";
 type TfaStep = "manage" | "setup" | "codes";
@@ -864,57 +866,37 @@ function AddPasskeyDialog({
 function AddPasskeyBody({ onDone }: { onDone: () => void }) {
   const t = useT("account.twoFactor");
   const undo = useUndo();
-  const add = useAddPasskey();
-  const [state, setState] = useState<PasskeyState>("wait");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    add.mutateAsync(undefined).then(
-      (passkey) => {
-        if (!live) return;
-        setState("ok");
-        setTimeout(() => {
-          onDone();
-          toast.success(t("addedToast"), {
-            duration: TOAST_MS.undo,
-            className: "toast-undo",
-            action: {
-              label: t("undo"),
-              onClick: () => undo(() => removePasskey(passkey.id)),
-            },
-          });
-        }, DONE_MS);
-      },
-      (error: unknown) => {
-        if (!live) return;
-        setState("fail");
-        // This device has one already (the browser or the server says so).
-        if (
-          (error instanceof Error && error.name === "InvalidStateError") ||
-          (error instanceof ApiError && error.status === 409)
-        ) {
-          toast.error(t("exists"));
-        }
-      },
-    );
-    return () => {
-      live = false;
-    };
-    // A new attempt only on "Try again".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
-
+  const refresh = useRefreshPasskeys();
+  const ceremony = usePasskeyCeremony({
+    options: async () => (await passkeyOptions()).options,
+    run: async (options) => {
+      const passkey = await addPasskey(
+        await startRegistration({ optionsJSON: options }),
+      );
+      void refresh();
+      return passkey;
+    },
+    onDone: (passkey) => {
+      onDone();
+      toast.success(t("addedToast"), {
+        duration: TOAST_MS.undo,
+        className: "toast-undo",
+        action: {
+          label: t("undo"),
+          onClick: () => undo(() => removePasskey(passkey.id)),
+        },
+      });
+    },
+    auto: true,
+  });
   return (
     <ResponsiveDialogBody>
       <PasskeyPrompt
-        state={state}
+        step={ceremony.step}
+        failure={ceremony.failure}
         title={t("adding")}
         text={t("pkLine")}
-        onRetry={() => {
-          setState("wait");
-          setAttempt((n) => n + 1);
-        }}
+        onStart={ceremony.start}
       />
     </ResponsiveDialogBody>
   );

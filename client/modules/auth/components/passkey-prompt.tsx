@@ -7,56 +7,73 @@ import { cn } from "~/lib/utils";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 
-/** `wait`: the device is asking; `ok`: done; `fail`: cancelled or refused. */
-export type PasskeyState = "wait" | "ok" | "fail";
+import type { CeremonyStep, PasskeyFailure } from "../use-passkey-ceremony";
+import { usePasskeyFailureText } from "./passkey-failure-text";
 
 /**
- * The passkey moment (boards `VerifySheet`, `AccountAddPasskey`): the device's
- * own face or fingerprint prompt starts by itself, so there is
- * no button to press, only "Try again" after a failure. The one centered
- * block of these dialogs (owner, 2026-12-25).
+ * The passkey moment (boards `VerifySheet`, `AccountAddPasskey`): the
+ * device's own face or fingerprint prompt starts by itself where it may.
+ * Where it waits for a tap (iOS) or was cancelled, one button opens it; a
+ * failure says why. The one centered block of these dialogs (owner,
+ * 2026-12-25).
  */
 export function PasskeyPrompt({
-  state,
+  step,
+  failure,
   title,
   text,
-  onRetry,
+  onStart,
 }: {
-  state: PasskeyState;
+  step: CeremonyStep;
+  failure: PasskeyFailure | undefined;
+  /** While the device asks. */
   title: string;
   text: string;
-  onRetry: () => void;
+  onStart: () => void;
 }) {
   const t = useT("auth.passkey");
+  const failureText = usePasskeyFailureText();
+  const asking = step === "wait" || step === "loading";
   return (
     <div className="flex flex-col items-center gap-1.5 pt-3 pb-1.5 text-center">
       <div
         aria-hidden
         className={cn(
           "relative mb-3 grid size-[104px] place-items-center rounded-[30px] transition-colors duration-300",
-          state === "ok"
+          step === "ok"
             ? "bg-ok/10 text-ok"
-            : state === "wait"
+            : asking
               ? "passkey-wait bg-brand-soft text-brand"
               : "bg-muted text-foreground",
         )}
       >
-        <Icon icon={state === "ok" ? Tick02Icon : FaceIdIcon} size={52} />
+        <Icon icon={step === "ok" ? Tick02Icon : FaceIdIcon} size={52} />
       </div>
       <p role="status" className="font-display text-[17px] font-bold">
-        {state === "ok" ? t("done") : state === "fail" ? t("failed") : title}
+        {step === "ok"
+          ? t("done")
+          : step === "fail"
+            ? t("failed")
+            : step === "tap"
+              ? t("tapTitle")
+              : title}
       </p>
       <p className="text-muted-foreground max-w-[320px] text-[13px] leading-[1.45]">
-        {state === "fail" ? t("failedLine") : text}
+        {step === "fail" || (step === "tap" && failure)
+          ? failureText(failure)
+          : step === "tap"
+            ? t("tapLine")
+            : text}
       </p>
-      {state === "fail" && (
+      {(step === "tap" || step === "fail") && (
         <Button
-          variant="secondary"
+          variant={step === "tap" ? "primary" : "secondary"}
           size="sm"
           className="mt-3"
-          onClick={onRetry}
+          icon={<Icon icon={FaceIdIcon} size={16} />}
+          onClick={onStart}
         >
-          {t("retry")}
+          {step === "tap" ? t("continue") : t("retry")}
         </Button>
       )}
     </div>
