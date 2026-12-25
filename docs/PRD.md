@@ -480,6 +480,7 @@ Recomputed in the same transaction as the change that affects them (offer change
 2. **Review**: shipments by store, shipping fee per shipment, ships-in dates.
 3. **Payment method**: **Wallet** (only when `available ≥ total`; otherwise shown disabled with "Top up $X") or **Card (MockGateway)**. No split payments.
 4. `POST /checkout { addressId, paymentMethod, items, total, discountCode? }` (`items` and `total`: what the buyer saw) → in one transaction:
+   - a buyer with 3 unpaid orders already → `409 TOO_MANY_UNPAID` (they hold stock until they expire; pay or cancel one first),
    - revalidate cart and code; when the lines, a price or the total differ from what the buyer saw → `409 CART_CHANGED` with the cart as it is now (client shows what changed),
    - **reserve stock**: per offer `stock − reserved ≥ qty` conditional increment of `reserved`; units bought in a sale also count in `saleSold` (given back on expiry or cancel, unless another sale has started),
    - create the Order (`pending_payment`, `expiresAt = now + paymentTimeoutMin`) and Shipments (`awaiting_payment`),
@@ -786,6 +787,10 @@ Inventory-app §6 checklist applies (helmet, strict Zod validation on every inpu
 - **User-generated text** is rendered as text (no HTML). Product descriptions use a tiny Markdown subset rendered with a sanitizer.
 - **Gemini** key server-side only; translate endpoint requires a signed-in seller or admin and is rate-limited.
 - **Nominatim** calls proxied and cached server-side (§4.22).
+- **Anonymous endpoints the browser calls** are limited per IP too: `GET /search/suggest` 120/min, `POST /cart/preview` 60/min, `GET /auth/code` 60/min, `POST /auth/code/resend` 20 per 15 min. Pages the Next server renders (`/home`, `/products…`, `/stores…`, `/brands…`, `/compare`) stay unlimited: they all come from Vercel's IP and are cached for 60 s.
+- **Client headers** (`next.config.ts`): `frame-ancestors 'none'` + `X-Frame-Options: DENY` (no other site may frame checkout, wallet or withdrawals), `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS, `base-uri 'self'`, `object-src 'none'`. shortcut: no `script-src` yet (Next's inline scripts need nonces).
+- **Stock holding**: a buyer may have at most 3 unpaid orders (§4.9).
+- **Email** to reserved domains (`example.com`, `.test`, `.invalid`: the demo's people) is never sent, so Gmail has nothing to bounce.
 
 ---
 
@@ -805,7 +810,7 @@ Same as inventory-app §7.1:
 
 ### 7.2 Error codes (non-exhaustive)
 
-Auth codes from inventory-app, plus: `CART_CHANGED`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `PAYMENT_STARTED`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `NO_PASSWORD`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `VOICE_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`, `MAP_UNAVAILABLE`, `IMAGE_NOT_TRANSPARENT`, `POSSIBLE_DUPLICATE`, `PASSKEY_FAILED`, `VERIFICATION_REQUIRED`.
+Auth codes from inventory-app, plus: `CART_CHANGED`, `TOO_MANY_UNPAID`, `OUT_OF_STOCK`, `INSUFFICIENT_FUNDS`, `ORDER_NOT_PAYABLE`, `ORDER_EXPIRED`, `SHIPMENT_NOT_CANCELLABLE`, `INVALID_TRANSITION`, `PAYMENT_STARTED`, `TRACKING_REQUIRED`, `ALREADY_ANNOUNCED`, `NO_PASSWORD`, `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_NOT_STARTED`, `CODE_USED_UP`, `CODE_USER_LIMIT`, `CODE_MIN_SUBTOTAL`, `CODE_NO_ELIGIBLE_ITEMS`, `DUPLICATE_OFFER`, `PRODUCT_NOT_APPROVED`, `IDENTITY_FIELD_LOCKED`, `REQUEST_PENDING`, `ALREADY_SELLER`, `ALREADY_ADMIN`, `LAST_ADMIN`, `STORE_SUSPENDED`, `TRANSLATION_UNAVAILABLE`, `VOICE_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_INVALID`, `MAP_UNAVAILABLE`, `IMAGE_NOT_TRANSPARENT`, `POSSIBLE_DUPLICATE`, `PASSKEY_FAILED`, `VERIFICATION_REQUIRED`.
 
 ### 7.3 Endpoints
 
@@ -1019,7 +1024,7 @@ Built in 7B (checkout address):
   - an unknown offer or line → `404`; nothing left of it → `409 OUT_OF_STOCK`; a 51st line → `409 CONFLICT`
 - `POST /cart/discount { code }` (7D; signed in) → `{ code, amount, type, value, maxDiscount, itemCount, storeName }`: what the code takes off the cart as it is now. Stores nothing: the code is sent again at checkout. Its errors (§4.14) are `409`, `CODE_MIN_SUBTOTAL` with `details: { missing }`; 60 per 15 minutes
 - `POST /checkout { addressId, paymentMethod, items: { offerId, qty, price }[], total, discountCode? }` (7C, 7D; the `Idempotency-Key` header is required, a UUID) → `201 { order: { id, number, status, total, expiresAt, paymentStatus }, paymentUrl? }` (`paymentStatus` since 8E: `pending` · `processing` (the gateway still decides: 3D Secure, processing, authorised; its page took an answer, so there is no `paymentUrl` and no second payment) · `failed` (card declined; the same page can be tried again) · `paid` · `expired`; every order shape that spreads this one carries it). `items` and `total` are the lines that can be bought and the total the buyer saw. `total` is after the code. `paymentMethod`: `wallet` or `gateway`; `paymentUrl` is there while a card payment is waited for
-  - the same key again → the same order; anything differs from what the buyer saw → `409 CART_CHANGED`, `details: { cart }` (as `GET /cart`); another person's address → `404`; 20 per 15 minutes per user
+  - the same key again → the same order; anything differs from what the buyer saw → `409 CART_CHANGED`, `details: { cart }` (as `GET /cart`); another person's address → `404`; 3 unpaid orders already → `409 TOO_MANY_UNPAID`; 20 per 15 minutes per user
 - `GET /orders/:id` (7E; the buyer's own, else `404`; serves both the result page and the order page `/account/orders/:id`) → `{ order }`: as from checkout plus `paymentMethod`, `paidAt` (or `null`), `createdAt`, `address` (the snapshot with `label`), `totals: { itemsSubtotal, discount, shipping, total }`, `refunded` (cents gone back to the wallet from it, 8D), `shipments: { id, store: { name, isPlatform, logo }, arriveBy, status, history: { status, at, by }[], tracking: { number, carrier } | null, shippingFee, paid, items: { title, image, qty, variantLabel, unitPrice, product: { id, slug } }[] }[]` (in the asked language; `status`, `history`, `tracking` (once `sending`), `shippingFee`, `paid` (what the buyer paid for it) and the items' `variantLabel`, `unitPrice`, `product` since 8D) and `paymentUrl` while a card payment is waited for
 - `POST /orders/:id/cancel` (7E; unpaid; again or once paid changes nothing) → `{ order }` as from checkout; it gives the stock and the code back at once
 - `POST /orders/:id/payment/retry` (8C; the buyer's own, else `404`; shares verify's limit) → `{ order, paymentUrl? }` as from checkout: the page to pay an unpaid order on. A payment made meanwhile is applied first (then no `paymentUrl`); one the gateway cancelled is replaced by a new one; a declined card keeps its payment, which can be tried again; an order that is over has none

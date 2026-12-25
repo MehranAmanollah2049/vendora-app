@@ -179,6 +179,17 @@ describe("POST /checkout", () => {
     const made = all.filter((r) => r.status === 201).map(orderIn);
     expect(new Set(made.map((o) => o.number)).size).toBe(3);
   });
+
+  it("keeps one buyer from holding stock with many unpaid orders", async () => {
+    await Offer.updateOne({ _id: a._id }, { stock: 10 });
+    const cart = await add(me.jar, a);
+    for (let i = 0; i < 3; i++) await pay(me, cart).expect(201);
+    const res = await pay(me, cart).expect(409);
+    expect((res.body as { error: { code: string } }).error.code).toBe(
+      "TOO_MANY_UNPAID",
+    );
+    expect(await held(a)).toBe(3);
+  });
 });
 
 describe("an unpaid order that ends", () => {

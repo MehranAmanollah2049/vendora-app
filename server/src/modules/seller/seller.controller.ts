@@ -328,11 +328,11 @@ export const sellerCancelController: RequestHandler = async (req, res) => {
   const { reason } = req.body as SellerCancelBody;
   // Out of the store's scope: 404 before anything moves.
   await getShipment(storeOf(req), req.params.id as string, "en");
-  await cancelPaidShipment(req.params.id as string, {
-    by: "seller",
-    userId: authOf(req).user._id,
-    note: reason,
-  });
+  await cancelPaidShipment(
+    req.params.id as string,
+    { by: "seller", userId: authOf(req).user._id, note: reason },
+    storeOf(req),
+  );
   res.json(await shipmentOf(req));
 };
 

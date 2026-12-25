@@ -41,12 +41,28 @@ const nextConfig: NextConfig = {
     // Product photos are transparent cut-outs; the default 75 visibly softens them.
     qualities: [90],
   },
-  // Voice search (PRD §4.18) is the only thing that asks for it.
+  // PRD §6. No other site may frame these pages (clickjacking on checkout,
+  // wallet, withdrawals). Voice search (PRD §4.18) is the only microphone user.
+  // shortcut: no script-src yet (Next's inline scripts need nonces), add one
+  // with nonces in `proxy.ts` once Telegram, Pusher and the map are listed.
   async headers() {
     return [
       {
         source: "/:path*",
-        headers: [{ key: "Permissions-Policy", value: "microphone=(self)" }],
+        headers: [
+          { key: "Permissions-Policy", value: "microphone=(self)" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+          },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains",
+          },
+        ],
       },
     ];
   },

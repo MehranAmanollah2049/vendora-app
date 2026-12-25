@@ -62,5 +62,6 @@ Branch `chore/13d-verify` · PR `Production verification`
 - [ ] **13D.1** `repo`: Seed production (done 2026-12-25: the seed now drops collections one by one, since Atlas's readWrite user may not drop the database), run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
 - [x] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives): README, Production.
 - [x] **13D.3** `repo`: The admin's "Reset demo data" runs out of time on production (re-uploading 910 photos takes about 15 minutes). Make it a QStash job, or skip photos already in Blob. Done: the reset uploads only the photos storage doesn't have.
+- [x] **13D.4** `server`: Check that production sees each visitor's own IP behind the client's `/api` rewrite (security audit, 2026-12-25). Done: the 15 newest production sessions carry 5 different consumer IPs, one per device (iPhone, Android, Windows), none of them Vercel's, so `TRUST_PROXY=1` gives each visitor their own per-IP limits.
 
 **Done when:** the owner runs the demo tour on production without help.

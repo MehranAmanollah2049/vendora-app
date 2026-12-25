@@ -32,6 +32,13 @@ const consoleDriver: MailDriver = {
   },
 };
 
+/** Domains reserved for examples (RFC 2606, RFC 6761): no mail server takes
+ * them. */
+export const isUndeliverable = (to: string) =>
+  /@((.+\.)?example\.(com|net|org)|.+\.(test|example|invalid|localhost))$/i.test(
+    to.trim(),
+  );
+
 /** Gmail with an app password, over implicit TLS. Timeouts fail fast instead
  * of holding the request open. */
 function createSmtpDriver(env: {
@@ -50,6 +57,9 @@ function createSmtpDriver(env: {
   });
   return {
     async send(message) {
+      // The demo's people (`user@example.com`…) have no mailbox: Gmail would
+      // only bounce it back to us.
+      if (isUndeliverable(message.to)) return;
       await transport.sendMail({ from: env.MAIL_FROM, ...message });
     },
   };

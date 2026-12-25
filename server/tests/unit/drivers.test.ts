@@ -6,7 +6,11 @@ import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { jobs, onJob } from "../../src/lib/drivers/jobs.js";
-import { consoleOutbox, sendMail } from "../../src/lib/drivers/mail.js";
+import {
+  consoleOutbox,
+  isUndeliverable,
+  sendMail,
+} from "../../src/lib/drivers/mail.js";
 import {
   createFakePaymentDriver,
   createMockGatewayDriver,
@@ -179,6 +183,17 @@ describe("local drivers", () => {
     expect(() => parseTranslations(answer([]), 1)).toThrow();
     expect(() => parseTranslations(answer([" "]), 1)).toThrow();
     expect(() => parseTranslations("{}", 1)).toThrow();
+  });
+});
+
+describe("isUndeliverable", () => {
+  it("knows the demo's reserved domains from real ones", () => {
+    for (const to of ["user@example.com", "u@shop.example.org", "a@x.test"]) {
+      expect(isUndeliverable(to)).toBe(true);
+    }
+    for (const to of ["me@gmail.com", "a@example.co", "a@notexample.com"]) {
+      expect(isUndeliverable(to)).toBe(false);
+    }
   });
 });
 

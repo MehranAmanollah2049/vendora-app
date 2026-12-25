@@ -185,6 +185,9 @@ export const attributeBody = z
   });
 export type AttributeInput = z.infer<typeof attributeBody>;
 
+/** A picture's address: web links only, never `javascript:` or `data:`. */
+const webUrl = z.url({ protocol: /^https?$/ }).max(500);
+
 const categoryFields = {
   name: l10n(60, 2),
   shortName: l10n(24, 1).nullable().optional(),
@@ -198,7 +201,7 @@ const categoryFields = {
     .regex(/^[A-Za-z0-9]{1,60}$/)
     .nullable()
     .optional(),
-  image: z.url().max(500).nullable().optional(),
+  image: webUrl.nullable().optional(),
   isActive: z.boolean().optional(),
 };
 export const categoryBody = z.strictObject({
@@ -226,7 +229,7 @@ const brandFields = {
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use a–z, 0–9 and dashes")
     .max(60)
     .optional(),
-  logo: z.url().max(500).nullable().optional(),
+  logo: webUrl.nullable().optional(),
   description: l10n(1000, 1).nullable().optional(),
   isActive: z.boolean().optional(),
 };
