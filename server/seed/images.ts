@@ -30,11 +30,16 @@ const fileOf = (name: string) => `${IMAGE_DIR}${name}.webp`;
 export const missingImages = (names: string[]) =>
   names.filter((n) => !existsSync(fileOf(n)));
 
-/** Replaces each image in storage (the database was wiped, the files weren't). */
+/** Uploads each image storage doesn't have yet (the database was wiped, the
+ * files weren't): re-uploading all 910 outlasts a serverless request (13D.3).
+ * shortcut: a key comes from the name only, so a photo replaced under the same
+ * name stays old in storage; delete its file there, or hash the content into
+ * the key if photos get replaced often. */
 export async function copyImages(names: string[], store: StorageDriver) {
+  const stored = await store.keys();
   for (const name of names) {
     const key = imageKey(name);
-    await store.delete(key);
+    if (stored.has(key)) continue;
     await store.put(key, await readFile(fileOf(name)), "image/webp");
   }
 }

@@ -2,10 +2,10 @@
 // `vercel-blob` to Vercel Blob. Either way a file's URL is
 // `/api/v1/uploads/<key>`: `modules/uploads` serves it or redirects to Blob,
 // so stored URLs never depend on the driver.
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { del, put } from "@vercel/blob";
+import { del, list, put } from "@vercel/blob";
 
 import { API_BASE_PATH } from "../../config/api.js";
 import { getEnv } from "../../config/env.js";
@@ -22,6 +22,8 @@ export type StorageDriver = {
   put(key: string, data: Buffer, contentType: string): Promise<StoredFile>;
   /** Removes the file. A missing file is not an error. */
   delete(key: string): Promise<void>;
+  /** Every key stored, so the demo reset uploads only what's missing. */
+  keys(): Promise<Set<string>>;
 };
 
 /** The only names the local driver stores: a random UUID and the format the
@@ -46,6 +48,9 @@ export function createLocalDriver(dir: string): StorageDriver {
     async delete(key) {
       assertKey(key);
       await rm(path.join(root, key), { force: true });
+    },
+    async keys() {
+      return new Set(await readdir(root).catch(() => []));
     },
   };
 }
@@ -72,6 +77,16 @@ export function createBlobDriver(token: string): StorageDriver {
     async delete(key) {
       assertKey(key);
       await del(blobUrl(token, key), { token });
+    },
+    async keys() {
+      const found = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await list({ token, cursor, limit: 1000 });
+        for (const b of page.blobs) found.add(b.pathname);
+        cursor = page.cursor;
+      } while (cursor);
+      return found;
     },
   };
 }
