@@ -787,6 +787,7 @@ function PasskeysDialog({
                 </Button>
                 <Button
                   variant="icon"
+                  className="-ms-2"
                   aria-label={t("removeOne", { name: passkey.name })}
                   onClick={() => onRemove(passkey)}
                 >
