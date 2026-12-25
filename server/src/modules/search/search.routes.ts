@@ -18,6 +18,12 @@ const voicePerIp = rateLimit({
   limit: 20,
   windowSeconds: 60 * 60,
 });
+/** Typing asks once per pause; generous, so offices behind one IP never hit it. */
+const suggestPerIp = rateLimit({
+  name: "suggest:ip",
+  limit: 120,
+  windowSeconds: 60,
+});
 /** What browsers record: at most 10 seconds, far below the limit. */
 const recording = express.raw({
   type: ["audio/webm", "audio/mp4", "audio/ogg"],
@@ -26,6 +32,7 @@ const recording = express.raw({
 
 searchRoutes.get(
   "/search/suggest",
+  suggestPerIp,
   validate({ query: suggestQuery }),
   suggestController,
 );

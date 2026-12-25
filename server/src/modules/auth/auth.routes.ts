@@ -189,7 +189,19 @@ authRoutes.post(
   signupPerEmail,
   signupController,
 );
-authRoutes.get("/auth/code", getCodeController);
+/** The code steps are anonymous: counted per IP on top of each challenge's own
+ * limits. */
+const codeReadPerIp = rateLimit({
+  name: "code-read:ip",
+  limit: 60,
+  windowSeconds: 60,
+});
+const resendPerIp = rateLimit({
+  name: "code-resend:ip",
+  limit: 20,
+  windowSeconds: QUARTER_HOUR,
+});
+authRoutes.get("/auth/code", codeReadPerIp, getCodeController);
 authRoutes.post(
   "/auth/code/verify",
   codeVerifyPerIp,
@@ -215,8 +227,8 @@ authRoutes.post(
   validate({ body: passkeySignInBody }),
   passkeySignInController,
 );
-// Limited by the challenge itself and the per-email code limit.
-authRoutes.post("/auth/code/resend", resendCodeController);
+// Also limited by the challenge itself and the per-email code limit.
+authRoutes.post("/auth/code/resend", resendPerIp, resendCodeController);
 // Google sign-in: page navigations, so GETs that answer with redirects. Not
 // CSRF-checked: the callback is protected by `state`, and the start only sets
 // a cookie and leaves for Google.

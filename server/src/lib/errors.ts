@@ -31,6 +31,7 @@ export type ErrorCode =
   | "INTERNAL_ERROR"
   // Vendora
   | "CART_CHANGED"
+  | "TOO_MANY_UNPAID"
   | "STORE_BUSY"
   | "FEATURED_FULL"
   | "OUT_OF_STOCK"

@@ -26,9 +26,10 @@ import {
 export const cartRoutes = Router();
 
 cartRoutes.use("/cart", noStore);
-// Guests, so before `authenticate`.
+// Guests, so before `authenticate`: counted per IP instead of per user.
 cartRoutes.post(
   "/cart/preview",
+  rateLimit({ name: "cart-preview:ip", limit: 60, windowSeconds: 60 }),
   validate({ body: guestCartBody }),
   previewCartController,
 );

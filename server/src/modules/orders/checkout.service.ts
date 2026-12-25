@@ -63,12 +63,28 @@ export async function checkout(
   };
 }
 
+/** Unpaid orders hold their stock until they expire; more than this would let
+ * one person keep a product off sale (PRD §4.9). shortcut: counted before the
+ * transaction, so two checkouts at the same moment can pass it by one; move the
+ * count onto the user's document if that ever matters. */
+export const MAX_UNPAID_ORDERS = 3;
+
 async function placeOrder(
   userId: Types.ObjectId,
   key: string,
   body: CheckoutBody,
   locale: Locale,
 ): Promise<OrderFields> {
+  const unpaid = await Order.countDocuments({
+    userId,
+    status: "pending_payment",
+  });
+  if (unpaid >= MAX_UNPAID_ORDERS) {
+    throw new ConflictError(
+      "TOO_MANY_UNPAID",
+      "Pay or cancel your unpaid orders first",
+    );
+  }
   const [address, cart, settings] = await Promise.all([
     Address.findOne({ _id: new Types.ObjectId(body.addressId), userId }).lean(),
     Cart.findOne({ userId }).lean(),

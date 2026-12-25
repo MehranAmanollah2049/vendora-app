@@ -277,14 +277,20 @@ export async function cancelShipment(
 /** A paid shipment stops before it is sent, by its buyer or its store (PRD
  * §4.12): the money goes back to the buyer's wallet, the stock back on sale,
  * and every entry of its sale is reversed, all at once. The last one left
- * cancels its order. Once, however often it is asked. */
+ * cancels its order. Once, however often it is asked. A store passes its id,
+ * so it can only ever stop its own (PRD §2.3). */
 export function cancelPaidShipment(
   shipmentId: string,
   entry: { by: "buyer" | "seller"; userId: Types.ObjectId; note: string },
+  storeId?: Types.ObjectId,
 ): Promise<string> {
   return inTransaction(async (session) => {
     const s = await Shipment.findOneAndUpdate(
-      { _id: shipmentId, status: trusted({ $in: ["paid", "checking"] }) },
+      {
+        _id: shipmentId,
+        ...(storeId && { storeId }),
+        status: trusted({ $in: ["paid", "checking"] }),
+      },
       {
         $set: { status: "cancelled" },
         $unset: { autoAt: 1 },
