@@ -33,13 +33,11 @@ import { authKeys } from "../queries";
 import type { VerifyMethod } from "../types";
 import { useErrorText } from "../use-error-text";
 import { usePasskeySupport } from "../use-passkey-support";
-import { PasskeyPrompt, type PasskeyState } from "./passkey-prompt";
+import { usePasskeyCeremony } from "../use-passkey-ceremony";
+import { PasskeyPrompt } from "./passkey-prompt";
 
 const linkClass =
   "text-link hover:text-link-hover focus-visible:ring-ring rounded-sm text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2";
-
-/** How long the green check shows before the dialog closes. */
-const DONE_MS = 650;
 
 type Ask = { methods: VerifyMethod[]; resolve: (ok: boolean) => void };
 
@@ -99,7 +97,13 @@ function VerifyContent({
   const offered = methods.filter((m) => m !== "passkey" || supported);
   const [chosen, setChosen] = useState<VerifyMethod>();
   const waiting = supported === undefined && methods.includes("passkey");
-  const mode = waiting ? undefined : (chosen ?? offered[0]);
+  // A way that stopped being offered (the device can't use passkeys after
+  // all) gives way to the next one.
+  const mode = waiting
+    ? undefined
+    : chosen && offered.includes(chosen)
+      ? chosen
+      : offered[0];
 
   const others = offered.length > 1 && (
     <div className="flex flex-col items-start gap-2.5 pt-1">
@@ -155,48 +159,27 @@ function Lead() {
   );
 }
 
-/** Starts by itself: the person only answers the device's own prompt. */
 type StepProps = { onPassed: () => void; others: ReactNode };
 
+/** Starts by itself where the device allows; else one tap (iOS). */
 function PasskeyStep({ onPassed, others }: StepProps) {
   const t = useT("auth.verify");
-  const [state, setState] = useState<PasskeyState>("wait");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      try {
-        const { options } = await verifyPasskeyOptions();
-        await verifyWithPasskey(
-          await startAuthentication({ optionsJSON: options }),
-        );
-        if (!live) return;
-        setState("ok");
-        setTimeout(onPassed, DONE_MS);
-      } catch {
-        // Cancelled on the device, or a passkey the server refused.
-        if (live) setState("fail");
-      }
-    })();
-    return () => {
-      live = false;
-    };
-    // A new attempt only on "Try again".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
-
+  const ceremony = usePasskeyCeremony({
+    options: async () => (await verifyPasskeyOptions()).options,
+    run: async (options) =>
+      verifyWithPasskey(await startAuthentication({ optionsJSON: options })),
+    onDone: onPassed,
+    auto: true,
+  });
   return (
     <ResponsiveDialogBody>
       <Lead />
       <PasskeyPrompt
-        state={state}
+        step={ceremony.step}
+        failure={ceremony.failure}
         title={t("passkeyTitle")}
         text={t("passkeyLine")}
-        onRetry={() => {
-          setState("wait");
-          setAttempt((n) => n + 1);
-        }}
+        onStart={ceremony.start}
       />
       {others}
     </ResponsiveDialogBody>

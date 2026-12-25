@@ -1562,7 +1562,19 @@
       "failedLine": "Try again, or use another way.",
       "retry": "Try again",
       "signIn": "Sign in with a passkey",
-      "signInFailed": "We couldn't sign you in with that passkey."
+      "signInFailed": "We couldn't sign you in with that passkey.",
+      "tapTitle": "Tap to continue",
+      "tapLine": "Your device opens its face or fingerprint check after a tap.",
+      "continue": "Continue",
+      "errors": {
+        "cancelled": "Cancelled, or your device needs a tap first. Tap Continue.",
+        "exists": "This device already has a passkey for Vendora.",
+        "domain": "Passkeys don't work on this address. Use the main Vendora site.",
+        "rejected": "We couldn't check this passkey. Try again.",
+        "network": "Can't reach Vendora. Check your connection and try again.",
+        "generic": "Something went wrong. Try again.",
+        "rate": "Too many tries. Wait {minutes, plural, one {# minute} other {# minutes}} and try again."
+      }
     },
     "twoFactor": {
       "title": "Enter your app code",

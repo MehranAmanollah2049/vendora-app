@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-
-let known: Promise<boolean> | undefined;
+import { useEffect, useSyncExternalStore } from "react";
 
 /** Whether this device checks a passkey itself (face or fingerprint), from
  * what the browser reports, never from the device's name:
@@ -26,18 +24,39 @@ async function detect(): Promise<boolean> {
   return pkc.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
 }
 
+let supported: boolean | undefined;
+let asked = false;
+const listeners = new Set<() => void>();
+
+function set(next: boolean) {
+  supported = next;
+  for (const listener of listeners) listener();
+}
+
+/** The device refused to make or use a passkey after all: every passkey
+ * control hides or disables and the warning shows, with no error message
+ * (owner, 2026-12-25). */
+export function markPasskeysUnsupported() {
+  set(false);
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
 /** Whether this device can use passkeys (face or fingerprint). Where it
- * can't, passkey options are hidden (owner, 2026-12-25). `undefined` until
- * the browser answers. */
+ * can't, passkey options are hidden or disabled with a warning (owner,
+ * 2026-12-25). `undefined` until the browser answers. */
 export function usePasskeySupport(): boolean | undefined {
-  const [supported, setSupported] = useState<boolean>();
   useEffect(() => {
-    let live = true;
-    known ??= detect();
-    void known.then((ok) => live && setSupported(ok));
-    return () => {
-      live = false;
-    };
+    if (asked) return;
+    asked = true;
+    void detect().then((ok) => supported === undefined && set(ok));
   }, []);
-  return supported;
+  return useSyncExternalStore(
+    subscribe,
+    () => supported,
+    () => undefined,
+  );
 }

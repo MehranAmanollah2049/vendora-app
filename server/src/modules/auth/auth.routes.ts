@@ -148,6 +148,17 @@ const uploadPerUser = perUser("upload:user", 30, 60 * 60);
 // for long.
 const twoFactorPerUser = perUser("two-factor:user", 10, 2 * 60);
 const passkeyPerUser = perUser("passkey:user", 20, 60 * 60);
+/** Options only hand out a one-time challenge, and the client fetches them
+ * ahead (iOS opens the passkey prompt only straight after a tap): looser than
+ * adding one. */
+const passkeyOptionsPerUser = perUser("passkey-options:user", 60, 10 * 60);
+// Per IP: phones behind one carrier IP share it, and a login page fetches
+// for its buttons and the field's suggestions.
+const passkeyOptionsPerIp = rateLimit({
+  name: "passkey-options:ip",
+  limit: 300,
+  windowSeconds: 10 * 60,
+});
 /** Profile changes need a recent check (PRD §5). */
 const verified = requireVerified();
 
@@ -192,10 +203,10 @@ authRoutes.post(
   validate({ body: recoveryCodeBody }),
   verifyCodeController("recovery"),
 );
-// Passkey sign-in: anonymous like login, and counted with it.
+// Passkey sign-in: anonymous like login, and the answer counted with it.
 authRoutes.post(
   "/auth/passkey/options",
-  loginPerIp,
+  passkeyOptionsPerIp,
   passkeySignInOptionsController,
 );
 authRoutes.post(
@@ -352,7 +363,7 @@ authRoutes.get("/me/passkeys", authenticate, passkeysController);
 authRoutes.post(
   "/me/passkeys/options",
   authenticate,
-  passkeyPerUser,
+  passkeyOptionsPerUser,
   verified,
   passkeyOptionsController,
 );
@@ -401,7 +412,7 @@ authRoutes.post(
 authRoutes.post(
   "/me/verify/passkey/options",
   authenticate,
-  passkeyPerUser,
+  passkeyOptionsPerUser,
   verifyPasskeyOptionsController,
 );
 authRoutes.post(
