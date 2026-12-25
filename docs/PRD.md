@@ -685,7 +685,7 @@ All state lives in the URL (nuqs) so lists are shareable:
 | `security`   | a new sign-in to your account, password reset or changed, email changed, Google or Telegram connected or disconnected, your role changed by an admin (owner, 2026-12-19); two-factor sign-in on or off, a recovery code used, a passkey added or removed (1E)                     |
 
 - **Emails** (approved 2026-12-15, boards `Email`, `EmailPasswordReset`, `EmailConfirmChange`, `EmailOrderShipped`, `MobileEmail…`): one layout on a light grey page: a 560px white card (16px radius, hairline), the "vendora" wordmark as text, a display title, one lead line, then the content; a footer saying why it was sent and "Notification settings" (order emails). No logo image, no security tip, no "practice marketplace" line and no link printed as text: Gmail filed the mail as spam with them (owner, 2026-12-25) Phones: the card goes edge to edge and buttons go full width. Types:
-  - **Sign-in code**: the 6 digits in boxes (3 + 3), "expires in 10 minutes and works once".
+  - **Sign-in code**: the 6 digits as one wide-spaced line of text on a grey panel, so one tap or double-click copies the whole code (owner, 2026-12-25; boxes per digit broke copying), "expires in 10 minutes and works once".
   - **Sign-up code**: the same email, worded for creating an account.
   - **You already have an account** (sign-up with a taken email): black "Sign in" button, no code.
   - **Reset password**: black "Set a new password" button, "works once, for 30 minutes", the plain link under it.
