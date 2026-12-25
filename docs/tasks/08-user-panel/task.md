@@ -61,7 +61,7 @@ Boards: `AccountOrder`, `AccountOrderUnpaid`, `MobileAccountOrder`
 **Done when:** cancelling refunds the wallet and updates the page live.
 
 - [ ] **8D.4** `client`: Shipment items have no color dot: shipments keep only `variantLabel`, not the variant's hex. Snapshot `hex` at checkout if the owner wants the dot.
-- [ ] **8D.5** `server`: Tell the store's owner when a buyer cancels their shipment (a `shipment.cancelled` notification) once the seller panel has a shipment page to link to (9F).
+- [x] **8D.5** `server`: Tell the store's owner when a buyer cancels their shipment (a `shipment.cancelled` notification) once the seller panel has a shipment page to link to (9F). Done: `shipment.buyer_cancelled` to the store's owner.
 
 ---
 
@@ -76,7 +76,7 @@ Boards: `AccountWallet`, `AccountWalletEmpty`, `MobileAccountWallet`, `MobileAcc
 
 **Done when:** a mock top-up raises the balance live; numbers animate.
 
-- [ ] Notify the buyer when a top-up lands (`payments` category, "$X added to your wallet", as on the `AccountNotifications` board), with 8J.
+- [x] Notify the buyer when a top-up lands (`payments` category, "$X added to your wallet", as on the `AccountNotifications` board), with 8J. Done: `wallet.topped_up`.
 
 ---
 
@@ -176,6 +176,7 @@ Boards: `AccountProfile`, `MobileAccountProfile`, `AuthEmailChanged`, `MobileAut
 
 - [x] **8L.1** `server`: Profile update, avatar upload (`POST /uploads/images`, the `ImageUpload` rules), email change with the **confirm email** (§4.19), password change, Google / Telegram connect, sessions. Each sends its `security` notification (§4.19): password changed, email changed, Google or Telegram connected or disconnected.
 - [x] **8L.2** `client`: Profile, Email row → change + the **Email changed** page, Password dialog, Connected accounts cards; shared `ImageUpload` component.
+- [x] `client`: Signed-in devices: this device always first, then the ones active now, then the rest by last seen (owner, 2026-12-25); rows glide to their new place and the status line ("Active now", "Last active …") slides when it changes.
 - [ ] Add the optional **logo** to the seller request (found in 8K): `logo` in the `POST /requests` seller payload (an uploaded image URL only) and the `ImageUpload` zone at the end of the 8K seller form (boards `AccountSellerForm`, `MobileAccountSellerForm`).
 
 **Done when:** an email change completes through the console email and the confirm page.

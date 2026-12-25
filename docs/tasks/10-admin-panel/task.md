@@ -29,7 +29,7 @@ Boards: `AdminOrders`, `AdminOrdersEmpty`, `AdminOrder`, `MobileAdminOrders`, `M
 - [x] **10B.1** `server`: `GET /admin/orders`, shipments, order detail; Vendora shipments through the 9F endpoints under `/admin/vendora/shipments`.
 - [x] **10B.2** `client`: Orders / Shipments tabs, search, read-only detail; seller actions on Vendora's own shipments.
 - [ ] `client`: Cancel on Vendora's own shipment from the order page (the API has it under `/admin/vendora/shipments/:id/cancel`; the boards show only the next-step button, so 10B left it out).
-- [ ] `client`: The order page doesn't update live when a store or auto-process moves a shipment (it refetches on entry and after the admin's own action); add an admin realtime event with 11A.
+- [x] `client`: The order page doesn't update live when a store or auto-process moves a shipment (it refetches on entry and after the admin's own action); add an admin realtime event with 11A. Done: every shipment step, delivered and cancelled included, sends `queue.updated`.
 
 **Done when:** an admin ships a Vendora shipment like a seller does.
 
@@ -47,9 +47,9 @@ Boards: `AdminProducts`, `AdminProductsEmpty`, `AdminProduct`, `MobileAdminProdu
 - [x] **10C.2** `client`: Status tabs (In review first), product review page (duplicate check, specs, colors, description), Approve / Reject, merge dialog.
 
 - [x] `server` + `client` (owner, 2026-12-24): search and an "Added by" filter on Products; every action asks first and its toast has Undo (`/reopen`, `/colors/:value/reopen`); merge and a rejected color can't be undone.
-- [ ] `client`: the amber "Auto-approval in m:ss" pill on queue rows and the review page (auto-process doesn't pick submissions up yet; with 11A).
+- [x] `client`: the amber "Auto-approval in m:ss" pill on queue rows and the review page (auto-process doesn't pick submissions up yet; with 11A).
 - [ ] `server`: Undo of an approval or rejection leaves the seller's notification as it was; send a correction if undos turn out common.
-- [ ] `client`: the other panels' own `TabButton` copies (user panel, seller offers, products, reviews) still widen while their counts roll up; reuse the reserved-width pill of `views/seller/shipments-view.tsx`.
+- [x] `client`: the other panels' own `TabButton` copies (user panel, seller offers, products, reviews) still widen while their counts roll up; reuse the reserved-width pill of `views/seller/shipments-view.tsx`. Done: the shared `TabCount` pill.
 
 **Done when:** a seller's submission from 9C is approved and goes live.
 
@@ -66,7 +66,7 @@ Boards: `AdminSuggestions`, `AdminSuggestionsEmpty`, `MobileAdminSuggestions`, `
 - [x] **10D.3** `server` (from 9E): edit suggestions (`ProductEditSuggestion`, PRD §3.9): approving a `title` or `description` one sets that field's `en` to its `text`; a `images` or `specs` one is a note the admin applies by editing the product first; rejecting keeps a `reason`. Both refresh the seller's My products and sidebar badge.
 
 - [x] `server` + `client`: Undo on every decision (`POST /admin/suggestions/:id/reopen` puts an applied title or description back); the seller is notified (`suggestion.approved` / `suggestion.rejected`).
-- [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
+- [x] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
 - [ ] `client`: approving changes only the English text; the other languages keep their old translation until an admin edits the product (Translate all).
 
 **Done when:** an approved suggestion changes the live product.
@@ -87,7 +87,7 @@ Boards: `AdminModeration`, `AdminModerationAnswers`, `AdminModerationRejected`, 
 - [x] **10E.2** `client`: Reviews / Questions / Answers tabs with counts, Pending / Approved / Rejected / Hidden filter, item cards with reports, Reject (reason presets) + Approve, both 36px; "Translated · Show original" on every post (`useOriginal`).
 
 - [x] `server` + `client`: Undo on every decision (`/reopen`; Hide ↔ Show), "decided by" line (`decidedBy`, `decidedAt` on posts), `answer.added` to the others who answered, `report.created` to every admin.
-- [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting posts (with 11A, as Products).
+- [x] `client`: the amber "Auto-approval in m:ss" pill on waiting posts (with 11A, as Products).
 - [ ] `server` + `client`: a reported post the admin keeps has no "Dismiss reports"; its reports stay open until it is hidden.
 
 **Done when:** approving a pending review makes it public and notifies its author; rejecting shows the reason in the author's account.
@@ -153,7 +153,7 @@ Boards: `AdminRequests`, `AdminRequestsEmpty`, `MobileAdminRequests`, `MobileAdm
 - [x] `client`: decided rows open the user's page (chevron column, built with 10J).
 - [ ] `server` + `client`: an approval has no Undo (it opened a store, made an admin or deleted a store), so it asks in a confirm first; a rejection has Undo (`/reopen`).
 - [ ] `server`: a closed store's remaining available balance stays in its account (PRD §4.23 open question; proposal: pay it out as a simulated withdrawal on approval).
-- [ ] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
+- [x] `client`: the amber "Auto-approval in m:ss" pill on waiting cards (with 11A, as Products).
 
 **Done when:** a request from 8K turns its user into a seller with a store, and a close-store request, once approved, removes the store from the site while its past orders stay readable.
 
@@ -183,7 +183,7 @@ Boards: `AdminStores`, `MobileAdminStores`
 - [x] **10K.1** `server`: Stores list, suspend / activate (hides their offers).
 - [x] **10K.2** `client`: Stores table with chevrons, suspend dialog, store detail.
 
-- [ ] `server` + `client`: a suspended store's seller gets no notification, and the seller panel shows no "suspended, read-only" banner (writes already answer `403 STORE_SUSPENDED`).
+- [x] `server` + `client`: a suspended store's seller gets no notification, and the seller panel shows no "suspended, read-only" banner (writes already answer `403 STORE_SUSPENDED`). Done: `store.suspended` / `store.activated` and a banner over the seller panel.
 
 **Done when:** suspending a store hides its offers from the storefront.
 
