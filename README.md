@@ -64,6 +64,23 @@ Demo logins (all on the sign-in page; the 6-digit Sign-in code is printed in the
 
 Every PR gets Vercel preview links from the Vercel bot; previews use their own database (`vendora_preview`).
 
+**Logins on production.** The Sign-in code is emailed, so only accounts with a real mailbox can sign in with a password:
+
+- Admin: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (Vercel env of `vendora-server`).
+- Seller (TechHub): `mehranamanollah3040@gmail.com`. Change its seeded password (`seller`) in Profile after every seed.
+- Buyers: the `@example.com` demo buyers get no email, so sign up a new buyer with a real address, Google, or Telegram (connect it in Profile first).
+
+**Reset the demo on production** (wipes the database; about 15 minutes, most of it re-uploading the 910 product photos to Blob). Run it from a laptop: the admin's "Reset demo data" button runs inside one serverless request and runs out of time on production.
+
+```bash
+cd server
+node_modules/.bin/tsx --env-file=.env.production.local seed/run.ts --confirm
+```
+
+`server/.env.production.local` (git-ignored) holds `MONGODB_URI` (Vercel → `vendora-server` → Storage → the Atlas database), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `NODE_ENV=production`, `STORAGE_DRIVER=vercel-blob` and `BLOB_READ_WRITE_TOKEN`. Every other variable comes from `server/.env`.
+
+**Where each credential lives.** Production: Vercel env vars of `vendora-server` (server keys, marked Sensitive) and `vendora-store-app` (`API_URL` and the `NEXT_PUBLIC_*` keys). Local: `server/.env` and `client/.env.local`. The dashboards behind them, and what each needs for production, are in PRD §15.3 and task 13C (Google OAuth client, Telegram's BotFather Login Widget, MockGateway, Upstash QStash, Pusher, Gmail app password, Gemini and Groq keys, MongoDB Atlas and Vercel Blob from the Storage page).
+
 ## Docs
 
 - `docs/PRD.md`: requirements (single source of truth).

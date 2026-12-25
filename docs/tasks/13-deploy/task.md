@@ -36,7 +36,7 @@ Branch `chore/13c-outside-services` · PR `Outside services set up for productio
 
 Needs both production URLs, so it comes after 13A and 13B. A task that adds an outside service, or a setting that differs in production, adds its row here.
 
-- [ ] **13C.1** `owner`: Change each service's dashboard (exact steps from Claude):
+- [x] **13C.1** `owner`: Change each service's dashboard (exact steps from Claude):
 
   | Service     | Change for production                                                                                                                                                                                                       | Works when                                                 |
   | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -59,7 +59,8 @@ Needs both production URLs, so it comes after 13A and 13B. A task that adds an o
 
 Branch `chore/13d-verify` · PR `Production verification`
 
-- [ ] **13D.1** `repo`: Seed production, run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
-- [ ] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives).
+- [ ] **13D.1** `repo`: Seed production (done 2026-12-25: the seed now drops collections one by one, since Atlas's readWrite user may not drop the database), run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
+- [x] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives): README, Production.
+- [ ] **13D.3** `repo`: The admin's "Reset demo data" runs out of time on production (re-uploading 910 photos takes about 15 minutes). Make it a QStash job, or skip photos already in Blob.
 
 **Done when:** the owner runs the demo tour on production without help.
