@@ -141,8 +141,12 @@ export function useMyPosts<T extends "reviews" | "questions">(
 export function useOwnReviews(productId: string) {
   return useQuery({
     queryKey: useOwnKey(productId),
-    queryFn: ({ signal }) =>
-      api.get<OwnReviews>(`/products/${productId}/reviews/me`, { signal }),
+    queryFn: async ({ signal }) =>
+      rememberVotes(
+        await api.get<OwnReviews>(`/products/${productId}/reviews/me`, {
+          signal,
+        }),
+      ),
     enabled: isMember,
     meta: PERSONAL,
   });
@@ -192,8 +196,21 @@ export function useReviewVote(
   return useVote("review", review, useOwnKey(productId), data);
 }
 
+// The newest counts this tab has seen per post: the lists are public and
+// cached up to a minute, so signing out must not bring older ones back.
+const newestVotes = new Map<string, Omit<ReviewVote, "id" | "value">>();
+
+/** Notes the counts of the person's votes as the newest seen. */
+export function rememberVotes<T extends { votes: ReviewVote[] }>(own: T): T {
+  for (const { id, likes, dislikes } of own.votes) {
+    newestVotes.set(id, { likes, dislikes });
+  }
+  return own;
+}
+
 /** The person's vote on a post, kept with their other votes there (`own`,
- * under `ownKey`), and the counts with it. */
+ * under `ownKey`), and the counts with it. A tap shows at once and is taken
+ * back if it fails. */
 export function useVote(
   target: "review" | "question" | "answer",
   post: { id: string; likes: number; dislikes: number },
@@ -203,42 +220,63 @@ export function useVote(
   const client = useQueryClient();
   const errorText = useErrorText();
   const toLogin = useToLogin();
+  const put = (vote: ReviewVote) =>
+    client.setQueryData<{ votes: ReviewVote[] }>(
+      ownKey,
+      (mine) =>
+        mine && {
+          ...mine,
+          votes: [...mine.votes.filter((v) => v.id !== vote.id), vote],
+        },
+    );
   const { mutate, isPending } = useMutation({
-    mutationFn: (value: ReviewVote["value"]) => {
+    mutationFn: ({ value }: ReviewVote) => {
       const path = `/votes/${target}/${post.id}`;
       return value
         ? api.put<ReviewVote>(path, { value })
         : api.delete<ReviewVote>(path);
     },
+    onMutate: (vote) => {
+      const before = client.getQueryData(ownKey);
+      put(vote);
+      return { before };
+    },
     onSuccess: (vote) => {
+      rememberVotes({ votes: [vote] });
       // Not known yet: then all of them are asked for.
       if (!client.getQueryData(ownKey)) {
         return client.invalidateQueries({ queryKey: ownKey });
       }
-      client.setQueryData<{ votes: ReviewVote[] }>(
-        ownKey,
-        (mine) =>
-          mine && {
-            ...mine,
-            votes: [...mine.votes.filter((v) => v.id !== vote.id), vote],
-          },
-      );
+      put(vote);
     },
-    onError: (error) =>
-      toast.error(errorText(error), { duration: TOAST_MS.error }),
+    onError: (error, _vote, context) => {
+      client.setQueryData(ownKey, context?.before);
+      toast.error(errorText(error), { duration: TOAST_MS.error });
+    },
   });
   const mine = own?.votes.find((v) => v.id === post.id);
   const value = mine?.value ?? 0;
+  const counts = mine ?? newestVotes.get(post.id) ?? post;
   return {
     /** Whether the person's votes are known. */
     known: own !== undefined,
     value,
-    likes: mine?.likes ?? post.likes,
-    dislikes: mine?.dislikes ?? post.dislikes,
+    likes: counts.likes,
+    dislikes: counts.dislikes,
     /** The same vote again takes it back. */
     vote: (next: 1 | -1) => {
-      if (!isMember()) toLogin();
-      else if (!isPending) mutate(value === next ? 0 : next);
+      if (!isMember()) return toLogin();
+      if (isPending) return;
+      const to = value === next ? 0 : next;
+      // Take the old vote off its count and put the new one on.
+      const count = (side: 1 | -1, n: number) =>
+        n - (value === side ? 1 : 0) + (to === side ? 1 : 0);
+      mutate({
+        id: post.id,
+        value: to,
+        likes: count(1, counts.likes),
+        dislikes: count(-1, counts.dislikes),
+      });
     },
   };
 }

@@ -8,7 +8,7 @@ import { useLocale } from "next-intl";
 
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
-import { useVote } from "~/modules/reviews/queries";
+import { rememberVotes, useVote } from "~/modules/reviews/queries";
 
 import type { Answer, OwnQuestions, Question, QuestionsMeta } from "./types";
 
@@ -65,8 +65,12 @@ const isMember = () => readCookie("csrf_token") !== undefined;
 export function useOwnQuestions(productId: string) {
   return useQuery({
     queryKey: useOwnKey(productId),
-    queryFn: ({ signal }) =>
-      api.get<OwnQuestions>(`/products/${productId}/questions/me`, { signal }),
+    queryFn: async ({ signal }) =>
+      rememberVotes(
+        await api.get<OwnQuestions>(`/products/${productId}/questions/me`, {
+          signal,
+        }),
+      ),
     enabled: isMember,
     meta: PERSONAL,
   });
