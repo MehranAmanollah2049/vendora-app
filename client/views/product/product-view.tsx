@@ -336,7 +336,12 @@ function Frame({
     <>
       <div className="bg-background border-border sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-13 items-center ps-1.5 pe-2">
-          <BackButton href={back} close />
+          {/* Closes every product opened from here, back to the list. */}
+          <BackButton
+            href={back}
+            close
+            to={(path) => !path.startsWith("/p/")}
+          />
           <span className="flex-1" />
           <PageActions />
         </div>

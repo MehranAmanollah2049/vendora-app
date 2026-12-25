@@ -6,7 +6,7 @@ import {
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 
-import { Link, useRouter } from "~/i18n/navigation";
+import { Link } from "~/i18n/navigation";
 import { stripLocale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { AUTH_PAGES } from "~/modules/auth/return-to";
@@ -14,27 +14,41 @@ import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
-const isAuthPage = (url: string) =>
-  AUTH_PAGES.includes(stripLocale(new URL(url).pathname));
+const isAuthPage = (path: string) => AUTH_PAGES.includes(path.split("?")[0]!);
 
-/** Whether the page before this one is ours to go back to. Once signed in, the
- * sign-in pages before it aren't: they would only lead here again.
+/** How many steps back the latest earlier page `to` accepts is, 0 for none.
+ * It never goes back past a sign-in page once signed in: those would only
+ * lead here again.
  * shortcut: without the Navigation API (Safari before 26.2, Firefox before 147)
- * it goes to the parent page; keep our own list if that bothers people. */
-function canGoBack(): boolean {
+ * it goes to `href`; keep our own list if that bothers people. */
+function stepsBack(to: (path: string) => boolean): number {
   const { navigation } = window as Partial<Pick<Window, "navigation">>;
+  const entries = navigation?.entries() ?? [];
   const at = navigation?.currentEntry?.index ?? 0;
-  const before = navigation?.entries()[at - 1]?.url;
-  return !!before && (!isAuthPage(before) || isAuthPage(window.location.href));
+  const pathOf = (url: string) => {
+    const { pathname, search } = new URL(url);
+    return stripLocale(pathname) + search;
+  };
+  const onAuthPage = isAuthPage(pathOf(window.location.href));
+  for (let i = at - 1; i >= 0; i--) {
+    const url = entries[i]?.url;
+    if (!url) return 0;
+    const path = pathOf(url);
+    if (isAuthPage(path) && !onAuthPage) return 0;
+    if (to(path)) return at - i;
+  }
+  return 0;
 }
 
 /** The back arrow (PRD §14.4): to the page the visitor came from, filters and
  * scroll position included; `href`, the page above, when they came straight
- * here. */
+ * here. `to` picks which earlier page counts (the product page's × skips the
+ * products opened from it). */
 export function BackButton({
   href,
   long = false,
   close = false,
+  to = () => true,
   className,
 }: {
   href: string;
@@ -42,10 +56,12 @@ export function BackButton({
   long?: boolean;
   /** A cross, on the product page. */
   close?: boolean;
+  /** Which earlier page (path without the locale, with the query) to go
+   * back to; the page just before by default. */
+  to?: (path: string) => boolean;
   className?: string;
 }) {
   const t = useT("common");
-  const router = useRouter();
   return (
     <Link
       href={href}
@@ -53,9 +69,10 @@ export function BackButton({
       onClick={(event) => {
         // A new tab starts at the page above.
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-        if (!canGoBack()) return;
+        const steps = stepsBack(to);
+        if (!steps) return;
         event.preventDefault();
-        router.back();
+        window.history.go(-steps);
       }}
       className={buttonVariants({ variant: "icon", className })}
     >
