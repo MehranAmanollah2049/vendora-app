@@ -12,7 +12,11 @@ import { reserveStock } from "../catalog/offer-stock.service.js";
 import { priceAt } from "../catalog/product-card.service.js";
 import { refreshOfferStats } from "../catalog/product-stats.service.js";
 import { readSettings } from "../settings/settings.service.js";
-import { claimCode, discountOf } from "../discounts/discount.service.js";
+import {
+  cartLines,
+  claimCode,
+  discountOf,
+} from "../discounts/discount.service.js";
 import { Order, type OrderFields } from "./order.model.js";
 import type { CheckoutBody } from "./order.schemas.js";
 import { scheduleExpiry } from "./order.service.js";
@@ -83,7 +87,7 @@ async function placeOrder(
     });
   if (!areLinesSeen(view, body)) throw await changed();
   const discount = body.discountCode
-    ? await discountOf(body.discountCode, userId, view, offers)
+    ? await discountOf(body.discountCode, userId, cartLines(view), offers)
     : undefined;
   const { shipping } = view.totals;
   const itemsSubtotal = view.totals.total - shipping;

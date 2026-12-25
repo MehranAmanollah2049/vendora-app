@@ -150,6 +150,7 @@ export async function getOrder(
     createdAt: createdAt.toISOString(),
     address,
     totals,
+    discountCode: order.discount?.code ?? null,
     refunded: refunds.reduce((sum, e) => sum + e.amount, 0),
     shipments: shipments.map((s) => {
       const store = stores.find((x) => x._id.equals(s.storeId));

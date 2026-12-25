@@ -8,7 +8,7 @@ import {
   saveOffer,
   savedOffers,
 } from "../lists/list.service.js";
-import { discountOf } from "../discounts/discount.service.js";
+import { cartLines, discountOf } from "../discounts/discount.service.js";
 import { offersOf, viewCart } from "./cart-view.service.js";
 import { MAX_LINES, MAX_QTY } from "./cart.limits.js";
 import { Cart } from "./cart.model.js";
@@ -169,7 +169,7 @@ export async function discountCart(
   const { code, amount, itemCount, storeName } = await discountOf(
     text,
     userId,
-    cart,
+    cartLines(cart),
     offers,
   );
   return {

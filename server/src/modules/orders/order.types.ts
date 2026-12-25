@@ -29,6 +29,8 @@ export type OrderDetail = PublicOrder & {
   createdAt: string;
   address: OrderFields["address"];
   totals: OrderFields["totals"];
+  /** The code on it, if any. */
+  discountCode: string | null;
   /** Cents gone back to the wallet from it. */
   refunded: number;
   shipments: {
