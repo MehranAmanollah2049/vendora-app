@@ -8,6 +8,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -54,7 +55,10 @@ import { loginSchema, resetSchema } from "~/modules/auth/schemas";
 import type { MySession, Security, User } from "~/modules/auth/types";
 import { useEnsureVerified } from "~/modules/auth/use-ensure-verified";
 import { useErrorText } from "~/modules/auth/use-error-text";
-import { useLiveSessions } from "~/modules/realtime/presence";
+import {
+  useLiveSessions,
+  type LiveSessions,
+} from "~/modules/realtime/presence";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
@@ -764,11 +768,29 @@ function PasswordDialog({
   );
 }
 
+const EASE = [0.2, 0.8, 0.2, 1] as const;
+
+/** When a session was last seen: its last request, or the moment its tab
+ * closed if that came later (presence). */
+const seenAt = (s: MySession, live: LiveSessions) =>
+  Math.max(Date.parse(s.lastUsedAt), live.leftAt.get(s.id) ?? 0);
+
+/** This device always first, then the ones active now, then the rest by
+ * when they were last seen (owner, 2026-12-25). */
+export function bySeen(sessions: MySession[], live: LiveSessions) {
+  const rank = (s: MySession) =>
+    s.current ? 0 : live.online.has(s.id) ? 1 : 2;
+  return [...sessions].sort(
+    (a, b) => rank(a) - rank(b) || seenAt(b, live) - seenAt(a, live),
+  );
+}
+
 function SessionsPanel() {
   const t = useT("account.profile");
   const ensure = useEnsureVerified();
   const sessions = useSessions();
-  const data = sessions.data;
+  const live = useLiveSessions();
+  const data = sessions.data && bySeen(sessions.data, live);
   const [confirming, setConfirming] = useState(false);
   return (
     <section aria-label={t("sessions")} className={PANEL}>
@@ -828,18 +850,21 @@ function SessionRow({ session }: { session: MySession }) {
   const errorText = useErrorText();
   const timeAgo = useTimeAgo();
   const end = useEndSession();
+  const reduce = useReducedMotion();
   // Live: every device with a tab open shows "Active now"; one that leaves
   // turns "Last active 1 min" and counts on (owner, 2026-12-25).
   const live = useLiveSessions();
   const active = session.current || live.online.has(session.id);
-  const seen = Math.max(
-    Date.parse(session.lastUsedAt),
-    live.leftAt.get(session.id) ?? 0,
-  );
+  const seen = seenAt(session, live);
   const when = useAtNow(() => timeAgo(new Date(seen).toISOString()), "");
   const phone = /iPhone|Android|iPad|Mobile/i.test(session.device);
   return (
-    <li className={ROW}>
+    // Glides to its new place when its status reorders the list.
+    <motion.li
+      layout={reduce ? false : "position"}
+      transition={{ duration: reduce ? 0 : 0.3, ease: EASE }}
+      className={ROW}
+    >
       <span className={cn(TILE, "text-foreground/80")}>
         <Icon icon={phone ? SmartPhone01Icon : ComputerIcon} />
       </span>
@@ -856,18 +881,19 @@ function SessionRow({ session }: { session: MySession }) {
         </span>
         <span
           className={cn(
-            "text-[13px] md:text-sm",
+            "text-[13px] transition-colors duration-200 md:text-sm",
             active ? "text-ok font-medium" : "text-muted-foreground",
           )}
         >
-          {active ? (
-            t("activeNow")
-          ) : (
-            <LoadingText
-              text={when ? t("lastActive", { when }) : undefined}
-              className="w-28"
-            />
-          )}
+          <StatusText
+            text={
+              active
+                ? t("activeNow")
+                : when
+                  ? t("lastActive", { when })
+                  : undefined
+            }
+          />
         </span>
       </span>
       {!session.current && (
@@ -889,7 +915,32 @@ function SessionRow({ session }: { session: MySession }) {
           {t("signOut")}
         </Button>
       )}
-    </li>
+    </motion.li>
+  );
+}
+
+/** A session's status line: a new one ("Active now", "Last active 2 min")
+ * slides up into place and the old one out, without fading (PRD §14.1).
+ * The first text replaces its skeleton in place, as `LoadingText` does. */
+function StatusText({ text }: { text: string | undefined }) {
+  const reduce = useReducedMotion();
+  const [first, setFirst] = useState(text);
+  if (first === undefined && text !== undefined) setFirst(text);
+  return (
+    <span className="relative block overflow-hidden">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span
+          key={text === undefined || text === first ? "first" : text}
+          initial={{ y: "100%" }}
+          animate={{ y: 0 }}
+          exit={{ y: "-100%" }}
+          transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
+          className="block truncate"
+        >
+          <LoadingText text={text} className="w-28" />
+        </motion.span>
+      </AnimatePresence>
+    </span>
   );
 }
 

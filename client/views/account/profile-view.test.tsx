@@ -8,7 +8,7 @@ import { makeQueryClient } from "~/lib/query-client";
 import messages from "~/messages/en.json";
 import type { MySession, Security, User } from "~/modules/auth/types";
 
-import { ProfileView } from "./profile-view";
+import { bySeen, ProfileView } from "./profile-view";
 
 vi.mock("~/i18n/navigation", () => ({
   useRouter: () => ({ replace: vi.fn<() => void>() }),
@@ -268,4 +268,33 @@ it("disconnects Google", async () => {
   const user = show();
   await user.click(await screen.findByRole("button", { name: "Disconnect" }));
   await waitFor(() => expect(sent("DELETE", "/me/google")).toHaveLength(1));
+});
+
+it("keeps this device first, then the active ones, then the rest by last seen", () => {
+  const at = (min: number) =>
+    new Date(Date.UTC(2026, 11, 25, 12, min)).toISOString();
+  const s = (id: string, used: number, current = false): MySession => ({
+    id,
+    device: id,
+    createdAt: at(0),
+    lastUsedAt: at(used),
+    current,
+  });
+  const sessions = [
+    s("old", 1),
+    s("online", 2),
+    s("me", 3, true),
+    s("left", 4),
+  ];
+  const live = {
+    online: new Set(["online"]),
+    // "old" closed its tab after "left" was last used.
+    leftAt: new Map([["old", Date.parse(at(5))]]),
+  };
+  expect(bySeen(sessions, live).map((x) => x.id)).toEqual([
+    "me",
+    "online",
+    "old",
+    "left",
+  ]);
 });
