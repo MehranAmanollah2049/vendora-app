@@ -87,6 +87,17 @@ describe("POST /auth/telegram", () => {
     expect(saved?.lastLoginAt).toBeInstanceOf(Date);
   });
 
+  it("reads the user id when Telegram sends it as a string", async () => {
+    const user = await connectedUser();
+    const res = await post({
+      idToken: await idToken({ id: String(TELEGRAM_ID) }),
+    });
+    expect(res.status).toBe(200);
+    expect((res.body as { data: { user: { id: string } } }).data.user.id).toBe(
+      user.id,
+    );
+  });
+
   it("never creates an account for an unknown Telegram", async () => {
     await createUser();
     await expectRefused(
@@ -110,6 +121,7 @@ describe("POST /auth/telegram", () => {
     ["older than five minutes", { iat: now() - 400 }],
     ["expired", { exp: now() - 60 }],
     ["without a user id", { id: undefined }],
+    ["with a user id that isn't a number", { id: "ada" }],
   ])("refuses a token %s", async (_label, claims) => {
     await connectedUser();
     await expectRefused(

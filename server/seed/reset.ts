@@ -42,7 +42,12 @@ export async function resetDemoData(admin: {
   }
   const db = mongoose.connection.db;
   if (!db) throw new Error("No database connection.");
-  await db.dropDatabase();
+  // Collection by collection: Atlas's readWrite user (production) may not dropDatabase.
+  for (const { name } of await db
+    .listCollections({}, { nameOnly: true })
+    .toArray()) {
+    if (!name.startsWith("system.")) await db.dropCollection(name);
+  }
   await insertDemoData(db, data);
   await copyImages(images, storage());
   // The drop removed them; a running server won't rebuild them until restart.

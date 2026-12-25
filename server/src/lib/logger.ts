@@ -7,6 +7,11 @@ const REDACT = [
   "req.headers.cookie",
   "req.headers.authorization",
   'req.headers["x-csrf-token"]',
+  // Vercel adds its own tokens and signatures to every request.
+  'req.headers["x-vercel-oidc-token"]',
+  'req.headers["x-vercel-proxy-signature"]',
+  'req.headers["x-vercel-is-internal-rewrite-signature"]',
+  "req.headers.forwarded",
   'res.headers["set-cookie"]',
   "*.password",
   "*.newPassword",

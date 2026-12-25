@@ -1,9 +1,9 @@
 # Phase 12: Demo data and polish
 
-> **Goal:** the demo runs on Digikala's catalog and every loading state uses Skullet.
+> **Goal:** the demo runs on Digikala's catalog.
 > **PRD:** §18.3, §14.
 
-> **Note (owner, 2026-12-24): phase compacted to two tasks.** The demo activity seed, the translations pass and the design, motion and accessibility pass (§4.20, §14.1, §14.4, §18.2) are planned after 12A lands, on the new products.
+> **Note (owner, 2026-12-24): phase compacted to one task.** (12B, Skullet skeletons, was tried and not approved, 2026-12-25.) The demo activity seed, the translations pass and the design, motion and accessibility pass (§4.20, §14.1, §14.4, §18.2) are planned after 12A lands, on the new products.
 
 ---
 
@@ -40,5 +40,3 @@ Top categories, in this order:
 - [x] **12A.6** `server` `client`: **A photo per color in the panels** (owner, 2026-12-24). Color is the only variant axis that changes the look, so it is the only one that needs its own photo. The seller's new-product wizard asks for a photo for every color its variants use (`POST /seller/products` takes `colorImages`), Add variant asks for one when it brings a new color (`image`), and the admin's product edit can replace or add a color's photo (`PATCH /admin/products/:id` takes `colorImages`). The server sets each variant's `image` from it. PRD §4.1, §4.2, §7.
 
 **Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only the new catalog, with no missing or badly cut photo and each color showing its own; both apps' checks pass.
-
----

@@ -36,12 +36,12 @@ Branch `chore/13c-outside-services` · PR `Outside services set up for productio
 
 Needs both production URLs, so it comes after 13A and 13B. A task that adds an outside service, or a setting that differs in production, adds its row here.
 
-- [ ] **13C.1** `owner`: Change each service's dashboard (exact steps from Claude):
+- [x] **13C.1** `owner`: Change each service's dashboard (exact steps from Claude):
 
   | Service     | Change for production                                                                                                                                                                                                       | Works when                                                 |
   | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
   | Google      | OAuth client: add the origin `https://<client>` and the redirect URI `https://<client>/api/v1/auth/google/callback`; consent screen from Testing to **In production**, or only test users can sign in                       | a Google account that isn't a test user signs in           |
-  | Telegram    | BotFather → Login Widget → Allowed URLs: add `https://<client>`. Never tried before this task, because BotFather refuses localhost (ADR 0002)                                                                               | see 13C.2                                                  |
+  | Telegram    | BotFather → Login Widget: **Trusted Origins** `https://<client>`, **Redirect URIs** the 8 pages with the button (PRD §5, Telegram setup). Never tried before this task, because BotFather refuses localhost (ADR 0002)      | see 13C.2                                                  |
   | MockGateway | Redirect URL → `https://<client>/checkout/result`; webhook URL → `https://<server>/api/v1/webhooks/mockgateway`, same `X-API-Key` header. Local card payments then get no webhook: make a second gateway if both are needed | a test card payment's webhook arrives                      |
   | QStash      | Nothing in its console; it calls back `SERVER_URL`, which must be the public server address                                                                                                                                 | an auto-process step moves an item on                      |
   | Pusher      | Same app as local (owner, 2026-12-19): both share its daily limit, and because demo ids are the same in both, a local event can make an open production page refetch. Harmless (events carry no data)                       | a page updates without a refresh                           |
@@ -49,7 +49,7 @@ Needs both production URLs, so it comes after 13A and 13B. A task that adds an o
   | Gemini      | Nothing                                                                                                                                                                                                                     | Translate all answers                                      |
   | Nominatim   | Nothing                                                                                                                                                                                                                     | an address search answers                                  |
 
-- [ ] **13C.2** `repo`: First real Telegram sign-in: connect Telegram in the profile (8L), sign out, sign in with it, on desktop, on a phone and from `/fa/login`. If the popup refuses a page, add that page's full URL to Allowed URLs.
+- [ ] **13C.2** `repo`: First real Telegram sign-in: connect Telegram in the profile (8L), sign out, sign in with it, on desktop, on a phone and from `/fa/login`. If the popup refuses a page, add that page's full URL to Redirect URIs.
 
 **Done when:** every "Works when" has been seen on production.
 
@@ -59,7 +59,8 @@ Needs both production URLs, so it comes after 13A and 13B. A task that adds an o
 
 Branch `chore/13d-verify` · PR `Production verification`
 
-- [ ] **13D.1** `repo`: Seed production, run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
-- [ ] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives).
+- [ ] **13D.1** `repo`: Seed production (done 2026-12-25: the seed now drops collections one by one, since Atlas's readWrite user may not drop the database), run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
+- [x] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives): README, Production.
+- [ ] **13D.3** `repo`: The admin's "Reset demo data" runs out of time on production (re-uploading 910 photos takes about 15 minutes). Make it a QStash job, or skip photos already in Blob.
 
 **Done when:** the owner runs the demo tour on production without help.
