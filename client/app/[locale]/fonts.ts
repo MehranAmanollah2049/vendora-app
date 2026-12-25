@@ -22,11 +22,9 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
-// shortcut: the owner's .ttf files as is (~80 KB each), convert to woff2
-// (PRD §11) once a converter is allowed on this machine.
 const yekan = localFont({
   // Regular only: RTL text uses no font weights (owner, globals.css).
-  src: "../fonts/YekanBakh-Regular.ttf",
+  src: "../fonts/YekanBakh-Regular.woff2",
   weight: "400",
   variable: "--font-yekan",
   // Only RTL pages use it; don't preload it on English pages.
@@ -35,9 +33,8 @@ const yekan = localFont({
 
 // RTL titles (Bricolage's role in LTR): the Bold file, set as the 400 face
 // because RTL text uses no font weights (owner, 2026-12-15).
-// shortcut: .otf as given by the owner, convert to woff2 with Yekan (0E.7).
 const rokh = localFont({
-  src: "../fonts/Rokh-Bold.otf",
+  src: "../fonts/Rokh-Bold.woff2",
   weight: "400",
   variable: "--font-rokh",
   preload: false,
@@ -45,9 +42,9 @@ const rokh = localFont({
 
 // Every RTL number is Yekan Bakh (owner, 2026-12-15), titles included: its
 // Bold file, as bold as Rokh (owner, 2026-12-21), as a digits-only face that
-// leads the Rokh stack (globals.css).
+// leads the Rokh stack (globals.css). The file holds only those digits (6 KB).
 const yekanDigits = localFont({
-  src: "../fonts/YekanBakh-Bold.ttf",
+  src: "../fonts/YekanBakh-Bold-Digits.woff2",
   weight: "400",
   variable: "--font-yekan-digits",
   preload: false,
@@ -62,9 +59,9 @@ const yekanDigits = localFont({
 });
 
 // RTL price numbers (Jakarta's role in LTR): the Bold file, set as the 400
-// face like Rokh. shortcut: .ttf, convert to woff2 with the others (0E.7).
+// face like Rokh.
 const yekanBold = localFont({
-  src: "../fonts/YekanBakh-Bold.ttf",
+  src: "../fonts/YekanBakh-Bold.woff2",
   weight: "400",
   variable: "--font-yekan-bold",
   preload: false,
