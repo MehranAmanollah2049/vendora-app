@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inTransaction } from "../../src/lib/after-commit.js";
 import { payments } from "../../src/lib/drivers/payment.js";
 import { realtime } from "../../src/lib/drivers/realtime.js";
+import { Notification } from "../../src/modules/notifications/notification.model.js";
 import { Order } from "../../src/modules/orders/order.model.js";
 import { Account } from "../../src/modules/wallet/account.model.js";
 import { Deposit } from "../../src/modules/wallet/deposit.model.js";
@@ -119,6 +120,11 @@ describe("crediting a top-up", () => {
         "wallet.updated",
         {},
       ),
+    );
+    await vi.waitFor(async () =>
+      expect(
+        await Notification.find({ userId, type: "wallet.topped_up" }).lean(),
+      ).toMatchObject([{ category: "payments", params: { amount: 25 } }]),
     );
   });
 

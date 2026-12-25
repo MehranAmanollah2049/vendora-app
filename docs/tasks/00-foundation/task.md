@@ -75,7 +75,7 @@ Boards: `Brand`, `ProductCard`, `Toasts`, `MobileToasts`, `MobileToastsBar`, `Mo
 - [x] **0E.5** `client`: A dev-only `/dev/ui` page with every base component and every toast scenario, in en and fa. Removed in 1A: the real pages show the components now (owner, 2026-12-19).
 
 - [x] **0E.6** `client`: Selects with more than ~6 options open a `Drawer` on phones (§14.6).
-- [ ] **0E.7** `client`: Yekan Bakh Regular and Bold and Rokh Bold as `.woff2` (§11); the app ships the owner's `.ttf`/`.otf` files for now (RTL uses no other weight).
+- [x] **0E.7** `client`: Yekan Bakh Regular and Bold and Rokh Bold as `.woff2` (§11); the app ships the owner's `.ttf`/`.otf` files for now (RTL uses no other weight). Done: lossless `.woff2` from the owner's files, and the digits face cut to its digits (6 KB).
 - [x] **0E.8** `client`: A tap on a disabled option shows its tooltip for ~2s on touch (§14.6); Base UI tooltips don't open on touch.
 
 **Done when:** `/dev/ui` matches the canvas look (toasts checked against the `Toasts` boards at 3× zoom), in LTR and RTL.

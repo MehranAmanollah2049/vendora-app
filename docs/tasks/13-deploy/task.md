@@ -61,6 +61,6 @@ Branch `chore/13d-verify` · PR `Production verification`
 
 - [ ] **13D.1** `repo`: Seed production (done 2026-12-25: the seed now drops collections one by one, since Atlas's readWrite user may not drop the database), run the demo tour end to end (sign in, buy, ship, review, approve), emails arrive with production links.
 - [x] **13D.2** `docs`: Owner handoff notes (logins, how to reset the demo, where each credential lives): README, Production.
-- [ ] **13D.3** `repo`: The admin's "Reset demo data" runs out of time on production (re-uploading 910 photos takes about 15 minutes). Make it a QStash job, or skip photos already in Blob.
+- [x] **13D.3** `repo`: The admin's "Reset demo data" runs out of time on production (re-uploading 910 photos takes about 15 minutes). Make it a QStash job, or skip photos already in Blob. Done: the reset uploads only the photos storage doesn't have.
 
 **Done when:** the owner runs the demo tour on production without help.

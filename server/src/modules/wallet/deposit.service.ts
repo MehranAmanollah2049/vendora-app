@@ -1,11 +1,12 @@
 import { trusted, type Types } from "mongoose";
 
 import { getEnv } from "../../config/env.js";
-import { inTransaction } from "../../lib/after-commit.js";
+import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { payments } from "../../lib/drivers/payment.js";
 import { NotFoundError } from "../../lib/errors.js";
 import { localePath, type Locale } from "../../lib/locale.js";
 import { logger } from "../../lib/logger.js";
+import { notify } from "../notifications/notification.service.js";
 import { Deposit, type DepositFields } from "./deposit.model.js";
 import { postToWallet } from "./ledger.service.js";
 
@@ -111,6 +112,14 @@ export async function confirmDeposit(
       kind: "deposit",
       ref: { paymentIntentId: intentId },
     });
+    afterCommit(session, "top-up notice", () =>
+      notify(paid.userId, {
+        category: "payments",
+        type: "wallet.topped_up",
+        params: { amount: paid.amount / 100 },
+        link: "/account/wallet",
+      }),
+    );
   });
 }
 

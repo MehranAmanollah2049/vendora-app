@@ -18,6 +18,7 @@ import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
+import { TabCount } from "~/components/tab-count";
 import { SELLER_NAV } from "~/config/nav";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useMediaQuery } from "~/hooks/use-media-query";
@@ -209,7 +210,6 @@ export function TabButton({
   label: string;
 }) {
   const hydrated = useHydrated();
-  const locale = useLocale() as Locale;
   return (
     <TabsTrigger
       value={value}
@@ -220,14 +220,7 @@ export function TabButton({
       {count === undefined ? (
         <span className="skeleton size-[18px] shrink-0 rounded-full md:size-5" />
       ) : (
-        // The final value holds the pill's width while it counts up, so
-        // the tabs and their underline never move (owner, 2026-12-24).
-        <span className="pill-center bg-muted text-badge-text grid h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold tabular-nums md:h-5 md:min-w-5 md:px-1.5 [&>*]:col-start-1 [&>*]:row-start-1">
-          <span aria-hidden className="invisible">
-            {formatNumber(count, locale)}
-          </span>
-          <AnimatedNumber value={count} className="text-center" />
-        </span>
+        <TabCount count={count} />
       )}
     </TabsTrigger>
   );

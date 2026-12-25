@@ -11,10 +11,10 @@ import { parseAsInteger, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
-import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { SwitchTrack } from "~/components/filter-controls";
 import { Swap } from "~/components/swap";
+import { TabCount } from "~/components/tab-count";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { Link } from "~/i18n/navigation";
@@ -196,9 +196,9 @@ function TabButton({ value, count }: { value: Tab; count?: number }) {
           )}
         >
           <span className="min-w-0 overflow-hidden">
-            <AnimatedNumber
-              value={count}
-              className="pill-center bg-muted text-badge-text group-data-active:bg-primary group-data-active:text-primary-foreground h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] font-bold transition-colors duration-200 md:h-5 md:min-w-5 md:px-1.5"
+            <TabCount
+              count={count}
+              className="group-data-active:bg-primary group-data-active:text-primary-foreground transition-colors duration-200"
             />
           </span>
         </span>

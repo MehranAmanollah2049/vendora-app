@@ -37,10 +37,12 @@ describe("local drivers", () => {
   it("storage: writes and deletes files, never user-chosen names", async () => {
     const dir = path.join(tmpdir(), `vendora-storage-${randomUUID()}`);
     const driver = createLocalDriver(dir);
+    expect(await driver.keys()).toEqual(new Set()); // no folder yet
     const key = `${randomUUID()}.webp`;
     const file = await driver.put(key, Buffer.from("img"), "image/webp");
     expect(file.url).toBe(`/api/v1/uploads/${key}`);
     expect(await readFile(path.join(dir, key), "utf8")).toBe("img");
+    expect(await driver.keys()).toEqual(new Set([key]));
     await driver.delete(key);
     await driver.delete(key); // missing is fine
     await expect(
