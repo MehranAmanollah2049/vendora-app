@@ -23,20 +23,6 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-const TIP: Record<Locale, string> = {
-  en: "Vendora will never ask for your password or code by email, phone or chat.",
-  fa: "Vendora هیچ‌وقت رمز یا کدتان را با ایمیل، تلفن یا چت نمی‌پرسد.",
-  ar: "لن يطلب منك Vendora كلمة المرور أو الرمز عبر البريد أو الهاتف أو الدردشة.",
-  ckb: "Vendora هەرگیز بە ئیمەیڵ، تەلەفۆن یان چات داوای وشەی نهێنی یان کۆدەکەت ناکات.",
-};
-
-const PRACTICE: Record<Locale, string> = {
-  en: "Vendora is a practice marketplace. No real money is charged.",
-  fa: "Vendora یک فروشگاه تمرینی است و هیچ پول واقعی جابه‌جا نمی‌شود.",
-  ar: "Vendora متجر تدريبي، ولا تُدفع فيه أموال حقيقية.",
-  ckb: "Vendora بازاڕێکی ڕاهێنانە و هیچ پارەیەکی ڕاستەقینە وەرناگیرێت.",
-};
-
 type Layout = {
   locale: Locale;
   subject: string;
@@ -47,19 +33,17 @@ type Layout = {
   text: string;
   /** Why this email was sent. */
   why: string;
-  /** Order emails: a "Notification settings" link in the footer, and no
-   * security tip. */
+  /** Order emails: a "Notification settings" link in the footer. */
   settings?: { label: string; url: string };
 };
 
 const SMALL = "margin:0;font-size:13px;line-height:1.6;color:#5E626A";
 
-/** The one layout: logo row, title, lead, content, security tip, footer. */
+/** The one layout: wordmark row, title, lead, content, footer. Kept free of
+ * logo images, printed links and scam-like wording (password, money), which
+ * made Gmail file our mail as spam. */
 function render(email: Layout): Email {
   const { locale, subject, title, lead, why, settings } = email;
-  const tip = settings
-    ? ""
-    : `<p style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#F6F6F7;font-size:13px;line-height:1.5;color:#5E626A">${escapeHtml(TIP[locale])}</p>`;
   const settingsLink = settings
     ? `<br><a href="${escapeHtml(settings.url)}" style="color:#5E626A;text-decoration:none;font-weight:500">${escapeHtml(settings.label)}</a>`
     : "";
@@ -67,8 +51,6 @@ function render(email: Layout): Email {
   const font = rtl
     ? "Tahoma,'Segoe UI',Arial,sans-serif"
     : "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-  const home = escapeHtml(getEnv().APP_URL);
-  const icon = escapeHtml(new URL("/apple-icon", getEnv().APP_URL).href);
 
   const html = `<!doctype html>
 <html lang="${locale}" dir="${rtl ? "rtl" : "ltr"}">
@@ -93,16 +75,15 @@ function render(email: Layout): Email {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F6F7;font-family:${font};color:#0F1012"><tr><td class="em-page" align="center" style="padding:32px 16px 40px">
 <table role="presentation" class="em-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #EBEBED;border-radius:16px;border-collapse:separate;text-align:${rtl ? "right" : "left"}">
 <tr><td class="em-top" style="padding:22px 32px;border-bottom:1px solid #EBEBED">
-<a href="${home}" style="color:#0F1012;text-decoration:none"><img src="${icon}" width="32" height="32" alt="" style="width:32px;height:32px;border-radius:10px;background:#D61F3A;vertical-align:middle">&nbsp;&nbsp;<span style="font-size:22px;font-weight:700;letter-spacing:-0.04em;vertical-align:middle">vendora</span></a>
+<span style="font-size:22px;font-weight:700;letter-spacing:-0.04em;color:#0F1012">vendora</span>
 </td></tr>
 <tr><td class="em-body" style="padding:32px 32px 28px">
 <h1 class="em-title" style="margin:0 0 16px;font-size:26px;line-height:1.2;font-weight:700">${escapeHtml(title)}</h1>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#33363C">${escapeHtml(lead)}</p>
 ${email.html}
-${tip}
 </td></tr>
 </table>
-<p style="max-width:544px;margin:18px auto 0;font-size:12px;line-height:1.6;color:#8A8E96;text-align:center">${escapeHtml(why)}${settingsLink}<br>${escapeHtml(PRACTICE[locale])}</p>
+<p style="max-width:544px;margin:18px auto 0;font-size:12px;line-height:1.6;color:#8A8E96;text-align:center">${escapeHtml(why)}${settingsLink}</p>
 </td></tr></table>
 </body>
 </html>`;
@@ -111,10 +92,8 @@ ${tip}
     title,
     lead,
     email.text,
-    ...(settings ? [] : [TIP[locale]]),
     why,
     ...(settings ? [`${settings.label}: ${settings.url}`] : []),
-    PRACTICE[locale],
   ];
   return { subject, html, text: text.join("\n\n") };
 }
@@ -324,13 +303,6 @@ const SET_PASSWORD: Record<Locale, string> = {
   ckb: "دانانی وشەی نهێنی نوێ",
 };
 
-const PASTE_LINK: Record<Locale, string> = {
-  en: "Button not working? Paste this link into your browser:",
-  fa: "دکمه کار نمی‌کند؟ این لینک را در مرورگرتان باز کنید:",
-  ar: "الزر لا يعمل؟ الصق هذا الرابط في متصفحك:",
-  ckb: "دوگمەکە کار ناکات؟ ئەم بەستەرە لە وێبگەڕەکەت دابنێ:",
-};
-
 const SIGN_IN: Record<Locale, string> = {
   en: "Sign in",
   fa: "ورود",
@@ -372,7 +344,7 @@ export function emailChangedEmail(newEmail: string, locale: Locale): Email {
   });
 }
 
-/** A black button, the fine print and the plain link under it. */
+/** A black button and the fine print. The plain-text part carries the link. */
 function linkEmail(
   copy: Copy[Locale],
   label: string,
@@ -380,13 +352,11 @@ function linkEmail(
   locale: Locale,
 ): Email {
   const { fine, ...rest } = copy;
-  const link = escapeHtml(url);
   return render({
     ...rest,
     locale,
     html: `${button(label, url)}
-<p style="${SMALL};margin-bottom:16px">${escapeHtml(fine)}</p>
-<p style="${SMALL}">${escapeHtml(PASTE_LINK[locale])}<br><a href="${link}" dir="ltr" style="color:#C21B34;text-decoration:none;word-break:break-all">${link}</a></p>`,
+<p style="${SMALL}">${escapeHtml(fine)}</p>`,
     text: `${label}: ${url}\n\n${fine}`,
   });
 }
