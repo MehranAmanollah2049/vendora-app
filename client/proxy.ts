@@ -20,8 +20,9 @@ const ACCESS_COOKIES = ["__Host-access_token", "access_token"];
 // so it stands in as "a session may still be refreshable".
 const SESSION_COOKIES = [...ACCESS_COOKIES, "csrf_token"];
 
-// `/account` itself is open: the phone Account tab shows guests a sign-in card.
-const PRIVATE = /^\/(account\/|(seller|admin|checkout)(\/|$))/;
+// Every panel page, `/account` included: a guest tapping the Account tab goes
+// straight to sign-in (owner, 2026-12-25).
+const PRIVATE = /^\/(account|seller|admin|checkout)(\/|$)/;
 
 export default function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
