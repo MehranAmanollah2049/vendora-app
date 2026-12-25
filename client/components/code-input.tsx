@@ -21,7 +21,7 @@ export const CODE_LENGTH = 6;
  * light blur; entering and leaving move the same way (owner, 2026-12-25). */
 const SLIDE = 36;
 const BLUR = "blur(3px)";
-const MOTION = { duration: 0.38, ease: [0.33, 1, 0.68, 1] } as const;
+const MOTION = { duration: 0.32, ease: [0.25, 1, 0.5, 1] } as const;
 
 /** Digits of any set (Persian, Arabic-Indic) as ASCII; the rest dropped. */
 const onlyDigits = (text: string) => toAsciiDigits(text).replace(/\D/g, "");
@@ -204,7 +204,7 @@ export function CodeInput({
             onFocus={(event) => event.target.select()}
             data-filled={value[index] ? "" : undefined}
             className={cn(
-              "border-badge-border bg-background font-price selection:text-foreground data-filled:border-foreground aria-invalid:border-link focus:border-brand w-full min-w-0 rounded-xl border text-center font-bold text-transparent caret-transparent transition-[border-color] duration-200 outline-none selection:bg-transparent",
+              "border-badge-border bg-background font-price data-filled:border-foreground aria-invalid:border-link focus:border-brand w-full min-w-0 rounded-xl border text-center font-bold text-transparent caret-transparent transition-[border-color] duration-200 outline-none selection:bg-transparent selection:text-transparent",
               compact ? "h-12 text-xl" : "h-[58px] text-[28px] md:text-[22px]",
             )}
           />
