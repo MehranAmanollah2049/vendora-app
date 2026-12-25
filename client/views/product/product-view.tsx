@@ -346,7 +346,7 @@ function Frame({
           <PageActions />
         </div>
       </div>
-      <div className="overflow-hidden px-4 pb-1.5 whitespace-nowrap md:hidden">
+      <div className="overflow-hidden px-4 pt-2 pb-1.5 whitespace-nowrap md:hidden">
         {phoneCrumbs}
       </div>
       <div className="mx-auto flex w-full max-w-[1320px] flex-col md:grid md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-x-8 md:gap-y-6 md:px-6 md:pt-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_312px]">
