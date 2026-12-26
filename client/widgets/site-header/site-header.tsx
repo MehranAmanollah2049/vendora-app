@@ -20,10 +20,12 @@ const Divider = () => (
 );
 
 /** The desktop header (PRD §12.1, boards `Header` and `HeaderGuest`). It
- * sticks, and its link row folds away while scrolling down (back on the way
- * up, or when a key moves into it); `--header` in globals.css follows. The
- * header keeps its full height in the page, so folding never moves the page
- * (or sets off scroll anchoring): the strip it frees is see-through. */
+ * sticks, and its link row slides up behind row 1 while scrolling down (back
+ * on the way up, or when a key moves into it); `--header` in globals.css
+ * follows. The slide is a transform, so it stays smooth while the page is
+ * busy, and the header keeps its full height in the page, so it never moves
+ * the content (or sets off scroll anchoring): the strip it frees is
+ * see-through. */
 export function SiteHeader() {
   const t = useT("shell");
   const down = useScrolledDown(109);
@@ -33,8 +35,7 @@ export function SiteHeader() {
       data-down={down || undefined}
       className="group/header pointer-events-none sticky top-0 z-30 h-[109px] max-md:hidden"
     >
-      {/* The mega menu's panel hangs from this box's bottom edge. */}
-      <div className="bg-background border-border pointer-events-auto relative border-b">
+      <div className="bg-background pointer-events-auto relative z-10">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-7 px-6">
           <Link
             href="/"
@@ -49,28 +50,28 @@ export function SiteHeader() {
           />
           <HeaderActions />
         </div>
-        <div className="grid grid-rows-[1fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-down/header:not-focus-within:grid-rows-[0fr] motion-reduce:transition-none">
-          <div className="min-h-0 overflow-hidden">
-            <nav
-              aria-label={t("main")}
-              className="mx-auto flex h-11 max-w-[1320px] items-center gap-0.5 px-6"
-            >
-              <MegaMenu />
-              <Divider />
-              {QUICK_LINKS.map(({ key, href, icon }) => (
-                <Link key={key} href={href} className={LINK}>
-                  <Icon icon={icon} size={16} className="max-lg:hidden" />
-                  {t(key)}
-                </Link>
-              ))}
-              <Divider />
-              <Link href="/account/partner" className={LINK}>
-                {t("sell")}
-              </Link>
-              <DeliveryPlace as="label" />
-            </nav>
-          </div>
-        </div>
+      </div>
+      {/* Its hairline stays under row 1 once slid up; the mega menu's panel
+          hangs from its bottom edge. */}
+      <div className="bg-background border-border pointer-events-auto relative border-b transition-transform duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/header:not-focus-within:-translate-y-11 motion-reduce:transition-none">
+        <nav
+          aria-label={t("main")}
+          className="mx-auto flex h-11 max-w-[1320px] items-center gap-0.5 px-6"
+        >
+          <MegaMenu />
+          <Divider />
+          {QUICK_LINKS.map(({ key, href, icon }) => (
+            <Link key={key} href={href} className={LINK}>
+              <Icon icon={icon} size={16} className="max-lg:hidden" />
+              {t(key)}
+            </Link>
+          ))}
+          <Divider />
+          <Link href="/account/partner" className={LINK}>
+            {t("sell")}
+          </Link>
+          <DeliveryPlace as="label" />
+        </nav>
       </div>
     </header>
   );

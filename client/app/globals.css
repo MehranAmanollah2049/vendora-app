@@ -281,7 +281,7 @@
 /* Sticks `n` spacing steps under the header, gliding with it. */
 @utility below-header-* {
   top: calc(var(--header) + var(--spacing) * --value(integer));
-  transition: top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: top 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
