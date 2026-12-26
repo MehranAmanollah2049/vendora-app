@@ -348,8 +348,8 @@ export function BuyBar({ offer, fullName }: Omit<Props, "offers">) {
       <AddToCart
         offer={offer}
         name={fullName}
-        className="min-w-0 flex-1"
-        stepperClassName="w-[136px]"
+        compact
+        className="ms-auto max-w-[200px] min-w-0 flex-1"
       />
     </Bar>
   );
@@ -367,7 +367,7 @@ const Bar = ({ children }: { children: ReactNode }) => (
 export const BuyBarSkeleton = () => (
   <Bar>
     <Skeleton className="h-5 w-24" />
-    <Skeleton className="h-11 flex-1 rounded-lg" />
+    <Skeleton className="ms-auto h-11 max-w-[200px] flex-1 rounded-lg" />
   </Bar>
 );
 
