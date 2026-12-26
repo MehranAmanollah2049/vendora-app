@@ -849,16 +849,14 @@
    little into its box out of a blur, and leaves upward the same way. CSS, so
    phones run it on the compositor. Opacity here is the owner's choice, an
    exception to the no-fade rule of §14.1. */
+/* The enter is the exit played backwards, from below: the old enter started
+   at 15% opacity on a front-loaded curve, so it was done before a phone
+   painted its first frames and read as a snap. */
 @keyframes code-digit-in {
   from {
-    opacity: 0.15;
+    opacity: 0;
     filter: blur(6px);
     transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
   }
 }
 @keyframes code-digit-out {
@@ -873,18 +871,20 @@
     transform: translateY(-8px);
   }
 }
+/* No will-change: these properties get their own layer while they animate.
+   The enter fills backwards only (hidden during a paste's stagger), so a
+   resting digit keeps no filter or layer once it has landed. */
 .code-digit-in {
-  will-change: transform, opacity, filter;
-  animation: code-digit-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: code-digit-in 160ms cubic-bezier(0, 0, 0.6, 1) backwards;
 }
 .code-digit-out {
-  will-change: transform, opacity, filter;
-  animation: code-digit-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: code-digit-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   /* Still ends (and so removes the leaving digit), just at once. */
   .code-digit-in,
   .code-digit-out {
     animation-duration: 1ms;
+    animation-delay: 0ms !important;
   }
 }
