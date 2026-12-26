@@ -36,6 +36,7 @@ One product exists **once** in the catalog. Many sellers can sell it, each with 
 - Payments go through **MockGateway** (Stripe template); no real money moves.
 - Nothing is shipped. **Sellers move their own shipments** (checking → sending with a tracking number → delivered), and when the admin's **Auto-process** setting is on, shipments also advance by themselves every **X seconds** (default 10) (§4.13).
 - Approval requests (become a seller, become an admin, new products, withdrawals…) follow the same Auto-process setting.
+- **Admins never wait for approval** (owner, 2026-12-26): whatever an admin sends that would wait (a review, question or answer, a seller or close-store request, their own store's product, color, edit suggestion or withdrawal) is approved at once by the same function an admin's decision uses, `decidedBy` the admin. Only what can't go through yet waits as usual (a close-store request while the store has open shipments, `STORE_BUSY`).
 
 ### 1.2 Architecture and the API-only connection
 
@@ -1004,7 +1005,7 @@ Built in 7B (checkout address):
 **Reviews & Q&A**
 
 - 5H: every review, question and answer below comes in the page's language (`Accept-Language`) with `original: { lang, …the written fields } | null`, the text as written; `null` when it shows as written (§4.15.3). `GET /stores/:slug/reviews` too, with `original: { lang, title, body } | null`
-- New or edited reviews, questions and answers return `status: "pending"` (§4.15.1); the public lists return approved posts only; the caller's own pending post comes apart from them (reviews: `GET /products/:id/reviews/me`).
+- New or edited reviews, questions and answers return `status: "pending"` (§4.15.1), `"approved"` when the author is an admin; so do requests, submissions, suggestions and withdrawals (§1.1); the public lists return approved posts only; the caller's own pending post comes apart from them (reviews: `GET /products/:id/reviews/me`).
 - `GET /products/:id/reviews?sort=helpful|newest|buyers&stars=1…5&limit&cursor` (5C; `limit` 1–10, 3 by default) → `{ id, rating, recommend, title, pros, cons, body, author, authorPhoto, isBuyer, variantLabel, store, likes, dislikes, createdAt }[]`, `meta: { nextCursor, total, avg, stars: { "5"…"1" } }` (the summary of every approved review, whatever the filter). Never cached, so a person who edits or deletes their public review sees it gone at once
 - `GET /products/:id/reviews/me` (5C; signed in) → `{ review: { id, rating, recommend, title, pros, cons, body, status } | null, votes: { id, value, likes, dislikes }[] }`: the caller's own review (`mine`) and their votes on this product's reviews. Apart from the list, which is the same for everyone
 - `PUT /products/:id/reviews/me { rating, recommend?, title, pros?, cons?, body, store? }` → `201`, or `200` for an edit, `{ id, status: "pending" }`. An edit replaces every field and takes a public review out of the ratings until it is approved again. `store`: the slug of the store whose page it is written on (for a product bought in two); it only adds: with a review already there it answers `409 CONFLICT`
