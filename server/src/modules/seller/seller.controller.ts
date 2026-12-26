@@ -131,6 +131,7 @@ export const sellProductController: RequestHandler = async (req, res) => {
 export const addVariantController: RequestHandler = async (req, res) => {
   res.status(201).json({
     data: await addVariant(
+      authOf(req).user,
       storeOf(req),
       req.params.id as string,
       req.body as AddVariantInput,
@@ -254,6 +255,7 @@ export const submissionController: RequestHandler = async (req, res) => {
 export const resubmitController: RequestHandler = async (req, res) => {
   res.json({
     data: await resubmitProduct(
+      authOf(req).user,
       storeOf(req),
       req.params.id as string,
       req.body as NewProductInput,
@@ -374,6 +376,7 @@ export const requestWithdrawalController: RequestHandler = async (req, res) => {
     throw new ValidationError({ [KEY_HEADER]: "Must be a UUID" });
   }
   const data = await requestWithdrawal(
+    authOf(req).user,
     storeOf(req),
     key.data,
     req.body as WithdrawalInput,

@@ -62,7 +62,7 @@ export function SectionTabs() {
   return (
     <nav
       aria-label={t("sections")}
-      className="border-border bg-background sticky top-0 z-20 mt-6 flex gap-6 border-b max-md:hidden"
+      className="border-border bg-background below-header-0 sticky z-20 mt-6 flex gap-6 border-b max-md:hidden"
     >
       {TABS.map(({ id, icon, label }) => (
         <ToPart

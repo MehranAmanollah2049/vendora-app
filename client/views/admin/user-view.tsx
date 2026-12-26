@@ -116,7 +116,7 @@ export function AdminUserView({ id }: { id: string }) {
               <Orders user={u} />
               {u.store && <StorePanel store={u.store} />}
             </div>
-            <aside className="flex flex-col md:sticky md:top-6 md:gap-4">
+            <aside className="md:below-header-6 flex flex-col md:sticky md:gap-4">
               <section aria-label={t("wallet")} className={PANEL}>
                 <h2 className={HEAD}>{t("wallet")}</h2>
                 <div className="px-4 pb-4 md:p-5">

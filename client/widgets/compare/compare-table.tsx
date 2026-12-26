@@ -55,7 +55,7 @@ export function CompareTable({
         <thead>
           {/* Pinned from the names down: the photos scroll away, or they would
               cover half a laptop's screen. */}
-          <tr className="*:bg-background *:border-border *:sticky *:-top-[148px] *:z-10 *:py-4 *:first:rounded-ss-2xl *:last:rounded-se-2xl">
+          <tr className="*:bg-background *:border-border *:sticky *:top-[calc(var(--header)-148px)] *:z-10 *:py-4 *:first:rounded-ss-2xl *:last:rounded-se-2xl">
             <th
               scope="col"
               className="text-muted-foreground align-bottom! text-[13px] leading-[1.6] font-medium"

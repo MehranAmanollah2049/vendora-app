@@ -87,8 +87,11 @@ function Steps({ store, onDone }: { store: StoreDetail; onDone: () => void }) {
       post.mutate(
         { ...review, productId: item.productId, store: store.slug },
         {
-          onSuccess: () => {
-            toast.success(t("reviews.posted"), { duration: TOAST_MS.action });
+          onSuccess: ({ status }) => {
+            toast.success(
+              t(status === "approved" ? "reviews.live" : "reviews.posted"),
+              { duration: TOAST_MS.action },
+            );
             onDone();
           },
           onError: (error) =>

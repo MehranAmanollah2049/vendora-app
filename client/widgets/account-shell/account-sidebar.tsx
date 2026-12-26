@@ -56,7 +56,7 @@ export function AccountSidebar({
     <aside
       aria-label={t("shell.accountMenu")}
       className={cn(
-        "border-border bg-background sticky top-6 overflow-hidden rounded-2xl border",
+        "border-border bg-background below-header-6 sticky overflow-hidden rounded-2xl border",
         className,
       )}
     >

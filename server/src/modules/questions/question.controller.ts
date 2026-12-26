@@ -56,7 +56,7 @@ export const ownQuestionsController: RequestHandler = async (req, res) => {
 export const askQuestionController: RequestHandler = async (req, res) => {
   const { id } = req.params as IdParams;
   const { body } = req.body as PostBody;
-  const data = await askQuestion(authOf(req).user._id, id, body);
+  const data = await askQuestion(authOf(req).user, id, body);
   res.status(201).json({ data });
 };
 
@@ -73,7 +73,7 @@ export const editPostController =
   async (req, res) => {
     const { id } = req.params as IdParams;
     const { body } = req.body as PostBody;
-    res.json({ data: await editPost(authOf(req).user._id, kind, id, body) });
+    res.json({ data: await editPost(authOf(req).user, kind, id, body) });
   };
 
 export const deleteQuestionController: RequestHandler = async (req, res) => {

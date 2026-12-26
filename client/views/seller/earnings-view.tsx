@@ -675,8 +675,12 @@ function WithdrawForm({
     request.mutate(
       { key, amount: cents, holderName: holderName.trim(), iban: cleanIban },
       {
-        onSuccess: () => {
-          toast.success(t("requested", { amount: formatMoney(cents, locale) }));
+        onSuccess: ({ status }) => {
+          toast.success(
+            t(status === "approved" ? "paid" : "requested", {
+              amount: formatMoney(cents, locale),
+            }),
+          );
           onDone();
         },
         onError: (e) =>

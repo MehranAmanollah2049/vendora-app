@@ -76,8 +76,10 @@ function Form({
   const submit = form.handleSubmit((values) => {
     if (pending) return;
     const done = {
-      onSuccess: () => {
-        toast.success(t(`questions.${kind}${editing ? "Updated" : "Posted"}`), {
+      onSuccess: ({ status }: { status: string }) => {
+        const said =
+          status === "approved" ? "Live" : editing ? "Updated" : "Posted";
+        toast.success(t(`questions.${kind}${said}`), {
           duration: TOAST_MS.action,
         });
         onDone();

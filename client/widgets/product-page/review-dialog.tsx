@@ -77,8 +77,10 @@ function Steps({
   });
   const { isValid, isDirty } = form.formState;
   const done = (text: string) => ({
-    onSuccess: () => {
-      toast.success(text, { duration: TOAST_MS.action });
+    onSuccess: ({ status }: { status: string }) => {
+      toast.success(status === "approved" ? t("live") : text, {
+        duration: TOAST_MS.action,
+      });
       onDone();
     },
     onError: (error: Error) =>

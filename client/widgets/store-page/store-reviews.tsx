@@ -70,7 +70,7 @@ export function StoreReviews({ store }: { store: StoreDetail }) {
         />
       ) : (
         <div className="grid items-start gap-x-12 gap-y-2 md:grid-cols-[300px_minmax(0,1fr)]">
-          <div className="flex flex-col gap-3.5 md:sticky md:top-4">
+          <div className="md:below-header-4 flex flex-col gap-3.5 md:sticky">
             <RatingSummary
               avg={store.rating.avg}
               count={total ?? store.rating.count}

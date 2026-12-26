@@ -426,6 +426,7 @@
       "cancel": "Cancel request",
       "cancelled": "Request cancelled",
       "sent": "Request sent",
+      "closed": "Your store is closed",
       "send": "Send request",
       "keep": "Not now",
       "seller": {
@@ -480,6 +481,7 @@
         "send": "Send request",
         "cancel": "Cancel",
         "sent": "Request sent",
+        "opened": "Your store is open",
         "errors": {
           "storeName": "Name your store (2 to 60 characters)",
           "description": "Add a short description",
@@ -1124,6 +1126,7 @@
     "post": "Post review",
     "rules": "By posting you agree to the Vendora community rules",
     "posted": "Thanks! Your review is in review. We will notify you once it is published.",
+    "live": "Thanks! Your review is published.",
     "already": "You already reviewed this product",
     "edit": "Edit your review",
     "save": "Save changes",
@@ -1671,6 +1674,8 @@
     "answerPost": "Post answer",
     "questionPosted": "Thanks! Your question is in review. We will notify you once it is published.",
     "answerPosted": "Thanks! Your answer is in review. We will notify you once it is published.",
+    "questionLive": "Thanks! Your question is published.",
+    "answerLive": "Thanks! Your answer is published.",
     "questionOwn": "Your question",
     "answerOwn": "Your answer",
     "menu": "More actions",
@@ -2293,6 +2298,7 @@
       "toProducts": "Back to My products",
       "rejectedBecause": "Rejected:",
       "published": "Published. It is live with Vendora's offers.",
+      "live": "Published. It is live.",
       "publish": "Publish"
     },
     "offers": {
@@ -2420,6 +2426,7 @@
       "tooShort": "{count, plural, one {Write at least # character} other {Write at least # characters}}",
       "unchanged": "Change the text first",
       "sent": "Suggestion sent. An admin checks it.",
+      "approved": "Suggestion approved.",
       "send": "Send suggestion"
     },
     "shipments": {
@@ -2570,7 +2577,8 @@
       "badIban": "Check the IBAN",
       "simulated": "This is a simulation, so no money moves. We remember your bank details for next time.",
       "requestPayout": "Request payout",
-      "requested": "{amount} requested. It leaves your available balance now."
+      "requested": "{amount} requested. It leaves your available balance now.",
+      "paid": "{amount} sent to your bank."
     },
     "codes": {
       "title": "Discount codes",

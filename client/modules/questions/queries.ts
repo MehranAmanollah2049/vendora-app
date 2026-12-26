@@ -81,7 +81,8 @@ export function usePost(productId: string) {
   const changed = useQuestionsChanged(productId);
   return useMutation({
     mutationFn: ({ questionId, body }: { questionId?: string; body: string }) =>
-      api.post(
+      // An admin's is `approved` at once (PRD §1.1).
+      api.post<{ id: string; status: "pending" | "approved" }>(
         questionId
           ? `/questions/${questionId}/answers`
           : `/products/${productId}/questions`,
@@ -103,7 +104,11 @@ export function useEditPost(productId: string) {
       kind: "question" | "answer";
       id: string;
       body: string;
-    }) => api.patch(`/${kind}s/${id}`, { body }),
+    }) =>
+      api.patch<{ id: string; status: "pending" | "approved" }>(
+        `/${kind}s/${id}`,
+        { body },
+      ),
     onSettled: changed,
   });
 }

@@ -236,6 +236,22 @@ describe("asking and answering", () => {
     expect(badges).toEqual(["admin", "seller"]);
   });
 
+  it("an admin's question and answer are public at once", async () => {
+    await User.updateOne({ _id: userId }, { role: "admin" });
+    const asked = await send("post", path, jar, {
+      body: "Does it come with a case?",
+    }).expect(201);
+    expect(asked.body).toMatchObject({ data: { status: "approved" } });
+    const id = idOf(asked).toHexString();
+    const answered = await send("post", `/questions/${id}/answers`, jar, {
+      body: "Yes",
+    }).expect(201);
+    expect(answered.body).toMatchObject({ data: { status: "approved" } });
+    const question = (await Question.findById(id).lean())!;
+    expect(question).toMatchObject({ status: "approved", decidedBy: userId });
+    expect(question.answerCount).toBe(1);
+  });
+
   it("deletes only one's own, with answers and votes", async () => {
     const res = await send("post", path, jar, {
       body: "Is it waterproof at all?",

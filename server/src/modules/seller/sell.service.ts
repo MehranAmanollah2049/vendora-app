@@ -19,7 +19,6 @@ import { Product } from "../catalog/product.model.js";
 import type { ProductColor, ProductFields } from "../catalog/product.types.js";
 import { Variant } from "../catalog/variant.model.js";
 import { slugify } from "../requests/request.service.js";
-import { Store } from "../stores/store.model.js";
 import type {
   AddVariantInput,
   CatalogQuery,
@@ -235,12 +234,13 @@ const sameName = (a: string, b: string) =>
 /**
  * Adds a variant a seller wants to sell (PRD §4.2): `attrs` takes one
  * allowed option per axis. With `color`, a new seller color goes on the
- * product for that axis, in review until an admin approves it (Vendora's,
- * added by an admin, is approved at once). A color no variant has yet needs
+ * product for that axis, in review until an admin approves it (an admin's,
+ * Vendora's included, is approved at once). A color no variant has yet needs
  * its `image`, which joins the product's photos (PRD §4.1.1). Adding a
  * variant doesn't change the product, so it needs no approval itself.
  */
 export async function addVariant(
+  user: { role: string },
   storeId: Types.ObjectId,
   productId: string,
   { attrs, color, image }: AddVariantInput,
@@ -270,9 +270,8 @@ export async function addVariant(
       value,
       label: { en: name },
       hex: color.hex.toUpperCase(),
-      status: (await Store.exists({ _id: storeId, isPlatform: true }))
-        ? "approved"
-        : "pending",
+      // Vendora's included: only admins reach it.
+      status: user.role === "admin" ? "approved" : "pending",
       storeId,
     };
     attrs = { ...attrs, [colorAxis.key]: added.value };

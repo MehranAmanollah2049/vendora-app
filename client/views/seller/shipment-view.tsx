@@ -142,7 +142,7 @@ export function SellerShipmentView({ id }: { id: string }) {
                 <StatusPanel shipment={s} onDialog={setDialog} />
                 <ItemsPanel shipment={s} />
               </div>
-              <aside className="flex flex-col md:sticky md:top-6 md:gap-4">
+              <aside className="md:below-header-6 flex flex-col md:sticky md:gap-4">
                 <section aria-label={t("buyer")} className={PANEL}>
                   <h2 className={HEAD}>{t("buyer")}</h2>
                   <div className="flex flex-col gap-1 px-4 pb-4 text-sm md:p-5">

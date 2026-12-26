@@ -484,7 +484,7 @@ export function useSuggestEdit(productId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: { field: SuggestionField; text: string }) =>
-      api.post<{ id: string }>(
+      api.post<{ id: string; status: "pending" | "approved" }>(
         `/seller/products/${productId}/suggestions`,
         body,
       ),

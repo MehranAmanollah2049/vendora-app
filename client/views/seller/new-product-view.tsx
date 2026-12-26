@@ -231,8 +231,11 @@ function Wizard({
       return;
     }
     send.mutate(toBody(form!, draft), {
-      onSuccess: () => {
-        toast.success(t(admin ? "published" : "sent"));
+      onSuccess: ({ status }) => {
+        // An admin's own store's goes live at once too (PRD §1.1).
+        toast.success(
+          t(admin ? "published" : status === "approved" ? "live" : "sent"),
+        );
         router.push(home);
       },
       onError: onServerError,

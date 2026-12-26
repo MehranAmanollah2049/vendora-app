@@ -103,8 +103,8 @@ function SuggestForm({
     suggest.mutate(
       { field, text: clean },
       {
-        onSuccess: () => {
-          toast.success(t("sent"));
+        onSuccess: ({ status }) => {
+          toast.success(t(status === "approved" ? "approved" : "sent"));
           onSent();
         },
         onError: (e) => toast.error(errorText(e), { duration: TOAST_MS.error }),

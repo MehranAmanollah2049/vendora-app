@@ -1,11 +1,12 @@
 // Earnings and withdrawals, the seller's side (PRD §4.24). Admins approve or
 // reject withdrawals in the admin panel (10M), auto-process in 11.
-import { trusted, type Types } from "mongoose";
+import { trusted, Types } from "mongoose";
 
 import { afterCommit, inTransaction } from "../../lib/after-commit.js";
 import { realtime } from "../../lib/drivers/realtime.js";
 import { isDuplicateKeyError } from "../../lib/errors.js";
 import { scheduleAuto } from "../autoprocess/auto-schedule.js";
+import { approveOwn } from "../autoprocess/autoprocess.service.js";
 import { Order } from "../orders/order.model.js";
 import { Shipment } from "../orders/shipment.model.js";
 import { storeChannel } from "../realtime/realtime.service.js";
@@ -159,8 +160,10 @@ export async function listWithdrawals(
 }
 
 /** "Withdraw" (PRD §4.24): the amount leaves `available` now and waits for
- * an admin. The same key again is the same withdrawal, never a second. */
+ * an admin (an admin's own store's goes through at once). The same key again
+ * is the same withdrawal, never a second. */
 export async function requestWithdrawal(
+  user: { _id: Types.ObjectId; role: string },
   storeId: Types.ObjectId,
   key: string,
   { amount, holderName, iban }: WithdrawalInput,
@@ -168,8 +171,10 @@ export async function requestWithdrawal(
   const made = () => Withdrawal.findOne({ storeId, key }).lean();
   const existing = await made();
   if (existing) return toWithdrawal(existing);
+  const admin = user.role === "admin";
+  let saved: SellerWithdrawal;
   try {
-    return await inTransaction(async (session) => {
+    saved = await inTransaction(async (session) => {
       const [withdrawal] = await Withdrawal.create(
         [{ storeId, key, amount, bank: { holderName, iban } }],
         { session },
@@ -182,9 +187,11 @@ export async function requestWithdrawal(
         kind: "withdrawal",
         ref: { withdrawalId: withdrawal!._id },
       });
-      afterCommit(session, "auto-process", () =>
-        scheduleAuto("withdrawal", withdrawal!._id),
-      );
+      if (!admin) {
+        afterCommit(session, "auto-process", () =>
+          scheduleAuto("withdrawal", withdrawal!._id),
+        );
+      }
       afterCommit(session, "withdrawal event", () =>
         realtime().publish(storeChannel(storeId), "withdrawal.updated", {
           id: withdrawal!._id.toHexString(),
@@ -200,4 +207,7 @@ export async function requestWithdrawal(
     if (!twin) throw error;
     return toWithdrawal(twin);
   }
+  if (!admin) return saved;
+  await approveOwn("withdrawal", new Types.ObjectId(saved.id), user._id);
+  return toWithdrawal((await made())!);
 }

@@ -9,6 +9,7 @@ import {
 import { localize, type Locale } from "../../lib/locale.js";
 import { pageOf, rankItems } from "../../lib/ranked-page.js";
 import { scheduleAuto } from "../autoprocess/auto-schedule.js";
+import { approveOwn } from "../autoprocess/autoprocess.service.js";
 import { refreshRating } from "../catalog/product-stats.service.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
@@ -402,12 +403,15 @@ export async function refreshRatings(
 }
 
 /** Writes the caller's review of a product, or changes it. Either way it waits
- * for an admin (PRD §4.15.1): one that was public leaves the ratings. */
+ * for an admin (PRD §4.15.1): one that was public leaves the ratings. An
+ * admin's goes live at once. */
 export async function saveReview(
-  userId: Types.ObjectId,
+  user: { _id: Types.ObjectId; role: string },
   id: string,
   { store: slug, ...fields }: PostReviewBody,
-): Promise<{ id: string; status: "pending"; created: boolean }> {
+): Promise<{ id: string; status: "pending" | "approved"; created: boolean }> {
+  const userId = user._id;
+  const admin = user.role === "admin";
   const productId = new Types.ObjectId(id);
   if (!(await Product.exists({ _id: productId, status: "approved" }))) {
     throw new NotFoundError("Product not found");
@@ -424,8 +428,9 @@ export async function saveReview(
   };
   const already = () =>
     new ConflictError("CONFLICT", "You already reviewed this product");
+  let saved: { id: string; status: "pending"; created: boolean };
   try {
-    return await inTransaction(async (session) => {
+    saved = await inTransaction(async (session) => {
       const own = await Review.findOne({ productId, userId }).session(session);
       if (!own) {
         const [review] = await Review.create(
@@ -435,10 +440,12 @@ export async function saveReview(
         afterCommit(session, "review translation", () =>
           translatePost("review", review!._id),
         );
-        afterCommit(session, "auto-process", () =>
-          scheduleAuto("review", review!._id),
-        );
-        return { id: review!.id, status: "pending", created: true };
+        if (!admin) {
+          afterCommit(session, "auto-process", () =>
+            scheduleAuto("review", review!._id),
+          );
+        }
+        return { id: review!.id, status: "pending" as const, created: true };
       }
       // A store's page only offers what has no review: its list was old.
       if (slug) throw already();
@@ -458,16 +465,21 @@ export async function saveReview(
       afterCommit(session, "review translation", () =>
         translatePost("review", own._id),
       );
-      afterCommit(session, "auto-process", () =>
-        scheduleAuto("review", own._id),
-      );
+      if (!admin) {
+        afterCommit(session, "auto-process", () =>
+          scheduleAuto("review", own._id),
+        );
+      }
       if (wasPublic) await refreshRatings(own, session);
-      return { id: own.id, status: "pending", created: false };
+      return { id: own.id, status: "pending" as const, created: false };
     });
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
     throw already();
   }
+  if (!admin) return saved;
+  const reviewId = new Types.ObjectId(saved.id);
+  return { ...saved, status: await approveOwn("review", reviewId, userId) };
 }
 
 /** Deletes the caller's review with its votes; without one, nothing. */

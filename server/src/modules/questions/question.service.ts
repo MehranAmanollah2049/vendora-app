@@ -5,7 +5,7 @@ import { afterResponse } from "../../lib/after-response.js";
 import { NotFoundError } from "../../lib/errors.js";
 import type { Locale } from "../../lib/locale.js";
 import { pageOf, rankItems } from "../../lib/ranked-page.js";
-import { autoLater } from "../autoprocess/auto-schedule.js";
+import { startApproval } from "../autoprocess/autoprocess.service.js";
 import { Offer } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { deliveredItems } from "../orders/delivered-items.service.js";
@@ -319,18 +319,24 @@ export async function ownQuestions(
 
 /** Asks about a product. It waits for an admin (PRD §4.15.1). */
 export async function askQuestion(
-  userId: Types.ObjectId,
+  user: Pick<UserFields, "_id" | "role">,
   id: string,
   body: string,
-): Promise<{ id: string; status: "pending" }> {
+): Promise<{ id: string; status: "pending" | "approved" }> {
   const productId = new Types.ObjectId(id);
   await assertProduct(productId);
-  const question = await Question.create({ productId, userId, body });
+  const question = await Question.create({
+    productId,
+    userId: user._id,
+    body,
+  });
   afterResponse("question translation", () =>
     translatePost("question", question._id),
   );
-  autoLater("question", question._id);
-  return { id: question.id, status: "pending" };
+  return {
+    id: question.id,
+    status: await startApproval("question", question._id, user),
+  };
 }
 
 /** Admin, then seller of this very product, then buyer of it (PRD §3.16). */
@@ -356,7 +362,7 @@ export async function answerQuestion(
   user: Pick<UserFields, "_id" | "role" | "storeId">,
   id: string,
   body: string,
-): Promise<{ id: string; status: "pending" }> {
+): Promise<{ id: string; status: "pending" | "approved" }> {
   const question = await publicQuestion(id);
   const answer = await Answer.create({
     questionId: question._id,
@@ -367,19 +373,22 @@ export async function answerQuestion(
   afterResponse("answer translation", () =>
     translatePost("answer", answer._id),
   );
-  autoLater("answer", answer._id);
-  return { id: answer.id, status: "pending" };
+  return {
+    id: answer.id,
+    status: await startApproval("answer", answer._id, user),
+  };
 }
 
 /** Changes the caller's question or answer. Like a new one it waits for an
  * admin (PRD §4.15.1) and is translated again; a public answer leaves its
  * question's count until then. */
 export async function editPost(
-  userId: Types.ObjectId,
+  user: Pick<UserFields, "_id" | "role">,
   kind: "question" | "answer",
   id: string,
   body: string,
-): Promise<{ id: string; status: "pending" }> {
+): Promise<{ id: string; status: "pending" | "approved" }> {
+  const userId = user._id;
   const Post = (kind === "question" ? Question : Answer) as typeof Answer;
   await inTransaction(async (session) => {
     const own = await Post.findOne({ _id: id, userId }).session(session);
@@ -405,8 +414,10 @@ export async function editPost(
   afterResponse(`${kind} translation`, () =>
     translatePost(kind, new Types.ObjectId(id)),
   );
-  autoLater(kind, new Types.ObjectId(id));
-  return { id, status: "pending" };
+  return {
+    id,
+    status: await startApproval(kind, new Types.ObjectId(id), user),
+  };
 }
 
 /** After an answer became public, or a public one left. */
