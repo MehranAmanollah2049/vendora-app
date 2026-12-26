@@ -1,7 +1,10 @@
+"use client";
+
 import { Logo } from "~/components/logo";
 import { QUICK_LINKS } from "~/config/nav";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { useScrolledDown } from "~/hooks/use-scrolled-down";
 import { Icon } from "~/ui/icon";
 import { SearchBox } from "~/widgets/search/search-box";
 
@@ -16,43 +19,59 @@ const Divider = () => (
   <span aria-hidden className="bg-border h-[18px] w-px shrink-0" />
 );
 
-/** The desktop header (PRD §12.1, boards `Header` and `HeaderGuest`). */
+/** The desktop header (PRD §12.1, boards `Header` and `HeaderGuest`). It
+ * sticks, and its link row folds away while scrolling down (back on the way
+ * up, or when a key moves into it); `--header` in globals.css follows. The
+ * header keeps its full height in the page, so folding never moves the page
+ * (or sets off scroll anchoring): the strip it frees is see-through. */
 export function SiteHeader() {
   const t = useT("shell");
+  const down = useScrolledDown(109);
   return (
-    <header className="bg-background border-border relative z-20 border-b max-md:hidden">
-      <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-7 px-6">
-        <Link
-          href="/"
-          aria-label={t("homeLabel")}
-          className="focus-visible:ring-ring flex shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
-        >
-          <Logo size={34} />
-        </Link>
-        <SearchBox
-          as="field"
-          className="h-[42px] min-w-0 flex-[0_1_450px] gap-2.5 rounded-full px-4 text-sm"
-        />
-        <HeaderActions />
-      </div>
-      <nav
-        aria-label={t("main")}
-        className="mx-auto flex h-11 max-w-[1320px] items-center gap-0.5 px-6"
-      >
-        <MegaMenu />
-        <Divider />
-        {QUICK_LINKS.map(({ key, href, icon }) => (
-          <Link key={key} href={href} className={LINK}>
-            <Icon icon={icon} size={16} className="max-lg:hidden" />
-            {t(key)}
+    <header
+      data-site-header
+      data-down={down || undefined}
+      className="group/header pointer-events-none sticky top-0 z-30 h-[109px] max-md:hidden"
+    >
+      {/* The mega menu's panel hangs from this box's bottom edge. */}
+      <div className="bg-background border-border pointer-events-auto relative border-b">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-7 px-6">
+          <Link
+            href="/"
+            aria-label={t("homeLabel")}
+            className="focus-visible:ring-ring flex shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
+          >
+            <Logo size={34} />
           </Link>
-        ))}
-        <Divider />
-        <Link href="/account/partner" className={LINK}>
-          {t("sell")}
-        </Link>
-        <DeliveryPlace as="label" />
-      </nav>
+          <SearchBox
+            as="field"
+            className="h-[42px] min-w-0 flex-[0_1_450px] gap-2.5 rounded-full px-4 text-sm"
+          />
+          <HeaderActions />
+        </div>
+        <div className="grid grid-rows-[1fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-down/header:not-focus-within:grid-rows-[0fr] motion-reduce:transition-none">
+          <div className="min-h-0 overflow-hidden">
+            <nav
+              aria-label={t("main")}
+              className="mx-auto flex h-11 max-w-[1320px] items-center gap-0.5 px-6"
+            >
+              <MegaMenu />
+              <Divider />
+              {QUICK_LINKS.map(({ key, href, icon }) => (
+                <Link key={key} href={href} className={LINK}>
+                  <Icon icon={icon} size={16} className="max-lg:hidden" />
+                  {t(key)}
+                </Link>
+              ))}
+              <Divider />
+              <Link href="/account/partner" className={LINK}>
+                {t("sell")}
+              </Link>
+              <DeliveryPlace as="label" />
+            </nav>
+          </div>
+        </div>
+      </div>
     </header>
   );
 }

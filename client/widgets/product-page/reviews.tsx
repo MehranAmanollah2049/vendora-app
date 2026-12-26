@@ -159,7 +159,7 @@ export function Reviews({
         )}
       >
         {!none && (
-          <div className="flex flex-col gap-4 md:sticky md:top-16">
+          <div className="md:below-header-16 flex flex-col gap-4 md:sticky">
             <RatingSummary
               avg={meta?.avg ?? product.rating.avg}
               count={count}

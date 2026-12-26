@@ -129,7 +129,7 @@ export function AdminOrderView({ id }: { id: string }) {
                   />
                 ))}
               </div>
-              <aside className="flex flex-col md:sticky md:top-6 md:gap-4">
+              <aside className="md:below-header-6 flex flex-col md:sticky md:gap-4">
                 <section aria-label={t("buyer")} className={PANEL}>
                   <h2 className={HEAD}>{t("buyer")}</h2>
                   <div className="flex items-center gap-3 px-4 pb-4 md:p-5">

@@ -53,7 +53,7 @@ export function BuyBox({ offer, offers, fullName }: Props) {
     <aside
       id={BUY_BOX_ID}
       aria-label={t("seller")}
-      className={cn(BOX, "sticky top-4 self-start")}
+      className={cn(BOX, "below-header-4 sticky self-start")}
     >
       {offer ? (
         <>
@@ -235,7 +235,7 @@ export function SummaryBox({
   return (
     <aside
       aria-label={t("summary")}
-      className="border-border bg-background sticky top-16 flex flex-col gap-3.5 rounded-2xl border p-4 max-lg:hidden"
+      className="border-border bg-background below-header-16 sticky flex flex-col gap-3.5 rounded-2xl border p-4 max-lg:hidden"
     >
       <Collapse show={offer.flashDeal}>
         {offer.flashDeal && (
