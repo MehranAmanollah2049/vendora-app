@@ -20,7 +20,7 @@ import { Skeleton } from "~/ui/skeleton";
 const FRAME =
   "grid grid-cols-[184px_minmax(0,1fr)] items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10";
 const RAIL =
-  "sticky top-6 flex max-h-[calc(100dvh-48px)] flex-col gap-0.5 overflow-y-auto [scrollbar-width:none]";
+  "below-header-6 sticky flex max-h-[calc(100dvh-var(--header)-48px)] flex-col gap-0.5 overflow-y-auto [scrollbar-width:none]";
 const SECTION =
   "border-border flex scroll-mt-6 flex-col gap-5 outline-none not-first:border-t not-first:pt-10";
 const TILES =
@@ -86,7 +86,10 @@ function useCurrentSection(tree: TopCategory[]) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     // Already there: no scroll will come to end the hold.
-    const top = section.getBoundingClientRect().top + before - 24;
+    const header = parseFloat(
+      getComputedStyle(document.documentElement).scrollPaddingTop,
+    );
+    const top = section.getBoundingClientRect().top + before - 24 - header;
     const end = document.documentElement.scrollHeight - window.innerHeight;
     picked.current = Math.abs(Math.min(Math.max(top, 0), end) - before) >= 1;
     section.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });

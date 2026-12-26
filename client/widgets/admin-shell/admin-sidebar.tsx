@@ -52,7 +52,7 @@ export function AdminSidebar({ className }: { className?: string }) {
     <aside
       aria-label={t("menu")}
       className={cn(
-        "border-border bg-background sticky top-6 overflow-hidden rounded-2xl border",
+        "border-border bg-background below-header-6 sticky overflow-hidden rounded-2xl border",
         className,
       )}
     >

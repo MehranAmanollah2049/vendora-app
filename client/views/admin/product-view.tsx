@@ -163,7 +163,7 @@ export function AdminProductView({ id }: { id: string }) {
                 <Specs product={p} />
                 <ColorsAndText product={p} />
               </div>
-              <aside className="flex flex-col md:sticky md:top-6 md:gap-4">
+              <aside className="md:below-header-6 flex flex-col md:sticky md:gap-4">
                 <Duplicates product={p} onMerge={merge} />
                 {pending ? (
                   <section

@@ -174,7 +174,7 @@ export function OrderView({ id }: { id: string }) {
                   />
                 ))}
               </div>
-              <aside className="flex flex-col md:sticky md:top-6 md:gap-4">
+              <aside className="md:below-header-6 flex flex-col md:sticky md:gap-4">
                 <AddressPanel order={order} />
                 <PaymentPanel order={order} />
                 {order.status === "pending_payment" && (

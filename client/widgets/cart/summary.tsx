@@ -45,7 +45,7 @@ export function Summary({
     <aside
       aria-label={t("summary")}
       className={cn(
-        "max-md:border-muted flex flex-col gap-3 max-md:border-t-8 max-md:px-4 max-md:pt-5 max-md:pb-2 md:sticky md:top-6",
+        "max-md:border-muted md:below-header-6 flex flex-col gap-3 max-md:border-t-8 max-md:px-4 max-md:pt-5 max-md:pb-2 md:sticky",
         className,
       )}
     >

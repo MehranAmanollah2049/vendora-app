@@ -289,7 +289,7 @@ function Index({ brands, top }: BrandIndex) {
           {letters.length > 0 && (
             <nav
               aria-label={t("brands.letters")}
-              className={`${ROW} bg-background border-border sticky top-[calc(57px+env(safe-area-inset-top))] z-10 border-b py-2 md:top-0`}
+              className={`${ROW} bg-background border-border md:below-header-0 sticky top-[calc(57px+env(safe-area-inset-top))] z-10 border-b py-2`}
             >
               <ul className="relative flex gap-0.5">
                 <AnimatePresence initial={false} mode="popLayout">
