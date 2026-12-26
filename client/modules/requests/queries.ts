@@ -17,7 +17,7 @@ export function useMyRequests() {
 }
 
 /** Sending and cancelling both end with the cards read again. */
-function useRequestMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
+function useRequestMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,

@@ -489,9 +489,9 @@ function AskCloseDialog({
     send.mutate(
       { type: "close_store" },
       {
-        onSuccess: () => {
+        onSuccess: ({ status }) => {
           onClose();
-          toast.success(t("sent"));
+          toast.success(t(status === "approved" ? "closed" : "sent"));
         },
         onError: (error) =>
           toast.error(errorText(error), { duration: TOAST_MS.error }),

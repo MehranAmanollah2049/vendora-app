@@ -160,7 +160,11 @@ export function useSaveReview() {
       productId,
       ...review
     }: ReviewValues & { productId: string; store?: string }) =>
-      api.put(`/products/${productId}/reviews/me`, review),
+      // An admin's is `approved` at once (PRD §1.1).
+      api.put<{ id: string; status: "pending" | "approved" }>(
+        `/products/${productId}/reviews/me`,
+        review,
+      ),
     // Also after "already reviewed": the list was old.
     onSettled: (_data, _error, { productId }) => changed(productId),
   });

@@ -108,8 +108,8 @@ function Form({ onDone }: { onDone: () => void }) {
           },
         },
         {
-          onSuccess: () => {
-            toast.success(t("sent"));
+          onSuccess: ({ status }) => {
+            toast.success(t(status === "approved" ? "opened" : "sent"));
             onDone();
           },
           onError: (error) => {
