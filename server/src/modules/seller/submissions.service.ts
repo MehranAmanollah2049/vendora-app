@@ -9,7 +9,7 @@ import {
   ValidationError,
 } from "../../lib/errors.js";
 import { localize, type Locale } from "../../lib/locale.js";
-import { autoLater } from "../autoprocess/auto-schedule.js";
+import { startApproval } from "../autoprocess/autoprocess.service.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import { Offer } from "../catalog/offer.model.js";
@@ -194,11 +194,11 @@ export async function listSuggestions(
  * its photos or specs. One waiting suggestion per field and product.
  */
 export async function suggestEdit(
-  user: { _id: Types.ObjectId },
+  user: { _id: Types.ObjectId; role: string },
   storeId: Types.ObjectId,
   productId: string,
   { field, text }: SuggestionInput,
-): Promise<{ id: string; status: "pending" }> {
+): Promise<{ id: string; status: "pending" | "approved" }> {
   const product = await Product.findOne({ _id: productId, status: "approved" })
     .select("title description")
     .lean();
@@ -234,6 +234,8 @@ export async function suggestEdit(
     field,
     text,
   });
-  autoLater("suggestion", created._id);
-  return { id: created._id.toHexString(), status: "pending" };
+  return {
+    id: created._id.toHexString(),
+    status: await startApproval("suggestion", created._id, user),
+  };
 }

@@ -10,7 +10,7 @@ import {
   NotFoundError,
 } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
-import { autoLater } from "../autoprocess/auto-schedule.js";
+import { startApproval } from "../autoprocess/autoprocess.service.js";
 import { userChannel } from "../realtime/realtime.service.js";
 import { Store } from "../stores/store.model.js";
 import type { UserFields } from "../users/user.types.js";
@@ -141,8 +141,10 @@ export async function sendRequest(
     });
     const saved = request.toObject();
     announce(saved);
-    autoLater("request", saved._id);
-    return toPublicRequest(saved);
+    if ((await startApproval("request", saved._id, user)) === "pending") {
+      return toPublicRequest(saved);
+    }
+    return toPublicRequest((await Request.findById(saved._id).lean())!);
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       throw new ConflictError("CONFLICT", "You have a request waiting already");

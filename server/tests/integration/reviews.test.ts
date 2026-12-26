@@ -172,6 +172,20 @@ it("a new review is only its author's, until approved", async () => {
   expect((await mine(jar)).review).toBeNull();
 });
 
+it("an admin's review is public at once, edits too", async () => {
+  const admin = await createUser();
+  await User.updateOne({ _id: admin._id }, { role: "admin" });
+  const jar = await signIn(app);
+  const res = await send("put", `${path}/me`, jar, body).expect(201);
+  expect(res.body).toMatchObject({ data: { status: "approved" } });
+  expect((await page()).meta.total).toBe(seeded.length + 1);
+  await send("put", `${path}/me`, jar, { ...body, rating: 2 }).expect(200);
+  expect((await mine(jar)).review).toMatchObject({
+    rating: 2,
+    status: "approved",
+  });
+});
+
 describe("a public review of a buyer", () => {
   const own = seeded.find((r) => r.storeId)!;
   const ratings = async () => {

@@ -13,6 +13,7 @@ import { approvePost } from "../admin/moderation.service.js";
 import { approveRequest } from "../admin/requests.service.js";
 import { approveSuggestion } from "../admin/suggestions.service.js";
 import { approveWithdrawal } from "../admin/finance.service.js";
+import type { DecidedBy } from "../questions/question-approval.service.js";
 import { Shipment } from "../orders/shipment.model.js";
 import {
   advanceShipment,
@@ -26,7 +27,9 @@ import {
 } from "../settings/settings.service.js";
 import {
   AUTO_KINDS,
+  autoLater,
   modelOf,
+  scheduleAuto,
   queueUpdated,
   setTimer,
   waitingOf,
@@ -45,7 +48,12 @@ const SHIPMENT_NEXT: Record<string, NextStatus> = {
 };
 
 /** Each kind's one step. */
-async function step(kind: AutoKind, id: string, status: string) {
+async function step(
+  kind: AutoKind,
+  id: string,
+  status: string,
+  by: DecidedBy = "auto",
+) {
   switch (kind) {
     case "shipment": {
       const s = await Shipment.findById(id).select("storeId").lean();
@@ -55,16 +63,49 @@ async function step(kind: AutoKind, id: string, status: string) {
       });
     }
     case "request":
-      return approveRequest(id, "auto");
+      return approveRequest(id, by);
     case "product":
       return approveProduct(id);
     case "suggestion":
-      return approveSuggestion(id, "auto");
+      return approveSuggestion(id, by);
     case "withdrawal":
-      return approveWithdrawal(id, "auto");
+      return approveWithdrawal(id, by);
     default:
-      return approvePost(kind, id, "auto");
+      return approvePost(kind, id, by);
   }
+}
+
+type Approvable = Exclude<AutoKind, "shipment">;
+
+/** An admin's own item needs no approval (owner, 2026-12-26): it goes
+ * through at once, decided by them. One that can't yet (a busy store) waits
+ * like any other. Call it after the item's transaction. */
+export async function approveOwn(
+  kind: Approvable,
+  id: Types.ObjectId,
+  by: Types.ObjectId,
+): Promise<"approved" | "pending"> {
+  try {
+    await step(kind, id.toHexString(), "pending", by);
+    await queueUpdated(kind);
+    return "approved";
+  } catch (error) {
+    if (!(error instanceof AppError) || error.status !== 409) throw error;
+    await scheduleAuto(kind, id);
+    return "pending";
+  }
+}
+
+/** A new waiting item: an admin's goes through now (`approveOwn`), anyone
+ * else's waits for auto-process or an admin. */
+export async function startApproval(
+  kind: Approvable,
+  id: Types.ObjectId,
+  user: { _id: Types.ObjectId; role: string },
+): Promise<"approved" | "pending"> {
+  if (user.role === "admin") return approveOwn(kind, id, user._id);
+  autoLater(kind, id);
+  return "pending";
 }
 
 const advanceBody = z.object({

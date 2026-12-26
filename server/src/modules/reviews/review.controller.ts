@@ -64,7 +64,7 @@ export const ownReviewController: RequestHandler = async (req, res) => {
 export const saveReviewController: RequestHandler = async (req, res) => {
   const { id } = req.params as ReviewParams;
   const body = req.body as PostReviewBody;
-  const { created, ...data } = await saveReview(authOf(req).user._id, id, body);
+  const { created, ...data } = await saveReview(authOf(req).user, id, body);
   res.status(created ? 201 : 200).json({ data });
 };
 

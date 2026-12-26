@@ -23,6 +23,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { normalizeSearch, searchTextOf } from "../../lib/search.js";
 import { scheduleAuto } from "../autoprocess/auto-schedule.js";
+import { approveOwn } from "../autoprocess/autoprocess.service.js";
 import { Brand } from "../catalog/brand.model.js";
 import { Category } from "../catalog/category.model.js";
 import type { AttributeDef } from "../catalog/category.types.js";
@@ -469,7 +470,7 @@ async function insertVariants(
  * Vendora's offers (`storeId`) live and `createdBy.storeId` null.
  */
 export async function createProduct(
-  user: { _id: Types.ObjectId },
+  user: { _id: Types.ObjectId; role: string },
   storeId: Types.ObjectId,
   input: NewProductInput,
   dryRun: boolean,
@@ -489,7 +490,9 @@ export async function createProduct(
 
   const slug = await uniqueProductSlug(input.title.en);
   const status = byAdmin ? ("approved" as const) : ("pending" as const);
-  return inTransaction(async (session) => {
+  // An admin's own store's submission goes through once saved (`approveOwn`).
+  const ownByAdmin = !byAdmin && user.role === "admin";
+  const saved = await inTransaction(async (session) => {
     let id: Types.ObjectId;
     try {
       id = (
@@ -526,14 +529,18 @@ export async function createProduct(
     if (byAdmin) {
       await refreshOfferStats(id, session);
       afterCommit(session, "price history", () => recordPrices(id));
-    } else {
+    } else if (!ownByAdmin) {
       afterCommit(session, "auto-process", () => scheduleAuto("product", id));
     }
-    return {
-      product: { id: id.toHexString(), slug, status },
-      possibleDuplicates,
-    };
+    return { id, product: { id: id.toHexString(), slug, status } };
   });
+  const product = ownByAdmin
+    ? {
+        ...saved.product,
+        status: await approveOwn("product", saved.id, user._id),
+      }
+    : saved.product;
+  return { product, possibleDuplicates };
 }
 
 /**
@@ -543,11 +550,12 @@ export async function createProduct(
  * else sells a product that isn't approved). The slug stays.
  */
 export async function resubmitProduct(
+  user: { _id: Types.ObjectId; role: string },
   storeId: Types.ObjectId,
   id: string,
   input: NewProductInput,
   locale: Locale,
-): Promise<{ id: string; slug: string; status: "pending" }> {
+): Promise<{ id: string; slug: string; status: "pending" | "approved" }> {
   const own = { _id: id, "createdBy.storeId": storeId };
   const current = await Product.findOne(own).select("slug status").lean();
   if (!current) throw new NotFoundError("Product not found");
@@ -566,7 +574,8 @@ export async function resubmitProduct(
     locale,
   );
   refuseDuplicates(input, possibleDuplicates);
-  return inTransaction(async (session) => {
+  const admin = user.role === "admin";
+  const saved = await inTransaction(async (session) => {
     const updated = await Product.updateOne(
       { ...own, status: editable },
       { $set: fields, $unset: { rejectReason: 1 } },
@@ -577,11 +586,18 @@ export async function resubmitProduct(
     await Offer.deleteMany({ productId: current._id }, { session });
     await Variant.deleteMany({ productId: current._id }, { session });
     await insertVariants(session, current._id, storeId, input, variants);
-    afterCommit(session, "auto-process", () =>
-      scheduleAuto("product", current._id),
-    );
+    if (!admin) {
+      afterCommit(session, "auto-process", () =>
+        scheduleAuto("product", current._id),
+      );
+    }
     return { id, slug: current.slug, status: "pending" as const };
   });
+  if (!admin) return saved;
+  return {
+    ...saved,
+    status: await approveOwn("product", current._id, user._id),
+  };
 }
 
 /**
