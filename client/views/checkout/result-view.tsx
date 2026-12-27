@@ -13,11 +13,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import Image from "next/image";
 import { parseAsString, useQueryState } from "nuqs";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
+import { particles } from "~/components/reaction-button";
 import { Swap } from "~/components/swap";
 import { useNow } from "~/hooks/use-now";
 import { Link, useRouter } from "~/i18n/navigation";
@@ -72,6 +73,8 @@ const LOOKS: Record<Result, { icon: IconSvgElement; className: string }> = {
     className: "bg-muted text-muted-foreground",
   },
 };
+/** Seeds each result's burst, so each looks its own. */
+const RESULTS = Object.keys(LOOKS) as Result[];
 
 /** `/checkout/result?order=…` (PRD §12.5, boards `CheckoutSuccess`,
  * `CheckoutPending`, `CheckoutFailed`, `CheckoutExpired` and their `Mobile…`):
@@ -183,10 +186,30 @@ function Done({ order, result }: { order: OrderDetail; result: Result }) {
       >
         <span
           className={cn(
-            "result-pop mb-1.5 grid size-20 place-items-center rounded-full",
+            "result-pop relative mb-1.5 grid size-20 place-items-center rounded-full",
             look.className,
           )}
         >
+          {/* It explodes as it lands, for every result (owner, 2026-12-27);
+              a new result remounts this, so it plays again. */}
+          <span aria-hidden className="contents">
+            <span className="result-ring" />
+            {particles(RESULTS.indexOf(result) + 1, 14).map((p, i) => (
+              <span
+                key={i}
+                className="result-particle"
+                style={
+                  {
+                    "--x": `${p.x * 2.4}px`,
+                    "--y": `${p.y * 2.4}px`,
+                    "--s": `${p.size}px`,
+                    "--d": `${p.duration}s`,
+                    "--w": `${0.12 + p.delay}s`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </span>
           <Icon
             icon={look.icon}
             size={40}
