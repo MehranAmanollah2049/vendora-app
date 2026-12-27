@@ -239,13 +239,15 @@ export function useCartActions() {
 
   return {
     isPending,
-    /** The offer that waits for the answer. */
-    pendingId:
-      isPending && variables
-        ? "line" in variables
+    /** The offer being added (or moved back) that waits for the answer. A
+     * remove never counts: its Add button comes back ready (owner, 2026-12-27). */
+    pendingId: !isPending
+      ? undefined
+      : variables?.type === "add"
+        ? variables.offerId
+        : variables?.type === "move"
           ? variables.line.offerId
-          : variables.offerId
-        : undefined,
+          : undefined,
     add: (offer: { id: string; price: number }, name: string) =>
       mutate({
         type: "add",

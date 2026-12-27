@@ -49,10 +49,13 @@ const cartOf = (items: { offerId: string; qty: number }[]): Cart => ({
 
 /** What came back for `POST /cart/merge`, `null` to fail. */
 let merged: Cart | null;
+/** Set to keep the next answers waiting until it resolves. */
+let held: Promise<void> | undefined;
 const sent = vi.fn<(path: string, body: unknown) => void>();
 beforeEach(() => {
   setGuestItems([]);
   merged = cartOf([]);
+  held = undefined;
   sent.mockClear();
   vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) => {
     const path = new URL(url, "http://x").pathname.split("/api/v1")[1]!;
@@ -61,7 +64,9 @@ beforeEach(() => {
       : undefined;
     sent(`${init.method ?? "GET"} ${path}`, body);
     if (path === "/cart/preview") {
-      return Promise.resolve(Response.json({ data: cartOf(body!.items) }));
+      return (held ?? Promise.resolve()).then(() =>
+        Response.json({ data: cartOf(body!.items) }),
+      );
     }
     return Promise.resolve(
       merged
@@ -162,6 +167,24 @@ it("turns into a stepper that stops at the stock and goes back to the button", a
     expect(screen.getByRole("button", { name: "Add to cart" })).toHaveFocus(),
   );
   expect(guestItems()).toEqual([]);
+});
+
+it("comes back from the stepper ready, with no spinner, while the removal waits", async () => {
+  const other = { offerId: "b".repeat(24), qty: 1, price: 2500 };
+  setGuestItems([{ offerId: OFFER.id, qty: 1, price: 2000 }, other]);
+  const user = renderButton();
+  const remove = await screen.findByRole("button", {
+    name: "Remove from cart",
+  });
+  let release!: () => void;
+  held = new Promise((resolve) => (release = resolve));
+  await user.click(remove);
+  // Only an add waits with a spinner (owner, 2026-12-27).
+  expect(
+    await screen.findByRole("button", { name: "Add to cart" }),
+  ).not.toHaveAttribute("aria-busy");
+  release();
+  await waitFor(() => expect(guestItems()).toEqual([other]));
 });
 
 const MINE = [{ offerId: OFFER.id, qty: 2, price: 1500 }];
