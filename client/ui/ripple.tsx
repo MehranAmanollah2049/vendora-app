@@ -9,9 +9,40 @@ import { cn } from "~/lib/utils";
  * globals.css). Added to the DOM directly and removed when its fade ends,
  * so pressing never re-renders anything.
  */
+/** The layer's corners as a `clip-path`. Safari lets a growing (transformed)
+ * ripple spill past `overflow: hidden` + `border-radius`, and an inherited
+ * radius is the host's outer curve while the layer sits inside its border:
+ * the clip follows the inner curve, in every browser (owner, 2026-12-27). */
+function cornersOf(layer: HTMLElement) {
+  const own = getComputedStyle(layer);
+  const host = getComputedStyle(layer.parentElement!);
+  const sides = [
+    ["TopLeft", "Top", "Left"],
+    ["TopRight", "Top", "Right"],
+    ["BottomRight", "Bottom", "Right"],
+    ["BottomLeft", "Bottom", "Left"],
+  ] as const;
+  const radii = sides.map(([corner, a, b]) => {
+    const value = own.getPropertyValue(`border-${kebab(corner)}-radius`);
+    // Percentages scale with the box; only an inherited px radius shrinks.
+    if (value.endsWith("%") || value !== host[`border${corner}Radius`]) {
+      return value;
+    }
+    const border = Math.max(
+      parseFloat(host[`border${a}Width`]),
+      parseFloat(host[`border${b}Width`]),
+    );
+    return `${Math.max(0, parseFloat(value) - border)}px`;
+  });
+  return `inset(0 round ${radii.join(" ")})`;
+}
+const kebab = (s: string) =>
+  s.replace(/[A-Z]/g, (c, i) => (i ? "-" : "") + c.toLowerCase());
+
 function spawnRipple(layer: HTMLElement, event: PointerEvent) {
   if (event.button !== 0) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  layer.style.clipPath = cornersOf(layer);
   const box = layer.getBoundingClientRect();
   const x = event.clientX - box.left;
   const y = event.clientY - box.top;
