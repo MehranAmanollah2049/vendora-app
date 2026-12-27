@@ -58,7 +58,7 @@
     "sellOnVendora": "Sell on Vendora",
     "becomeSeller": "Become a seller",
     "pitch": "One marketplace, many sellers. Compare offers, pay from your wallet and follow every shipment live.",
-    "copyright": "© {year} Vendora · a portfolio demo: payments and shipping are simulated",
+    "copyright": "© {year} Vendora · A practice project. Payments and orders are simulated.",
     "backToTop": "Back to top",
     "trust": {
       "tracking": {

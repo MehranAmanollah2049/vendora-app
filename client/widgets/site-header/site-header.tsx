@@ -21,11 +21,10 @@ const Divider = () => (
 
 /** The desktop header (PRD §12.1, boards `Header` and `HeaderGuest`). It
  * sticks, and its link row slides up behind row 1 while scrolling down (back
- * on the way up, or when a key moves into it); `--header` in globals.css
- * follows. The slide is a transform, so it stays smooth while the page is
- * busy, and the header keeps its full height in the page, so it never moves
- * the content (or sets off scroll anchoring): the strip it frees is
- * see-through. */
+ * on the way up, or when a key moves into it). The slide is a transform, so
+ * it stays smooth while the page is busy, and the header keeps its full
+ * height in the page and in `--header`, so nothing moves with it, sticky
+ * parts included: the strip it frees is see-through. */
 export function SiteHeader() {
   const t = useT("shell");
   const down = useScrolledDown(109);
