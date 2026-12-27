@@ -263,9 +263,10 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* The desktop header sticks (§12.1) and folds its link row away while
-   scrolling down: `--header` is its height, for what sticks under it and
-   for scrolled-to sections. Phones have no header (each page's own bar). */
+/* The desktop header sticks (§12.1): `--header` is its full height, for what
+   sticks under it and for scrolled-to sections. It stays put while the link
+   row folds, so nothing in the page moves with it. Phones have no header
+   (each page's own bar). */
 :root {
   --header: 0px;
   scroll-padding-top: var(--header);
@@ -274,17 +275,10 @@
   :root {
     --header: 109px;
   }
-  :root:has([data-site-header][data-down]:not(:focus-within)) {
-    --header: 65px;
-  }
 }
-/* Sticks `n` spacing steps under the header, gliding with it. */
+/* Sticks `n` spacing steps under the header. */
 @utility below-header-* {
   top: calc(var(--header) + var(--spacing) * --value(integer));
-  transition: top 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 }
 
 /* Pills, badges and chips are optically centered (§14.5). */
