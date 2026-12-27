@@ -838,9 +838,48 @@
     scale: 0.6;
   }
 }
+/* …and explodes as it lands: a shockwave ring and a burst of dots in the
+   result's color (owner, 2026-12-27; the dots reuse `reaction-burst`). */
+.result-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: result-ring 0.75s cubic-bezier(0.1, 0.8, 0.25, 1) 0.12s;
+}
+@keyframes result-ring {
+  from {
+    opacity: 0.45;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+.result-particle {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: reaction-burst var(--d) cubic-bezier(0.1, 0.8, 0.25, 1) var(--w)
+    both;
+}
 @media (prefers-reduced-motion: reduce) {
   .result-pop {
     animation: none;
+  }
+  .result-ring,
+  .result-particle {
+    display: none;
   }
 }
 

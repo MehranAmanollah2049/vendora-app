@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { Flag02Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import {
@@ -10,6 +11,7 @@ import {
 } from "nuqs";
 import { useRef, useState } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
 import { StatusBadge } from "~/components/status-badge";
@@ -159,9 +161,11 @@ export function AdminModerationView() {
           )}
           {state === "ready" && (
             <ul className="flex flex-col">
-              {rows.map((m) => (
-                <PostCard key={m.id} post={m} />
-              ))}
+              <AnimatePresence initial={false}>
+                {rows.map((m) => (
+                  <PostCard key={m.id} post={m} />
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </Swap>
@@ -225,167 +229,169 @@ function PostCard({ post: m }: { post: ModerationItem }) {
     });
 
   return (
-    <li className="border-border flex flex-col gap-2 border-t px-4 py-4 first:border-t-0 md:px-5">
-      <div className="flex items-center gap-3 max-md:flex-wrap">
-        <Initials
-          name={m.author.name}
-          src={m.author.avatarUrl}
-          className="size-10 text-sm"
-        />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-52px)]">
-          <b className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold">
-            <bdi dir="auto" className="truncate">
-              {m.author.name}
-            </bdi>
-            {m.badge && (
-              <span className="pill-center bg-muted text-badge-text h-5 rounded-full px-[7px] text-[11px] font-semibold">
-                {tr(`questions.badges.${m.badge}`)}
-              </span>
-            )}
-            {hidden && (
-              <StatusBadge tone="off" size="sm">
-                {t("filters.hidden")}
-              </StatusBadge>
-            )}
-            {store && m.type === "answer" && (
-              <small className="text-muted-foreground text-xs font-normal">
-                {t("storeAnswer")}
-              </small>
-            )}
-          </b>
-          <small className="text-muted-foreground truncate text-[13px]">
-            {m.product.title} · {formatDateTime(m.createdAt, locale)}
-          </small>
-        </span>
-        <AutoTimer
-          at={m.autoAt}
-          variant="pill"
-          className="max-md:order-3 max-md:ms-[52px]"
-        />
-        {(m.status === "approved" || hidden) && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => (hidden ? show() : setAsking("hide"))}
-          >
-            {t(hidden ? "showPost" : "hide")}
-          </Button>
-        )}
-      </div>
-      <div
-        className={cn(
-          "flex flex-col gap-2",
-          hidden && "[&_.post-text]:opacity-50",
-        )}
-      >
-        {m.rating !== null && (
-          <span className={INDENT}>
-            <Stars rating={m.rating} size={15} />
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
+      <div className="flex flex-col gap-2 px-4 py-4 md:px-5">
+        <div className="flex items-center gap-3 max-md:flex-wrap">
+          <Initials
+            name={m.author.name}
+            src={m.author.avatarUrl}
+            className="size-10 text-sm"
+          />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-52px)]">
+            <b className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold">
+              <bdi dir="auto" className="truncate">
+                {m.author.name}
+              </bdi>
+              {m.badge && (
+                <span className="pill-center bg-muted text-badge-text h-5 rounded-full px-[7px] text-[11px] font-semibold">
+                  {tr(`questions.badges.${m.badge}`)}
+                </span>
+              )}
+              {hidden && (
+                <StatusBadge tone="off" size="sm">
+                  {t("filters.hidden")}
+                </StatusBadge>
+              )}
+              {store && m.type === "answer" && (
+                <small className="text-muted-foreground text-xs font-normal">
+                  {t("storeAnswer")}
+                </small>
+              )}
+            </b>
+            <small className="text-muted-foreground truncate text-[13px]">
+              {m.product.title} · {formatDateTime(m.createdAt, locale)}
+            </small>
           </span>
-        )}
-        {m.question && (
-          <span
-            dir="auto"
-            className={cn(INDENT, "text-muted-foreground text-[13px]")}
-          >
-            {t("question", { question: question.body })}
-          </span>
-        )}
-        <Glide on={lang ?? ""} className="flex flex-col gap-1">
-          {text.title && (
+          <AutoTimer
+            at={m.autoAt}
+            variant="pill"
+            className="max-md:order-3 max-md:ms-[52px]"
+          />
+          {(m.status === "approved" || hidden) && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => (hidden ? show() : setAsking("hide"))}
+            >
+              {t(hidden ? "showPost" : "hide")}
+            </Button>
+          )}
+        </div>
+        <div
+          className={cn(
+            "flex flex-col gap-2",
+            hidden && "[&_.post-text]:opacity-50",
+          )}
+        >
+          {m.rating !== null && (
+            <span className={INDENT}>
+              <Stars rating={m.rating} size={15} />
+            </span>
+          )}
+          {m.question && (
+            <span
+              dir="auto"
+              className={cn(INDENT, "text-muted-foreground text-[13px]")}
+            >
+              {t("question", { question: question.body })}
+            </span>
+          )}
+          <Glide on={lang ?? ""} className="flex flex-col gap-1">
+            {text.title && (
+              <p
+                lang={lang}
+                className={cn(
+                  INDENT,
+                  "post-text text-sm leading-normal font-semibold wrap-break-word",
+                )}
+              >
+                {text.title}
+              </p>
+            )}
             <p
               lang={lang}
               className={cn(
                 INDENT,
-                "post-text text-sm leading-normal font-semibold wrap-break-word",
+                "post-text text-sm leading-normal wrap-break-word whitespace-pre-line",
               )}
             >
-              {text.title}
+              {text.body}
             </p>
-          )}
-          <p
-            lang={lang}
-            className={cn(
-              INDENT,
-              "post-text text-sm leading-normal wrap-break-word whitespace-pre-line",
-            )}
-          >
-            {text.body}
-          </p>
-        </Glide>
-        {toggle}
-      </div>
-      {m.answerCount !== null && m.status === "approved" && (
-        <small className={cn(INDENT, "text-faint text-xs")}>
-          {t("answers", { count: m.answerCount })}
-        </small>
-      )}
-      {m.reports.map((r) => (
-        <p
-          key={r.id}
-          className="bg-brand-soft text-link-hover ms-[52px] flex items-start gap-2 rounded-lg px-3 py-2 text-[13px] leading-normal"
-        >
-          <Icon icon={Flag02Icon} size={15} className="mt-0.5 shrink-0" />
-          <span>
-            {t("reported", {
-              store: r.store.name,
-              reason: tr(`seller.reviews.reasons.${r.reason}`),
-            })}
-            {r.note && <> · {r.note}</>}
-          </span>
-        </p>
-      ))}
-      {m.reason && m.status !== "approved" && (
-        <p className="text-muted-foreground ms-[52px] flex items-start gap-2 text-[13px] leading-normal">
-          <Icon
-            icon={InformationCircleIcon}
-            size={15}
-            className="text-faint mt-0.5 shrink-0"
-          />
-          <span>{m.reason}</span>
-        </p>
-      )}
-      {m.status === "pending" ? (
-        <span className="ms-[52px] flex gap-2 pt-1 max-md:[&>*]:flex-1">
-          <Button
-            variant="secondary"
-            onClick={() => setAsking("reject")}
-            className="text-link h-9 rounded-[10px] px-3.5"
-          >
-            {t("reject")}
-          </Button>
-          <Button onClick={approve} className="h-9 rounded-[10px] px-3.5">
-            {t("approve")}
-          </Button>
-        </span>
-      ) : (
-        m.decided && (
-          <small className={cn(INDENT, "text-muted-foreground text-[13px]")}>
-            {t("decided", {
-              status: m.status,
-              name: m.decided.by ?? t("auto"),
-              date: formatDateTime(m.decided.at, locale),
-            })}
+          </Glide>
+          {toggle}
+        </div>
+        {m.answerCount !== null && m.status === "approved" && (
+          <small className={cn(INDENT, "text-faint text-xs")}>
+            {t("answers", { count: m.answerCount })}
           </small>
-        )
-      )}
-      {confirmDialog}
-      <ReasonDialog
-        open={asking !== null}
-        onClose={() => setAsking(null)}
-        title={t(asking === "hide" ? "hideTitle" : "rejectTitle", { kind })}
-        text={asking === "hide" ? t("hideText") : undefined}
-        ok={asking === "hide" ? t("hide") : undefined}
-        presets={PRESETS[m.type].map((key) => t(`presets.${m.type}.${key}`))}
-        run={(reason) =>
-          action.mutateAsync({ kind: asking ?? "reject", reason })
-        }
-        done={t(asking === "hide" ? "hidden" : "rejected")}
-        undo={() =>
-          action.mutateAsync({ kind: asking === "hide" ? "show" : "reopen" })
-        }
-      />
-    </li>
+        )}
+        {m.reports.map((r) => (
+          <p
+            key={r.id}
+            className="bg-brand-soft text-link-hover ms-[52px] flex items-start gap-2 rounded-lg px-3 py-2 text-[13px] leading-normal"
+          >
+            <Icon icon={Flag02Icon} size={15} className="mt-0.5 shrink-0" />
+            <span>
+              {t("reported", {
+                store: r.store.name,
+                reason: tr(`seller.reviews.reasons.${r.reason}`),
+              })}
+              {r.note && <> · {r.note}</>}
+            </span>
+          </p>
+        ))}
+        {m.reason && m.status !== "approved" && (
+          <p className="text-muted-foreground ms-[52px] flex items-start gap-2 text-[13px] leading-normal">
+            <Icon
+              icon={InformationCircleIcon}
+              size={15}
+              className="text-faint mt-0.5 shrink-0"
+            />
+            <span>{m.reason}</span>
+          </p>
+        )}
+        {m.status === "pending" ? (
+          <span className="ms-[52px] flex gap-2 pt-1 max-md:[&>*]:flex-1">
+            <Button
+              variant="secondary"
+              onClick={() => setAsking("reject")}
+              className="text-link h-9 rounded-[10px] px-3.5"
+            >
+              {t("reject")}
+            </Button>
+            <Button onClick={approve} className="h-9 rounded-[10px] px-3.5">
+              {t("approve")}
+            </Button>
+          </span>
+        ) : (
+          m.decided && (
+            <small className={cn(INDENT, "text-muted-foreground text-[13px]")}>
+              {t("decided", {
+                status: m.status,
+                name: m.decided.by ?? t("auto"),
+                date: formatDateTime(m.decided.at, locale),
+              })}
+            </small>
+          )
+        )}
+        {confirmDialog}
+        <ReasonDialog
+          open={asking !== null}
+          onClose={() => setAsking(null)}
+          title={t(asking === "hide" ? "hideTitle" : "rejectTitle", { kind })}
+          text={asking === "hide" ? t("hideText") : undefined}
+          ok={asking === "hide" ? t("hide") : undefined}
+          presets={PRESETS[m.type].map((key) => t(`presets.${m.type}.${key}`))}
+          run={(reason) =>
+            action.mutateAsync({ kind: asking ?? "reject", reason })
+          }
+          done={t(asking === "hide" ? "hidden" : "rejected")}
+          undo={() =>
+            action.mutateAsync({ kind: asking === "hide" ? "show" : "reopen" })
+          }
+        />
+      </div>
+    </MovingRow>
   );
 }
 

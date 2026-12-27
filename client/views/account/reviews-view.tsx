@@ -8,6 +8,7 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@hugeicons/core-free-icons";
+import { AnimatePresence } from "motion/react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryStates } from "nuqs";
@@ -17,6 +18,7 @@ import { toast } from "sonner";
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
+import { MovingRow } from "~/components/moving";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -161,35 +163,37 @@ export function ReviewsView() {
           )}
           {state === "ready" && (
             <ul className="flex flex-col">
-              {tab === "reviews"
-                ? (posts as MyReview[]).map((review) => (
-                    <ReviewItem
-                      key={review.id}
-                      review={review}
-                      onEdit={() => setEditing(review)}
-                      onDelete={() =>
-                        setDeleting({
-                          kind: "review",
-                          id: review.id,
-                          productId: review.product.id,
-                        })
-                      }
-                    />
-                  ))
-                : (posts as MyQuestion[]).map((question) => (
-                    <QuestionItem
-                      key={question.id}
-                      question={question}
-                      onEdit={() => setAsking(question)}
-                      onDelete={() =>
-                        setDeleting({
-                          kind: "question",
-                          id: question.id,
-                          productId: question.product.id,
-                        })
-                      }
-                    />
-                  ))}
+              <AnimatePresence initial={false}>
+                {tab === "reviews"
+                  ? (posts as MyReview[]).map((review) => (
+                      <ReviewItem
+                        key={review.id}
+                        review={review}
+                        onEdit={() => setEditing(review)}
+                        onDelete={() =>
+                          setDeleting({
+                            kind: "review",
+                            id: review.id,
+                            productId: review.product.id,
+                          })
+                        }
+                      />
+                    ))
+                  : (posts as MyQuestion[]).map((question) => (
+                      <QuestionItem
+                        key={question.id}
+                        question={question}
+                        onEdit={() => setAsking(question)}
+                        onDelete={() =>
+                          setDeleting({
+                            kind: "question",
+                            id: question.id,
+                            productId: question.product.id,
+                          })
+                        }
+                      />
+                    ))}
+              </AnimatePresence>
             </ul>
           )}
         </Swap>
@@ -252,34 +256,36 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <li className="border-border grid grid-cols-[48px_minmax(0,1fr)] gap-3 border-t p-4 first:border-t-0 md:grid-cols-[56px_minmax(0,1fr)] md:gap-4 md:p-5">
-      <Link
-        href={productHref(product)}
-        tabIndex={-1}
-        aria-hidden
-        className="border-border relative size-12 rounded-[10px] border md:size-14 md:rounded-xl"
-      >
-        {product.image && (
-          <Image
-            src={product.image}
-            alt=""
-            fill
-            sizes="56px"
-            draggable={false}
-            className="rounded-[inherit] object-contain p-1"
-          />
-        )}
-      </Link>
-      <div className="flex min-w-0 flex-col gap-2">
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
+      <div className="grid grid-cols-[48px_minmax(0,1fr)] gap-3 p-4 md:grid-cols-[56px_minmax(0,1fr)] md:gap-4 md:p-5">
         <Link
           href={productHref(product)}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm text-[13px] transition-colors duration-200 outline-none focus-visible:ring-2"
+          tabIndex={-1}
+          aria-hidden
+          className="border-border relative size-12 rounded-[10px] border md:size-14 md:rounded-xl"
         >
-          {product.title}
+          {product.image && (
+            <Image
+              src={product.image}
+              alt=""
+              fill
+              sizes="56px"
+              draggable={false}
+              className="rounded-[inherit] object-contain p-1"
+            />
+          )}
         </Link>
-        {children}
+        <div className="flex min-w-0 flex-col gap-2">
+          <Link
+            href={productHref(product)}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm text-[13px] transition-colors duration-200 outline-none focus-visible:ring-2"
+          >
+            {product.title}
+          </Link>
+          {children}
+        </div>
       </div>
-    </li>
+    </MovingRow>
   );
 }
 

@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { AnimatedNumber } from "~/components/animated-number";
 import { Collapse } from "~/components/collapse";
 import { StatusBadge } from "~/components/status-badge";
-import { Swap } from "~/components/swap";
+import { Slide } from "~/components/slide";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { AddToCart } from "~/modules/cart/components/add-to-cart";
@@ -68,9 +68,10 @@ export function BuyBox({ offer, offers, fullName }: Props) {
               </ToPart>
             )}
           </div>
-          <Swap id={offer.id} className="flex flex-col gap-4">
+          {/* By store: another variant from the same seller stays still. */}
+          <Slide id={offer.store.slug} className="flex flex-col gap-4">
             <Seller offer={offer} />
-          </Swap>
+          </Slide>
           <div className="flex flex-col gap-1">
             <Collapse show={offer.oldPrice !== null}>
               <OldPrice
@@ -404,19 +405,25 @@ export function SellerRow({ offer, offers }: Omit<Props, "fullName">) {
       part={SELLERS_ID}
       className="focus-visible:ring-ring relative flex items-center gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
     >
-      <SellerLogo store={offer.store} size={36} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <strong className="truncate text-sm font-semibold">
-          {offer.store.name}
-        </strong>
-        <span className="text-muted-foreground truncate text-[13px]">
-          <Performance store={offer.store} />
-          {" · "}
-          {offer.warrantyMonths > 0
-            ? t("warrantyFor", { count: offer.warrantyMonths })
-            : t("noWarranty")}
+      <Slide
+        id={offer.store.slug}
+        frameClassName="min-w-0 flex-1"
+        className="flex items-center gap-3"
+      >
+        <SellerLogo store={offer.store} size={36} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <strong className="truncate text-sm font-semibold">
+            {offer.store.name}
+          </strong>
+          <span className="text-muted-foreground truncate text-[13px]">
+            <Performance store={offer.store} />
+            {" · "}
+            {offer.warrantyMonths > 0
+              ? t("warrantyFor", { count: offer.warrantyMonths })
+              : t("noWarranty")}
+          </span>
         </span>
-      </span>
+      </Slide>
       <span className={LINK}>
         {offers.length > 1
           ? t("moreSellers", { count: offers.length - 1 })

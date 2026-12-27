@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   AiMagicIcon,
   AlertCircleIcon,
@@ -14,6 +15,7 @@ import { useLocale } from "next-intl";
 import { useQueryStates } from "nuqs";
 import { useState } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { BusyMark } from "~/components/busy-mark";
 import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
@@ -271,13 +273,13 @@ export function Reviews({
               />
             ) : (
               <>
-                {reviews?.map((review) => (
-                  <Review
-                    key={review.id}
-                    productId={product.id}
-                    review={review}
-                  />
-                ))}
+                <AnimatePresence initial={false}>
+                  {reviews?.map((review) => (
+                    <MovingRow key={review.id}>
+                      <Review productId={product.id} review={review} />
+                    </MovingRow>
+                  ))}
+                </AnimatePresence>
                 {!reviews || query.isFetchingNextPage ? (
                   <ReviewsSkeleton count={Math.min(count, phone ? 2 : 3)} />
                 ) : (

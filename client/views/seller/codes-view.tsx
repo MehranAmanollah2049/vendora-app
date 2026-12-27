@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { Switch } from "@base-ui/react/switch";
 import {
   Add01Icon,
@@ -20,6 +21,7 @@ import { parseAsInteger, useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { MovingRow } from "~/components/moving";
 import { DateField } from "~/components/date-field";
 import { EmptyState } from "~/components/empty-state";
 import { LoadingNumber } from "~/components/loading-number";
@@ -215,9 +217,11 @@ export function SellerCodesView() {
           {state === "ready" &&
             (phone ? (
               <ul>
-                {codes.map((c) => (
-                  <PhoneRow key={c.id} code={c} onMenu={setMenu} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {codes.map((c) => (
+                    <PhoneRow key={c.id} code={c} onMenu={setMenu} />
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <CodesTable codes={codes} {...actions} />
@@ -397,60 +401,62 @@ function CodesTable({
         </tr>
       </thead>
       <tbody>
-        {codes.map((c) => (
-          <tr key={c.id}>
-            <td className={cn(TD, "ps-5")}>
-              <span className="flex min-w-0 flex-col gap-[3px]">
-                <CodeText code={c.code} />
-                <small className="text-muted-foreground truncate text-xs">
-                  {text.scope(c)}
-                </small>
-              </span>
-            </td>
-            <td className={TD}>
-              <span className="flex min-w-0 flex-col gap-[3px]">
-                <span className="truncate text-sm font-medium">{off(c)}</span>
-                <small className="text-muted-foreground truncate text-xs">
-                  {min(c)}
-                </small>
-              </span>
-            </td>
-            <td className={cn(TD, "text-sm")}>{text.period(c)}</td>
-            <td className={TD}>
-              <span className="flex flex-col gap-1.5">
-                <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-                  <b className="text-sm font-bold">{text.used(c)}</b>
-                  {platform && (
-                    <small className="text-muted-foreground truncate text-xs">
-                      · {t("given", { amount: money(c.given) })}
+        <AnimatePresence initial={false}>
+          {codes.map((c) => (
+            <MovingRow as="tr" key={c.id}>
+              <td className={cn(TD, "ps-5")}>
+                <span className="flex min-w-0 flex-col gap-[3px]">
+                  <CodeText code={c.code} />
+                  <small className="text-muted-foreground truncate text-xs">
+                    {text.scope(c)}
+                  </small>
+                </span>
+              </td>
+              <td className={TD}>
+                <span className="flex min-w-0 flex-col gap-[3px]">
+                  <span className="truncate text-sm font-medium">{off(c)}</span>
+                  <small className="text-muted-foreground truncate text-xs">
+                    {min(c)}
+                  </small>
+                </span>
+              </td>
+              <td className={cn(TD, "text-sm")}>{text.period(c)}</td>
+              <td className={TD}>
+                <span className="flex flex-col gap-1.5">
+                  <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                    <b className="text-sm font-bold">{text.used(c)}</b>
+                    {platform && (
+                      <small className="text-muted-foreground truncate text-xs">
+                        · {t("given", { amount: money(c.given) })}
+                      </small>
+                    )}
+                  </span>
+                  {c.totalLimit ? (
+                    <span className="bg-border block h-1 w-full max-w-[110px] overflow-hidden rounded-full">
+                      <span
+                        className="bg-foreground block h-full rounded-full"
+                        style={{
+                          width: `${Math.min(100, (c.usedCount / c.totalLimit) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                  ) : (
+                    <small className="text-muted-foreground text-xs">
+                      {t("noLimit")}
                     </small>
                   )}
                 </span>
-                {c.totalLimit ? (
-                  <span className="bg-border block h-1 w-full max-w-[110px] overflow-hidden rounded-full">
-                    <span
-                      className="bg-foreground block h-full rounded-full"
-                      style={{
-                        width: `${Math.min(100, (c.usedCount / c.totalLimit) * 100)}%`,
-                      }}
-                    />
-                  </span>
-                ) : (
-                  <small className="text-muted-foreground text-xs">
-                    {t("noLimit")}
-                  </small>
-                )}
-              </span>
-            </td>
-            <td className={TD}>
-              <CodeStatusBadge code={c} />
-              <Announced code={c} />
-            </td>
-            <td className={cn(TD, "pe-5 text-end")}>
-              <RowMenu code={c} {...actions} />
-            </td>
-          </tr>
-        ))}
+              </td>
+              <td className={TD}>
+                <CodeStatusBadge code={c} />
+                <Announced code={c} />
+              </td>
+              <td className={cn(TD, "pe-5 text-end")}>
+                <RowMenu code={c} {...actions} />
+              </td>
+            </MovingRow>
+          ))}
+        </AnimatePresence>
       </tbody>
     </table>
   );
@@ -468,28 +474,30 @@ function PhoneRow({
   const { off, min } = useOffText();
   const text = useRowText();
   return (
-    <li className="border-border relative flex flex-col gap-1 px-4 py-3.5 not-first:border-t">
-      <span className="flex items-center gap-2 pe-10">
-        <CodeText code={c.code} />
-        <CodeStatusBadge code={c} />
-      </span>
-      <span className="text-muted-foreground text-[13px]">
-        {off(c)} · {min(c)}
-      </span>
-      <span className="text-muted-foreground text-[13px]">
-        {text.period(c)} · {t("usedCount", { used: text.used(c) })}
-      </span>
-      <Announced code={c} />
-      <Button
-        variant="icon"
-        aria-label={t("menu", { code: c.code })}
-        disabled={!hydrated}
-        onClick={() => onMenu(c)}
-        className="absolute end-2 top-2"
-      >
-        <Icon icon={MoreHorizontalIcon} size={18} />
-      </Button>
-    </li>
+    <MovingRow as="li" className="border-border not-first:border-t">
+      <div className="relative flex flex-col gap-1 px-4 py-3.5">
+        <span className="flex items-center gap-2 pe-10">
+          <CodeText code={c.code} />
+          <CodeStatusBadge code={c} />
+        </span>
+        <span className="text-muted-foreground text-[13px]">
+          {off(c)} · {min(c)}
+        </span>
+        <span className="text-muted-foreground text-[13px]">
+          {text.period(c)} · {t("usedCount", { used: text.used(c) })}
+        </span>
+        <Announced code={c} />
+        <Button
+          variant="icon"
+          aria-label={t("menu", { code: c.code })}
+          disabled={!hydrated}
+          onClick={() => onMenu(c)}
+          className="absolute end-2 top-2"
+        >
+          <Icon icon={MoreHorizontalIcon} size={18} />
+        </Button>
+      </div>
+    </MovingRow>
   );
 }
 

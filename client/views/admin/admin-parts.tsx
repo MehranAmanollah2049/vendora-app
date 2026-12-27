@@ -2,12 +2,14 @@
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
 import { useLocale } from "next-intl";
 import { useEffect, type ReactNode } from "react";
 
 import { useNow } from "~/hooks/use-now";
 
 import { EmptyState } from "~/components/empty-state";
+import { MovingRow } from "~/components/moving";
 import { RollingText } from "~/components/rolling-text";
 import { Link, useRouter } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
@@ -239,7 +241,10 @@ export function Table({
           </th>
         </tr>
       </thead>
-      <tbody>{children}</tbody>
+      <tbody>
+        {/* Rows that arrive, leave or move live animate (PRD §14.1). */}
+        <AnimatePresence initial={false}>{children}</AnimatePresence>
+      </tbody>
     </table>
   );
 }
@@ -257,7 +262,8 @@ export function Row({
 }) {
   const router = useRouter();
   return (
-    <tr
+    <MovingRow
+      as="tr"
       onClick={() => router.push(href)}
       className="group/row hover:bg-muted/60 cursor-pointer transition-colors duration-200"
     >
@@ -272,7 +278,7 @@ export function Row({
           <Icon icon={ArrowRight01Icon} size={18} flip />
         </Link>
       </td>
-    </tr>
+    </MovingRow>
   );
 }
 
@@ -295,7 +301,7 @@ export function PhoneRow({
   lead?: ReactNode;
 }) {
   return (
-    <li className="border-border border-t first:border-t-0">
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
       <Link
         href={href}
         className="focus-visible:ring-ring relative flex items-center gap-3 py-3.5 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -321,7 +327,7 @@ export function PhoneRow({
           className="text-faint shrink-0"
         />
       </Link>
-    </li>
+    </MovingRow>
   );
 }
 

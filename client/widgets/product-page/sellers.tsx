@@ -1,12 +1,13 @@
 "use client";
 
 import { StarIcon } from "@hugeicons/core-free-icons";
+import { AnimatePresence } from "motion/react";
 import { useId } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
 import { CountPill } from "~/components/filter-controls";
 import { StatusBadge } from "~/components/status-badge";
-import { Swap } from "~/components/swap";
+import { MovingRow } from "~/components/moving";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
@@ -73,17 +74,29 @@ export function Sellers({
         <span>{t("note")}</span>
         <span className="text-end">{t("price")}</span>
       </div>
-      <Swap id={variant.id} className="flex flex-col max-md:gap-2">
-        {offers.map((offer) => (
-          <SellerOption
-            key={offer.id}
-            offer={offer}
-            group={group}
-            on={offer === chosen}
-            onPick={() => onPick(offer)}
-          />
-        ))}
-      </Swap>
+      {/* Rows by store: one that sells the next variant too stays still and
+          only its numbers roll; the others come, go and move (owner,
+          2026-12-27). Gaps are the rows' padding, so they close too. */}
+      <div className="flex flex-col max-md:-mb-2">
+        <AnimatePresence initial={false}>
+          {offers.map((offer) => (
+            <MovingRow
+              key={offer.store.slug}
+              className="border-border md:border-b md:last:border-b-0"
+            >
+              {/* Padding inside: a closing row's height reaches 0. */}
+              <div className="max-md:pb-2">
+                <SellerOption
+                  offer={offer}
+                  group={group}
+                  on={offer === chosen}
+                  onPick={() => onPick(offer)}
+                />
+              </div>
+            </MovingRow>
+          ))}
+        </AnimatePresence>
+      </div>
     </section>
   );
 }
@@ -110,7 +123,7 @@ function SellerOption({
   return (
     <label
       className={cn(
-        "has-focus-visible:ring-ring relative flex cursor-pointer items-center gap-2.5 transition-[background-color,border-color] duration-200 outline-none has-focus-visible:ring-2 max-md:rounded-xl max-md:border max-md:p-3 md:border-b md:py-3.5 md:last:border-b-0 md:has-focus-visible:ring-inset",
+        "has-focus-visible:ring-ring relative flex cursor-pointer items-center gap-2.5 transition-[background-color,border-color] duration-200 outline-none has-focus-visible:ring-2 max-md:rounded-xl max-md:border max-md:p-3 md:py-3.5 md:has-focus-visible:ring-inset",
         COLUMNS,
         on
           ? "max-md:border-brand md:bg-muted/50"

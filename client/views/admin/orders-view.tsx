@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { Invoice01Icon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import {
@@ -296,21 +297,23 @@ function OrderRows({ rows, phone }: { rows: AdminOrderRow[]; phone: boolean }) {
   if (phone) {
     return (
       <ul className="flex flex-col">
-        {rows.map((o) => (
-          <PhoneRow
-            key={o.id}
-            href={orderHref(o.id)}
-            title={o.number}
-            sub={
-              <>
-                <bdi>{o.buyer.name}</bdi> ·{" "}
-                {formatDayMonth(o.createdAt, locale)}
-              </>
-            }
-            end={<Money value={o.total} />}
-            badge={<PaymentBadge status={o.status} />}
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {rows.map((o) => (
+            <PhoneRow
+              key={o.id}
+              href={orderHref(o.id)}
+              title={o.number}
+              sub={
+                <>
+                  <bdi>{o.buyer.name}</bdi> ·{" "}
+                  {formatDayMonth(o.createdAt, locale)}
+                </>
+              }
+              end={<Money value={o.total} />}
+              badge={<PaymentBadge status={o.status} />}
+            />
+          ))}
+        </AnimatePresence>
       </ul>
     );
   }
@@ -385,30 +388,32 @@ function ShipmentRows({
   if (phone) {
     return (
       <ul className="flex flex-col">
-        {rows.map((s) => (
-          <PhoneRow
-            key={s.id}
-            href={orderHref(s.orderId)}
-            title={
-              <>
-                {s.orderNumber} · <bdi>{s.store.name}</bdi>
-              </>
-            }
-            sub={
-              <>
-                <bdi>{s.buyer.name}</bdi> ·{" "}
-                {formatDayMonth(s.createdAt, locale)}
-              </>
-            }
-            end={<Money value={s.subtotal} />}
-            badge={
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <ShipmentBadge status={s.status} />
-                <AutoTimer at={s.autoAt} label="stepIn" />
-              </span>
-            }
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {rows.map((s) => (
+            <PhoneRow
+              key={s.id}
+              href={orderHref(s.orderId)}
+              title={
+                <>
+                  {s.orderNumber} · <bdi>{s.store.name}</bdi>
+                </>
+              }
+              sub={
+                <>
+                  <bdi>{s.buyer.name}</bdi> ·{" "}
+                  {formatDayMonth(s.createdAt, locale)}
+                </>
+              }
+              end={<Money value={s.subtotal} />}
+              badge={
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <ShipmentBadge status={s.status} />
+                  <AutoTimer at={s.autoAt} label="stepIn" />
+                </span>
+              }
+            />
+          ))}
+        </AnimatePresence>
       </ul>
     );
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   ArrowRight01Icon,
   InformationCircleIcon,
@@ -10,6 +11,7 @@ import { useLocale } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useRef, useState, type ReactNode } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { EmptyState } from "~/components/empty-state";
 import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
@@ -122,9 +124,11 @@ export function AdminRequestsView() {
           )}
           {state === "ready" && (
             <ul className="flex flex-col">
-              {cards.map((r) => (
-                <RequestCard key={r.id} request={r} />
-              ))}
+              <AnimatePresence initial={false}>
+                {cards.map((r) => (
+                  <RequestCard key={r.id} request={r} />
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </Swap>
@@ -144,9 +148,11 @@ export function AdminRequestsView() {
             <Swap id={`${type}-${phone ? "" : page}`}>
               {phone ? (
                 <ul className="flex flex-col">
-                  {rows.map((r) => (
-                    <DecidedRow key={r.id} request={r} />
-                  ))}
+                  <AnimatePresence initial={false}>
+                    {rows.map((r) => (
+                      <DecidedRow key={r.id} request={r} />
+                    ))}
+                  </AnimatePresence>
                 </ul>
               ) : (
                 <DecidedTable rows={rows} type={type} />
@@ -234,87 +240,93 @@ function RequestCard({ request: r }: { request: AdminRequest }) {
   );
 
   return (
-    <li className="border-border flex flex-col gap-4 border-t p-4 first:border-t-0 md:px-5 md:py-[18px]">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 [&>:first-child]:flex-1 max-md:[&>:first-child]:basis-full">
-        <Person
-          request={r}
-          sub={t("asked", {
-            email: r.user.email,
-            at: formatDayTime(r.createdAt, locale),
-          })}
-        />
-        {/* Under the name on phones, as the board shows. */}
-        <AutoTimer at={r.autoAt} variant="pill" className="max-md:ms-[52px]" />
-      </div>
-      {store && (
-        <>
-          <StoreBlock
-            name={store.storeName}
-            logo={null}
-            link={storeLink(store.storeSlug)}
-            text={store.description}
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
+      <div className="flex flex-col gap-4 p-4 md:px-5 md:py-[18px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 [&>:first-child]:flex-1 max-md:[&>:first-child]:basis-full">
+          <Person
+            request={r}
+            sub={t("asked", {
+              email: r.user.email,
+              at: formatDayTime(r.createdAt, locale),
+            })}
           />
-          <dl className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            <Fact label={t("business")}>
-              {t(`businessTypes.${store.businessType}`)}
-            </Fact>
-            <Fact label={t("phone")}>
-              <bdi dir="ltr">{store.contact.phone}</bdi>
-            </Fact>
-            <Fact label={t("location")}>
-              {store.address.city}
-              {t("comma")}
-              {region.of(store.address.country) ?? store.address.country}
-            </Fact>
-          </dl>
-        </>
-      )}
-      {r.type === "admin" && (
-        <Fine icon={SecurityCheckIcon}>{t("adminNote")}</Fine>
-      )}
-      {closing && (
-        <>
-          <StoreBlock
-            name={closing.name}
-            logo={closing.logo}
-            link={closing.slug ? storeLink(closing.slug) : null}
+          {/* Under the name on phones, as the board shows. */}
+          <AutoTimer
+            at={r.autoAt}
+            variant="pill"
+            className="max-md:ms-[52px]"
           />
-          <Fine icon={InformationCircleIcon}>
-            {busy
-              ? t("openShipments", { count: closing.openShipments })
-              : t("closeNote")}
-          </Fine>
-        </>
-      )}
-      <div className="flex justify-end gap-2 max-md:[&>*]:flex-1">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setRejecting(true)}
-          className="text-link"
-        >
-          {t("reject")}
-        </Button>
-        {busy ? (
-          <Tooltip>
-            <TooltipTrigger render={approveButton} />
-            <TooltipContent>{t("busyTip")}</TooltipContent>
-          </Tooltip>
-        ) : (
-          approveButton
+        </div>
+        {store && (
+          <>
+            <StoreBlock
+              name={store.storeName}
+              logo={null}
+              link={storeLink(store.storeSlug)}
+              text={store.description}
+            />
+            <dl className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+              <Fact label={t("business")}>
+                {t(`businessTypes.${store.businessType}`)}
+              </Fact>
+              <Fact label={t("phone")}>
+                <bdi dir="ltr">{store.contact.phone}</bdi>
+              </Fact>
+              <Fact label={t("location")}>
+                {store.address.city}
+                {t("comma")}
+                {region.of(store.address.country) ?? store.address.country}
+              </Fact>
+            </dl>
+          </>
         )}
+        {r.type === "admin" && (
+          <Fine icon={SecurityCheckIcon}>{t("adminNote")}</Fine>
+        )}
+        {closing && (
+          <>
+            <StoreBlock
+              name={closing.name}
+              logo={closing.logo}
+              link={closing.slug ? storeLink(closing.slug) : null}
+            />
+            <Fine icon={InformationCircleIcon}>
+              {busy
+                ? t("openShipments", { count: closing.openShipments })
+                : t("closeNote")}
+            </Fine>
+          </>
+        )}
+        <div className="flex justify-end gap-2 max-md:[&>*]:flex-1">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setRejecting(true)}
+            className="text-link"
+          >
+            {t("reject")}
+          </Button>
+          {busy ? (
+            <Tooltip>
+              <TooltipTrigger render={approveButton} />
+              <TooltipContent>{t("busyTip")}</TooltipContent>
+            </Tooltip>
+          ) : (
+            approveButton
+          )}
+        </div>
+        {confirmDialog}
+        <ReasonDialog
+          open={rejecting}
+          onClose={() => setRejecting(false)}
+          title={t("rejectTitle")}
+          presets={[t(`presets.${r.type}.a`), t(`presets.${r.type}.b`)]}
+          run={(reason) => action.mutateAsync({ kind: "reject", reason })}
+          done={t("rejected")}
+          undo={() => action.mutateAsync({ kind: "reopen" })}
+        />
       </div>
-      {confirmDialog}
-      <ReasonDialog
-        open={rejecting}
-        onClose={() => setRejecting(false)}
-        title={t("rejectTitle")}
-        presets={[t(`presets.${r.type}.a`), t(`presets.${r.type}.b`)]}
-        run={(reason) => action.mutateAsync({ kind: "reject", reason })}
-        done={t("rejected")}
-        undo={() => action.mutateAsync({ kind: "reopen" })}
-      />
-    </li>
+    </MovingRow>
   );
 }
 
@@ -425,34 +437,36 @@ function DecidedTable({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <Row
-            key={r.id}
-            href={userHref(r.user.id)}
-            label={tu("open", { name: r.user.name })}
-          >
-            <td className={cn(TD, "ps-5")}>
-              <Person request={r} sub={r.user.email} />
-            </td>
-            <td className={cn(TD, "truncate text-sm")}>{d.what(r)}</td>
-            <td className={TD}>
-              <span className="flex min-w-0 flex-col items-start gap-1">
-                {d.badge(r)}
-                {r.reason && (
-                  <small className="text-muted-foreground block max-w-full truncate text-[13px]">
-                    {r.reason}
-                  </small>
-                )}
-              </span>
-            </td>
-            <td className={TD}>
-              <span className="block truncate text-sm">{d.when(r)}</span>
-              <small className="text-muted-foreground block truncate text-[13px]">
-                {d.by(r)}
-              </small>
-            </td>
-          </Row>
-        ))}
+        <AnimatePresence initial={false}>
+          {rows.map((r) => (
+            <Row
+              key={r.id}
+              href={userHref(r.user.id)}
+              label={tu("open", { name: r.user.name })}
+            >
+              <td className={cn(TD, "ps-5")}>
+                <Person request={r} sub={r.user.email} />
+              </td>
+              <td className={cn(TD, "truncate text-sm")}>{d.what(r)}</td>
+              <td className={TD}>
+                <span className="flex min-w-0 flex-col items-start gap-1">
+                  {d.badge(r)}
+                  {r.reason && (
+                    <small className="text-muted-foreground block max-w-full truncate text-[13px]">
+                      {r.reason}
+                    </small>
+                  )}
+                </span>
+              </td>
+              <td className={TD}>
+                <span className="block truncate text-sm">{d.when(r)}</span>
+                <small className="text-muted-foreground block truncate text-[13px]">
+                  {d.by(r)}
+                </small>
+              </td>
+            </Row>
+          ))}
+        </AnimatePresence>
       </tbody>
     </table>
   );
@@ -461,7 +475,7 @@ function DecidedTable({
 function DecidedRow({ request: r }: { request: AdminRequest }) {
   const d = useDecision();
   return (
-    <li className="border-border border-t">
+    <MovingRow as="li" className="border-border border-t">
       <Link
         href={userHref(r.user.id)}
         className="focus-visible:ring-ring relative flex items-center gap-3 py-3 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -493,7 +507,7 @@ function DecidedRow({ request: r }: { request: AdminRequest }) {
           className="text-faint shrink-0"
         />
       </Link>
-    </li>
+    </MovingRow>
   );
 }
 

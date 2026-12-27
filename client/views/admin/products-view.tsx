@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   Add01Icon,
   ArrowRight01Icon,
@@ -19,6 +20,7 @@ import {
 } from "nuqs";
 import { useRef, useState, type ReactNode } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { EmptyState } from "~/components/empty-state";
 import { ResponsiveSelect } from "~/components/responsive-select";
 import { Swap } from "~/components/swap";
@@ -253,9 +255,11 @@ export function AdminProductsView() {
           {state === "ready" &&
             (phone ? (
               <ul className="flex flex-col">
-                {rows.map((p) => (
-                  <PhoneRow key={p.id} product={p} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {rows.map((p) => (
+                    <PhoneRow key={p.id} product={p} />
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <DesktopTable
@@ -345,76 +349,81 @@ function DesktopTable({
         </tr>
       </thead>
       <tbody>
-        {rows.map((p) => {
-          const sub = note(p);
-          return (
-            <tr
-              key={p.id}
-              onClick={() => router.push(productHref(p.id))}
-              className="group/row hover:bg-muted/60 cursor-pointer transition-colors duration-200"
-            >
-              <td className={cn(TD, "ps-5")}>
-                <span className="flex min-w-0 items-center gap-3">
-                  <Thumb src={p.image} size="sm" />
-                  <span className="min-w-0">
-                    <b className="block truncate text-sm font-semibold">
-                      {p.title}
-                    </b>
-                    <small className="text-muted-foreground block truncate text-[13px]">
-                      {[p.brand, p.category].filter(Boolean).join(" · ")}
-                    </small>
+        <AnimatePresence initial={false}>
+          {rows.map((p) => {
+            const sub = note(p);
+            return (
+              <MovingRow
+                as="tr"
+                key={p.id}
+                onClick={() => router.push(productHref(p.id))}
+                className="group/row hover:bg-muted/60 cursor-pointer transition-colors duration-200"
+              >
+                <td className={cn(TD, "ps-5")}>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Thumb src={p.image} size="sm" />
+                    <span className="min-w-0">
+                      <b className="block truncate text-sm font-semibold">
+                        {p.title}
+                      </b>
+                      <small className="text-muted-foreground block truncate text-[13px]">
+                        {[p.brand, p.category].filter(Boolean).join(" · ")}
+                      </small>
+                    </span>
                   </span>
-                </span>
-              </td>
-              <td className={TD}>
-                <span className="flex min-w-0 items-center gap-2.5">
-                  {p.by && <StoreLogo store={p.by} size={28} />}
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm">{byLine(p)}</span>
-                    <small className="text-muted-foreground block truncate text-[13px]">
-                      {t(p.by && !p.by.isPlatform ? "seller" : "admin")}
-                    </small>
+                </td>
+                <td className={TD}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    {p.by && <StoreLogo store={p.by} size={28} />}
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm">
+                        {byLine(p)}
+                      </span>
+                      <small className="text-muted-foreground block truncate text-[13px]">
+                        {t(p.by && !p.by.isPlatform ? "seller" : "admin")}
+                      </small>
+                    </span>
                   </span>
-                </span>
-              </td>
-              <td className={cn(TD, "text-sm")}>
-                {pending
-                  ? formatDayMonth(p.createdAt, locale)
-                  : t("offerCount", { count: p.offerCount })}
-              </td>
-              <td className={TD}>
-                <span className="flex min-w-0 flex-col items-start gap-1">
-                  <ProductBadge
-                    status={p.status}
-                    newColors={p.newColors}
-                    live={on && !!p.autoAt}
-                  />
-                  <AutoTimer at={p.autoAt} />
-                  {sub && (
-                    <small className="text-muted-foreground block max-w-full truncate text-[13px]">
-                      {sub}
-                    </small>
-                  )}
-                </span>
-              </td>
-              <td className={cn(TD, "pe-5")}>
-                <span className="flex items-center justify-end gap-1">
-                  {(p.status === "approved" || p.status === "hidden") && (
-                    <RowMenu product={p} onMerge={() => onMerge(p.id)} />
-                  )}
-                  <Link
-                    href={productHref(p.id)}
-                    aria-label={t("open", { name: p.title })}
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-faint group-hover/row:text-foreground focus-visible:ring-ring grid size-9 place-items-center rounded-[10px] transition-[color,translate] duration-200 outline-none group-hover/row:translate-x-[3px] focus-visible:ring-2 rtl:group-hover/row:-translate-x-[3px]"
-                  >
-                    <Icon icon={ArrowRight01Icon} size={18} flip />
-                  </Link>
-                </span>
-              </td>
-            </tr>
-          );
-        })}
+                </td>
+                <td className={cn(TD, "text-sm")}>
+                  {pending
+                    ? formatDayMonth(p.createdAt, locale)
+                    : t("offerCount", { count: p.offerCount })}
+                </td>
+                <td className={TD}>
+                  <span className="flex min-w-0 flex-col items-start gap-1">
+                    <ProductBadge
+                      status={p.status}
+                      newColors={p.newColors}
+                      live={on && !!p.autoAt}
+                    />
+                    <AutoTimer at={p.autoAt} />
+                    {sub && (
+                      <small className="text-muted-foreground block max-w-full truncate text-[13px]">
+                        {sub}
+                      </small>
+                    )}
+                  </span>
+                </td>
+                <td className={cn(TD, "pe-5")}>
+                  <span className="flex items-center justify-end gap-1">
+                    {(p.status === "approved" || p.status === "hidden") && (
+                      <RowMenu product={p} onMerge={() => onMerge(p.id)} />
+                    )}
+                    <Link
+                      href={productHref(p.id)}
+                      aria-label={t("open", { name: p.title })}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-faint group-hover/row:text-foreground focus-visible:ring-ring grid size-9 place-items-center rounded-[10px] transition-[color,translate] duration-200 outline-none group-hover/row:translate-x-[3px] focus-visible:ring-2 rtl:group-hover/row:-translate-x-[3px]"
+                    >
+                      <Icon icon={ArrowRight01Icon} size={18} flip />
+                    </Link>
+                  </span>
+                </td>
+              </MovingRow>
+            );
+          })}
+        </AnimatePresence>
       </tbody>
     </table>
   );
@@ -509,7 +518,7 @@ function PhoneRow({ product: p }: { product: AdminProductRow }) {
       </span>
     );
   return (
-    <li className="border-border border-t first:border-t-0">
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
       <Link
         href={productHref(p.id)}
         className="focus-visible:ring-ring relative flex items-center gap-3 py-3 ps-4 pe-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -545,6 +554,6 @@ function PhoneRow({ product: p }: { product: AdminProductRow }) {
           className="text-faint shrink-0"
         />
       </Link>
-    </li>
+    </MovingRow>
   );
 }
