@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   InformationCircleIcon,
   PencilEdit02Icon,
@@ -8,6 +9,7 @@ import { useLocale } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useRef, useState } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { EmptyState } from "~/components/empty-state";
 import { MoreLink } from "~/components/more-link";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
@@ -117,9 +119,11 @@ export function AdminSuggestionsView() {
           )}
           {state === "ready" && (
             <ul className="flex flex-col">
-              {rows.map((s) => (
-                <SuggestionCard key={s.id} suggestion={s} />
-              ))}
+              <AnimatePresence initial={false}>
+                {rows.map((s) => (
+                  <SuggestionCard key={s.id} suggestion={s} />
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </Swap>
@@ -174,76 +178,82 @@ function SuggestionCard({ suggestion: s }: { suggestion: AdminSuggestion }) {
     });
 
   return (
-    <li className="border-border flex flex-col gap-3 border-t p-4 first:border-t-0 md:px-5 md:py-[18px]">
-      <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
-        <Thumb src={s.product.image} size="xs" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-64px)]">
-          <b className="truncate text-sm font-semibold">{s.product.title}</b>
-          <small className="text-muted-foreground truncate text-[13px]">
-            <bdi>{s.store?.name ?? t("unknownStore")}</bdi> ·{" "}
-            {formatDayMonth(s.createdAt, locale)}
-          </small>
-        </span>
-        <AutoTimer at={s.autoAt} variant="pill" className="max-md:ms-[52px]" />
-        {s.status === "pending" ? (
-          <span className="flex gap-2 max-md:basis-full max-md:[&>*]:flex-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setRejecting(true)}
-              className="text-link"
-            >
-              {t("reject")}
-            </Button>
-            <Button size="sm" onClick={approve}>
-              {t("approve")}
-            </Button>
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
+      <div className="flex flex-col gap-3 p-4 md:px-5 md:py-[18px]">
+        <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
+          <Thumb src={s.product.image} size="xs" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-64px)]">
+            <b className="truncate text-sm font-semibold">{s.product.title}</b>
+            <small className="text-muted-foreground truncate text-[13px]">
+              <bdi>{s.store?.name ?? t("unknownStore")}</bdi> ·{" "}
+              {formatDayMonth(s.createdAt, locale)}
+            </small>
           </span>
-        ) : (
-          <StatusBadge tone={TONE[s.status]}>
-            {t(`status.${s.status}`)}
-          </StatusBadge>
-        )}
-      </div>
-      <span className="text-[13px] font-semibold">{field}</span>
-      {isText(s) ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          <Diff label={t("now")} text={s.now ?? ""} />
-          <Diff label={t("suggested")} text={s.text} suggested />
-        </div>
-      ) : (
-        <>
-          <Diff label={t("note")} text={s.text} suggested />
-          {s.status === "pending" && (
-            <span className="self-start">
-              <MoreLink href={`${productHref(s.product.id)}/edit`}>
-                {t("editProduct")}
-              </MoreLink>
-            </span>
-          )}
-        </>
-      )}
-      {s.reason && (
-        <p className="text-muted-foreground flex items-start gap-2 text-[13px] leading-normal">
-          <Icon
-            icon={InformationCircleIcon}
-            size={15}
-            className="text-faint mt-0.5 shrink-0"
+          <AutoTimer
+            at={s.autoAt}
+            variant="pill"
+            className="max-md:ms-[52px]"
           />
-          <span>{s.reason}</span>
-        </p>
-      )}
-      {confirmDialog}
-      <ReasonDialog
-        open={rejecting}
-        onClose={() => setRejecting(false)}
-        title={t("rejectTitle")}
-        presets={[t("presets.spec"), t("presets.correct")]}
-        run={(reason) => action.mutateAsync({ kind: "reject", reason })}
-        done={t("rejected")}
-        undo={() => action.mutateAsync({ kind: "reopen" })}
-      />
-    </li>
+          {s.status === "pending" ? (
+            <span className="flex gap-2 max-md:basis-full max-md:[&>*]:flex-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setRejecting(true)}
+                className="text-link"
+              >
+                {t("reject")}
+              </Button>
+              <Button size="sm" onClick={approve}>
+                {t("approve")}
+              </Button>
+            </span>
+          ) : (
+            <StatusBadge tone={TONE[s.status]}>
+              {t(`status.${s.status}`)}
+            </StatusBadge>
+          )}
+        </div>
+        <span className="text-[13px] font-semibold">{field}</span>
+        {isText(s) ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            <Diff label={t("now")} text={s.now ?? ""} />
+            <Diff label={t("suggested")} text={s.text} suggested />
+          </div>
+        ) : (
+          <>
+            <Diff label={t("note")} text={s.text} suggested />
+            {s.status === "pending" && (
+              <span className="self-start">
+                <MoreLink href={`${productHref(s.product.id)}/edit`}>
+                  {t("editProduct")}
+                </MoreLink>
+              </span>
+            )}
+          </>
+        )}
+        {s.reason && (
+          <p className="text-muted-foreground flex items-start gap-2 text-[13px] leading-normal">
+            <Icon
+              icon={InformationCircleIcon}
+              size={15}
+              className="text-faint mt-0.5 shrink-0"
+            />
+            <span>{s.reason}</span>
+          </p>
+        )}
+        {confirmDialog}
+        <ReasonDialog
+          open={rejecting}
+          onClose={() => setRejecting(false)}
+          title={t("rejectTitle")}
+          presets={[t("presets.spec"), t("presets.correct")]}
+          run={(reason) => action.mutateAsync({ kind: "reject", reason })}
+          done={t("rejected")}
+          undo={() => action.mutateAsync({ kind: "reopen" })}
+        />
+      </div>
+    </MovingRow>
   );
 }
 

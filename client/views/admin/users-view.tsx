@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { UserMultipleIcon } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
 import {
@@ -185,29 +186,31 @@ function UserRows({ rows, phone }: { rows: AdminUserRow[]; phone: boolean }) {
   if (phone) {
     return (
       <ul className="flex flex-col">
-        {rows.map((u) => (
-          <PhoneRow
-            key={u.id}
-            href={userHref(u.id)}
-            lead={
-              <Initials
-                name={u.name}
-                src={u.avatarUrl}
-                className="size-9 shrink-0 text-xs"
-              />
-            }
-            title={<bdi>{name(u)}</bdi>}
-            sub={u.email}
-            end={
-              <AnimatedNumber
-                value={u.wallet}
-                money
-                className="font-price shrink-0 text-sm font-bold"
-              />
-            }
-            badge={<RoleBadge role={u.role} />}
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {rows.map((u) => (
+            <PhoneRow
+              key={u.id}
+              href={userHref(u.id)}
+              lead={
+                <Initials
+                  name={u.name}
+                  src={u.avatarUrl}
+                  className="size-9 shrink-0 text-xs"
+                />
+              }
+              title={<bdi>{name(u)}</bdi>}
+              sub={u.email}
+              end={
+                <AnimatedNumber
+                  value={u.wallet}
+                  money
+                  className="font-price shrink-0 text-sm font-bold"
+                />
+              }
+              badge={<RoleBadge role={u.role} />}
+            />
+          ))}
+        </AnimatePresence>
       </ul>
     );
   }

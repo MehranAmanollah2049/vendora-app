@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   ArrowRight01Icon,
   DeliveryTruck01Icon,
@@ -14,6 +15,7 @@ import {
 } from "nuqs";
 import { useRef } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { StatusBadge } from "~/components/status-badge";
@@ -165,9 +167,11 @@ export function SellerShipmentsView() {
           {state === "ready" &&
             (phone ? (
               <ul className="flex flex-col">
-                {rows.map((s) => (
-                  <PhoneRow key={s.id} shipment={s} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {rows.map((s) => (
+                    <PhoneRow key={s.id} shipment={s} />
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <ShipmentsTable rows={rows} />
@@ -297,52 +301,55 @@ function ShipmentsTable({ rows }: { rows: SellerShipmentRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((s) => (
-          <tr
-            key={s.id}
-            onClick={() => router.push(hrefOf(s))}
-            className="hover:bg-muted/60 cursor-pointer transition-colors duration-200"
-          >
-            <td className={cn(TD, "ps-5")}>
-              <b className="block text-sm font-semibold">{s.orderNumber}</b>
-              <small className="text-muted-foreground text-[13px]">
-                {formatDayMonth(s.paidAt, locale)}
-              </small>
-            </td>
-            <td className={TD}>
-              <span className="block truncate text-sm">{s.buyer.name}</span>
-              <small className="text-muted-foreground text-[13px]">
-                {s.buyer.city}
-              </small>
-            </td>
-            <td className={TD}>
-              <Thumbs shipment={s} />
-            </td>
-            <td className={TD}>
-              <Status shipment={s} />
-            </td>
-            <td className={cn(TD, "text-end")}>
-              <AnimatedNumber
-                value={s.sellerNet}
-                money
-                className="font-price block text-sm font-bold"
-              />
-              <small className="text-muted-foreground text-[13px]">
-                {t("of", { amount: formatMoney(s.subtotal, locale) })}
-              </small>
-            </td>
-            <td className={cn(TD, "pe-5")}>
-              <Link
-                href={hrefOf(s)}
-                aria-label={t("open", { number: s.orderNumber })}
-                onClick={(e) => e.stopPropagation()}
-                className="text-faint hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-9 place-items-center rounded-[10px] transition-colors duration-200 outline-none focus-visible:ring-2"
-              >
-                <Icon icon={ArrowRight01Icon} size={18} flip />
-              </Link>
-            </td>
-          </tr>
-        ))}
+        <AnimatePresence initial={false}>
+          {rows.map((s) => (
+            <MovingRow
+              as="tr"
+              key={s.id}
+              onClick={() => router.push(hrefOf(s))}
+              className="hover:bg-muted/60 cursor-pointer transition-colors duration-200"
+            >
+              <td className={cn(TD, "ps-5")}>
+                <b className="block text-sm font-semibold">{s.orderNumber}</b>
+                <small className="text-muted-foreground text-[13px]">
+                  {formatDayMonth(s.paidAt, locale)}
+                </small>
+              </td>
+              <td className={TD}>
+                <span className="block truncate text-sm">{s.buyer.name}</span>
+                <small className="text-muted-foreground text-[13px]">
+                  {s.buyer.city}
+                </small>
+              </td>
+              <td className={TD}>
+                <Thumbs shipment={s} />
+              </td>
+              <td className={TD}>
+                <Status shipment={s} />
+              </td>
+              <td className={cn(TD, "text-end")}>
+                <AnimatedNumber
+                  value={s.sellerNet}
+                  money
+                  className="font-price block text-sm font-bold"
+                />
+                <small className="text-muted-foreground text-[13px]">
+                  {t("of", { amount: formatMoney(s.subtotal, locale) })}
+                </small>
+              </td>
+              <td className={cn(TD, "pe-5")}>
+                <Link
+                  href={hrefOf(s)}
+                  aria-label={t("open", { number: s.orderNumber })}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-faint hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-9 place-items-center rounded-[10px] transition-colors duration-200 outline-none focus-visible:ring-2"
+                >
+                  <Icon icon={ArrowRight01Icon} size={18} flip />
+                </Link>
+              </td>
+            </MovingRow>
+          ))}
+        </AnimatePresence>
       </tbody>
     </table>
   );
@@ -351,7 +358,7 @@ function ShipmentsTable({ rows }: { rows: SellerShipmentRow[] }) {
 function PhoneRow({ shipment: s }: { shipment: SellerShipmentRow }) {
   const locale = useLocale() as Locale;
   return (
-    <li className="border-border border-t first:border-t-0">
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
       <Link
         href={hrefOf(s)}
         className="focus-visible:ring-ring relative flex flex-col gap-2.5 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -375,7 +382,7 @@ function PhoneRow({ shipment: s }: { shipment: SellerShipmentRow }) {
         </span>
         <Thumbs shipment={s} />
       </Link>
-    </li>
+    </MovingRow>
   );
 }
 

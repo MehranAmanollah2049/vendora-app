@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   AlertCircleIcon,
   BubbleChatQuestionIcon,
@@ -10,6 +11,7 @@ import {
 import { useLocale } from "next-intl";
 import { useState, type ReactNode } from "react";
 
+import { MovingRow } from "~/components/moving";
 import { EmptyState } from "~/components/empty-state";
 import { Glide } from "~/components/glide";
 import { StatusBadge, type StatusTone } from "~/components/status-badge";
@@ -146,9 +148,13 @@ export function Questions({
               : "loading"
         }
       >
-        {waiting?.map((q) => (
-          <OwnQuestion key={q.id} productId={product.id} question={q} />
-        ))}
+        <AnimatePresence initial={false}>
+          {waiting?.map((q) => (
+            <MovingRow key={q.id}>
+              <OwnQuestion productId={product.id} question={q} />
+            </MovingRow>
+          ))}
+        </AnimatePresence>
         {isError && !data ? (
           <EmptyState
             size="sm"
@@ -176,16 +182,19 @@ export function Questions({
           )
         ) : (
           <>
-            {questions?.map((question) => (
-              <Thread
-                key={question.id}
-                productId={product.id}
-                question={question}
-                own={own.data}
-                phone={phone}
-                onAnswer={() => write(question)}
-              />
-            ))}
+            <AnimatePresence initial={false}>
+              {questions?.map((question) => (
+                <MovingRow key={question.id}>
+                  <Thread
+                    productId={product.id}
+                    question={question}
+                    own={own.data}
+                    phone={phone}
+                    onAnswer={() => write(question)}
+                  />
+                </MovingRow>
+              ))}
+            </AnimatePresence>
             {!questions || query.isFetchingNextPage ? (
               <QuestionsSkeleton count={Math.min(count, 2)} />
             ) : (

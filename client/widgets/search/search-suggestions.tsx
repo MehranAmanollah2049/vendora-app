@@ -1,8 +1,10 @@
 import { ArrowRight01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { AnimatePresence } from "motion/react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { MovingRow } from "~/components/moving";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
@@ -54,104 +56,110 @@ export function SearchSuggestions({
           {products.length > 0 && (
             <Section title={t("shell.products")} full={full}>
               <ul>
-                {products.map(({ id, slug, title, image, price }) => (
-                  <li key={id}>
-                    <Link
-                      href={`/p/${id}/${slug}`}
-                      onClick={() => onLeave()}
-                      className={cn(row, "min-h-13")}
-                    >
-                      <Ripple />
-                      <span className="border-border bg-background grid size-10 shrink-0 place-items-center rounded-lg border">
-                        {image && (
-                          <Image
-                            src={image}
-                            alt=""
-                            width={32}
-                            height={32}
-                            className="size-8 object-contain"
+                <AnimatePresence initial={false}>
+                  {products.map(({ id, slug, title, image, price }) => (
+                    <MovingRow as="li" key={id}>
+                      <Link
+                        href={`/p/${id}/${slug}`}
+                        onClick={() => onLeave()}
+                        className={cn(row, "min-h-13")}
+                      >
+                        <Ripple />
+                        <span className="border-border bg-background grid size-10 shrink-0 place-items-center rounded-lg border">
+                          {image && (
+                            <Image
+                              src={image}
+                              alt=""
+                              width={32}
+                              height={32}
+                              className="size-8 object-contain"
+                            />
+                          )}
+                        </span>
+                        {/* Two lines in RTL: cutting the English name in a
+                            Persian title would hide its start. */}
+                        <span className="min-w-0 flex-1 truncate leading-5 rtl:line-clamp-2 rtl:whitespace-normal">
+                          <Match text={title} q={q} />
+                        </span>
+                        {price === null ? (
+                          <span className="text-faint text-[13px]">
+                            {t("product.outOfStock")}
+                          </span>
+                        ) : (
+                          <AnimatedNumber
+                            value={price}
+                            money
+                            className="font-price text-foreground font-bold"
                           />
                         )}
-                      </span>
-                      {/* Two lines in RTL: cutting the English name in a
-                            Persian title would hide its start. */}
-                      <span className="min-w-0 flex-1 truncate leading-5 rtl:line-clamp-2 rtl:whitespace-normal">
-                        <Match text={title} q={q} />
-                      </span>
-                      {price === null ? (
-                        <span className="text-faint text-[13px]">
-                          {t("product.outOfStock")}
-                        </span>
-                      ) : (
-                        <AnimatedNumber
-                          value={price}
-                          money
-                          className="font-price text-foreground font-bold"
-                        />
-                      )}
-                    </Link>
-                  </li>
-                ))}
+                      </Link>
+                    </MovingRow>
+                  ))}
+                </AnimatePresence>
               </ul>
             </Section>
           )}
           {categories.length > 0 && (
             <Section title={t("shell.categories")} full={full}>
               <ul>
-                {categories.map(({ slug, name, parent }) => (
-                  <li key={slug}>
-                    <Link
-                      href={`${resultsPath(q)}&category=${slug}`}
-                      onClick={() => onLeave(q)}
-                      className={cn(row, "min-h-11")}
-                    >
-                      <Ripple />
-                      <Icon
-                        icon={Search01Icon}
-                        size={18}
-                        className="text-faint"
-                      />
-                      <span className="min-w-0 flex-1 truncate">
-                        <b className="text-foreground font-bold">{name}</b>{" "}
-                        {parent && (
-                          <small className="text-faint text-[13px]">
-                            {t("search.inCategory", { name: parent })}
-                          </small>
-                        )}
-                      </span>
-                      <Icon
-                        icon={ArrowRight01Icon}
-                        size={16}
-                        flip
-                        className="text-faint"
-                      />
-                    </Link>
-                  </li>
-                ))}
+                <AnimatePresence initial={false}>
+                  {categories.map(({ slug, name, parent }) => (
+                    <MovingRow as="li" key={slug}>
+                      <Link
+                        href={`${resultsPath(q)}&category=${slug}`}
+                        onClick={() => onLeave(q)}
+                        className={cn(row, "min-h-11")}
+                      >
+                        <Ripple />
+                        <Icon
+                          icon={Search01Icon}
+                          size={18}
+                          className="text-faint"
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          <b className="text-foreground font-bold">{name}</b>{" "}
+                          {parent && (
+                            <small className="text-faint text-[13px]">
+                              {t("search.inCategory", { name: parent })}
+                            </small>
+                          )}
+                        </span>
+                        <Icon
+                          icon={ArrowRight01Icon}
+                          size={16}
+                          flip
+                          className="text-faint"
+                        />
+                      </Link>
+                    </MovingRow>
+                  ))}
+                </AnimatePresence>
               </ul>
             </Section>
           )}
           {brands.length > 0 && (
             <Section title={t("shell.brands")} full={full}>
               <ul className={cn("flex flex-wrap gap-2", !full && "px-2")}>
-                {brands.map(({ slug, name, productCount }) => (
-                  <li key={slug}>
-                    <Link
-                      href={`/brands/${slug}`}
-                      onClick={() => onLeave()}
-                      className={cn(PILL, "font-semibold")}
-                    >
-                      <Ripple />
-                      {name}
-                      <small className="text-faint text-xs font-normal">
-                        {t.rich("search.count", {
-                          count: productCount,
-                          n: () => <AnimatedNumber value={productCount} />,
-                        })}
-                      </small>
-                    </Link>
-                  </li>
-                ))}
+                <AnimatePresence initial={false}>
+                  {brands.map(({ slug, name, productCount }) => (
+                    <MovingRow as="li" key={slug}>
+                      <Link
+                        href={`/brands/${slug}`}
+                        onClick={() => onLeave()}
+                        className={cn(PILL, "font-semibold")}
+                      >
+                        <Ripple />
+                        {name}
+                        <small className="text-faint text-xs font-normal">
+                          {t.rich("search.count", {
+                            count: productCount,
+                            n: () => <AnimatedNumber value={productCount} />,
+                          })}
+                        </small>
+                      </Link>
+                    </MovingRow>
+                  ))}
+                </AnimatePresence>
               </ul>
             </Section>
           )}

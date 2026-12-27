@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   Add01Icon,
   Award01Icon,
@@ -16,6 +17,7 @@ import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { MovingRow } from "~/components/moving";
 import { AnimatedNumber } from "~/components/animated-number";
 import { EmptyState } from "~/components/empty-state";
 import { ImageUpload, type ImageValue } from "~/components/image-upload";
@@ -159,9 +161,11 @@ export function AdminBrandsView() {
           {state === "ready" &&
             (phone ? (
               <ul className="flex flex-col">
-                {rows.map((b) => (
-                  <PhoneRow key={b.id} brand={b} onEdit={setEditing} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {rows.map((b) => (
+                    <PhoneRow key={b.id} brand={b} onEdit={setEditing} />
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <DesktopTable rows={rows} onEdit={setEditing} />
@@ -250,36 +254,41 @@ function DesktopTable({
         </tr>
       </thead>
       <tbody>
-        {rows.map((b) => (
-          <tr key={b.id}>
-            <td className={cn(TD, "ps-5")}>
-              <span className="flex min-w-0 items-center gap-3">
-                <StoreLogo store={logoOf(b)} size={40} />
-                <span className="min-w-0">
-                  <b className="block truncate text-sm font-semibold">
-                    {lines.name(b)}
-                  </b>
-                  <small className="text-muted-foreground block truncate text-[13px]">
-                    /brands/{b.slug}
-                  </small>
+        <AnimatePresence initial={false}>
+          {rows.map((b) => (
+            <MovingRow as="tr" key={b.id}>
+              <td className={cn(TD, "ps-5")}>
+                <span className="flex min-w-0 items-center gap-3">
+                  <StoreLogo store={logoOf(b)} size={40} />
+                  <span className="min-w-0">
+                    <b className="block truncate text-sm font-semibold">
+                      {lines.name(b)}
+                    </b>
+                    <small className="text-muted-foreground block truncate text-[13px]">
+                      /brands/{b.slug}
+                    </small>
+                  </span>
                 </span>
-              </span>
-            </td>
-            <td className={cn(TD, "text-muted-foreground truncate text-sm")}>
-              {lines.categories(b)}
-            </td>
-            <td
-              className={cn(TD, "text-end text-sm font-semibold tabular-nums")}
-            >
-              <AnimatedNumber value={b.productCount} />
-            </td>
-            <td className={cn(TD, "text-sm")}>{lines.featured(b)}</td>
-            <td className={TD}>{lines.status(b)}</td>
-            <td className={cn(TD, "pe-5 text-end")}>
-              <RowMenu brand={b} onEdit={() => onEdit(b)} />
-            </td>
-          </tr>
-        ))}
+              </td>
+              <td className={cn(TD, "text-muted-foreground truncate text-sm")}>
+                {lines.categories(b)}
+              </td>
+              <td
+                className={cn(
+                  TD,
+                  "text-end text-sm font-semibold tabular-nums",
+                )}
+              >
+                <AnimatedNumber value={b.productCount} />
+              </td>
+              <td className={cn(TD, "text-sm")}>{lines.featured(b)}</td>
+              <td className={TD}>{lines.status(b)}</td>
+              <td className={cn(TD, "pe-5 text-end")}>
+                <RowMenu brand={b} onEdit={() => onEdit(b)} />
+              </td>
+            </MovingRow>
+          ))}
+        </AnimatePresence>
       </tbody>
     </table>
   );
@@ -296,24 +305,26 @@ function PhoneRow({
   const t = useT("admin.brands");
   const lines = useBrandLines();
   return (
-    <li className="border-border flex items-center gap-3 border-t py-3 ps-4 pe-2 first:border-t-0">
-      <StoreLogo store={logoOf(b)} size={40} />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-center justify-between gap-3">
-          <b className="truncate text-sm font-semibold">{lines.name(b)}</b>
-          <span className="text-muted-foreground shrink-0 text-[13px]">
-            {t("productCount", { count: b.productCount })}
+    <MovingRow as="li" className="border-border border-t first:border-t-0">
+      <div className="flex items-center gap-3 py-3 ps-4 pe-2">
+        <StoreLogo store={logoOf(b)} size={40} />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-center justify-between gap-3">
+            <b className="truncate text-sm font-semibold">{lines.name(b)}</b>
+            <span className="text-muted-foreground shrink-0 text-[13px]">
+              {t("productCount", { count: b.productCount })}
+            </span>
+          </span>
+          <span className="flex items-center justify-between gap-3">
+            <small className="text-muted-foreground truncate text-[13px]">
+              {lines.categories(b)}
+            </small>
+            {lines.status(b)}
           </span>
         </span>
-        <span className="flex items-center justify-between gap-3">
-          <small className="text-muted-foreground truncate text-[13px]">
-            {lines.categories(b)}
-          </small>
-          {lines.status(b)}
-        </span>
-      </span>
-      <RowMenu brand={b} onEdit={() => onEdit(b)} />
-    </li>
+        <RowMenu brand={b} onEdit={() => onEdit(b)} />
+      </div>
+    </MovingRow>
   );
 }
 

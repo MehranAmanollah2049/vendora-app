@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
   ArrowRight01Icon,
   LinkSquare02Icon,
@@ -160,21 +161,23 @@ export function AdminStoresView() {
           {state === "ready" &&
             (phone ? (
               <ul className="flex flex-col">
-                {rows.map((s) => (
-                  <PhoneRow
-                    key={s.id}
-                    href={storeHref(s.id)}
-                    lead={<StoreLogo store={s} size={36} />}
-                    title={s.name}
-                    sub={who(s)}
-                    end={
-                      <small className="text-muted-foreground shrink-0 text-[13px]">
-                        {t("sales", { count: s.salesCount })}
-                      </small>
-                    }
-                    badge={<StoreStatus store={s} />}
-                  />
-                ))}
+                <AnimatePresence initial={false}>
+                  {rows.map((s) => (
+                    <PhoneRow
+                      key={s.id}
+                      href={storeHref(s.id)}
+                      lead={<StoreLogo store={s} size={36} />}
+                      title={s.name}
+                      sub={who(s)}
+                      end={
+                        <small className="text-muted-foreground shrink-0 text-[13px]">
+                          {t("sales", { count: s.salesCount })}
+                        </small>
+                      }
+                      badge={<StoreStatus store={s} />}
+                    />
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <Table

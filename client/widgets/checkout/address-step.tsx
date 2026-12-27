@@ -6,11 +6,14 @@ import {
   Location01Icon,
   PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
+import { AnimatePresence } from "motion/react";
 import { useLocale } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { Collapse } from "~/components/collapse";
 import { EmptyState } from "~/components/empty-state";
+import { MovingRow } from "~/components/moving";
 import { StatusBadge } from "~/components/status-badge";
 import { Swap } from "~/components/swap";
 import type { Locale } from "~/i18n/routing";
@@ -145,61 +148,69 @@ function List({
       <div
         role="radiogroup"
         aria-labelledby="deliver-to"
-        className="flex flex-col gap-3"
+        // Gaps are the rows' padding, so a new or removed address glides.
+        className="-mb-3 flex flex-col"
       >
-        {addresses.map((address) => {
-          const { title } = labelOf(address.label);
-          return (
-            <div key={address.id} className="relative">
-              <label className="group/place border-badge-border hover:border-faint/50 has-checked:border-brand has-focus-visible:ring-ring flex cursor-pointer items-start gap-3.5 rounded-[14px] border p-4 transition-[border-color,box-shadow] duration-200 has-checked:shadow-[0_0_0_1px_var(--color-brand)] has-focus-visible:ring-2 has-focus-visible:ring-offset-2">
-                <input
-                  type="radio"
-                  name={group}
-                  checked={address.id === chosen?.id}
-                  onChange={() => choosePlace("deliver_address", address.id)}
-                  className="sr-only"
-                />
-                <span
-                  aria-hidden
-                  className="border-faint/50 group-has-checked/place:border-brand mt-px size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/place:border-[6px]"
-                />
-                {/* The end padding is Edit's column. */}
-                <span className="flex min-w-0 flex-1 flex-col gap-1 pe-18">
-                  <span className="flex min-h-[22px] items-center gap-2 text-sm font-semibold">
-                    <bdi className="text-muted-foreground truncate">
-                      {title}
-                    </bdi>
-                    {address.isDefault && (
-                      <StatusBadge
-                        tone="off"
-                        size="sm"
-                        className="[&>span]:text-foreground"
-                      >
-                        {t("delivery.default")}
-                      </StatusBadge>
-                    )}
-                  </span>
-                  <span className="text-muted-foreground text-sm leading-[1.45] wrap-anywhere">
-                    {lineOf(address)}
-                  </span>
-                  <Recipient address={address} />
-                </span>
-              </label>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={t("checkout.editName", { name: title })}
-                onClick={() => onEdit(address)}
-                icon={<Icon icon={PencilEdit02Icon} size={16} />}
-                className="text-muted-foreground hover:text-foreground absolute end-2 top-2.5 gap-1.5 px-2.5"
-              >
-                {t("checkout.edit")}
-              </Button>
-            </div>
-          );
-        })}
+        <AnimatePresence initial={false}>
+          {addresses.map((address) => {
+            const { title } = labelOf(address.label);
+            return (
+              <MovingRow key={address.id}>
+                <div className="relative mb-3">
+                  <label className="group/place border-badge-border hover:border-faint/50 has-checked:border-brand has-focus-visible:ring-ring flex cursor-pointer items-start gap-3.5 rounded-[14px] border p-4 transition-[border-color,box-shadow] duration-200 has-checked:shadow-[0_0_0_1px_var(--color-brand)] has-focus-visible:ring-2 has-focus-visible:ring-offset-2">
+                    <input
+                      type="radio"
+                      name={group}
+                      checked={address.id === chosen?.id}
+                      onChange={() =>
+                        choosePlace("deliver_address", address.id)
+                      }
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden
+                      className="border-faint/50 group-has-checked/place:border-brand mt-px size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/place:border-[6px]"
+                    />
+                    {/* The end padding is Edit's column. */}
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 pe-18">
+                      <span className="flex min-h-[22px] items-center gap-2 text-sm font-semibold">
+                        <bdi className="text-muted-foreground truncate">
+                          {title}
+                        </bdi>
+                        {address.isDefault && (
+                          <StatusBadge
+                            tone="off"
+                            size="sm"
+                            className="[&>span]:text-foreground"
+                          >
+                            {t("delivery.default")}
+                          </StatusBadge>
+                        )}
+                      </span>
+                      <span className="text-muted-foreground text-sm leading-[1.45] wrap-anywhere">
+                        {lineOf(address)}
+                      </span>
+                      <Recipient address={address} />
+                    </span>
+                  </label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t("checkout.editName", { name: title })}
+                    onClick={() => onEdit(address)}
+                    icon={<Icon icon={PencilEdit02Icon} size={16} />}
+                    className="text-muted-foreground hover:text-foreground absolute end-2 top-2.5 gap-1.5 px-2.5"
+                  >
+                    {t("checkout.edit")}
+                  </Button>
+                </div>
+              </MovingRow>
+            );
+          })}
+        </AnimatePresence>
       </div>
-      {addresses.length < MAX_ADDRESSES && (
+      {/* Leaves at the limit, by closing (PRD §14.1). */}
+      <Collapse show={addresses.length < MAX_ADDRESSES}>
         <button
           type="button"
           onClick={onAdd}
@@ -209,7 +220,7 @@ function List({
           <Icon icon={Add01Icon} size={18} />
           {t("delivery.add")}
         </button>
-      )}
+      </Collapse>
     </div>
   );
 }

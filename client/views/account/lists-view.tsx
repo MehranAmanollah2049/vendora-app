@@ -7,10 +7,12 @@ import {
   PencilEdit02Icon,
   PlusSignIcon,
 } from "@hugeicons/core-free-icons";
+import { AnimatePresence } from "motion/react";
 import Image from "next/image";
 import { useState } from "react";
 
 import { EmptyState } from "~/components/empty-state";
+import { Moving } from "~/components/moving";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
@@ -93,14 +95,17 @@ export function ListsView() {
         )}
         {state === "ready" && (
           <div className={GRID}>
-            {lists!.map((list) => (
-              <ListCard
-                key={list.id}
-                list={list}
-                onRename={() => setDialog({ kind: "rename", list })}
-                onDelete={() => setDialog({ kind: "delete", list })}
-              />
-            ))}
+            <AnimatePresence initial={false} mode="popLayout">
+              {lists!.map((list) => (
+                <Moving key={list.id} as="div" className="grid">
+                  <ListCard
+                    list={list}
+                    onRename={() => setDialog({ kind: "rename", list })}
+                    onDelete={() => setDialog({ kind: "delete", list })}
+                  />
+                </Moving>
+              ))}
+            </AnimatePresence>
           </div>
         )}
       </Swap>
