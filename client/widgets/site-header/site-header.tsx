@@ -21,10 +21,12 @@ const Divider = () => (
 
 /** The desktop header (PRD §12.1, boards `Header` and `HeaderGuest`). It
  * sticks, and its link row slides up behind row 1 while scrolling down (back
- * on the way up, or when a key moves into it). The slide is a transform, so
- * it stays smooth while the page is busy, and the header keeps its full
- * height in the page and in `--header`, so nothing moves with it, sticky
- * parts included: the strip it frees is see-through. */
+ * on the way up, or while a key is in it or its menu is open). The slide is
+ * a transform, so it stays smooth while the page is busy, and the header
+ * keeps its full height in the page, so it never moves the content: the
+ * strip it frees is see-through, and `--header` in globals.css shrinks so
+ * sticky parts glide up into it. A mouse click leaves focus on a link without
+ * keeping the row out; only keyboard focus does. */
 export function SiteHeader() {
   const t = useT("shell");
   const down = useScrolledDown(109);
@@ -52,7 +54,7 @@ export function SiteHeader() {
       </div>
       {/* Its hairline stays under row 1 once slid up; the mega menu's panel
           hangs from its bottom edge. */}
-      <div className="bg-background border-border pointer-events-auto relative border-b transition-transform duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/header:not-focus-within:-translate-y-11 motion-reduce:transition-none">
+      <div className="bg-background border-border pointer-events-auto relative border-b transition-transform duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/header:not-has-focus-visible:not-has-aria-expanded:-translate-y-11 motion-reduce:transition-none">
         <nav
           aria-label={t("main")}
           className="mx-auto flex h-11 max-w-[1320px] items-center gap-0.5 px-6"

@@ -263,10 +263,10 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* The desktop header sticks (§12.1): `--header` is its full height, for what
-   sticks under it and for scrolled-to sections. It stays put while the link
-   row folds, so nothing in the page moves with it. Phones have no header
-   (each page's own bar). */
+/* The desktop header sticks (§12.1) and folds its link row away while
+   scrolling down: `--header` is its visible height, for what sticks under it
+   and for scrolled-to sections, so sticky parts take the freed strip.
+   Phones have no header (each page's own bar). */
 :root {
   --header: 0px;
   scroll-padding-top: var(--header);
@@ -275,10 +275,23 @@
   :root {
     --header: 109px;
   }
+  /* Same test as the row's own fold; :has() can't nest, so two of them. */
+  :root:has([data-site-header][data-down]):not(
+      :has(
+        [data-site-header] :focus-visible,
+        [data-site-header] [aria-expanded="true"]
+      )
+    ) {
+    --header: 65px;
+  }
 }
-/* Sticks `n` spacing steps under the header. */
+/* Sticks `n` spacing steps under the header, gliding with its link row. */
 @utility below-header-* {
   top: calc(var(--header) + var(--spacing) * --value(integer));
+  transition: top 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 /* Pills, badges and chips are optically centered (§14.5). */
