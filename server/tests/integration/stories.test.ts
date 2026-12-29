@@ -250,7 +250,7 @@ describe("comments", () => {
 
 describe("posting and deleting", () => {
   it("needs a store, or an admin for Vendora", async () => {
-    await send("get", "/seller/stories", buyer).expect(403);
+    await get("/seller/stories", buyer).expect(403);
     const own = (await get("/seller/stories", admin).expect(200)).body as {
       data: PublicStoryRing<OwnStory>;
     };
