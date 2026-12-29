@@ -10,9 +10,13 @@ import { cn } from "~/lib/utils";
 export function Collapse({
   show,
   className,
+  soft = false,
   children,
 }: {
   show: boolean;
+  /** A big block opening on its own: longer, and starting slow so its
+   * first frame never reads as a jump. */
+  soft?: boolean;
   /** Its own box's, as a flex item (an order). */
   className?: string;
   children: ReactNode;
@@ -26,8 +30,8 @@ export function Collapse({
           animate={{ height: "auto" }}
           exit={{ height: 0 }}
           transition={{
-            duration: reduce ? 0 : 0.2,
-            ease: [0.2, 0.8, 0.2, 1],
+            duration: reduce ? 0 : soft ? 0.5 : 0.2,
+            ease: soft ? [0.4, 0, 0.2, 1] : [0.2, 0.8, 0.2, 1],
           }}
           className={cn("overflow-hidden", className)}
         >

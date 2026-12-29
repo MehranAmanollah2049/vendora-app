@@ -5,12 +5,11 @@ import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
 } from "@hugeicons/core-free-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SliderDots, useSlider } from "~/components/slider";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { Collapse } from "~/components/collapse";
-import { useFadeIn } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import {
@@ -53,12 +52,15 @@ export function StoriesRow({ className }: { className?: string }) {
   const ownRing = own.data?.stories.length ? own.data : null;
   const host = useStoryHost([...(ownRing ? [ownRing] : []), ...others]);
 
-  // The feed comes with the page, so the row holds its place from the first
-  // paint and nothing under it moves; its rings fade in once what this
-  // person watched (and their own ring) is known, so the order never
-  // changes on screen (owner, 2026-12-29). No loading state.
-  const show = (feed.data?.length ?? 0) > 0 || canPost;
-  const sorted = ready && (!canPost || !own.isPending);
+  // No loading state (owner, 2026-12-29): hidden until the feed, what this
+  // person watched and their own ring are all here, so the order never
+  // changes on screen; then it opens. Nothing to watch, no row.
+  const show =
+    !feed.isPending &&
+    ready &&
+    (!canPost || !own.isPending) &&
+    (others.length > 0 || canPost);
+  const open = useWhenIdle(show);
   const items = [
     ...(canPost && own.data
       ? [
@@ -111,8 +113,17 @@ export function StoriesRow({ className }: { className?: string }) {
   ];
   return (
     <>
-      <Collapse show={show} className={className}>
-        <Track items={items} ready={sorted} />
+      {/* The page's gap between sections (28px phones, 48px desktop) lives
+          inside the opening box, so it opens with the row instead of snapping
+          in; phones sit it 8px closer to the top bar (owner, 2026-12-29). */}
+      <Collapse
+        show={open}
+        soft
+        className={cn("max-md:-mt-2 max-md:-mb-5 md:-mt-12", className)}
+      >
+        <div className="max-md:pb-5 md:pt-12">
+          <Track items={items} />
+        </div>
       </Collapse>
       {host.viewer}
       {canPost && (
@@ -126,10 +137,27 @@ export function StoriesRow({ className }: { className?: string }) {
   );
 }
 
-function Track({ items, ready }: { items: React.ReactNode[]; ready: boolean }) {
+/** `on`, once the browser has a free moment: the row opens right as the page
+ * hydrates, and an animation started on a busy main thread loses its first
+ * frames, so it looked like a jump (owner, 2026-12-29). */
+function useWhenIdle(on: boolean) {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (!on || idle) return;
+    // Safari has no requestIdleCallback.
+    if (!window.requestIdleCallback) {
+      const id = setTimeout(() => setIdle(true), 100);
+      return () => clearTimeout(id);
+    }
+    const id = requestIdleCallback(() => setIdle(true), { timeout: 600 });
+    return () => cancelIdleCallback(id);
+  }, [on, idle]);
+  return on && idle;
+}
+
+function Track({ items }: { items: React.ReactNode[] }) {
   const t = useT("stories");
   const hydrated = useHydrated();
-  const list = useFadeIn<HTMLUListElement>(ready);
   const { ref, at, count, go } = useSlider(items.length, {
     breakpoints: { "(max-width: 767.98px)": { active: false } },
     slidesToScroll: 4,
@@ -147,7 +175,7 @@ function Track({ items, ready }: { items: React.ReactNode[]; ready: boolean }) {
           </h2>
           <span className="text-muted-foreground text-sm">{t("subtitle")}</span>
         </div>
-        {ready && count > 1 && (
+        {count > 1 && (
           <div className="ms-auto flex items-center gap-1">
             <Button
               variant="icon"
@@ -181,13 +209,7 @@ function Track({ items, ready }: { items: React.ReactNode[]; ready: boolean }) {
         ref={ref}
         className="max-md:snap-row relative py-0.5 select-none md:overflow-hidden"
       >
-        <ul
-          ref={list}
-          className={cn(
-            "m-0 flex list-none gap-3 p-0 max-md:w-max max-md:px-4 md:gap-4",
-            !ready && "invisible",
-          )}
-        >
+        <ul className="m-0 flex list-none gap-3 p-0 max-md:w-max max-md:px-4 md:gap-4">
           {items}
         </ul>
       </div>
