@@ -174,6 +174,7 @@ export function buildStories(
         storyId: story._id,
         userId: owner._id,
         body: "Thanks for asking! Send us a message from the store page.",
+        parentId: oid(`story-comment:${String(story._id)}:0`),
         createdAt: new Date(story.createdAt.getTime() + 90 * 60_000),
         deletedAt: null,
       });

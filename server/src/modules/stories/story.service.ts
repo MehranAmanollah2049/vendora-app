@@ -31,6 +31,7 @@ import {
   StoryLike,
   StoryView,
 } from "./story-social.model.js";
+import { sweepUploads } from "./story-upload.js";
 import type {
   MyStories,
   OwnStory,
@@ -421,6 +422,7 @@ export async function sweepStories(): Promise<number> {
       logger.error({ err, story: s._id }, "story sweep step failed"),
     );
   }
+  await sweepUploads();
   return gone.length;
 }
 

@@ -49,6 +49,8 @@ export type StoryCommentFields = {
   storyId: Types.ObjectId;
   userId: Types.ObjectId;
   body: string;
+  /** A reply: the comment it answers (always a top-level one). */
+  parentId?: Types.ObjectId | null;
   createdAt: Date;
   /** A delete; Undo clears it within 10 minutes. */
   deletedAt?: Date | null;
@@ -59,12 +61,15 @@ const storyCommentSchema = new Schema<StoryCommentFields>(
     storyId: { type: Schema.Types.ObjectId, required: true },
     userId: { type: Schema.Types.ObjectId, required: true },
     body: { type: String, required: true, minlength: 1, maxlength: 300 },
+    parentId: { type: Schema.Types.ObjectId, default: null },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 );
 // A story's, oldest first.
 storyCommentSchema.index({ storyId: 1, createdAt: 1, _id: 1 });
+// A comment's replies, oldest first.
+storyCommentSchema.index({ parentId: 1, createdAt: 1, _id: 1 });
 
 export const StoryComment = model<StoryCommentFields>(
   "StoryComment",

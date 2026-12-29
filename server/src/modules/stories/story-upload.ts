@@ -6,29 +6,72 @@
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import type { RequestHandler } from "express";
 import multer from "multer";
-import type { Types } from "mongoose";
+import { trusted, type Types } from "mongoose";
 
 import { API_BASE_PATH } from "../../config/api.js";
 import { getEnv } from "../../config/env.js";
-import { storage } from "../../lib/drivers/storage.js";
+import { jobs, onJob } from "../../lib/drivers/jobs.js";
+import { storage, STORED_FILE_NAME } from "../../lib/drivers/storage.js";
 import {
   AppError,
   ConflictError,
   NotFoundError,
   ValidationError,
 } from "../../lib/errors.js";
-import { StoryUpload } from "./story.model.js";
+import { logger } from "../../lib/logger.js";
+import { Story, STORY_HOURS, StoryUpload } from "./story.model.js";
 
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const EXT = { "video/mp4": "mp4", "video/quicktime": "mov" } as const;
 
-/** Records an upload's name for the store, so only its stories use it. */
+const UPLOAD_MS = STORY_HOURS * 60 * 60 * 1000;
+
+/** Records an upload's name for the store, so only its stories use it, and
+ * schedules its cleanup: a file nobody shares within 24 hours leaves storage. */
 export async function recordStoryUpload(
   key: string,
   storeId: Types.ObjectId,
 ): Promise<void> {
   await StoryUpload.create({ key, storeId });
+  await jobs()
+    .publish("expire-upload", { key }, UPLOAD_MS / 1000 + 60)
+    .catch((err: unknown) =>
+      // The sweep removes it instead.
+      logger.warn({ err, key }, "expire-upload not scheduled"),
+    );
 }
+
+/** The `expire-upload` job: a story file no story uses goes from storage. A
+ * shared file stays until its story goes (which deletes it). Running it again
+ * changes nothing. */
+export async function expireUpload(key: string): Promise<void> {
+  if (!STORED_FILE_NAME.test(key)) return;
+  const upload = await StoryUpload.findOne({ key }).lean();
+  if (!upload) return;
+  if (await Story.exists({ media: `${API_BASE_PATH}/uploads/${key}` })) return;
+  await StoryUpload.deleteOne({ _id: upload._id });
+  await storage().delete(key);
+}
+
+/** The sweep's share: unshared uploads whose job was lost. */
+export async function sweepUploads(now = Date.now()): Promise<number> {
+  const old = await StoryUpload.find({
+    createdAt: trusted({ $lt: new Date(now - UPLOAD_MS - 60_000) }),
+  })
+    .select("key")
+    .limit(200)
+    .lean();
+  for (const { key } of old) {
+    await expireUpload(key).catch((err: unknown) =>
+      logger.error({ err, key }, "upload sweep step failed"),
+    );
+  }
+  return old.length;
+}
+
+onJob("expire-upload", async ({ key }) => {
+  if (typeof key === "string") await expireUpload(key);
+});
 
 /** `POST /uploads/videos/token`: a name for the video, and on Blob a token to
  * send it there. `clientToken: null`: send it to `POST /uploads/videos`. */

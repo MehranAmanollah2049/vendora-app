@@ -1,5 +1,5 @@
 // Likes, comments and viewers (14C, PRD §4.26).
-import { trusted, Types } from "mongoose";
+import { trusted, Types, type ClientSession } from "mongoose";
 
 import { inTransaction } from "../../lib/after-commit.js";
 import {
@@ -64,6 +64,7 @@ async function toPublicComments(
   comments: {
     _id: Types.ObjectId;
     userId: Types.ObjectId;
+    parentId?: Types.ObjectId | null;
     body: string;
     createdAt: Date;
   }[],
@@ -83,6 +84,7 @@ async function toPublicComments(
         (user.role === "admin" && !!store?.isPlatform));
     return {
       id: c._id.toHexString(),
+      parentId: c.parentId ? c.parentId.toHexString() : null,
       body: c.body,
       createdAt: c.createdAt.toISOString(),
       author: {
@@ -92,12 +94,14 @@ async function toPublicComments(
         seller,
         isPlatform: seller && !!store?.isPlatform,
       },
+      replies: [],
     };
   });
 }
 
-/** `GET /stories/:id/comments?cursor`: oldest first, 20 at a time; the
- * cursor is the last comment of the page before. */
+/** `GET /stories/:id/comments?cursor`: top-level comments oldest first, 20
+ * at a time, each with its replies; the cursor is the last comment of the
+ * page before. */
 export async function listComments(
   id: string,
   cursor?: string,
@@ -106,6 +110,7 @@ export async function listComments(
   const after = cursor && (await StoryComment.findById(cursor).lean());
   const found = await StoryComment.find({
     storyId: story._id,
+    parentId: null,
     deletedAt: null,
     ...(after && {
       $or: [
@@ -117,22 +122,53 @@ export async function listComments(
     .sort({ createdAt: 1, _id: 1 })
     .limit(PAGE + 1)
     .lean();
-  const items = await toPublicComments(found.slice(0, PAGE), story.storeId);
+  const page = found.slice(0, PAGE);
+  // shortcut: every reply comes with its comment; page them if threads grow
+  // past a few hundred.
+  const replies = await StoryComment.find({
+    parentId: trusted({ $in: page.map((c) => c._id) }),
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .limit(500)
+    .lean();
+  const all = await toPublicComments([...page, ...replies], story.storeId);
+  const items = all.slice(0, page.length).map((c) => ({
+    ...c,
+    replies: all.slice(page.length).filter((r) => r.parentId === c.id),
+  }));
   return {
     items,
     nextCursor: found.length > PAGE ? items.at(-1)!.id : null,
   };
 }
 
+/** A comment, or a reply: a reply to a reply joins the same thread. */
 export async function postComment(
   userId: Types.ObjectId,
   id: string,
   body: string,
+  parentId?: string,
 ): Promise<PublicStoryComment> {
   const story = await openStory(id);
+  const parent = parentId
+    ? await StoryComment.findOne({
+        _id: parentId,
+        storyId: story._id,
+        deletedAt: null,
+      }).lean()
+    : null;
+  if (parentId && !parent) throw new NotFoundError("Comment not found");
   const comment = await inTransaction(async (session) => {
     const [made] = await StoryComment.create(
-      [{ storyId: story._id, userId, body: body.trim() }],
+      [
+        {
+          storyId: story._id,
+          userId,
+          body: body.trim(),
+          parentId: parent ? (parent.parentId ?? parent._id) : null,
+        },
+      ],
       { session },
     );
     await Story.updateOne(
@@ -159,6 +195,11 @@ async function ownComment(caller: Caller, id: string) {
   return comment;
 }
 
+const liveReplies = (id: Types.ObjectId, session: ClientSession) =>
+  StoryComment.countDocuments({ parentId: id, deletedAt: null }).session(
+    session,
+  );
+
 /** `DELETE /stories/comments/:id`: the author, the store's seller or an admin;
  * a soft delete, so Undo can bring it back. */
 export async function deleteComment(caller: Caller, id: string): Promise<void> {
@@ -171,9 +212,11 @@ export async function deleteComment(caller: Caller, id: string): Promise<void> {
       { session },
     );
     if (modifiedCount) {
+      // A thread's replies leave with it.
+      const replies = await liveReplies(comment._id, session);
       await Story.updateOne(
         { _id: comment.storyId },
-        { $inc: { commentCount: -1 } },
+        { $inc: { commentCount: -1 - replies } },
         { session },
       );
     }
@@ -197,9 +240,10 @@ export async function restoreComment(
       { session },
     );
     if (modifiedCount) {
+      const replies = await liveReplies(comment._id, session);
       await Story.updateOne(
         { _id: comment.storyId },
-        { $inc: { commentCount: 1 } },
+        { $inc: { commentCount: 1 + replies } },
         { session },
       );
     }

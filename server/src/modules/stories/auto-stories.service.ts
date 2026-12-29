@@ -6,7 +6,7 @@
 import mongoose, { trusted, Types } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
-import { jobs, onJob } from "../../lib/drivers/jobs.js";
+import { onJob } from "../../lib/drivers/jobs.js";
 import { isDuplicateKeyError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { cardOffers } from "../catalog/product-card.service.js";
@@ -19,7 +19,7 @@ import {
   type StoryFields,
   type StoryStyle,
 } from "./story.model.js";
-import { scheduleExpiry } from "./story.service.js";
+import { scheduleExpiry, sweepStories } from "./story.service.js";
 
 export const BATCH_MS = 36 * 60 * 60 * 1000;
 const STORES_PER_BATCH = 6;
@@ -44,16 +44,6 @@ async function claim(slot: number): Promise<boolean> {
     if (isDuplicateKeyError(err)) return false;
     throw err;
   }
-}
-
-/** The next run, at the start of the next slot. */
-async function scheduleNext(now: number): Promise<void> {
-  const next = (slotOf(now) + 1) * BATCH_MS;
-  await jobs()
-    .publish("generate-stories", {}, Math.ceil((next - now) / 1000) + 60)
-    .catch((err: unknown) =>
-      logger.warn({ err }, "generate-stories not scheduled"),
-    );
 }
 
 type Traits = { onSale: boolean; few: boolean; rated: boolean; fresh: boolean };
@@ -151,25 +141,22 @@ export async function writeBatch(
   return docs.length;
 }
 
-/** The `generate-stories` job: one batch per slot, however often it runs;
- * only the run that wrote it schedules the next, so there is one chain. */
+/** A batch for this 36-hour slot, unless it has one already. */
 export async function generateStories(now = Date.now()): Promise<void> {
   if (!(await claim(slotOf(now)))) return;
   const made = await writeBatch(now);
   logger.info({ stories: made }, "stories generated");
-  await scheduleNext(now);
 }
 
-/** The sweep, a demo reset and a local start: generate if this slot has no
- * batch yet; a local server's timer died with its last process, so it sets
- * the next one again. */
-export async function resumeStoryGenerator(local = false): Promise<void> {
-  const now = Date.now();
-  if (await batches().findOne({ _id: slotOf(now) })) {
-    if (local) await scheduleNext(now);
-    return;
-  }
+/** Every 12 hours (PRD §8.2, `SCHEDULES`): QStash's schedule calls the `stories-tick` job on
+ * the server by itself, so neither visitors nor admins are needed. It writes
+ * the slot's batch when a new slot began, then removes what is past its time:
+ * expired stories whose job was lost, and story files nobody shared. */
+export const STORIES_TICK_MS = 12 * 60 * 60 * 1000;
+
+export async function storiesTick(now = Date.now()): Promise<void> {
   await generateStories(now);
+  await sweepStories();
 }
 
-onJob("generate-stories", () => generateStories());
+onJob("stories-tick", () => storiesTick());

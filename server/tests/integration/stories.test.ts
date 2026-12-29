@@ -18,6 +18,7 @@ import {
   StoryLike,
   StoryView,
 } from "../../src/modules/stories/story-social.model.js";
+import { sweepUploads } from "../../src/modules/stories/story-upload.js";
 import { Story, StoryUpload } from "../../src/modules/stories/story.model.js";
 import {
   expireStory,
@@ -248,6 +249,58 @@ describe("comments", () => {
   });
 });
 
+describe("replies", () => {
+  it("threads replies under their comment, and they leave with it", async () => {
+    const id = String(techhubStory._id);
+    const count = async () => (await Story.findById(id).lean())!.commentCount;
+    const before = await count();
+    const top = (
+      await send("post", `/stories/${id}/comments`, buyer, {
+        body: "Does it ship to Erbil?",
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    const answer = (
+      await send("post", `/stories/${id}/comments`, seller, {
+        body: "Yes, in two days.",
+        parentId: top.data.id,
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    expect(answer.data.parentId).toBe(top.data.id);
+    // A reply to a reply joins the same thread.
+    const again = (
+      await send("post", `/stories/${id}/comments`, buyer, {
+        body: "Thanks!",
+        parentId: answer.data.id,
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    expect(again.data.parentId).toBe(top.data.id);
+    await send("post", `/stories/${id}/comments`, buyer, {
+      body: "Lost",
+      parentId: new Types.ObjectId().toHexString(),
+    }).expect(404);
+
+    const list = (await get(`/stories/${id}/comments`).expect(200)).body as {
+      data: PublicStoryComment[];
+    };
+    expect(list.data.map((c) => c.id)).not.toContain(answer.data.id);
+    const thread = list.data.find((c) => c.id === top.data.id)!;
+    expect(thread.replies.map((r) => r.id)).toEqual([
+      answer.data.id,
+      again.data.id,
+    ]);
+    expect(await count()).toBe(before + 3);
+
+    await send("delete", `/stories/comments/${top.data.id}`, buyer).expect(204);
+    expect(await count()).toBe(before);
+    await send(
+      "post",
+      `/stories/comments/${top.data.id}/restore`,
+      buyer,
+    ).expect(204);
+    expect(await count()).toBe(before + 3);
+  });
+});
+
 describe("posting and deleting", () => {
   it("needs a store, or an admin for Vendora", async () => {
     await get("/seller/stories", buyer).expect(403);
@@ -384,6 +437,39 @@ describe("expiry and highlights", () => {
     );
     expect(page.data.length).toBe(data.highlights.length + 1);
     expect(await Highlight.countDocuments({ storeId: techhub._id })).toBe(3);
+  });
+});
+
+describe("story files", () => {
+  it("removes an upload nobody shared after 24 hours, and keeps a shared one", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const png = await sharp({
+      create: { width: 4, height: 4, channels: 3, background: "#fff" },
+    })
+      .webp()
+      .toBuffer();
+    const keep = await storage().put(
+      `${crypto.randomUUID()}.webp`,
+      png,
+      "image/webp",
+    );
+    const lose = await storage().put(
+      `${crypto.randomUUID()}.webp`,
+      png,
+      "image/webp",
+    );
+    const old = new Date(Date.now() - day - 120_000);
+    await StoryUpload.create([
+      { key: keep.key, storeId: techhub._id, createdAt: old },
+      { key: lose.key, storeId: techhub._id, createdAt: old },
+    ]);
+    await Story.updateOne({ _id: techhubStory._id }, { media: keep.url });
+
+    expect(await sweepUploads()).toBe(2);
+    expect(await StoryUpload.exists({ key: lose.key })).toBeNull();
+    expect((await storage().keys()).has(lose.key)).toBe(false);
+    expect(await StoryUpload.exists({ key: keep.key })).toBeTruthy();
+    expect((await storage().keys()).has(keep.key)).toBe(true);
   });
 });
 

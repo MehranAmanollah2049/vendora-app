@@ -41,6 +41,8 @@ export type MyStories = { seen: string[]; liked: string[] };
 
 export type PublicStoryComment = {
   id: string;
+  /** A reply's top-level comment; `null` for a top-level one. */
+  parentId: string | null;
   body: string;
   createdAt: string;
   author: {
@@ -51,6 +53,8 @@ export type PublicStoryComment = {
     seller: boolean;
     isPlatform: boolean;
   };
+  /** A top-level comment's replies, oldest first (none on a reply). */
+  replies: PublicStoryComment[];
 };
 
 export type StoryViewer = {

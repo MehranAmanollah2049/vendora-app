@@ -12,6 +12,8 @@ export type CursorQuery = z.infer<typeof cursorQuery>;
 
 export const commentBody = z.strictObject({
   body: z.string().trim().min(1).max(300),
+  /** A reply: the comment it answers. */
+  parentId: objectId.optional(),
 });
 export type CommentBody = z.infer<typeof commentBody>;
 

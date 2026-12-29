@@ -13,9 +13,17 @@ export const JOB_NAMES = [
   "review-summary",
   "announce-code",
   "expire-story",
-  "generate-stories",
+  "stories-tick",
+  "expire-upload",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
+
+/** Jobs QStash calls by itself on a cron (PRD §8.2), registered by
+ * `src/schedule-jobs.ts` on each production deploy. */
+export const SCHEDULES: { name: JobName; cron: string }[] = [
+  // Story batches and cleanup: `storiesTick`.
+  { name: "stories-tick", cron: "0 */12 * * *" },
+];
 export type JobHandler = (body: Record<string, unknown>) => Promise<void>;
 
 export type JobDriver = {
@@ -47,10 +55,7 @@ const localDriver: JobDriver = {
   publish(name, body, delaySeconds) {
     // Tests run the advance handler themselves (PRD §8.2): a timer would
     // approve their waiting items in the middle of a test.
-    if (
-      (name === "advance" || name === "generate-stories") &&
-      getEnv().NODE_ENV === "test"
-    ) {
+    if (name === "advance" && getEnv().NODE_ENV === "test") {
       return Promise.resolve();
     }
     // shortcut: in-process timer, lost on restart; `server.ts` starts the unpaid orders' again and the admin sweep (PRD §8.2) covers the rest, as QStash does in production.

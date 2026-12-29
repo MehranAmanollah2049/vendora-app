@@ -91,8 +91,13 @@ export const commentsController: RequestHandler = async (req, res) => {
 };
 
 export const postCommentController: RequestHandler = async (req, res) => {
-  const { body } = req.body as CommentBody;
-  const data = await postComment(authOf(req).user._id, idOf(req), body);
+  const { body, parentId } = req.body as CommentBody;
+  const data = await postComment(
+    authOf(req).user._id,
+    idOf(req),
+    body,
+    parentId,
+  );
   res.status(201).json({ data });
 };
 
