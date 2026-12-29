@@ -331,8 +331,13 @@ function Preview({ item }: { item: Item }) {
             playsInline
           />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- a local preview
-          <img className="sv-media" src={item.preview} alt="" />
+          <>
+            {/* As the viewer shows it: whole, the blurred photo around it. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
+            <img className="sv-fill" src={item.preview} alt="" aria-hidden />
+            {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
+            <img className="sv-media" src={item.preview} alt="" />
+          </>
         ))}
       <span className="sv-scrim" data-at="bottom" style={{ height: 140 }} />
       {item.caption && (
@@ -540,8 +545,12 @@ function Thumb({
           (item.kind === "video" ? (
             <video className="sv-media" src={item.preview} muted />
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- a local preview
-            <img className="sv-media" src={item.preview} alt="" />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
+              <img className="sv-fill" src={item.preview} alt="" aria-hidden />
+              {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
+              <img className="sv-media" src={item.preview} alt="" />
+            </>
           ))}
         {item.status === "up" && (
           <span className="absolute inset-0 grid place-items-center bg-[rgb(15_16_18/0.5)]">

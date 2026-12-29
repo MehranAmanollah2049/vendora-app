@@ -576,12 +576,24 @@
   padding: 56px 8cqw 132px;
   text-align: center;
 }
+/* Photos and videos of any shape show whole (owner, 2026-12-30). */
 .sv-media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+/* The photo again, blurred and darker, filling the space around it. */
+.sv-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  filter: blur(28px) brightness(0.7);
+  transform: scale(1.15);
   pointer-events: none;
 }
 .sv-photo {

@@ -4068,7 +4068,7 @@
       "retry": "Try again",
       "problem": {
         "type": "Use a JPEG, PNG or WebP photo, or an MP4 or MOV video.",
-        "photoSize": "Photos can be up to 5 MB.",
+        "photoSize": "Photos can be up to 50 MB.",
         "videoSize": "Videos can be up to 50 MB.",
         "length": "Videos can be up to 30 seconds."
       },
