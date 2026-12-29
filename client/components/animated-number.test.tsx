@@ -18,7 +18,7 @@ const landed = (container: HTMLElement) =>
       const strip = column.querySelector<HTMLElement>("[data-strip]");
       if (!strip) return column.textContent;
       const y = Number(/-?[\d.]+/.exec(strip.style.transform || "0")![0]);
-      return strip.children[Math.round((-y * 11) / 100)]!.textContent;
+      return strip.textContent!.split("\n")[Math.round((-y * 11) / 100)];
     })
     .join("");
 /** A page that opened a while ago: numbers land at once. */

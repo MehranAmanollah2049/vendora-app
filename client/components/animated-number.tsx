@@ -56,6 +56,10 @@ const GROUP = /[,٬]/;
 const DECIMAL = /[.٫]/;
 /** A column's strip: 0–9 and a second 0, so 9 → 10 keeps rolling up. */
 const CELLS = Array.from({ length: 11 }, (_, i) => i % 10);
+/** The strip as one text node, a digit a line: a number on every product
+ * card stays a few elements per digit, not a dozen. */
+const stripOf = (zero: number) =>
+  CELLS.map((d) => String.fromCodePoint(zero + d)).join("\n");
 
 /** A digit's value and its script's zero: ASCII, Arabic-Indic and Persian
  * digits all start on a multiple of 16. */
@@ -222,18 +226,16 @@ export function AnimatedNumber({
               data-blank={leading(places[i]!) || undefined}
               className={cn(
                 column,
-                "[&[data-blank]_[data-strip]>:first-child]:invisible",
+                "[&[data-blank]_[data-strip]]:first-line:text-transparent",
               )}
             >
               <span className="relative min-w-0">
                 <span className="invisible">{c}</span>
                 <span
                   data-strip=""
-                  className="absolute inset-x-0 top-0 flex flex-col items-center"
+                  className="absolute inset-x-0 top-0 block text-center whitespace-pre"
                 >
-                  {CELLS.map((d, j) => (
-                    <span key={j}>{String.fromCodePoint(zero + d)}</span>
-                  ))}
+                  {stripOf(zero)}
                 </span>
               </span>
             </span>

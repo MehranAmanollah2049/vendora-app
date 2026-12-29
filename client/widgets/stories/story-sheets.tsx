@@ -678,8 +678,8 @@ function Comment({
 const MENU_ROW =
   "hover:bg-muted focus-visible:ring-ring relative flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-9 md:text-[13px]";
 
-/** A comment row: it opens in place, and on delete slides off to the left
- * first, then closes so the rows below move up (owner, 2026-12-29). */
+/** A comment row: it opens in place and moves when the list re-sorts; a
+ * deleted one goes at once (owner, 2026-12-29). */
 function SlideRow({
   className,
   children,
@@ -693,18 +693,8 @@ function SlideRow({
     <motion.div
       layout={reduce ? false : "position"}
       initial={{ height: 0 }}
-      animate={{ height: "auto", x: 0 }}
-      exit={{
-        // Off to the left, in every language (owner, 2026-12-29).
-        x: "-110%",
-        height: 0,
-        transition: reduce
-          ? { duration: 0 }
-          : {
-              x: { duration: 0.28, ease: [0.4, 0, 1, 1] },
-              height: { delay: 0.24, duration: 0.22, ease },
-            },
-      }}
+      animate={{ height: "auto" }}
+      // A deleted comment just goes, no animation (owner, 2026-12-29).
       transition={{ duration: reduce ? 0 : 0.25, ease }}
       className={cn("overflow-clip [overflow-clip-margin:4px]", className)}
     >
