@@ -149,6 +149,13 @@ describe("admin settings", () => {
     );
   });
 
+  it("tells anyone when the demo was last reset", async () => {
+    const res = await request(app).get("/api/v1/demo").expect(200);
+    expect(res.body).toEqual({
+      data: { resetAt: data.settings[0]!.createdAt.toISOString() },
+    });
+  });
+
   it("asks for the confirm phrase before a demo reset", async () => {
     await send(admin, "post", "/admin/demo/reset", {}).expect(422);
     await send(admin, "post", "/admin/demo/reset", {
