@@ -54,6 +54,9 @@ export type StoryCommentFields = {
   createdAt: Date;
   /** A delete; Undo clears it within 10 minutes. */
   deletedAt?: Date | null;
+  /** Set when its author changed the text. */
+  editedAt?: Date | null;
+  likeCount: number;
 };
 
 const storyCommentSchema = new Schema<StoryCommentFields>(
@@ -63,6 +66,8 @@ const storyCommentSchema = new Schema<StoryCommentFields>(
     body: { type: String, required: true, minlength: 1, maxlength: 300 },
     parentId: { type: Schema.Types.ObjectId, default: null },
     deletedAt: { type: Date, default: null },
+    editedAt: { type: Date, default: null },
+    likeCount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 );
@@ -76,12 +81,40 @@ export const StoryComment = model<StoryCommentFields>(
   storyCommentSchema,
 );
 
+/** A like on a comment: by a person (`user:<id>`) or, for guests, by their
+ * browser's device id (`device:<id>`). */
+export type StoryCommentLikeFields = {
+  _id: Types.ObjectId;
+  storyId: Types.ObjectId;
+  commentId: Types.ObjectId;
+  voter: string;
+  createdAt: Date;
+};
+
+const storyCommentLikeSchema = new Schema<StoryCommentLikeFields>(
+  {
+    storyId: { type: Schema.Types.ObjectId, required: true },
+    commentId: { type: Schema.Types.ObjectId, required: true },
+    voter: { type: String, required: true, maxlength: 80 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
+);
+storyCommentLikeSchema.index({ commentId: 1, voter: 1 }, { unique: true });
+storyCommentLikeSchema.index({ storyId: 1 });
+
+export const StoryCommentLike = model<StoryCommentLikeFields>(
+  "StoryCommentLike",
+  storyCommentLikeSchema,
+);
+
 /** PRD §3.24: named circles on the store page; its cover is its first story. */
 export type HighlightFields = {
   _id: Types.ObjectId;
   storeId: Types.ObjectId;
   title: string;
   storyIds: Types.ObjectId[];
+  /** The story its ring shows; the first one when unset. */
+  coverId?: Types.ObjectId | null;
   createdAt: Date;
 };
 
@@ -93,6 +126,7 @@ const highlightSchema = new Schema<HighlightFields>(
     storeId: { type: Schema.Types.ObjectId, required: true },
     title: { type: String, required: true, minlength: 1, maxlength: 30 },
     storyIds: { type: [Schema.Types.ObjectId], default: [] },
+    coverId: { type: Schema.Types.ObjectId, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 );

@@ -12,7 +12,9 @@ import {
   deleteCommentController,
   deleteHighlightController,
   deleteStoryController,
+  editCommentController,
   feedController,
+  likeCommentController,
   likeController,
   myStoriesController,
   ownHighlightsController,
@@ -31,7 +33,9 @@ import {
 import { requireStoryStore } from "./story.guard.js";
 import {
   commentBody,
+  commentLikeBody,
   cursorQuery,
+  editCommentBody,
   highlightPatchBody,
   newHighlightBody,
   postStoriesBody,
@@ -50,6 +54,11 @@ const uploadsPerUser = perUser("story-upload:user", 60, 60 * 60);
 const clicksPerIp = rateLimit({
   name: "story-click:ip",
   limit: 60,
+  windowSeconds: 60,
+});
+const commentLikesPerIp = rateLimit({
+  name: "story-comment-like:ip",
+  limit: 120,
   windowSeconds: 60,
 });
 const params = validate({ params: storyParams });
@@ -96,6 +105,24 @@ storyRoutes.delete(
   authenticate,
   params,
   deleteCommentController,
+);
+storyRoutes.patch(
+  "/stories/comments/:id",
+  noStore,
+  authenticate,
+  params,
+  validate({ body: editCommentBody }),
+  commentsPerUser,
+  editCommentController,
+);
+// Guests too (by their device id), so no sign-in.
+storyRoutes.post(
+  "/stories/comments/:id/like",
+  noStore,
+  commentLikesPerIp,
+  params,
+  validate({ body: commentLikeBody }),
+  likeCommentController,
 );
 storyRoutes.post(
   "/stories/comments/:id/restore",

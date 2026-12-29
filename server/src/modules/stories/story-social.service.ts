@@ -11,7 +11,12 @@ import { Store } from "../stores/store.model.js";
 import { User } from "../users/user.model.js";
 import { Story } from "./story.model.js";
 import { openStory } from "./story.service.js";
-import { StoryComment, StoryLike, StoryView } from "./story-social.model.js";
+import {
+  StoryComment,
+  StoryCommentLike,
+  StoryLike,
+  StoryView,
+} from "./story-social.model.js";
 import type { PublicStoryComment, StoryViewer } from "./story.types.js";
 
 const UNDO_MS = 10 * 60 * 1000;
@@ -67,6 +72,8 @@ async function toPublicComments(
     parentId?: Types.ObjectId | null;
     body: string;
     createdAt: Date;
+    editedAt?: Date | null;
+    likeCount?: number;
   }[],
   storeId: Types.ObjectId,
 ): Promise<PublicStoryComment[]> {
@@ -95,6 +102,8 @@ async function toPublicComments(
         isPlatform: seller && !!store?.isPlatform,
       },
       replies: [],
+      likeCount: c.likeCount ?? 0,
+      edited: !!c.editedAt,
     };
   });
 }
@@ -221,6 +230,71 @@ export async function deleteComment(caller: Caller, id: string): Promise<void> {
       );
     }
   });
+}
+
+/** `PATCH /stories/comments/:id`: its author changes the text (no one else,
+ * not even the seller: they may only delete). */
+export async function editComment(
+  caller: Caller,
+  id: string,
+  body: string,
+): Promise<PublicStoryComment> {
+  const comment = Types.ObjectId.isValid(id)
+    ? await StoryComment.findOne({ _id: id, deletedAt: null }).lean()
+    : null;
+  const story = comment && (await Story.findById(comment.storyId).lean());
+  if (!comment || !story) throw new NotFoundError("Comment not found");
+  if (!comment.userId.equals(caller._id)) throw new ForbiddenError();
+  const updated = await StoryComment.findOneAndUpdate(
+    { _id: comment._id },
+    { body: body.trim(), editedAt: new Date() },
+    { new: true },
+  ).lean();
+  return (await toPublicComments([updated!], story.storeId))[0]!;
+}
+
+/** `POST /stories/comments/:id/like { liked }`: anyone, guests too; one like
+ * per voter (`user:<id>` or `device:<id>`), so repeating it changes nothing.
+ * Returns the new count. */
+export async function likeComment(
+  voter: string,
+  id: string,
+  liked: boolean,
+): Promise<number> {
+  const comment = Types.ObjectId.isValid(id)
+    ? await StoryComment.findOne({ _id: id, deletedAt: null }).lean()
+    : null;
+  if (!comment) throw new NotFoundError("Comment not found");
+  await openStory(comment.storyId.toHexString());
+  await inTransaction(async (session) => {
+    let change: number;
+    if (liked) {
+      // An upsert, not a create: a duplicate key would abort the transaction.
+      const { upsertedCount } = await StoryCommentLike.updateOne(
+        { commentId: comment._id, voter },
+        { $setOnInsert: { storyId: comment.storyId } },
+        { upsert: true, session },
+      );
+      change = upsertedCount;
+    } else {
+      const { deletedCount } = await StoryCommentLike.deleteOne(
+        { commentId: comment._id, voter },
+        { session },
+      );
+      change = -deletedCount;
+    }
+    if (change) {
+      await StoryComment.updateOne(
+        { _id: comment._id },
+        { $inc: { likeCount: change } },
+        { session },
+      );
+    }
+  });
+  const fresh = await StoryComment.findById(comment._id)
+    .select("likeCount")
+    .lean();
+  return fresh?.likeCount ?? 0;
 }
 
 /** `POST /stories/comments/:id/restore`: Undo, within 10 minutes. */

@@ -1,8 +1,12 @@
 import type { Request, RequestHandler } from "express";
 
+import { authSettings } from "../../config/auth.js";
+import { ValidationError } from "../../lib/errors.js";
 import { requestLocale } from "../../lib/locale.js";
+import { verifyAccessToken } from "../../lib/tokens.js";
 import { cachePublicly } from "../../lib/public-cache.js";
 import { authOf } from "../../middleware/authenticate.js";
+import { readAccessCookie } from "../auth/auth.cookies.js";
 import { storeOf } from "../seller/seller.guard.js";
 import "./auto-stories.service.js";
 import {
@@ -14,7 +18,9 @@ import {
 } from "./highlight.service.js";
 import type {
   CommentBody,
+  CommentLikeBody,
   CursorQuery,
+  EditCommentBody,
   HighlightPatchBody,
   NewHighlightBody,
   PostStoriesBody,
@@ -22,6 +28,8 @@ import type {
 } from "./story.schemas.js";
 import {
   deleteComment,
+  editComment,
+  likeComment,
   listComments,
   listViewers,
   postComment,
@@ -109,6 +117,36 @@ export const deleteCommentController: RequestHandler = async (req, res) => {
 export const restoreCommentController: RequestHandler = async (req, res) => {
   await restoreComment(authOf(req).user, idOf(req));
   res.status(204).end();
+};
+
+export const editCommentController: RequestHandler = async (req, res) => {
+  const { body } = req.body as EditCommentBody;
+  const data = await editComment(authOf(req).user, idOf(req), body);
+  res.json({ data });
+};
+
+/** The browser's own id (`X-Device-Id`), for guests' comment likes. */
+const DEVICE_ID = /^[\w-]{16,64}$/;
+
+/** Who likes: the signed-in person, else the guest's device. A like is
+ * harmless, so a valid access token is enough (no session lookup). */
+async function voterOf(req: Request): Promise<string> {
+  const token = readAccessCookie(req);
+  if (token) {
+    const result = await verifyAccessToken(token, authSettings().accessSecret);
+    if (result.ok) return `user:${result.claims.userId}`;
+  }
+  const device = req.get("x-device-id");
+  if (!device || !DEVICE_ID.test(device)) {
+    throw new ValidationError({ device: "A device id is required" });
+  }
+  return `device:${device}`;
+}
+
+export const likeCommentController: RequestHandler = async (req, res) => {
+  const { liked } = req.body as CommentLikeBody;
+  const likeCount = await likeComment(await voterOf(req), idOf(req), liked);
+  res.json({ data: { likeCount } });
 };
 
 // --- Seller (and admins for Vendora) ---

@@ -163,6 +163,7 @@ export function buildStories(
         body: COMMENTS[Math.floor(random() * COMMENTS.length)]!,
         createdAt: new Date(story.createdAt.getTime() + (i + 1) * 20 * 60_000),
         deletedAt: null,
+        likeCount: 0,
       });
     }
     const owner = users.find(
@@ -177,6 +178,7 @@ export function buildStories(
         parentId: oid(`story-comment:${String(story._id)}:0`),
         createdAt: new Date(story.createdAt.getTime() + 90 * 60_000),
         deletedAt: null,
+        likeCount: 0,
       });
     }
     story.commentCount = comments.filter((c) =>

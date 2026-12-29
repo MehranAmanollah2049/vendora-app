@@ -28,6 +28,7 @@ import {
 import {
   Highlight,
   StoryComment,
+  StoryCommentLike,
   StoryLike,
   StoryView,
 } from "./story-social.model.js";
@@ -365,6 +366,7 @@ async function removeStory(story: Pick<StoryFields, "_id" | "media">) {
     await Story.deleteOne({ _id: story._id }, { session });
     await StoryLike.deleteMany(by, { session });
     await StoryComment.deleteMany(by, { session });
+    await StoryCommentLike.deleteMany(by, { session });
     await StoryView.deleteMany(by, { session });
     await Highlight.updateMany(
       { storyIds: story._id },

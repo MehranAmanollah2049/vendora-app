@@ -301,6 +301,75 @@ describe("replies", () => {
   });
 });
 
+describe("editing and liking comments", () => {
+  it("lets only the author edit", async () => {
+    const id = String(techhubStory._id);
+    const made = (
+      await send("post", `/stories/${id}/comments`, buyer, {
+        body: "Nice",
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    expect(made.data.edited).toBe(false);
+    const edited = (
+      await send("patch", `/stories/comments/${made.data.id}`, buyer, {
+        body: "Very nice",
+      }).expect(200)
+    ).body as { data: PublicStoryComment };
+    expect(edited.data).toMatchObject({ body: "Very nice", edited: true });
+    // Not even the store's seller.
+    await send("patch", `/stories/comments/${made.data.id}`, seller, {
+      body: "Changed",
+    }).expect(403);
+    await send("patch", `/stories/comments/${made.data.id}`, null, {
+      body: "Changed",
+    }).expect(401);
+    await send("patch", `/stories/comments/${made.data.id}`, buyer, {
+      body: " ",
+    }).expect(422);
+  });
+
+  it("counts one like per person or device, guests too", async () => {
+    const id = String(techhubStory._id);
+    const made = (
+      await send("post", `/stories/${id}/comments`, buyer, {
+        body: "Like me",
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    const like = (jar: Jar | null, liked: boolean, device?: string) => {
+      const req = send("post", `/stories/comments/${made.data.id}/like`, jar, {
+        liked,
+      });
+      return device ? req.set("X-Device-Id", device) : req;
+    };
+    const count = async (req: ReturnType<typeof like>) =>
+      ((await req.expect(200)).body as { data: { likeCount: number } }).data
+        .likeCount;
+    const device = "guest-device-0001";
+    expect(await count(like(null, true, device))).toBe(1);
+    // The same device again changes nothing.
+    expect(await count(like(null, true, device))).toBe(1);
+    expect(await count(like(buyer, true))).toBe(2);
+    expect(await count(like(buyer, true, device))).toBe(2);
+    expect(await count(like(null, false, device))).toBe(1);
+    // A guest needs a device id.
+    await like(null, true).expect(422);
+    await send(
+      "post",
+      `/stories/comments/${new Types.ObjectId().toHexString()}/like`,
+      null,
+      {
+        liked: true,
+      },
+    )
+      .set("X-Device-Id", device)
+      .expect(404);
+    const list = (await get(`/stories/${id}/comments`).expect(200)).body as {
+      data: PublicStoryComment[];
+    };
+    expect(list.data.find((c) => c.id === made.data.id)?.likeCount).toBe(1);
+  });
+});
+
 describe("posting and deleting", () => {
   it("needs a store, or an admin for Vendora", async () => {
     await get("/seller/stories", buyer).expect(403);
@@ -428,13 +497,25 @@ describe("expiry and highlights", () => {
     await send("patch", `/seller/highlights/${made.data.id}`, admin, {
       title: "Nope",
     }).expect(404);
+    // The cover is one of its own stories.
+    await send("patch", `/seller/highlights/${made.data.id}`, seller, {
+      coverId: String(live[1]!._id),
+    }).expect(200);
+    await send("patch", `/seller/highlights/${made.data.id}`, seller, {
+      coverId: new Types.ObjectId().toHexString(),
+    }).expect(422);
     const page = (await get("/stores/techhub/highlights").expect(200)).body as {
-      data: { title: string; stories: { id: string }[] }[];
+      data: {
+        title: string;
+        stories: { id: string }[];
+        coverId: string | null;
+      }[];
     };
     const mine = page.data.find((h) => h.title === "Top phones")!;
     expect(mine.stories.map((s) => s.id)).toEqual(
       live.map((s) => String(s._id)).reverse(),
     );
+    expect(mine.coverId).toBe(String(live[1]!._id));
     expect(page.data.length).toBe(data.highlights.length + 1);
     expect(await Highlight.countDocuments({ storeId: techhub._id })).toBe(3);
   });

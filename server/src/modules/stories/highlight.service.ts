@@ -34,6 +34,8 @@ async function toPublic(
       id: h._id.toHexString(),
       title: h.title,
       stories: h.storyIds.flatMap((id) => shown.get(String(id)) ?? []),
+      coverId:
+        h.coverId && shown.has(String(h.coverId)) ? String(h.coverId) : null,
     }))
     .filter((h) => h.stories.length);
 }
@@ -101,7 +103,7 @@ export async function createHighlight(
 export async function updateHighlight(
   storeId: Types.ObjectId,
   id: string,
-  patch: { title?: string; storyIds?: string[] },
+  patch: { title?: string; storyIds?: string[]; coverId?: string | null },
 ): Promise<{ id: string; title: string; storyIds: string[] }> {
   const h = Types.ObjectId.isValid(id)
     ? await Highlight.findOne({ _id: id, storeId })
@@ -114,6 +116,12 @@ export async function updateHighlight(
       throw new ValidationError({ storyIds: "Too many stories" });
     }
     h.storyIds = await storeStoryIds(storeId, patch.storyIds);
+  }
+  if (patch.coverId !== undefined) {
+    if (patch.coverId && !h.storyIds.some((s) => s.equals(patch.coverId))) {
+      throw new ValidationError({ coverId: "Pick one of its stories" });
+    }
+    h.coverId = patch.coverId ? new Types.ObjectId(patch.coverId) : null;
   }
   await h.save();
   expireReleased(before.filter((s) => !h.storyIds.some((k) => k.equals(s))));

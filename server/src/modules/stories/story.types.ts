@@ -55,6 +55,9 @@ export type PublicStoryComment = {
   };
   /** A top-level comment's replies, oldest first (none on a reply). */
   replies: PublicStoryComment[];
+  likeCount: number;
+  /** Its author changed the text. */
+  edited: boolean;
 };
 
 export type StoryViewer = {
@@ -68,4 +71,6 @@ export type PublicHighlight = {
   id: string;
   title: string;
   stories: PublicStory[];
+  /** The story its ring shows; `null`: the first one. */
+  coverId: string | null;
 };

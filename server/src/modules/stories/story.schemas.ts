@@ -17,6 +17,14 @@ export const commentBody = z.strictObject({
 });
 export type CommentBody = z.infer<typeof commentBody>;
 
+export const editCommentBody = z.strictObject({
+  body: z.string().trim().min(1).max(300),
+});
+export type EditCommentBody = z.infer<typeof editCommentBody>;
+
+export const commentLikeBody = z.strictObject({ liked: z.boolean() });
+export type CommentLikeBody = z.infer<typeof commentLikeBody>;
+
 /** `POST /seller/stories` (14B): 1–10, all or none. */
 export const postStoriesBody = z.strictObject({
   stories: z
@@ -57,8 +65,16 @@ export const highlightPatchBody = z
   .strictObject({
     title: title.optional(),
     storyIds: z.array(objectId).max(100).optional(),
+    /** One of its stories; `null` goes back to the first. */
+    coverId: objectId.nullable().optional(),
   })
-  .refine((b) => b.title !== undefined || b.storyIds !== undefined, {
-    message: "Send a title or the stories",
-  });
+  .refine(
+    (b) =>
+      b.title !== undefined ||
+      b.storyIds !== undefined ||
+      b.coverId !== undefined,
+    {
+      message: "Send a title or the stories",
+    },
+  );
 export type HighlightPatchBody = z.infer<typeof highlightPatchBody>;
