@@ -10,7 +10,7 @@ import { useLocale } from "next-intl";
 import { useEffect } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
-import { api, readCookie } from "~/lib/api-client";
+import { api, ApiError, readCookie } from "~/lib/api-client";
 import { localStore } from "~/lib/local-store";
 import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
@@ -76,6 +76,24 @@ export function useStoreHighlights(slug: string) {
 export function useCanPost() {
   const { data: me } = useMe();
   return !!me && (!!me.storeId || me.role === "admin");
+}
+
+const GONE = "vendora:story-gone";
+
+/** Whether a story request failed because the story is gone (past its time,
+ * deleted, or a demo reset while the page stayed open). If so the open viewer
+ * closes and the rows ask again (owner, 2026-12-30). */
+export function storyGone(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 404) return false;
+  window.dispatchEvent(new Event(GONE));
+  return true;
+}
+
+export function useStoryGone(handler: () => void) {
+  useEffect(() => {
+    window.addEventListener(GONE, handler);
+    return () => window.removeEventListener(GONE, handler);
+  }, [handler]);
 }
 
 /** "1" when this browser's last known profile could post stories. */
@@ -174,7 +192,7 @@ export function useMarkSeen() {
     client.setQueryData<MyStories>(key, (mine) =>
       mine ? { ...mine, seen: [id, ...mine.seen] } : mine,
     );
-    void api.post(`/stories/${id}/view`).catch(() => undefined);
+    void api.post(`/stories/${id}/view`).catch(storyGone);
   };
 }
 
@@ -182,7 +200,7 @@ export function useMarkSeen() {
 export function recordShopClick(id: string) {
   if (idsOf(clickedStore.read()).includes(id)) return;
   remember(clickedStore, id);
-  void api.post(`/stories/${id}/click`).catch(() => undefined);
+  void api.post(`/stories/${id}/click`).catch(storyGone);
 }
 
 /** A like shows at once and is taken back if it fails. */
@@ -205,7 +223,10 @@ export function useStoryLike() {
       }));
       return { before };
     },
-    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onError: (error, _v, context) => {
+      client.setQueryData(key, context?.before);
+      storyGone(error);
+    },
     onSettled: () => client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
   });
 }
@@ -214,10 +235,15 @@ export function useStoryComments(id: string, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: storyKeys.comments(id),
     queryFn: ({ pageParam, signal }) =>
-      api.list<StoryComment, { nextCursor: string | null }>(
-        `/stories/${id}/comments${pageParam ? `?cursor=${pageParam}` : ""}`,
-        { signal },
-      ),
+      api
+        .list<StoryComment, { nextCursor: string | null }>(
+          `/stories/${id}/comments${pageParam ? `?cursor=${pageParam}` : ""}`,
+          { signal },
+        )
+        .catch((error: unknown) => {
+          storyGone(error);
+          throw error;
+        }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.nextCursor,
     enabled,

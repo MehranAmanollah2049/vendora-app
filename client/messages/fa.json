@@ -4083,6 +4083,7 @@
       "fileFailed": "{name}، بارگذاری نشد",
       "remove": "برداشتن {name}"
     },
-    "coverImage": "تصویر کاور"
+    "coverImage": "تصویر کاور",
+    "storyGone": "این استوری دیگر در دسترس نیست"
   }
 }

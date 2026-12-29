@@ -4083,6 +4083,7 @@
       "fileFailed": "{name}، بار نەکرا",
       "remove": "لابردنی {name}"
     },
-    "coverImage": "وێنەی بەرگ"
+    "coverImage": "وێنەی بەرگ",
+    "storyGone": "ئەم ستۆرییە چیتر بەردەست نییە"
   }
 }

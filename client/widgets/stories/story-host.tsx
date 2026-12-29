@@ -2,11 +2,17 @@
 
 import { useQueryState } from "nuqs";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useHydrated } from "~/hooks/use-hydrated";
+import { useT } from "~/i18n/use-t";
 import { resumeAt } from "~/modules/stories/order";
 import { preloadStory } from "~/modules/stories/preload";
-import { useMyStories } from "~/modules/stories/queries";
+import {
+  useMyStories,
+  useRefreshStories,
+  useStoryGone,
+} from "~/modules/stories/queries";
 import type { StoryRing } from "~/modules/stories/types";
 
 import { StoryViewer } from "./story-viewer";
@@ -55,6 +61,16 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
 
   const sequence = order ?? rings ?? [];
   const start = slug ? sequence.findIndex((r) => keyOf(r) === slug) : -1;
+  // A story the open viewer shows is gone (e.g. a demo reset while the page
+  // stayed open): the rows ask again, and the viewer closes with a note.
+  const t = useT("stories");
+  const refresh = useRefreshStories();
+  useStoryGone(() => {
+    void refresh();
+    if (start === -1) return;
+    close();
+    toast.error(t("storyGone"));
+  });
   const viewer =
     start === -1 || !hydrated ? null : (
       <StoryViewer
