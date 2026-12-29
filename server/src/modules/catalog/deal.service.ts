@@ -5,8 +5,9 @@ import { Offer, SALE_PERCENT, withAvailable } from "./offer.model.js";
 import { productCards } from "./product-card.service.js";
 import type { DealOffer, PublicDealCard } from "./product-card.types.js";
 
-/** A sale that ends within this is a flash deal. */
-export const DEAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+/** A sale that ends within this is a flash deal: its countdown stays in
+ * small hours, never "130:00:00" (owner, 2026-12-29). */
+export const DEAL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Starts the repeating sales that ended again, so the demo shop never runs
  * out of deals (owner, 2026-12-20). Whole windows are added to the old end: the
@@ -58,7 +59,7 @@ export const soldPercent = (sold: number, stock: number) =>
   Math.floor((100 * sold) / (sold + stock));
 
 /** The flash deals (PRD §12.11): offers in stock on a sale that ends within
- * 7 days, the biggest discount first; one per product. */
+ * 24 hours, the biggest discount first; one per product. */
 export async function dealOffers(now: Date): Promise<DealOffer[]> {
   await renewSales(now);
   return Offer.aggregate<DealOffer>([

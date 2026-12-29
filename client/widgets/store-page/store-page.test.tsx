@@ -23,6 +23,11 @@ vi.mock("~/i18n/navigation", () => ({
   usePathname: () => "/stores/techhub",
 }));
 vi.mock("next/image", () => ({ default: () => null }));
+vi.mock("~/widgets/stories/store-stories", () => ({
+  StoreStoryLogo: ({ logo }: { logo: (size: number) => React.ReactNode }) =>
+    logo(112),
+  HighlightsRow: () => null,
+}));
 vi.mock("~/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: number }) => value,
 }));

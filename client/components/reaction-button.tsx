@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  FavouriteIcon,
-  ThumbsDownIcon,
-  ThumbsUpIcon,
-} from "@hugeicons/core-free-icons";
+import { ThumbsDownIcon, ThumbsUpIcon } from "@hugeicons/core-free-icons";
 import {
   useState,
   type ComponentProps,
@@ -12,12 +8,14 @@ import {
   type ReactNode,
 } from "react";
 
+import { cn } from "~/lib/utils";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
+import { HeartIcon } from "~/ui/heart";
 
 // The tone is a CSS var so the fill, glow and particles share it.
 const KINDS = {
-  save: { icon: FavouriteIcon, tone: "var(--color-brand)", tilt: "0deg" },
+  save: { icon: HeartIcon, tone: "var(--color-brand)", tilt: "0deg" },
   like: { icon: ThumbsUpIcon, tone: "var(--color-like)", tilt: "-8deg" },
   dislike: { icon: ThumbsDownIcon, tone: "var(--color-link)", tilt: "8deg" },
 };
@@ -62,19 +60,22 @@ type ReactionButtonProps = ComponentProps<typeof Button> & {
 };
 
 /**
- * Save heart, like and dislike (PRD §4.6, §12.4). It only shows `on`: when
- * that turns true the fill eases in, the icon pops softly (thumbs tilt),
- * a faint glow blooms and small copies of the icon burst out (`.reaction-*` in
+ * The animated icon of a reaction (PRD §4.6, §12.4). It only shows `on`: when
+ * that turns true the fill eases in, the icon pops softly (thumbs tilt), a
+ * faint glow blooms and small copies of the icon burst out (`.reaction-*` in
  * globals.css). Turning false shrinks the fill with no burst. Mounting
- * already on (a saved product) does not animate.
+ * already on (a saved product) does not animate. `ReactionButton` wraps it;
+ * the story viewer puts it in its own round button.
  */
-export function ReactionButton({
+export function ReactionIcon({
   kind,
   on,
-  label,
-  children,
-  ...props
-}: ReactionButtonProps) {
+  size = 20,
+}: {
+  kind: keyof typeof KINDS;
+  on: boolean;
+  size?: number;
+}) {
   const { icon, tone, tilt } = KINDS[kind];
   const [prev, setPrev] = useState(on);
   const [burst, setBurst] = useState(0);
@@ -83,46 +84,79 @@ export function ReactionButton({
     if (on) setBurst((n) => n + 1);
   }
   const bursting = burst > 0 && on;
+  return (
+    // New key per burst, so the pop and the particles replay.
+    <span
+      key={burst}
+      data-on={on}
+      data-burst={bursting}
+      style={
+        {
+          "--tone": tone,
+          "--tilt": tilt,
+          width: size,
+          height: size,
+        } as CSSProperties
+      }
+      className="reaction relative grid place-items-center"
+    >
+      <Icon icon={icon} size={size} className="col-start-1 row-start-1" />
+      {/* The heart's shine (its second path) turns white on its fill. */}
+      <Icon
+        icon={icon}
+        size={size}
+        className={cn(
+          "reaction-fill col-start-1 row-start-1",
+          kind === "save"
+            ? "[&_path:first-child]:fill-current [&_path:nth-child(2)]:stroke-white"
+            : "[&_path]:fill-current",
+        )}
+      />
+      {bursting && (
+        <span aria-hidden className="contents">
+          <span className="reaction-glow" />
+          {particles(burst).map((p, i) => (
+            <span
+              key={i}
+              className="reaction-particle"
+              style={
+                {
+                  "--x": `${p.x}px`,
+                  "--y": `${p.y}px`,
+                  "--s": `${p.size}px`,
+                  "--r": `${p.spin}deg`,
+                  "--d": `${p.duration}s`,
+                  "--w": `${p.delay}s`,
+                } as CSSProperties
+              }
+            >
+              <Icon
+                icon={icon}
+                className={
+                  kind === "save"
+                    ? "[&_path:first-child]:fill-current [&_path:nth-child(2)]:hidden"
+                    : "[&_path]:fill-current"
+                }
+              />
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
 
+/** Save heart, like and dislike as an icon button. */
+export function ReactionButton({
+  kind,
+  on,
+  label,
+  children,
+  ...props
+}: ReactionButtonProps) {
   return (
     <Button variant="icon" aria-label={label} aria-pressed={on} {...props}>
-      {/* New key per burst, so the pop and the particles replay. */}
-      <span
-        key={burst}
-        data-on={on}
-        data-burst={bursting}
-        style={{ "--tone": tone, "--tilt": tilt } as CSSProperties}
-        className="reaction relative grid size-5 place-items-center"
-      >
-        <Icon icon={icon} className="col-start-1 row-start-1" />
-        <Icon
-          icon={icon}
-          className="reaction-fill col-start-1 row-start-1 [&_path]:fill-current"
-        />
-        {bursting && (
-          <span aria-hidden className="contents">
-            <span className="reaction-glow" />
-            {particles(burst).map((p, i) => (
-              <span
-                key={i}
-                className="reaction-particle"
-                style={
-                  {
-                    "--x": `${p.x}px`,
-                    "--y": `${p.y}px`,
-                    "--s": `${p.size}px`,
-                    "--r": `${p.spin}deg`,
-                    "--d": `${p.duration}s`,
-                    "--w": `${p.delay}s`,
-                  } as CSSProperties
-                }
-              >
-                <Icon icon={icon} className="[&_path]:fill-current" />
-              </span>
-            ))}
-          </span>
-        )}
-      </span>
+      <ReactionIcon kind={kind} on={on} />
       {children}
     </Button>
   );

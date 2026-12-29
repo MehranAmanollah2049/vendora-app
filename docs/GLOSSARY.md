@@ -98,6 +98,14 @@ _Avoid_: Post, status, reel
 A named set of a **Store**'s **Stories** kept on its store page after their 24 hours.
 _Avoid_: Album, saved stories
 
+**Drawn story**:
+A **Story** about one product, drawn from its cut-out photo, title and price in a style (spotlight, deal, fresh, pick, few) instead of an uploaded photo. The demo seed and the **Story generator** write them.
+_Avoid_: Template, auto story
+
+**Story generator**:
+The job that writes a batch of **Drawn stories** for random **Stores** every 36 hours, so the home row stays alive without real **Sellers**.
+_Avoid_: Bot, story cron
+
 ### Buying
 
 **Cart**:

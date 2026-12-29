@@ -1,0 +1,313 @@
+import {
+  hashKey,
+  type QueryKey,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useLocale } from "next-intl";
+
+import { useHydrated } from "~/hooks/use-hydrated";
+import { api, readCookie } from "~/lib/api-client";
+import { localStore } from "~/lib/local-store";
+import { PERSONAL } from "~/lib/query-client";
+import { useMe } from "~/modules/auth/queries";
+
+import { storyKeys } from "./keys";
+import type {
+  Highlight,
+  MyStories,
+  NewStory,
+  OwnHighlight,
+  OwnStory,
+  StoryComment,
+  StoryRing,
+  StoryViewer,
+} from "./types";
+
+const isMember = () => readCookie("csrf_token") !== undefined;
+
+/** Signing in or out drops the cached rows to ask again (`switchUser`): the
+ * old answer stays meanwhile, so a row never closes and reopens (owner,
+ * 2026-12-29). Only for the same query: another store's never shows. */
+const keepWhileRefetching =
+  (key: QueryKey) =>
+  <T>(previous: T | undefined, query?: { queryHash: string }) =>
+    query?.queryHash === hashKey(key) ? previous : undefined;
+
+/** The home row (PRD §4.26). */
+export function useStoryFeed() {
+  const queryKey = storyKeys.feed(useLocale());
+  return useQuery({
+    queryKey,
+    placeholderData: keepWhileRefetching(queryKey),
+    queryFn: ({ signal }) => api.get<StoryRing[]>("/stories", { signal }),
+    staleTime: 60_000,
+  });
+}
+
+/** One store's live stories (the store pages). */
+export function useStoreStories(slug: string) {
+  const queryKey = storyKeys.store(useLocale(), slug);
+  return useQuery({
+    queryKey,
+    placeholderData: keepWhileRefetching(queryKey),
+    queryFn: ({ signal }) =>
+      api.get<StoryRing>(`/stores/${slug}/stories`, { signal }),
+    staleTime: 60_000,
+  });
+}
+
+export function useStoreHighlights(slug: string) {
+  const queryKey = storyKeys.highlights(useLocale(), slug);
+  return useQuery({
+    queryKey,
+    placeholderData: keepWhileRefetching(queryKey),
+    queryFn: ({ signal }) =>
+      api.get<Highlight[]>(`/stores/${slug}/highlights`, { signal }),
+    staleTime: 60_000,
+  });
+}
+
+/** Whether the signed-in person posts stories: a seller, or an admin for
+ * Vendora (D26). */
+export function useCanPost() {
+  const { data: me } = useMe();
+  return !!me && (!!me.storeId || me.role === "admin");
+}
+
+/** The store's own live stories with their counts. */
+export function useOwnStories() {
+  return useQuery({
+    queryKey: storyKeys.own(useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<StoryRing<OwnStory>>("/seller/stories", { signal }),
+    enabled: useCanPost(),
+    meta: PERSONAL,
+  });
+}
+
+export function useOwnHighlights(enabled: boolean) {
+  return useQuery({
+    queryKey: storyKeys.ownHighlights(),
+    queryFn: ({ signal }) =>
+      api.get<OwnHighlight[]>("/seller/highlights", { signal }),
+    enabled,
+    meta: PERSONAL,
+  });
+}
+
+// What this browser has watched and pressed Shop on: guests' only record of
+// seen stories, and the once-per-browser Shop count (PRD §3.24).
+const seenStore = localStore("vendora:stories-seen");
+const clickedStore = localStore("vendora:stories-clicked");
+// Comments this browser liked, and its own id: guests like by device.
+// shortcut: a member's likes show only on the browser they liked from; add
+// `liked` to GET /me/stories if they should follow the account.
+const commentLikesStore = localStore("vendora:comment-likes");
+const deviceStore = localStore("vendora:device");
+const KEPT = 500;
+const idsOf = (text: string | null) => {
+  try {
+    const list: unknown = JSON.parse(text ?? "[]");
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+const remember = (store: ReturnType<typeof localStore>, id: string) => {
+  const ids = idsOf(store.read());
+  if (!ids.includes(id))
+    store.write(JSON.stringify([id, ...ids].slice(0, KEPT)));
+};
+
+/** The person's watched and liked stories: a signed-in person's from their
+ * account only (owner, 2026-12-29), a guest's from this browser. `ready`
+ * once known (the page ran, the session and its list came), so a row sorted
+ * by them never re-sorts (owner). */
+export function useMyStories(): MyStories & { ready: boolean } {
+  const local = seenStore.useValue((text) => text ?? "[]");
+  const hydrated = useHydrated();
+  const me = useMe();
+  // From the session cookie, so the list is asked for alongside /me, not after.
+  const member = hydrated && isMember();
+  const { data, isPending } = useQuery({
+    queryKey: storyKeys.mine(),
+    queryFn: ({ signal }) => api.get<MyStories>("/me/stories", { signal }),
+    enabled: member,
+    meta: PERSONAL,
+  });
+  return {
+    seen: member ? (data?.seen ?? []) : idsOf(local),
+    liked: data?.liked ?? [],
+    ready: hydrated && !me.isPending && (!member || !isPending),
+  };
+}
+
+/** Marks a story watched: on the person's account (their list updates at
+ * once), or in this browser for a guest. */
+export function useMarkSeen() {
+  const client = useQueryClient();
+  return (id: string) => {
+    if (!isMember()) {
+      remember(seenStore, id);
+      return;
+    }
+    const key = storyKeys.mine();
+    if (client.getQueryData<MyStories>(key)?.seen.includes(id)) return;
+    client.setQueryData<MyStories>(key, (mine) =>
+      mine ? { ...mine, seen: [id, ...mine.seen] } : mine,
+    );
+    void api.post(`/stories/${id}/view`).catch(() => undefined);
+  };
+}
+
+/** Counts a Shop press, once per story in this browser. */
+export function recordShopClick(id: string) {
+  if (idsOf(clickedStore.read()).includes(id)) return;
+  remember(clickedStore, id);
+  void api.post(`/stories/${id}/click`).catch(() => undefined);
+}
+
+/** A like shows at once and is taken back if it fails. */
+export function useStoryLike() {
+  const client = useQueryClient();
+  const key = storyKeys.mine();
+  return useMutation({
+    mutationFn: ({ id, liked }: { id: string; liked: boolean }) =>
+      liked
+        ? api.put(`/stories/${id}/like`)
+        : api.delete(`/stories/${id}/like`),
+    onMutate: async ({ id, liked }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<MyStories>(key);
+      client.setQueryData<MyStories>(key, (old) => ({
+        seen: old?.seen ?? [],
+        liked: liked
+          ? [id, ...(old?.liked ?? [])]
+          : (old?.liked ?? []).filter((x) => x !== id),
+      }));
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
+  });
+}
+
+export function useStoryComments(id: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: storyKeys.comments(id),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<StoryComment, { nextCursor: string | null }>(
+        `/stories/${id}/comments${pageParam ? `?cursor=${pageParam}` : ""}`,
+        { signal },
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.meta.nextCursor,
+    enabled,
+  });
+}
+
+export function useStoryViewers(id: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: storyKeys.viewers(id),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<StoryViewer, { nextCursor: string | null }>(
+        `/seller/stories/${id}/viewers${pageParam ? `?cursor=${pageParam}` : ""}`,
+        { signal },
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.meta.nextCursor,
+    enabled,
+    meta: PERSONAL,
+  });
+}
+
+/** After anything that changes what the rows show. */
+export function useRefreshStories() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: storyKeys.all });
+}
+
+export function usePostComment(id: string) {
+  const refresh = useRefreshStories();
+  return useMutation({
+    mutationFn: (comment: { body: string; parentId?: string }) =>
+      api.post<StoryComment>(`/stories/${id}/comments`, comment),
+    onSuccess: () => void refresh(),
+  });
+}
+
+/** This browser's id, made on first use. */
+function deviceId(): string {
+  const known = deviceStore.read();
+  if (known) return known;
+  const made = crypto.randomUUID();
+  deviceStore.write(made);
+  return made;
+}
+
+/** The comments this browser liked. */
+export function useLikedComments(): string[] {
+  return idsOf(commentLikesStore.useValue((text) => text ?? "[]"));
+}
+
+/** Likes or unlikes a comment, guests too; resolves to the new count. */
+export async function likeComment(id: string, liked: boolean) {
+  const ids = idsOf(commentLikesStore.read());
+  commentLikesStore.write(
+    JSON.stringify(
+      liked
+        ? [id, ...ids.filter((x) => x !== id)].slice(0, KEPT)
+        : ids.filter((x) => x !== id),
+    ),
+  );
+  const { likeCount } = await api.post<{ likeCount: number }>(
+    `/stories/comments/${id}/like`,
+    { liked },
+    { headers: { "X-Device-Id": deviceId() } },
+  );
+  return likeCount;
+}
+
+export const editComment = (id: string, body: string) =>
+  api.patch<StoryComment>(`/stories/comments/${id}`, { body });
+
+export const deleteComment = (id: string) =>
+  api.delete(`/stories/comments/${id}`);
+export const restoreComment = (id: string) =>
+  api.post(`/stories/comments/${id}/restore`);
+export const deleteStory = (id: string) => api.delete(`/seller/stories/${id}`);
+export const postStories = (stories: NewStory[]) =>
+  api.post<OwnStory[]>("/seller/stories", { stories });
+
+export const createHighlight = (title: string, storyIds: string[]) =>
+  api.post<OwnHighlight>("/seller/highlights", { title, storyIds });
+/** A picked cover file is uploaded first, as a store logo is. */
+export const updateHighlight = async (
+  id: string,
+  {
+    coverFile,
+    ...patch
+  }: {
+    title?: string;
+    storyIds?: string[];
+    coverId?: string | null;
+    coverImage?: string | null;
+    coverFile?: File;
+  },
+) =>
+  api.patch<OwnHighlight>(`/seller/highlights/${id}`, {
+    ...patch,
+    ...(coverFile && {
+      coverImage: (
+        await api.upload<{ url: string }>(
+          "/uploads/images?kind=logo",
+          coverFile,
+        )
+      ).url,
+    }),
+  });
+export const deleteHighlight = (id: string) =>
+  api.delete(`/seller/highlights/${id}`);

@@ -3,6 +3,7 @@
 import Image from "next/image";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { compact } from "~/lib/numbers";
 import { SliderSection } from "~/components/slider";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
@@ -62,7 +63,12 @@ export function CategoryStrip({
               <span>
                 {t.rich("products", {
                   count: productCount,
-                  n: () => <AnimatedNumber value={productCount} />,
+                  n: () => (
+                    <AnimatedNumber
+                      value={productCount}
+                      options={compact(productCount, 1000)}
+                    />
+                  ),
                 })}
               </span>
             </span>

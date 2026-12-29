@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { readCookie } from "~/lib/api-client";
+import { forgetCookies, readCookie } from "~/lib/api-client";
 
 /** The place picked in "Deliver to", remembered on this device: a guest's
  * city id, and a signed-in person's address id. */
@@ -26,5 +26,6 @@ export function useChosenPlace(cookie: PlaceCookie): string | null | undefined {
 
 export function choosePlace(cookie: PlaceCookie, id: string) {
   document.cookie = `${cookie}=${encodeURIComponent(id)}; path=/; max-age=${YEAR_SECONDS}; samesite=lax`;
+  forgetCookies();
   listeners.forEach((listener) => listener());
 }

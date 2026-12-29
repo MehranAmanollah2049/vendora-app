@@ -4,6 +4,7 @@ import { ArrowRight01Icon, FlashIcon } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { compact } from "~/lib/numbers";
 import { Breadcrumb } from "~/components/breadcrumb";
 import { SeeAll } from "~/components/slider";
 import { Link } from "~/i18n/navigation";
@@ -186,7 +187,12 @@ function Content({ category }: { category: TopCategory }) {
           <span>
             {t.rich("allProducts", {
               count: productCount,
-              n: () => <AnimatedNumber value={productCount} />,
+              n: () => (
+                <AnimatedNumber
+                  value={productCount}
+                  options={compact(productCount, 1000)}
+                />
+              ),
             })}
           </span>
           <Icon

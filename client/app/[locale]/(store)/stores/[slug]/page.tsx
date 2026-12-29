@@ -7,6 +7,7 @@ import type { Locale } from "~/i18n/routing";
 import { fetchPublic } from "~/lib/api-server";
 import { isSlug, listOf, listParsers } from "~/modules/products/params";
 import { prefetchProducts } from "~/modules/products/prefetch";
+import { prefetchStories } from "~/modules/stories/prefetch";
 import type { StoreDetail } from "~/modules/stores/types";
 import { ProductsView } from "~/views/products/products-view";
 
@@ -24,15 +25,18 @@ export default async function StorePage({
     ...listOf(await loadParams(searchParams), { seller: [] }),
     store: slug,
   };
-  const [store, { state }] = await Promise.all([
+  const [store, { state }, stories] = await Promise.all([
     fetchPublic<StoreDetail>(`/stores/${slug}`, locale),
     prefetchProducts(list, locale),
+    prefetchStories(locale, slug),
   ]);
   // The error page offers to try again.
   if (!store) throw new Error("The store couldn't be loaded");
   return (
     <HydrationBoundary state={state}>
-      <ProductsView store={store} />
+      <HydrationBoundary state={stories}>
+        <ProductsView store={store} />
+      </HydrationBoundary>
     </HydrationBoundary>
   );
 }

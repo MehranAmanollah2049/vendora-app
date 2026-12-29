@@ -43,7 +43,7 @@ Every task lists:
 | 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Done (one PR)             |
 | 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A     | Done                      |
 | 13  | [Deploy](13-deploy/task.md)                          | 13A–13D | In progress (13C.2, 13D)  |
-| 14  | [Stories](14-stories/task.md)                        | 14A–14D | Not started               |
+| 14  | [Stories](14-stories/task.md)                        | 14A–14E | In progress (14A.5b, ops) |
 
 Status values: `Not started` · `In progress (task X)` · `Done`.
 

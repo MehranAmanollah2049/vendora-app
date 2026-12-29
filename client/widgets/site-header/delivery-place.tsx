@@ -311,10 +311,10 @@ function PlaceOption({
         checked={checked}
         onChange={onPick}
         onKeyDown={(event) => event.key === "Enter" && finish()}
-        className="sr-only"
+        className="peer sr-only"
       />
       {icon && (
-        <span className="bg-muted group-has-checked/place:bg-foreground group-has-checked/place:text-background grid size-10 shrink-0 place-items-center rounded-full transition-colors duration-200">
+        <span className="bg-muted peer-checked:bg-foreground peer-checked:text-background grid size-10 shrink-0 place-items-center rounded-full transition-colors duration-200">
           <Icon icon={icon} />
         </span>
       )}
@@ -337,7 +337,7 @@ function PlaceOption({
       </span>
       <span
         aria-hidden
-        className="border-faint/50 group-has-checked/place:border-foreground size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/place:border-[6px]"
+        className="border-faint/50 peer-checked:border-foreground size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 peer-checked:border-[6px]"
       />
     </label>
   );

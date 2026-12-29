@@ -8,6 +8,7 @@ import {
   IMAGE_CONTENT_TYPE,
   toAvatarImage,
   toBannerImage,
+  toStoryImage,
   toProductImage,
 } from "../uploads/image.js";
 import {
@@ -20,6 +21,9 @@ import {
   securityOf,
   type Provider,
 } from "./account.service.js";
+import { storeOf } from "../seller/seller.guard.js";
+import { requireStoryStore } from "../stories/story.guard.js";
+import { recordStoryUpload } from "../stories/story-upload.js";
 import { clearAuthCookies } from "./auth.cookies.js";
 import type {
   ChangeEmailBody,
@@ -107,19 +111,22 @@ export const uploadImageController: RequestHandler = async (req, res) => {
     ? toProductImage(file)
     : kind === "banner"
       ? toBannerImage(file)
-      : toAvatarImage(file));
-  const { url } = await storage().put(
-    `${crypto.randomUUID()}.webp`,
-    webp,
-    IMAGE_CONTENT_TYPE,
-  );
+      : kind === "story"
+        ? toStoryImage(file)
+        : toAvatarImage(file));
+  const key = `${crypto.randomUUID()}.webp`;
+  // A story may use only its own store's uploads (14B).
+  if (kind === "story") await recordStoryUpload(key, storeOf(req));
+  const { url } = await storage().put(key, webp, IMAGE_CONTENT_TYPE);
   res.status(201).json({ data: { url } });
 };
 
 /** Product photos and store logos are for sellers and admins (PRD §7.3);
  * checked before the file is read. */
-export const uploadKindGuard: RequestHandler = (req, _res, next) => {
+export const uploadKindGuard: RequestHandler = (req, res, next) => {
   const { kind } = req.query as unknown as UploadImageQuery;
+  // Story photos: a seller's store, or Vendora for an admin.
+  if (kind === "story") return requireStoryStore(req, res, next);
   const { user } = authOf(req);
   if (kind !== "avatar" && !user.storeId && user.role !== "admin") {
     throw new ForbiddenError();

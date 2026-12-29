@@ -24,14 +24,22 @@ import { StoreLogo } from "./store-logo";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 /** The one store card (PRD §12.10): home slider and stores index. */
-export function StoreCard({ store }: { store: StoreCardData }) {
+export function StoreCard({
+  store,
+  logo,
+}: {
+  store: StoreCardData;
+  /** In place of the plain logo: one that opens the store's stories. */
+  logo?: (plain: ReactNode) => ReactNode;
+}) {
   const t = useT("store");
   const { name, rating, salesCount, productCount } = store;
   const href = `/stores/${store.slug}`;
+  const plainLogo = <StoreLogo store={store} size={52} />;
   return (
     <article className="border-border bg-background hover:border-badge-border flex h-full flex-col gap-3.5 rounded-2xl border p-4 transition-[border-color,box-shadow] duration-250 hover:shadow-[0_6px_18px_-8px_rgb(15_16_18/0.12)] motion-reduce:transition-none">
       <div className="flex min-w-0 items-center gap-3">
-        <StoreLogo store={store} size={52} />
+        {logo ? logo(plainLogo) : plainLogo}
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <div className="flex min-w-0 items-center gap-1.5">
             <h3 className="min-w-0 truncate text-[15px] leading-normal font-bold">

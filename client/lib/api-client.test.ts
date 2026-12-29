@@ -278,6 +278,9 @@ const noContent = () => new Response(null, { status: 204 });
 const urls = () => calls.map((c) => c.url);
 
 describe("refresh on TOKEN_EXPIRED", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/account/orders"));
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
   it("refreshes, then retries the request once", async () => {
     responses.push(expired(), noContent(), json(200, { data: { id: "1" } }));
     await expect(api.get("/me")).resolves.toEqual({ id: "1" });
@@ -362,6 +365,16 @@ describe("refresh on TOKEN_EXPIRED", () => {
 });
 
 describe("signed out", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/fa/account/orders"));
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("stays on a store page when a read finds the session over", async () => {
+    window.history.replaceState(null, "", "/stores/techhub");
+    responses.push(revoked());
+    await expect(api.get("/me/stories")).rejects.toBeInstanceOf(ApiError);
+    expect(session.onSignedOut).not.toHaveBeenCalled();
+  });
+
   it.each(["UNAUTHENTICATED", "SESSION_REVOKED"])(
     "hands over to onSignedOut on 401 %s, without a refresh",
     async (code) => {

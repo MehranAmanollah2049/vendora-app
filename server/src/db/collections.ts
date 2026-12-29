@@ -7,6 +7,8 @@ export const RUNTIME_COLLECTIONS = {
   carts: "carts",
   webhookEvents: "webhookevents",
   geoCache: "geocache",
+  // The story generator's claimed 36-hour slots.
+  storyBatches: "storybatches",
   // Made by people in Profile, never by the seed (a seed reset ends them).
   passkeys: "passkeys",
   webauthnChallenges: "webauthnchallenges",

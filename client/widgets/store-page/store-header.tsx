@@ -4,7 +4,6 @@ import {
   ArrowTurnBackwardIcon,
   Calendar03Icon,
   DeliveryTruck01Icon,
-  FavouriteIcon,
   Location01Icon,
   PackageIcon,
   ShoppingBag01Icon,
@@ -32,9 +31,11 @@ import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/ui/tabs";
+import { HighlightsRow, StoreStoryLogo } from "~/widgets/stories/store-stories";
 
 import { StoreReviews } from "./store-reviews";
 import { useStoreTab, type StoreTab } from "./use-store-tab";
+import { HeartIcon } from "~/ui/heart";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 const FRAME = "flex flex-col gap-3.5 md:gap-6";
@@ -83,12 +84,10 @@ export function StoreHeader({ store }: { store: StoreDetail }) {
       <div className="flex items-center gap-3.5 max-md:flex-wrap md:gap-6">
         {/* Both sizes are in the page; CSS shows one. */}
         <span className={LOGO}>
-          <span className="md:hidden">
-            <StoreLogo store={store} size={72} />
-          </span>
-          <span className="max-md:hidden">
-            <StoreLogo store={store} size={112} />
-          </span>
+          <StoreStoryLogo
+            store={store}
+            logo={(size) => <StoreLogo store={store} size={size} />}
+          />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2.5">
           <div className="flex flex-wrap items-center gap-2 md:gap-2.5">
@@ -124,6 +123,7 @@ export function StoreHeader({ store }: { store: StoreDetail }) {
       </div>
       {description && <About className="md:hidden">{description}</About>}
       <Actions store={store} className="md:hidden" />
+      <HighlightsRow store={store} />
       <Facts store={store} />
       <TabsList
         aria-label={t("store.sections")}
@@ -209,7 +209,12 @@ function Facts({ store }: { store: StoreDetail }) {
                 {" · "}
                 {t.rich("ratings", {
                   count: rating.count,
-                  n: () => <AnimatedNumber value={rating.count} />,
+                  n: () => (
+                    <AnimatedNumber
+                      value={rating.count}
+                      options={compact(rating.count, 1000)}
+                    />
+                  ),
                 })}
               </>
             ) : (
@@ -247,9 +252,12 @@ function Facts({ store }: { store: StoreDetail }) {
         />
       </Fact>
       <Fact icon={PackageIcon} label={t("products")} note={t("forSale")}>
-        <AnimatedNumber value={store.productCount} />
+        <AnimatedNumber
+          value={store.productCount}
+          options={compact(store.productCount, 1000)}
+        />
       </Fact>
-      <Fact icon={FavouriteIcon} label={t("likes")} note={t("likesNote")}>
+      <Fact icon={HeartIcon} label={t("likes")} note={t("likesNote")}>
         <RollingText text={formatNumber(likes, locale)} />
       </Fact>
       <Fact

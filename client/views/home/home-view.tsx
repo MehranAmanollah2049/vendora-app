@@ -21,6 +21,7 @@ import { RecentlyViewed } from "~/widgets/home/recently-viewed";
 import { ShippingCard, WalletCard } from "~/widgets/home/side-cards";
 import { HomeTopBar } from "~/widgets/phone-bars/home-top-bar";
 import { PhoneFooter } from "~/widgets/site-footer/site-footer";
+import { StoriesRow } from "~/widgets/stories/stories-row";
 
 const SECTIONS = "flex flex-col gap-7 pt-4 md:gap-12 md:pt-6 md:pb-16";
 const TOP =
@@ -76,6 +77,8 @@ function Sections({ home }: { home: Home }) {
           <ShippingCard over={freeShippingOver} />
         </div>
       </div>
+      {/* Phones: right under the top bar (board `MobileHomeStories`). */}
+      <StoriesRow className="max-md:-order-1" />
       {brands.length > 0 && <BrandStrip brands={brands} />}
       {categories.length > 0 ? (
         <CategoryStrip categories={categories} />

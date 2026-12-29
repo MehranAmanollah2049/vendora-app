@@ -4,7 +4,7 @@
 // page's locale. Tokens live in httpOnly cookies this code never sees.
 import { hasLocale } from "next-intl";
 
-import { localePath, routing, type Locale } from "~/i18n/routing";
+import { localePath, routing, stripLocale, type Locale } from "~/i18n/routing";
 
 export const API_BASE = "/api/v1";
 const CSRF_COOKIE = "csrf_token";
@@ -66,6 +66,14 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
 
 /** The same, but only when read: saving one is a click. */
 const QUIET_READS = /^(\/addresses|\/products\/\w+\/reviews\/me)$/;
+
+/** Only panel pages send a read's 401 to sign-in: anywhere else (the store,
+ * a story) the page just turns into its guest version (owner, 2026-12-29). */
+const inPanel = () =>
+  typeof window !== "undefined" &&
+  /^\/(account|seller|admin|checkout)(\/|$)/.test(
+    stripLocale(window.location.pathname),
+  );
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -140,9 +148,23 @@ function toApiError(
   });
 }
 
+// `document.cookie` is slow to read, and query `enabled` checks and
+// snapshots read it on every render: one read per task (a story change made
+// hundreds, ~100ms). Cleared after the task, or by `forgetCookies`.
+let jar: string | null = null;
+
+/** After writing `document.cookie`: the next read sees it. */
+export function forgetCookies() {
+  jar = null;
+}
+
 export function readCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
-  for (const part of document.cookie.split(";")) {
+  if (jar === null) {
+    jar = document.cookie;
+    queueMicrotask(forgetCookies);
+  }
+  for (const part of jar.split(";")) {
     const [key, ...rest] = part.trim().split("=");
     if (key === name) return decodeURIComponent(rest.join("="));
   }
@@ -165,8 +187,9 @@ function fetchCsrfToken(): Promise<void> {
   return csrfRequest;
 }
 
-/** A product's view counter: guests count too. */
-const VIEWS = /^\/products\/\w+\/views$/;
+/** Public counters guests add to: product views and story Shop presses. */
+const VIEWS =
+  /^\/(products\/\w+\/views|stories\/\w+\/click|stories\/comments\/\w+\/like)$/;
 
 async function csrfHeader(
   method: Method,
@@ -400,7 +423,7 @@ async function request<T>(
   } catch (error) {
     const quiet =
       NO_SIGNED_OUT_HANDOVER.has(path) ||
-      (method === "GET" && QUIET_READS.test(path));
+      (method === "GET" && (QUIET_READS.test(path) || !inPanel()));
     if (isSignedOutError(error) && !quiet) {
       session.onSignedOut();
     }

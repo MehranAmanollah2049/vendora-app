@@ -1,86 +1,84 @@
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import type * as Motion from "motion/react";
+import { AnimatedNumber, travel, visualOrder } from "./animated-number";
 
-import { AnimatedNumber } from "./animated-number";
-
-const motion = vi.hoisted(() => ({ reduce: true, animate: vi.fn() }));
-vi.mock("motion/react", async (load) => ({
-  ...(await load<typeof Motion>()),
-  animate: motion.animate,
-  useReducedMotion: () => motion.reduce,
-}));
-
-beforeEach(() => {
-  motion.reduce = true;
-  motion.animate.mockReset().mockReturnValue({ stop() {} });
-});
-
-function renderIn(locale: string, ui: ReactNode) {
-  return render(
-    <NextIntlClientProvider locale={locale} messages={{}}>
-      {ui}
-    </NextIntlClientProvider>,
-  );
+const wrap = (locale: string, ui: ReactNode) => (
+  <NextIntlClientProvider locale={locale} messages={{}}>
+    {ui}
+  </NextIntlClientProvider>
+);
+/** What the counter shows: each column's landed digit, open columns only. */
+const landed = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLElement>("[aria-hidden] > span")]
+    .filter((column) => !column.hasAttribute("data-lead"))
+    .map((column) => {
+      const strip = column.querySelector<HTMLElement>("[data-strip]");
+      if (!strip) return column.textContent;
+      const y = Number(/-?[\d.]+/.exec(strip.style.transform || "0")![0]);
+      return strip.textContent!.split("\n")[Math.round((-y * 11) / 100)];
+    })
+    .join("");
+/** A page that opened a while ago: numbers land at once. */
+function settled(path: string) {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+  window.history.replaceState(null, "", path);
+  render(wrap("en", <AnimatedNumber value={0} />));
+  clock.mockReturnValue(5000);
+  return clock;
 }
 
 describe("AnimatedNumber", () => {
   it("lands on the value in the locale's digits", () => {
-    const { container } = renderIn("fa", <AnimatedNumber value={1250} />);
-    expect(container.querySelector("[aria-hidden]")).toHaveTextContent("۱٬۲۵۰");
+    const clock = settled("/digits");
+    const { container } = render(wrap("fa", <AnimatedNumber value={1250} />));
+    expect(landed(container)).toBe("۱٬۲۵۰");
     screen.getByText("۱٬۲۵۰", { selector: ".sr-only" });
+    clock.mockRestore();
   });
 
   it("formats cents as money and follows a new value", () => {
-    const { container, rerender } = renderIn(
-      "en",
-      <AnimatedNumber value={1250} money />,
+    const clock = settled("/money");
+    const { container, rerender } = render(
+      wrap("en", <AnimatedNumber value={1250} money />),
     );
-    const shown = () => container.querySelector("[aria-hidden]");
-    expect(shown()).toHaveTextContent("$12.50");
-    rerender(
-      <NextIntlClientProvider locale="en" messages={{}}>
-        <AnimatedNumber value={104900} money />
-      </NextIntlClientProvider>,
-    );
-    expect(shown()).toHaveTextContent("$1,049.00");
+    expect(landed(container)).toBe("$12.50");
+    rerender(wrap("en", <AnimatedNumber value={104900} money />));
+    expect(
+      screen.getByText("$1,049.00", { selector: ".sr-only" }),
+    ).toBeTruthy();
+    clock.mockRestore();
   });
 
-  it("counts up only while its page opens, in view or not", () => {
-    motion.reduce = false;
+  it("rolls each column its own short way, like a counter", () => {
+    // 0 → 1,049: the last digits spin one more turn, the first just rolls.
+    expect(travel(0, 9, 0, 1049)).toBe(19);
+    expect(travel(0, 0, 2, 1049)).toBe(10);
+    expect(travel(0, 1, 3, 1049)).toBe(1);
+    // 9 → 10 rolls on up; 10 → 9 rolls back down.
+    expect(travel(9, 0, 0, 1)).toBe(1);
+    expect(travel(0, 9, 0, -1)).toBe(-1);
+  });
+
+  it("lays right-to-left prices out as they read", () => {
+    expect(visualOrder("\u200f۱٬۰۴۹٫۰۰\u00a0US$")).toBe("US$\u00a0۱٬۰۴۹٫۰۰");
+    expect(visualOrder("\u200e$۱٬۰۴۹٫۰۰")).toBe("$۱٬۰۴۹٫۰۰");
+    expect(visualOrder("1,200%")).toBe("1,200%");
+  });
+
+  it("counts up from 0 only while its page opens", () => {
     const clock = vi.spyOn(performance, "now").mockReturnValue(5000);
-    const number = (
-      <NextIntlClientProvider locale="en" messages={{}}>
-        <AnimatedNumber value={7} />
-      </NextIntlClientProvider>
-    );
     window.history.replaceState(null, "", "/one");
-    render(number);
-    expect(motion.animate).toHaveBeenCalledWith(0, 7, expect.anything());
+    const opening = render(wrap("en", <AnimatedNumber value={1049} />));
+    // It starts on a lone 0: the columns before it have no width yet.
+    expect(landed(opening.container)).toBe("0");
 
     // Later on the same page, or back on it: the number is just there.
-    motion.animate.mockClear();
     clock.mockReturnValue(8000);
-    const { container, rerender } = render(number);
-    expect(motion.animate).not.toHaveBeenCalled();
-    expect(container.querySelector("[aria-hidden]")).toHaveTextContent("7");
-
-    // A change goes on from there, never from 0.
-    rerender(
-      <NextIntlClientProvider locale="en" messages={{}}>
-        <AnimatedNumber value={9} />
-      </NextIntlClientProvider>,
-    );
-    expect(motion.animate).toHaveBeenCalledWith(7, 9, expect.anything());
-
-    // Another page opens.
-    motion.animate.mockClear();
-    window.history.replaceState(null, "", "/two");
-    render(number);
-    expect(motion.animate).toHaveBeenCalledWith(0, 7, expect.anything());
+    const later = render(wrap("en", <AnimatedNumber value={1049} />));
+    expect(landed(later.container)).toBe("1,049");
     clock.mockRestore();
   });
 });

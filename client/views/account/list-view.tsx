@@ -4,7 +4,6 @@ import {
   ArrowDataTransferHorizontalIcon,
   ArrowLeft01Icon,
   Delete02Icon,
-  FavouriteIcon,
   PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -38,6 +37,7 @@ import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/ui/tooltip";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
+import { HeartIcon } from "~/ui/heart";
 
 const GRID =
   "bg-border mx-4 mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl p-px md:mx-0 md:mt-5 md:grid-cols-4 md:rounded-2xl";
@@ -126,7 +126,7 @@ export function ListView({ id }: { id: string }) {
         {state === "loading" && <ItemsSkeleton />}
         {state === "error" && (
           <EmptyState
-            icon={FavouriteIcon}
+            icon={HeartIcon}
             title={t("loadFailed")}
             action={
               <Button
@@ -143,7 +143,7 @@ export function ListView({ id }: { id: string }) {
         )}
         {state === "gone" && (
           <EmptyState
-            icon={FavouriteIcon}
+            icon={HeartIcon}
             title={t("gone")}
             description={t("goneText")}
             action={
@@ -155,7 +155,7 @@ export function ListView({ id }: { id: string }) {
         )}
         {state === "empty" && (
           <EmptyState
-            icon={FavouriteIcon}
+            icon={HeartIcon}
             title={t("empty")}
             description={t("emptyText")}
             action={

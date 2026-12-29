@@ -16,7 +16,6 @@ import {
   DashboardSquare01Icon,
   DeliveryTruck01Icon,
   DiscountTag01Icon,
-  FavouriteIcon,
   FireIcon,
   Location01Icon,
   Notification01Icon,
@@ -30,6 +29,7 @@ import {
   UserCircleIcon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
+import { HeartIcon } from "~/ui/heart";
 
 // Storefront links (PRD §12.1). `key` is the label in the `shell` messages.
 
@@ -89,7 +89,7 @@ export const ACCOUNT_NAV = {
   dashboard: { href: "/account/dashboard", icon: DashboardSquare01Icon },
   orders: { href: "/account/orders", icon: PackageIcon },
   wallet: { href: "/account/wallet", icon: Wallet01Icon },
-  lists: { href: "/account/lists", icon: FavouriteIcon },
+  lists: { href: "/account/lists", icon: HeartIcon },
   visits: { href: "/account/visits", icon: Clock01Icon },
   addresses: { href: "/account/addresses", icon: Location01Icon },
   reviews: { href: "/account/reviews", icon: BubbleChatIcon },

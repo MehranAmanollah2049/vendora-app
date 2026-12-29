@@ -165,11 +165,11 @@ function List({
                       onChange={() =>
                         choosePlace("deliver_address", address.id)
                       }
-                      className="sr-only"
+                      className="peer sr-only"
                     />
                     <span
                       aria-hidden
-                      className="border-faint/50 group-has-checked/place:border-brand mt-px size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/place:border-[6px]"
+                      className="border-faint/50 peer-checked:border-brand mt-px size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 peer-checked:border-[6px]"
                     />
                     {/* The end padding is Edit's column. */}
                     <span className="flex min-w-0 flex-1 flex-col gap-1 pe-18">

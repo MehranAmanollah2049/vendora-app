@@ -20,6 +20,7 @@ import { buildSearchTerms } from "./data/search-terms.js";
 import { buildSettings } from "./data/settings.js";
 import { fillStats } from "./data/stats.js";
 import { buildStoreLikes } from "./data/store-likes.js";
+import { buildStories } from "./data/stories.js";
 import { buildStores } from "./data/stores.js";
 import { buildUsers } from "./data/users.js";
 import { buildVisits } from "./data/visits.js";
@@ -56,6 +57,12 @@ export const DEMO_COLLECTIONS = {
   submittedVariants: "variants",
   submittedOffers: "offers",
   suggestions: "producteditsuggestions",
+  stories: "stories",
+  storyLikes: "storylikes",
+  storyComments: "storycomments",
+  storyCommentLikes: "storycommentlikes",
+  storyViews: "storyviews",
+  highlights: "highlights",
 } as const;
 
 export function buildDemoData(ctx: SeedContext) {
@@ -129,6 +136,7 @@ export function buildDemoData(ctx: SeedContext) {
     discountCodes: buildDiscountCodes(ctx),
     ...buildWallets(ctx, shipments, stores),
     ...buildSubmissions(ctx, products, variants, offers),
+    ...buildStories(ctx, stores, products, offers, users),
   };
 }
 

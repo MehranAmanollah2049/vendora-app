@@ -1,0 +1,126 @@
+"use client";
+
+import {
+  FireIcon,
+  SparklesIcon,
+  StarIcon,
+  Time04Icon,
+  ZapIcon,
+} from "@hugeicons/core-free-icons";
+import { useLocale } from "next-intl";
+import type { Ref } from "react";
+
+import type { Locale } from "~/i18n/routing";
+import { useT } from "~/i18n/use-t";
+import { formatMoney } from "~/lib/money";
+import { formatNumber } from "~/lib/numbers";
+import { Icon, type IconSvgElement } from "~/ui/icon";
+
+import "../stories.css";
+import type { Story, StoryStyle } from "../types";
+
+/** Each style's flat tone (dark, so the white controls read on it). */
+const TONES: Record<StoryStyle, string[]> = {
+  spotlight: ["#16171a", "#1b2230", "#22262e", "#2a2f3a"],
+  deal: ["#7a1022"],
+  fresh: ["#1c2433"],
+  pick: ["#2b2440"],
+  few: ["#3a1a20"],
+};
+const ICONS: Record<StoryStyle, IconSvgElement> = {
+  spotlight: ZapIcon,
+  deal: FireIcon,
+  fresh: SparklesIcon,
+  pick: StarIcon,
+  few: Time04Icon,
+};
+
+export const toneOf = (story: Pick<Story, "id" | "style">) => {
+  const tones = TONES[story.style ?? "spotlight"];
+  return tones[parseInt(story.id.slice(-4), 16) % tones.length]!;
+};
+
+/** What a story shows, under the viewer's controls: the seller's photo or
+ * video edge to edge, or a drawn story about its product. */
+export function StoryFace({
+  story,
+  muted = true,
+  videoRef,
+}: {
+  story: Story;
+  muted?: boolean;
+  videoRef?: Ref<HTMLVideoElement>;
+}) {
+  if (!story.style) {
+    return (
+      <div className="sv-art" style={{ background: "#1f2023" }}>
+        {story.kind === "video" ? (
+          <video
+            ref={videoRef}
+            className="sv-media"
+            src={story.media}
+            muted={muted}
+            playsInline
+            loop
+            preload="auto"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- full-bleed, any size
+          <img
+            className="sv-media"
+            src={story.media}
+            alt={story.caption ?? ""}
+          />
+        )}
+      </div>
+    );
+  }
+  return <Drawn story={story} style={story.style} />;
+}
+
+function Drawn({ story, style }: { story: Story; style: StoryStyle }) {
+  const t = useT("stories.style");
+  const locale = useLocale() as Locale;
+  const product = story.products[0];
+  const kicker =
+    style === "deal" && product?.discountPct
+      ? t("deal", { pct: formatNumber(product.discountPct, locale) })
+      : style === "few" && product
+        ? t("few", { count: product.stock })
+        : style === "pick" && product?.rating.count
+          ? t("pick", {
+              rating: formatNumber(product.rating.avg, locale, {
+                maximumFractionDigits: 1,
+              }),
+            })
+          : // The product lost what the style needs since: say it plainly.
+            t(
+              style === "deal" || style === "few" || style === "pick"
+                ? "spotlight"
+                : style,
+            );
+  return (
+    <div className="sv-art" style={{ background: toneOf(story) }}>
+      <span className="sv-photo">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out photo at any size */}
+        <img src={story.media} alt="" draggable={false} />
+      </span>
+      <span className="sv-kicker" data-solid={style === "deal" || undefined}>
+        <Icon icon={ICONS[style]} size={14} />
+        {kicker}
+      </span>
+      {product && (
+        <>
+          <p className="sv-headline">{product.title}</p>
+          <span className="sv-price">
+            {formatMoney(product.price, locale)}
+            {product.oldPrice !== null && (
+              <s>{formatMoney(product.oldPrice, locale)}</s>
+            )}
+          </span>
+        </>
+      )}
+      {story.caption && <p className="sv-note">{story.caption}</p>}
+    </div>
+  );
+}

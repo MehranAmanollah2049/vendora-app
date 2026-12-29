@@ -8,7 +8,7 @@ export type PublicOffer = {
   discountPct: number;
   /** While on sale. */
   saleEndsAt: string | null;
-  /** On a sale that ends within 7 days (PRD §12.11). */
+  /** On a sale that ends within 24 hours (PRD §12.11). */
   flashDeal: boolean;
   /** While on sale: how much of its stock is gone, 0–99. */
   soldPct: number | null;

@@ -157,7 +157,7 @@ export type ChangeEmailBody = z.infer<typeof changeEmailBody>;
 
 /** `POST /uploads/images?kind=`. */
 export const uploadImageQuery = z.strictObject({
-  kind: z.enum(["avatar", "product", "logo", "banner"]),
+  kind: z.enum(["avatar", "product", "logo", "banner", "story"]),
 });
 export type UploadImageQuery = z.infer<typeof uploadImageQuery>;
 

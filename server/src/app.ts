@@ -31,6 +31,7 @@ import { realtimeRoutes } from "./modules/realtime/realtime.routes.js";
 import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
 import { storeRoutes } from "./modules/stores/store.routes.js";
+import { storyRoutes } from "./modules/stories/story.routes.js";
 import { jobRoutes } from "./modules/autoprocess/jobs.routes.js";
 import { webhookRoutes } from "./modules/payments/webhook.routes.js";
 import { uploadRoutes } from "./modules/uploads/upload.routes.js";
@@ -110,6 +111,7 @@ export function createApp() {
   api.use(homeRoutes);
   api.use(searchRoutes);
   api.use(storeRoutes);
+  api.use(storyRoutes);
   api.use(reviewRoutes);
   api.use(questionRoutes);
   api.use(visitRoutes);

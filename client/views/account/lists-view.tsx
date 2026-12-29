@@ -2,7 +2,6 @@
 
 import {
   Delete02Icon,
-  FavouriteIcon,
   MoreHorizontalIcon,
   PencilEdit02Icon,
   PlusSignIcon,
@@ -30,6 +29,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Ripple } from "~/ui/ripple";
 import { Skeleton } from "~/ui/skeleton";
 import { PanelPage } from "~/widgets/account-shell/panel-page";
+import { HeartIcon } from "~/ui/heart";
 
 const MAX_LISTS = 20;
 const GRID =
@@ -84,7 +84,7 @@ export function ListsView() {
         {state === "loading" && <ListsSkeleton />}
         {state === "error" && (
           <EmptyState
-            icon={FavouriteIcon}
+            icon={HeartIcon}
             title={t("loadFailed")}
             action={
               <Button variant="secondary" onClick={() => void query.refetch()}>
@@ -184,7 +184,7 @@ function Mosaic({ previews }: { previews: string[] }) {
       {previews.length === 0 && (
         <span className="from-muted/40 to-muted absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-linear-to-b p-3 text-center">
           <span className="bg-background text-brand ring-border grid size-11 place-items-center rounded-[14px] ring-1 ring-inset">
-            <Icon icon={FavouriteIcon} size={20} />
+            <Icon icon={HeartIcon} size={20} />
           </span>
           <small className="text-muted-foreground max-w-[180px] text-xs leading-[1.4]">
             {t("emptyHint")}

@@ -85,7 +85,7 @@ describe("GET /home", () => {
     expect(departments[5]!.tiles[3]!.slug).toBe("beauty-personal-care");
   });
 
-  it("lists running deals that end within 7 days, biggest first", async () => {
+  it("lists running deals that end within 24 hours, biggest first", async () => {
     const { deals } = await home();
     expect(deals).toHaveLength(8);
     expect(new Set(deals.map((d) => d.id)).size).toBe(8);
@@ -94,7 +94,7 @@ describe("GET /home", () => {
     for (const d of deals) {
       const left = Date.parse(d.saleEndsAt) - now.getTime();
       expect(left).toBeGreaterThan(0);
-      expect(left).toBeLessThanOrEqual(7 * DAY + 60_000);
+      expect(left).toBeLessThanOrEqual(DAY + 60_000);
       const offer = data.offers.find(
         (o) =>
           String(o.productId) === d.id &&
@@ -135,7 +135,7 @@ describe("GET /home", () => {
     for (const change of [
       { saleEndsAt: new Date(Date.now() - 1000) },
       { saleStartsAt: new Date(Date.now() + DAY) },
-      { saleEndsAt: new Date(Date.now() + 8 * DAY) },
+      { saleEndsAt: new Date(Date.now() + 2 * DAY) },
       { status: "paused" },
       { stock: 0 },
     ]) {

@@ -23,6 +23,7 @@ vi.mock("~/i18n/navigation", () => ({
   usePathname: () => "/",
 }));
 vi.mock("next/image", () => ({ default: () => null }));
+vi.mock("~/widgets/stories/stories-row", () => ({ StoriesRow: () => null }));
 vi.mock("~/widgets/phone-bars/home-top-bar", () => ({
   HomeTopBar: () => null,
 }));

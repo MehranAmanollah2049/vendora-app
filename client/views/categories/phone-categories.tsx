@@ -5,6 +5,7 @@ import { useQueryState } from "nuqs";
 import { Suspense } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { compact } from "~/lib/numbers";
 import { SeeAll } from "~/components/slider";
 import { Swap } from "~/components/swap";
 import { Link } from "~/i18n/navigation";
@@ -122,7 +123,12 @@ function Content({ category }: { category: TopCategory }) {
           >
             <span>
               {t.rich("categories.all", {
-                n: () => <AnimatedNumber value={category.productCount} />,
+                n: () => (
+                  <AnimatedNumber
+                    value={category.productCount}
+                    options={compact(category.productCount, 1000)}
+                  />
+                ),
               })}
             </span>
             <Icon icon={ArrowRight01Icon} size={16} flip />

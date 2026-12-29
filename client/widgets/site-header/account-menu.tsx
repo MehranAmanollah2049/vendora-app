@@ -2,7 +2,6 @@
 
 import {
   ArrowDown01Icon,
-  FavouriteIcon,
   Logout01Icon,
   PackageIcon,
   Store01Icon,
@@ -25,6 +24,7 @@ import { Icon } from "~/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Ripple } from "~/ui/ripple";
 import { Spinner } from "~/ui/spinner";
+import { HeartIcon } from "~/ui/heart";
 
 const FOCUS =
   "hover:bg-muted focus-visible:ring-ring transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset";
@@ -37,7 +37,7 @@ const LINKS = [
   { key: "account", href: "/account", icon: UserIcon },
   { key: "orders", href: "/account/orders", icon: PackageIcon },
   { key: "wallet", href: "/account/wallet", icon: Wallet01Icon },
-  { key: "lists", href: "/account/lists", icon: FavouriteIcon },
+  { key: "lists", href: "/account/lists", icon: HeartIcon },
   { key: "profile", href: "/account/profile", icon: UserCircleIcon },
 ] as const;
 

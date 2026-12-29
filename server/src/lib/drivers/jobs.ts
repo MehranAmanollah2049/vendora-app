@@ -12,8 +12,18 @@ export const JOB_NAMES = [
   "expire-order",
   "review-summary",
   "announce-code",
+  "expire-story",
+  "stories-tick",
+  "expire-upload",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
+
+/** Jobs QStash calls by itself on a cron (PRD §8.2), registered by
+ * `src/schedule-jobs.ts` on each production deploy. */
+export const SCHEDULES: { name: JobName; cron: string }[] = [
+  // Story batches and cleanup: `storiesTick`.
+  { name: "stories-tick", cron: "0 */12 * * *" },
+];
 export type JobHandler = (body: Record<string, unknown>) => Promise<void>;
 
 export type JobDriver = {
