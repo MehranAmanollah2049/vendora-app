@@ -4,6 +4,8 @@ Each file is the brand's own product shot of a real product, downloaded from the
 
 Each product has `<slug>.webp` (the cover, in its first color) and `<slug>--<color>.webp` for each other color it comes in: one photo per color, nothing more (owner, 2026-12-25; the second views were removed, some showed another colorway). An Apple Watch color is Apple's case photo layered over a band photo, as Apple's store shows it.
 
+The six store logos (`store-<slug>.webp`) are not brand images: they are original marks drawn for this project's fictional seller stores, free to use.
+
 All rights stay with the brands and publishers listed. The images are used only to show real products in this non-commercial practice/portfolio project (a simulation, no sales). Remove any image on request of its owner.
 
 | File                                                                | Product                                                           | Source                                                                                                                                                                                                                                                                                              |
