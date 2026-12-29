@@ -73,8 +73,9 @@ import { useAgo } from "./use-ago";
 const TURN_MS = 460;
 const PHOTO_MS = 7000;
 const HOLD_MS = 220;
-/** Sound stays as the person left it for the visit (PRD §4.26). */
-let soundOn = false;
+/** Sound is on at first (owner, 2026-12-30), then stays as the person left it
+ * for the visit (PRD §4.26). */
+let soundOn = true;
 
 type Cube = {
   to: number;
@@ -285,8 +286,17 @@ export function StoryViewer({
     const v = video.current;
     if (!v) return;
     v.playbackRate = hold === "fast" ? 2 : 1;
-    if (playing) void v.play().catch(() => undefined);
-    else v.pause();
+    if (playing) {
+      v.play().catch((error: unknown) => {
+        // Videos start with sound (owner, 2026-12-30); a browser that won't
+        // play sound yet plays them muted, with the sound button off.
+        if (v.muted || (error as Error).name !== "NotAllowedError") return;
+        soundOn = false;
+        setMuted(true);
+        v.muted = true;
+        void v.play().catch(() => undefined);
+      });
+    } else v.pause();
   }, [playing, hold, story?.id]);
   useEffect(() => {
     if (video.current) video.current.currentTime = 0;
