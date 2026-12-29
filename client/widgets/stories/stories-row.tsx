@@ -60,7 +60,7 @@ export function StoriesRow({ className }: { className?: string }) {
     ready &&
     (!canPost || !own.isPending) &&
     (others.length > 0 || canPost);
-  const open = useWhenIdle(show);
+  const open = useNextFrame(show);
   const items = [
     ...(canPost && own.data
       ? [
@@ -137,22 +137,20 @@ export function StoriesRow({ className }: { className?: string }) {
   );
 }
 
-/** `on`, once the browser has a free moment: the row opens right as the page
- * hydrates, and an animation started on a busy main thread loses its first
- * frames, so it looked like a jump (owner, 2026-12-29). */
-function useWhenIdle(on: boolean) {
-  const [idle, setIdle] = useState(false);
+/** `on`, a frame after it turns on: the row opens with the page's first
+ * render in the browser (the profile's), and an animation started in that
+ * same busy render loses its first frames and looks like a jump (owner,
+ * 2026-12-29). */
+function useNextFrame(on: boolean) {
+  // Already on as it mounts: back from another page with everything known,
+  // so it is simply there; only a page load opens it (owner, 2026-12-29).
+  const [ready, setReady] = useState(on);
   useEffect(() => {
-    if (!on || idle) return;
-    // Safari has no requestIdleCallback.
-    if (!window.requestIdleCallback) {
-      const id = setTimeout(() => setIdle(true), 100);
-      return () => clearTimeout(id);
-    }
-    const id = requestIdleCallback(() => setIdle(true), { timeout: 600 });
-    return () => cancelIdleCallback(id);
-  }, [on, idle]);
-  return on && idle;
+    if (!on || ready) return;
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [on, ready]);
+  return on && ready;
 }
 
 function Track({ items }: { items: React.ReactNode[] }) {

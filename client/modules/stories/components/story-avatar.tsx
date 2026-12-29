@@ -29,8 +29,10 @@ export function StoryAvatar({
         <Image
           src={image}
           alt=""
-          width={size}
-          height={size}
+          // Three times its size: sharp on 3x phone screens, and inside a
+          // ring it is drawn bigger than `size` (owner, 2026-12-29).
+          width={size * 3}
+          height={size * 3}
           draggable={false}
           className="size-full object-cover"
         />

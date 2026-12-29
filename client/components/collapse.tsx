@@ -30,7 +30,7 @@ export function Collapse({
           animate={{ height: "auto" }}
           exit={{ height: 0 }}
           transition={{
-            duration: reduce ? 0 : soft ? 0.5 : 0.2,
+            duration: reduce ? 0 : soft ? 0.35 : 0.2,
             ease: soft ? [0.4, 0, 0.2, 1] : [0.2, 0.8, 0.2, 1],
           }}
           className={cn("overflow-hidden", className)}

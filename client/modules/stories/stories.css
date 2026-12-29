@@ -28,8 +28,11 @@
   border: 1.5px solid #d4d5d9;
   padding: 3.5px;
 }
+/* No story yet: the logo fills the ring's place, no empty gap (owner,
+   2026-12-29). */
 .story-ring[data-state="none"] {
-  border-color: transparent;
+  border: 0;
+  padding: 0;
 }
 .story-ring[data-state="upload"] {
   border: 0;

@@ -26,6 +26,16 @@ export const readSettings = async (): Promise<Settings> => ({
   ...(await mongoose.connection.collection<Settings>("settings").findOne()),
 });
 
+/** `GET /demo`: when the demo data was last reset. The seed writes the
+ * settings then and nothing changes their `createdAt` after, so browsers can
+ * drop what they kept from before it. `null` without seeded settings. */
+export async function demoResetAt(): Promise<Date | null> {
+  const doc = await mongoose.connection
+    .collection<{ createdAt?: Date }>("settings")
+    .findOne({}, { projection: { createdAt: 1 } });
+  return doc?.createdAt ?? null;
+}
+
 export type SettingsPatch = Partial<Omit<Settings, "autoProcess">> & {
   autoProcess?: Partial<Settings["autoProcess"]>;
 };

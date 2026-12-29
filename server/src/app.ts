@@ -22,6 +22,7 @@ import { categoryRoutes } from "./modules/catalog/category.routes.js";
 import { productRoutes } from "./modules/catalog/product.routes.js";
 import { geoRoutes } from "./modules/geo/geo.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { settingsRoutes } from "./modules/settings/settings.routes.js";
 import { homeRoutes } from "./modules/home/home.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
@@ -96,6 +97,7 @@ export function createApp() {
   api.use(checkOrigin);
   // Health reports a down database itself instead of failing here.
   api.use(healthRoutes);
+  api.use(settingsRoutes);
   // Files need no database.
   api.use(uploadRoutes);
   api.use(ensureDb);

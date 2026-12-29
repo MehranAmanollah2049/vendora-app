@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Suspense } from "react";
 
+import { DemoReset } from "~/components/demo-reset";
 import { EarlyClicks } from "~/components/early-clicks";
 import { HeadScript } from "~/components/head-script";
 import { PageProgress } from "~/components/page-progress";
@@ -81,6 +82,7 @@ export default async function LocaleLayout({
               <TooltipProvider>
                 {children}
                 <LiveNotifications />
+                <DemoReset />
                 <VerifyProvider />
                 <Toaster dir={dir} closeLabel={t("close")} />
               </TooltipProvider>

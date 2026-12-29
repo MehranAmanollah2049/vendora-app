@@ -21,10 +21,11 @@ export function StoreLogo({
       <Image
         src={store.logo}
         alt=""
-        width={size}
-        height={size}
+        // Three times its size: sharp on 3x phone screens (owner, 2026-12-29).
+        width={size * 3}
+        height={size * 3}
         draggable={false}
-        style={{ borderRadius: radius }}
+        style={{ width: size, height: size, borderRadius: radius }}
         className="shrink-0 object-cover"
       />
     );
