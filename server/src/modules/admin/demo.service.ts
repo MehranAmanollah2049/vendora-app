@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 import { resetDemoData } from "../../../seed/reset.js";
 import { getEnv } from "../../config/env.js";
 import { ConflictError } from "../../lib/errors.js";
@@ -22,4 +24,9 @@ export async function resetDemo(): Promise<void> {
   await rescheduleAll(await readSettings());
   // A batch of generated stories now, not at the next tick.
   await storiesTick();
+  // `GET /demo`'s time is when the reset ended: a browser that came by while
+  // it ran (minutes on Vercel) still forgets what it kept from before.
+  await mongoose.connection
+    .collection("settings")
+    .updateOne({}, { $set: { createdAt: new Date() } });
 }

@@ -27,8 +27,9 @@ export const readSettings = async (): Promise<Settings> => ({
 });
 
 /** `GET /demo`: when the demo data was last reset. The seed writes the
- * settings then and nothing changes their `createdAt` after, so browsers can
- * drop what they kept from before it. `null` without seeded settings. */
+ * settings and the reset stamps their `createdAt` again when it ends, so
+ * browsers can drop what they kept from before it. `null` without seeded
+ * settings. */
 export async function demoResetAt(): Promise<Date | null> {
   const doc = await mongoose.connection
     .collection<{ createdAt?: Date }>("settings")
