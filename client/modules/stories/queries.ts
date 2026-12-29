@@ -106,9 +106,10 @@ const remember = (store: ReturnType<typeof localStore>, id: string) => {
     store.write(JSON.stringify([id, ...ids].slice(0, KEPT)));
 };
 
-/** The person's watched and liked stories: this browser's and, signed in,
- * the server's. `ready` once both are known (the page ran, the session and
- * its list came), so a row sorted by them never re-sorts (owner). */
+/** The person's watched and liked stories: a signed-in person's from their
+ * account only (owner, 2026-12-29), a guest's from this browser. `ready`
+ * once known (the page ran, the session and its list came), so a row sorted
+ * by them never re-sorts (owner). */
 export function useMyStories(): MyStories & { ready: boolean } {
   const local = seenStore.useValue((text) => text ?? "[]");
   const hydrated = useHydrated();
@@ -120,23 +121,27 @@ export function useMyStories(): MyStories & { ready: boolean } {
     meta: PERSONAL,
   });
   return {
-    seen: [...idsOf(local), ...(data?.seen ?? [])],
+    seen: me.data ? (data?.seen ?? []) : idsOf(local),
     liked: data?.liked ?? [],
     ready: hydrated && !me.isPending && (!me.data || !isPending),
   };
 }
 
-/** Marks a story watched, here and on the server. */
+/** Marks a story watched: on the person's account (their list updates at
+ * once), or in this browser for a guest. */
 export function useMarkSeen() {
   const client = useQueryClient();
   return (id: string) => {
-    if (idsOf(seenStore.read()).includes(id)) return;
-    remember(seenStore, id);
-    if (!isMember()) return;
-    void api
-      .post(`/stories/${id}/view`)
-      .then(() => client.invalidateQueries({ queryKey: storyKeys.mine() }))
-      .catch(() => undefined);
+    if (!isMember()) {
+      remember(seenStore, id);
+      return;
+    }
+    const key = storyKeys.mine();
+    if (client.getQueryData<MyStories>(key)?.seen.includes(id)) return;
+    client.setQueryData<MyStories>(key, (mine) =>
+      mine ? { ...mine, seen: [id, ...mine.seen] } : mine,
+    );
+    void api.post(`/stories/${id}/view`).catch(() => undefined);
   };
 }
 

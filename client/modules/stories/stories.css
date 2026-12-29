@@ -367,11 +367,6 @@
   color: rgb(255 255 255 / 0.75);
   flex: none;
 }
-@keyframes sv-shop-in {
-  from {
-    transform: translate(-50%, 60px);
-  }
-}
 .sv-caption {
   position: absolute;
   inset-inline: 16px;
@@ -401,15 +396,19 @@
 .sv[data-phone] .sv-shop-lane {
   bottom: calc(56px + env(safe-area-inset-bottom));
 }
-.sv-shop {
+/* Holds one story's Shop and slides it (story-viewer.tsx). */
+.sv-shop-slot {
   position: absolute;
-  left: 50%;
+  inset-inline: 0;
   bottom: 20px;
-  pointer-events: auto;
-  transform: translateX(-50%);
-  /* Its own layer from the start, so the first rise doesn't stutter. */
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
   will-change: transform;
-  animation: sv-shop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
+}
+.sv-shop {
+  position: relative;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -428,7 +427,7 @@
 }
 @media (hover: hover) {
   .sv-shop:hover {
-    transform: translateX(-50%) scale(1.04);
+    transform: scale(1.04);
   }
 }
 .sv-shop:focus-visible {

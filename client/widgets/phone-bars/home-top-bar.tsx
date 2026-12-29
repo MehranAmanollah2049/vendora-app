@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Logo } from "~/components/logo";
 import { useScrolledDown } from "~/hooks/use-scrolled-down";
 import { SearchBox } from "~/widgets/search/search-box";
@@ -15,6 +17,14 @@ import { LanguageAndBell, NARROW } from "./language-and-bell";
  * see-through. */
 export function HomeTopBar() {
   const down = useScrolledDown(54);
+  // Its bottom line shows only once the page moves (owner, 2026-12-29).
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 0);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   return (
     <div
       data-down={down || undefined}
@@ -24,7 +34,10 @@ export function HomeTopBar() {
         aria-hidden
         className="bg-background pointer-events-auto absolute inset-x-0 top-0 z-10 h-[calc(12px+env(safe-area-inset-top))]"
       />
-      <div className="bg-background border-border pointer-events-auto flex flex-col gap-2.5 border-b px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-3 transition-transform duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/bar:not-focus-within:-translate-y-[54px] motion-reduce:transition-none">
+      <div
+        data-scrolled={scrolled || undefined}
+        className="bg-background data-scrolled:border-border pointer-events-auto flex flex-col gap-2.5 border-b border-transparent px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-3 transition-[transform,border-color] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/bar:not-focus-within:-translate-y-[54px] motion-reduce:transition-none"
+      >
         <div className="flex h-11 items-center">
           <Logo size={28} />
           <div className="ms-auto -me-2 flex">

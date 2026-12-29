@@ -140,9 +140,23 @@ function toApiError(
   });
 }
 
+// `document.cookie` is slow to read, and query `enabled` checks and
+// snapshots read it on every render: one read per task (a story change made
+// hundreds, ~100ms). Cleared after the task, or by `forgetCookies`.
+let jar: string | null = null;
+
+/** After writing `document.cookie`: the next read sees it. */
+export function forgetCookies() {
+  jar = null;
+}
+
 export function readCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
-  for (const part of document.cookie.split(";")) {
+  if (jar === null) {
+    jar = document.cookie;
+    queueMicrotask(forgetCookies);
+  }
+  for (const part of jar.split(";")) {
     const [key, ...rest] = part.trim().split("=");
     if (key === name) return decodeURIComponent(rest.join("="));
   }
