@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useEffect } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import { api, readCookie } from "~/lib/api-client";
@@ -77,13 +78,27 @@ export function useCanPost() {
   return !!me && (!!me.storeId || me.role === "admin");
 }
 
-/** The store's own live stories with their counts. */
+/** "1" when this browser's last known profile could post stories. */
+const posterStore = localStore("vendora:poster");
+
+/** The store's own live stories with their counts. A browser that last saw
+ * a poster asks while the profile still loads, not after it, so the stories
+ * row doesn't wait two requests on a phone (owner, 2026-12-30). */
 export function useOwnStories() {
+  const canPost = useCanPost();
+  const me = useMe();
+  const hydrated = useHydrated();
+  const poster = posterStore.useValue((text) => text) === "1";
+  useEffect(() => {
+    if (me.isPending) return;
+    const known = canPost ? "1" : "0";
+    if (posterStore.read() !== known) posterStore.write(known);
+  }, [me.isPending, canPost]);
   return useQuery({
     queryKey: storyKeys.own(useLocale()),
     queryFn: ({ signal }) =>
       api.get<StoryRing<OwnStory>>("/seller/stories", { signal }),
-    enabled: useCanPost(),
+    enabled: canPost || (hydrated && me.isPending && poster && isMember()),
     meta: PERSONAL,
   });
 }
