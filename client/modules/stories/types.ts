@@ -43,6 +43,10 @@ export type StoryComment = {
   id: string;
   body: string;
   createdAt: string;
+  /** The comment it answers; replies hang one level deep. */
+  parentId: string | null;
+  /** Oldest first; always empty on a reply. */
+  replies: StoryComment[];
   author: {
     id: string;
     name: string;

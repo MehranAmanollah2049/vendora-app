@@ -200,8 +200,8 @@ export function useRefreshStories() {
 export function usePostComment(id: string) {
   const refresh = useRefreshStories();
   return useMutation({
-    mutationFn: (body: string) =>
-      api.post<StoryComment>(`/stories/${id}/comments`, { body }),
+    mutationFn: (comment: { body: string; parentId?: string }) =>
+      api.post<StoryComment>(`/stories/${id}/comments`, comment),
     onSuccess: () => void refresh(),
   });
 }

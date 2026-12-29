@@ -4,7 +4,6 @@ import { Checkbox } from "@base-ui/react/checkbox";
 import {
   Cancel01Icon,
   Delete02Icon,
-  FavouriteIcon,
   Folder01Icon,
   MoreHorizontalIcon,
   PencilEdit02Icon,
@@ -39,6 +38,7 @@ import { Ripple } from "~/ui/ripple";
 
 import { useCreateList, useDeleteList, useRenameList } from "../queries";
 import type { FavoriteList } from "../types";
+import { HeartIcon } from "~/ui/heart";
 
 const MAX_LISTS = 20;
 const ROW = "relative flex min-h-16 items-center gap-3 rounded-xl px-2 py-2";
@@ -169,7 +169,7 @@ function Mosaic({ list }: { list: FavoriteList }) {
   if (previews.length === 0) {
     return (
       <span aria-hidden className={cn(TILE, "text-faint")}>
-        <Icon icon={list.isDefault ? FavouriteIcon : Folder01Icon} />
+        <Icon icon={list.isDefault ? HeartIcon : Folder01Icon} />
       </span>
     );
   }

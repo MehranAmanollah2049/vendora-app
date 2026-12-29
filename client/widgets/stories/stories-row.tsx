@@ -64,11 +64,13 @@ export function StoriesRow({ className }: { className?: string }) {
             state={
               posting
                 ? "upload"
-                : ownRing
-                  ? allSeen(ownRing, seen)
-                    ? "seen"
-                    : "new"
-                  : "none"
+                : host.loading === own.data.store.slug
+                  ? "loading"
+                  : ownRing
+                    ? allSeen(ownRing, seen)
+                      ? "seen"
+                      : "new"
+                    : "none"
             }
             onOpen={() =>
               ownRing
@@ -94,7 +96,9 @@ export function StoriesRow({ className }: { className?: string }) {
           key={ring.store.id}
           store={ring.store}
           label={ring.store.name}
-          state={done ? "seen" : "new"}
+          state={
+            host.loading === ring.store.slug ? "loading" : done ? "seen" : "new"
+          }
           onOpen={() => host.open(ring.store.slug, others)}
           ariaLabel={t(done ? "ringLabelSeen" : "ringLabel", {
             name: ring.store.name,
@@ -175,7 +179,7 @@ function Track({ items }: { items: React.ReactNode[] }) {
         ref={ref}
         className="max-md:snap-row relative py-0.5 select-none md:overflow-hidden"
       >
-        <ul className="m-0 flex list-none gap-1 p-0 max-md:w-max max-md:px-3 md:gap-4">
+        <ul className="m-0 flex list-none gap-3 p-0 max-md:w-max max-md:px-4 md:gap-4">
           {items}
         </ul>
       </div>
@@ -232,6 +236,7 @@ export function StoryItem({
           </Ring>
         </span>
         <span
+          data-label
           className={cn(
             "max-w-full truncate text-xs leading-tight font-medium md:text-[12.5px]",
             state === "seen" && !onAdd
@@ -264,7 +269,7 @@ function RowSkeleton() {
         <Skeleton className="h-6 w-24" />
         <Skeleton className="h-4 w-56" />
       </div>
-      <div className="flex gap-1 overflow-hidden max-md:px-3 md:gap-4">
+      <div className="flex gap-3 overflow-hidden max-md:px-4 md:gap-4">
         {Array.from({ length: 12 }, (_, i) => (
           <div
             key={i}

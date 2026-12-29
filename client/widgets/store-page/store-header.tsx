@@ -4,7 +4,6 @@ import {
   ArrowTurnBackwardIcon,
   Calendar03Icon,
   DeliveryTruck01Icon,
-  FavouriteIcon,
   Location01Icon,
   PackageIcon,
   ShoppingBag01Icon,
@@ -36,6 +35,7 @@ import { HighlightsRow, StoreStoryLogo } from "~/widgets/stories/store-stories";
 
 import { StoreReviews } from "./store-reviews";
 import { useStoreTab, type StoreTab } from "./use-store-tab";
+import { HeartIcon } from "~/ui/heart";
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 const FRAME = "flex flex-col gap-3.5 md:gap-6";
@@ -249,7 +249,7 @@ function Facts({ store }: { store: StoreDetail }) {
       <Fact icon={PackageIcon} label={t("products")} note={t("forSale")}>
         <AnimatedNumber value={store.productCount} />
       </Fact>
-      <Fact icon={FavouriteIcon} label={t("likes")} note={t("likesNote")}>
+      <Fact icon={HeartIcon} label={t("likes")} note={t("likesNote")}>
         <RollingText text={formatNumber(likes, locale)} />
       </Fact>
       <Fact

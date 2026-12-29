@@ -4,6 +4,7 @@
 
 /* --- The ring --- */
 .story-ring {
+  position: relative;
   box-sizing: border-box;
   border-radius: 999px;
   padding: 3px;
@@ -11,9 +12,15 @@
   display: grid;
   place-items: center;
   flex: none;
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 .story-ring > * {
+  transition: scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.story-ring > :not(style) {
   width: 100% !important;
   height: 100% !important;
 }
@@ -35,7 +42,49 @@
 }
 @media (hover: hover) {
   .story-item:hover .story-ring {
-    transform: scale(1.04);
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px -8px rgb(214 31 58 / 0.45);
+  }
+  .story-item:hover .story-ring[data-state="seen"] {
+    box-shadow: 0 6px 16px -8px rgb(15 16 18 / 0.25);
+  }
+  .story-item:hover .story-ring > * {
+    scale: 0.96;
+  }
+}
+.story-item [data-label] {
+  transition: color 0.25s ease;
+}
+@media (hover: hover) {
+  .story-item:hover [data-label] {
+    color: var(--foreground);
+  }
+}
+/* Opening (as Instagram): the ring turns while the first story loads. */
+.story-ring[data-state="loading"] {
+  border-color: transparent;
+}
+.story-ring[data-state="loading"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    var(--brand) 0 25%,
+    rgb(214 31 58 / 0.15) 25% 50%,
+    var(--brand) 50% 75%,
+    rgb(214 31 58 / 0.15) 75%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: story-spin 0.9s linear infinite;
+}
+@keyframes story-spin {
+  to {
+    rotate: 1turn;
   }
 }
 
@@ -91,14 +140,16 @@
   height: 44px;
   flex: none;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: none;
   color: #fff;
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.2s;
+  transition:
+    background 0.2s,
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @media (hover: hover) {
   .sv-ib:hover {
@@ -130,6 +181,10 @@
   align-items: center;
   gap: 20px;
   height: 100%;
+}
+/* Previous on the left, next on the right, in every language (owner). */
+.sv[dir="rtl"] .sv-main {
+  flex-direction: row-reverse;
 }
 .sv-nav {
   width: 32px;
@@ -226,9 +281,13 @@
   background: #1f2023;
 }
 .sv[data-phone] .sv-stage {
-  top: env(safe-area-inset-top);
-  bottom: calc(64px + env(safe-area-inset-bottom));
-  border-radius: 0 0 14px 14px;
+  border-radius: 0;
+}
+.sv[data-phone] .sv-bars {
+  top: calc(10px + env(safe-area-inset-top));
+}
+.sv[data-phone] .sv-head {
+  top: calc(18px + env(safe-area-inset-top));
 }
 .sv-scrim {
   position: absolute;
@@ -255,11 +314,14 @@
 .sv-ui {
   transition: opacity 0.2s ease;
 }
-.sv[data-hold] .sv-ui {
+/* Holding to pause hides the controls; 2x keeps them (owner). */
+.sv[data-hold="pause"] .sv-ui {
   opacity: 0;
   pointer-events: none;
 }
 .sv-bars {
+  /* Stores and stories move the same way in every language (owner). */
+  direction: ltr;
   position: absolute;
   top: 10px;
   inset-inline: 10px;
@@ -284,11 +346,23 @@
 .sv-head {
   position: absolute;
   top: 18px;
-  inset-inline: 12px 4px;
+  inset-inline: 12px 8px;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* Pause, sound, ⋯ and close: small and close together (owner). */
+.sv-head > .sv-ib {
+  width: 34px;
+  height: 34px;
+}
+.sv-head > .sv-ib + .sv-ib {
+  margin-inline-start: -6px;
+}
+.sv-head > .sv-ib svg {
+  width: 20px;
+  height: 20px;
 }
 .sv-who {
   display: flex;
@@ -334,12 +408,12 @@
   overflow-wrap: anywhere;
 }
 .sv[data-phone] .sv-caption {
-  bottom: 72px;
+  bottom: calc(128px + env(safe-area-inset-bottom));
 }
 .sv-shop {
   position: absolute;
   left: 50%;
-  bottom: 72px;
+  bottom: 76px;
   z-index: 3;
   transform: translateX(-50%);
   display: inline-flex;
@@ -373,7 +447,7 @@
   color: var(--muted-foreground);
 }
 .sv[data-phone] .sv-shop {
-  bottom: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
 }
 .sv-chip {
   position: absolute;
@@ -405,16 +479,23 @@
 }
 .sv-foot {
   position: absolute;
-  inset-inline: 12px 6px;
+  inset-inline: 12px;
   bottom: 12px;
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+}
+.sv-foot > .sv-field {
+  margin-inline-end: 4px;
 }
 .sv[data-phone] .sv-foot {
-  inset-inline: 10px 4px;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+/* The like heart: white until it fills. */
+.sv .reaction[data-on="false"],
+.sv .sv-ib:hover > .reaction[data-on="false"] {
+  color: #fff;
 }
 .sv-field {
   flex: 1;
@@ -447,20 +528,6 @@
 }
 .sv-field > span {
   opacity: 0.85;
-}
-.sv-like[data-on] {
-  color: #ff3b5c;
-}
-.sv-like[data-pop] svg {
-  animation: sv-like 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes sv-like {
-  30% {
-    transform: scale(0.7);
-  }
-  65% {
-    transform: scale(1.3);
-  }
 }
 .sv-own {
   display: flex;
@@ -498,7 +565,7 @@
   outline-offset: 2px;
 }
 
-/* A drawn story: the product on a white plate over a flat tone. */
+/* A drawn story: the cut-out product in a soft light over a dark tone. */
 .sv-art {
   position: absolute;
   inset: 0;
@@ -507,7 +574,8 @@
   align-items: center;
   justify-content: center;
   gap: 7cqw;
-  padding: 0 8cqw 14cqw;
+  /* Clear of the Shop button and the footer. */
+  padding: 56px 8cqw 132px;
   text-align: center;
 }
 .sv-media {
@@ -518,21 +586,38 @@
   object-fit: cover;
   pointer-events: none;
 }
-.sv-plate {
+.sv-photo {
   position: relative;
-  width: 62cqw;
+  width: 72cqw;
+  max-width: 100%;
   aspect-ratio: 1;
-  border-radius: 8cqw;
-  background: #fff;
   display: grid;
   place-items: center;
-  overflow: hidden;
+  /* The photo gives way when the text needs the room. */
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.sv-art > :not(.sv-photo) {
   flex: none;
 }
-.sv-plate > img {
-  width: 82%;
-  height: 82%;
+.sv-photo::before {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.2),
+    rgb(255 255 255 / 0.06) 45%,
+    rgb(255 255 255 / 0) 70%
+  );
+}
+.sv-photo > img {
+  position: relative;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
+  filter: drop-shadow(0 4cqw 5cqw rgb(0 0 0 / 0.4));
 }
 .sv-kicker {
   display: inline-flex;
@@ -579,6 +664,13 @@
   font-weight: 500;
   opacity: 0.65;
 }
+.sv-note {
+  margin: -3cqw 0 0;
+  max-width: 76cqw;
+  font-size: 3.8cqw;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 0.78);
+}
 [dir="rtl"] .sv-headline,
 [dir="rtl"] .sv-price {
   font-weight: 400;
@@ -591,6 +683,9 @@
   z-index: 6;
   background: rgb(0 0 0 / 0.45);
   animation: sv-in 0.25s ease both;
+}
+.sv-backdrop[data-out] {
+  animation: sv-out 0.22s ease both;
 }
 .sv-sheets {
   position: absolute;
@@ -619,11 +714,13 @@
   height: 42%;
   cursor: pointer;
 }
+/* One sheet: header, list and footer move, drag and close together. */
 .sv-sheet {
   position: relative;
   min-height: 100%;
   box-sizing: border-box;
-  padding-bottom: 76px;
+  display: flex;
+  flex-direction: column;
   background: var(--background);
   color: var(--foreground);
   text-align: start;
@@ -686,30 +783,24 @@
   margin-inline-start: 6px;
 }
 .sv-sheet-body {
+  flex: 1;
   padding: 4px 20px 12px;
   display: flex;
   flex-direction: column;
 }
+/* Pinned to the bottom of the view while the sheet is taller than it. */
 .sv-sheet-foot {
-  position: absolute;
-  inset-inline: 0;
+  position: sticky;
   bottom: 0;
-  z-index: 7;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
   background: var(--background);
-  color: var(--foreground);
   border-top: 1px solid var(--border);
-  border-radius: 0 0 12px 12px;
-  animation: sv-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-.sv-sheet-foot[data-out] {
-  animation: sv-down 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
 .sv[data-phone] .sv-sheet-foot {
-  border-radius: 0;
   padding: 10px 12px calc(20px + env(safe-area-inset-bottom));
 }
 
@@ -737,8 +828,23 @@
 @keyframes sv-menu {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    scale: 0.94;
   }
+}
+.sv-menu[data-out] {
+  animation: sv-menu-out 0.18s ease both;
+}
+@keyframes sv-menu-out {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+.sv-confirm[data-out] {
+  animation: sv-menu-out 0.18s ease both;
+}
+.sv[data-phone] .sv-menu[data-out] {
+  animation: sv-down 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
 .sv[data-phone] .sv-menu {
   top: auto;

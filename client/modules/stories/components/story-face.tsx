@@ -96,7 +96,7 @@ function Drawn({ story, style }: { story: Story; style: StoryStyle }) {
           : t(style === "deal" || style === "few" ? "spotlight" : style);
   return (
     <div className="sv-art" style={{ background: toneOf(story) }}>
-      <span className="sv-plate">
+      <span className="sv-photo">
         {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out photo at any size */}
         <img src={story.media} alt="" draggable={false} />
       </span>
@@ -115,6 +115,7 @@ function Drawn({ story, style }: { story: Story; style: StoryStyle }) {
           </span>
         </>
       )}
+      {story.caption && <p className="sv-note">{story.caption}</p>}
     </div>
   );
 }

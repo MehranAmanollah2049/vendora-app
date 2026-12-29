@@ -3,6 +3,10 @@
 import { useQueryState } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
+import { useHydrated } from "~/hooks/use-hydrated";
+import { resumeAt } from "~/modules/stories/order";
+import { preloadStory } from "~/modules/stories/preload";
+import { useMyStories } from "~/modules/stories/queries";
 import type { StoryRing } from "~/modules/stories/types";
 
 import { StoryViewer } from "./story-viewer";
@@ -13,19 +17,37 @@ export type HostRing = StoryRing & { key?: string };
 /**
  * Opens the viewer from a row of rings, with `?<param>=<slug>` in the URL so
  * Back closes it (PRD §4.26). `rings` are the stores in the row's order; the
- * viewer keeps the order it opened with.
+ * viewer keeps the order it opened with. As on Instagram, a pressed ring turns
+ * (`loading` is its key) until its first story has loaded, then it opens.
  */
 export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
   const [slug, setSlug] = useQueryState(param);
+  const { seen } = useMyStories();
   const pushed = useRef(false);
   const [order, setOrder] = useState<HostRing[] | null>(null);
   const [opening, setOpening] = useState(0);
+  const [loading, setLoading] = useState<string | null>(null);
+  const latest = useRef<string | null>(null);
+  // A shared `?story=` link: the viewer portals into the page, so it opens
+  // once the page runs in the browser, never in the server render.
+  const hydrated = useHydrated();
 
   const open = (key: string, sequence = rings ?? []) => {
-    setOrder(sequence);
-    setOpening((n) => n + 1);
-    pushed.current = true;
-    void setSlug(key, { history: "push" });
+    const ring = sequence.find((r) => keyOf(r) === key);
+    if (!ring) return;
+    latest.current = key;
+    setLoading(key);
+    const first = param === "story" ? resumeAt(ring, seen) : 0;
+    void preloadStory(ring.stories[first]).then(() => {
+      // Another ring pressed meanwhile wins.
+      if (latest.current !== key) return;
+      latest.current = null;
+      setLoading(null);
+      setOrder(sequence);
+      setOpening((n) => n + 1);
+      pushed.current = true;
+      void setSlug(key, { history: "push" });
+    });
   };
   // Closed by Back: the next close has no entry of its own to go back from.
   useEffect(() => {
@@ -43,7 +65,7 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
   const sequence = order ?? rings ?? [];
   const start = slug ? sequence.findIndex((r) => keyOf(r) === slug) : -1;
   const viewer =
-    start === -1 ? null : (
+    start === -1 || !hydrated ? null : (
       <StoryViewer
         // A new opening starts fresh; changing store keeps it.
         key={opening}
@@ -57,7 +79,7 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
         onClose={close}
       />
     );
-  return { open, viewer, openSlug: slug };
+  return { open, viewer, openSlug: slug, loading };
 }
 
 /** A ring's URL key: its store, or a highlight's id. */

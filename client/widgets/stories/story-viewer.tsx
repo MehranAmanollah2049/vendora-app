@@ -8,7 +8,6 @@ import {
   Cancel01Icon,
   Delete02Icon,
   FastForwardIcon,
-  FavouriteIcon,
   Link01Icon,
   MoreHorizontalIcon,
   PauseIcon,
@@ -30,7 +29,9 @@ import {
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
+import { AnimatedNumber } from "~/components/animated-number";
 import { Logo } from "~/components/logo";
+import { ReactionIcon } from "~/components/reaction-button";
 import { PHONE_QUERY, useMediaQuery } from "~/hooks/use-media-query";
 import { Link, usePathname } from "~/i18n/navigation";
 import { dirOf, type Locale } from "~/i18n/routing";
@@ -52,9 +53,11 @@ import {
   useStoryLike,
 } from "~/modules/stories/queries";
 import { resumeAt } from "~/modules/stories/order";
+import { preloadStory } from "~/modules/stories/preload";
 import type { OwnStory, StoryRing } from "~/modules/stories/types";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
+import { HeartIcon } from "~/ui/heart";
 import { TOAST_MS } from "~/ui/sonner";
 
 import {
@@ -83,7 +86,9 @@ type Press = {
   x: number;
   y: number;
   w: number;
-  zone: "back" | "middle" | "fast";
+  zone: "back" | "middle" | "next";
+  /** Holding here plays at 2x. */
+  edge: boolean;
   axis: "x" | "y" | null;
   held: boolean;
   dx: number;
@@ -111,8 +116,6 @@ export function StoryViewer({
 }) {
   const t = useT("stories");
   const locale = useLocale() as Locale;
-  const rtl = dirOf(locale) === "rtl";
-  const s = rtl ? -1 : 1;
   const phone = useMediaQuery(PHONE_QUERY) === true;
   const reduce = useReducedMotion() ?? false;
   const pathname = usePathname();
@@ -148,7 +151,6 @@ export function StoryViewer({
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [chip, setChip] = useState("");
-  const [pop, setPop] = useState(false);
 
   const ringIdx = Math.min(at.ring, list.length - 1);
   const ring = list[ringIdx];
@@ -208,7 +210,7 @@ export function StoryViewer({
     setCube({ to, idx, dir, ang: from, anim: false });
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
-        setCube({ to, idx, dir, ang: -90 * dir * s, anim: true }),
+        setCube({ to, idx, dir, ang: -90 * dir, anim: true }),
       ),
     );
     setTimeout(() => go(to, idx), TURN_MS + 40);
@@ -223,6 +225,15 @@ export function StoryViewer({
   // Seen, and the URL follows the store.
   useEffect(() => {
     if (story) markSeen(story.id);
+  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // While one plays, the next one loads (as Instagram).
+  useEffect(() => {
+    if (!ring) return;
+    const after = list[ringIdx + 1];
+    void preloadStory(
+      ring.stories[idx + 1] ??
+        (after && after.stories[startOf(ringIdx + 1, 1)]),
+    );
   }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (ring) onStoreChange?.(ring);
@@ -284,14 +295,15 @@ export function StoryViewer({
     setLeaving(false);
     setPanel(name);
   };
+  // Sheets, the menu and the confirm leave with their animation.
   const closePanel = () => {
-    setMenu(false);
-    setConfirm(false);
-    if (!panel) return;
+    if (!panel && !menu && !confirm) return;
     setLeaving(true);
     setTimeout(
       () => {
         setPanel(null);
+        setMenu(false);
+        setConfirm(false);
         setLeaving(false);
       },
       reduce ? 0 : 220,
@@ -307,15 +319,9 @@ export function StoryViewer({
     void navigator.clipboard?.writeText(url.toString()).catch(() => undefined);
     flash(t("linkCopied"));
   };
-  const toggleLike = () => {
-    if (!liked) {
-      setPop(true);
-      setTimeout(() => setPop(false), 460);
-    }
-    like.mutate({ id: story.id, liked: !liked });
-  };
+  const toggleLike = () => like.mutate({ id: story.id, liked: !liked });
   const remove = () => {
-    setConfirm(false);
+    closePanel();
     const id = story.id;
     void deleteStory(id).then(
       () => {
@@ -331,19 +337,20 @@ export function StoryViewer({
     setMuted(!muted);
   };
 
-  // Tap the back third for back, elsewhere next. Hold: pause and hide the
-  // controls; hold on the far third: 2x. Drag down closes, up opens the
-  // comments, sideways turns the cube. All mirrored in RTL.
+  // Tap the left 30% for back, the right 30% for next (the middle does
+  // nothing). Hold: pause and hide the controls; hold on the right edge: 2x.
+  // Drag down closes, up opens the comments, sideways turns the cube. The
+  // same in every language (owner, 2026-12-29).
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button > 0 || cube) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const x = rtl ? r.right - e.clientX : e.clientX - r.left;
+    const x = (e.clientX - r.left) / r.width;
     press.current = {
       x: e.clientX,
       y: e.clientY,
       w: r.width,
-      zone:
-        x < r.width / 3 ? "back" : x > (r.width * 2) / 3 ? "fast" : "middle",
+      zone: x < 0.3 ? "back" : x > 0.7 ? "next" : "middle",
+      edge: x > 0.82,
       axis: null,
       held: false,
       dx: 0,
@@ -355,7 +362,7 @@ export function StoryViewer({
       const p = press.current;
       if (p && !p.axis) {
         p.held = true;
-        setHold(p.zone === "fast" ? "fast" : "pause");
+        setHold(p.edge ? "fast" : "pause");
       }
     }, HOLD_MS);
   };
@@ -371,7 +378,7 @@ export function StoryViewer({
     }
     if (p.axis === "y") setDragY(Math.max(0, p.dy));
     if (p.axis === "x") {
-      const dir = ((p.dx < 0 ? 1 : -1) * s) as 1 | -1;
+      const dir = p.dx < 0 ? 1 : -1;
       const to = ringIdx + dir;
       const ang = Math.max(-90, Math.min(90, (p.dx / p.w) * 90));
       setCube(
@@ -388,22 +395,26 @@ export function StoryViewer({
     if (!p) return;
     if (p.held && !p.axis) return setHold(null);
     if (p.axis === "y") {
+      // Closing keeps sliding down from where the finger let go.
+      if (p.dy > 110) {
+        setDragY(window.innerHeight);
+        close();
+        return;
+      }
       setDragY(0);
-      if (p.dy > 110) close();
-      else if (p.dy < -80) openPanel("comments");
+      if (p.dy < -80) openPanel("comments");
       return;
     }
     if (p.axis === "x") {
       if (Math.abs(p.dx) > p.w * 0.2) {
-        const dir = ((p.dx < 0 ? 1 : -1) * s) as 1 | -1;
-        turn(dir, cube?.ang ?? 0);
+        turn(p.dx < 0 ? 1 : -1, cube?.ang ?? 0);
       } else if (cube) {
         setCube({ ...cube, ang: 0, anim: true });
         setTimeout(() => setCube(null), TURN_MS);
       }
       return;
     }
-    step(p.zone === "back" ? -1 : 1);
+    if (p.zone !== "middle") step(p.zone === "back" ? -1 : 1);
   };
   const cancel = () => {
     press.current = null;
@@ -421,10 +432,8 @@ export function StoryViewer({
     }
     const typing = (e.target as Element).closest("input, textarea");
     if (typing || panel || confirm) return;
-    const forward = rtl ? "ArrowLeft" : "ArrowRight";
-    const backward = rtl ? "ArrowRight" : "ArrowLeft";
-    if (e.key === forward) step(1);
-    else if (e.key === backward) step(-1);
+    if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === " ") {
       e.preventDefault();
       setPaused((p) => !p);
@@ -482,12 +491,12 @@ export function StoryViewer({
             aria-label={t("previous")}
             onClick={() => step(-1)}
           >
-            <Icon icon={ArrowLeft01Icon} size={18} flip />
+            <Icon icon={ArrowLeft01Icon} size={18} />
           </button>
         )}
         <div
           className="sv-sw"
-          data-drag={dragY ? true : undefined}
+          data-drag={(dragY && !closing) || undefined}
           style={{
             transform: dragY
               ? `translateY(${dragY}px) scale(${1 - dragY / 1800})`
@@ -505,7 +514,7 @@ export function StoryViewer({
                   className="sv-face"
                   aria-hidden
                   style={{
-                    transform: `rotateY(${90 * cube.dir * s}deg) translateZ(50cqw)`,
+                    transform: `rotateY(${90 * cube.dir}deg) translateZ(50cqw)`,
                   }}
                 >
                   <div className="sv-stage">
@@ -612,7 +621,8 @@ export function StoryViewer({
                       </button>
                     )}
                   </div>
-                  {story.caption && (
+                  {/* A drawn story lays its caption out under the price. */}
+                  {story.caption && !story.style && (
                     <p className="sv-caption sv-ui">{story.caption}</p>
                   )}
                   {products.length === 1 && (
@@ -683,11 +693,11 @@ export function StoryViewer({
                         onClick={() => openPanel("viewers")}
                       >
                         <Icon icon={ViewIcon} size={18} />
-                        {views}
+                        <AnimatedNumber value={counts?.viewCount ?? 0} />
                       </button>
                       <span className="sv-stat" data-static>
-                        <Icon icon={FavouriteIcon} size={18} />
-                        {formatNumber(counts?.likeCount ?? 0, locale)}
+                        <Icon icon={HeartIcon} size={18} />
+                        <AnimatedNumber value={counts?.likeCount ?? 0} />
                         <span className="sr-only">{t("likes")}</span>
                       </span>
                       <button
@@ -699,18 +709,19 @@ export function StoryViewer({
                         onClick={() => openPanel("comments")}
                       >
                         <Icon icon={BubbleChatIcon} size={18} />
-                        {formatNumber(story.commentCount, locale)}
+                        <AnimatedNumber value={story.commentCount} />
                       </button>
                       {products.length > 0 && (
                         <span className="sv-stat" data-static>
                           <Icon icon={ShoppingBag01Icon} size={18} />
-                          {formatNumber(counts?.clickCount ?? 0, locale)}
+                          <AnimatedNumber value={counts?.clickCount ?? 0} />
                           <span className="sr-only">{t("shopTaps")}</span>
                         </span>
                       )}
                     </div>
-                  ) : me ? (
+                  ) : (
                     <>
+                      {/* Everyone reads the comments; writing needs sign-in. */}
                       <button
                         type="button"
                         className="sv-field"
@@ -718,21 +729,25 @@ export function StoryViewer({
                       >
                         <span>{t("addComment")}</span>
                       </button>
-                      <button
-                        type="button"
-                        className="sv-ib sv-like"
-                        data-on={liked || undefined}
-                        data-pop={pop || undefined}
-                        aria-pressed={liked}
-                        aria-label={t(liked ? "unlike" : "like")}
-                        onClick={toggleLike}
-                      >
-                        <Icon
-                          icon={FavouriteIcon}
-                          size={24}
-                          className={liked ? "[&_path]:fill-current" : ""}
-                        />
-                      </button>
+                      {me ? (
+                        <button
+                          type="button"
+                          className="sv-ib"
+                          aria-pressed={liked}
+                          aria-label={t(liked ? "unlike" : "like")}
+                          onClick={toggleLike}
+                        >
+                          <ReactionIcon kind="save" on={liked} size={24} />
+                        </button>
+                      ) : (
+                        <Link
+                          className="sv-ib"
+                          aria-label={t("signInToLike")}
+                          href={withReturnTo("/login", pathname)}
+                        >
+                          <Icon icon={HeartIcon} size={24} />
+                        </Link>
+                      )}
                       <button
                         type="button"
                         className="sv-ib"
@@ -744,27 +759,10 @@ export function StoryViewer({
                         <Icon icon={BubbleChatIcon} size={24} />
                         {story.commentCount > 0 && (
                           <small>
-                            {formatNumber(story.commentCount, locale)}
+                            <AnimatedNumber value={story.commentCount} />
                           </small>
                         )}
                       </button>
-                      <button
-                        type="button"
-                        className="sv-ib"
-                        aria-label={t("copyLink")}
-                        onClick={copyLink}
-                      >
-                        <Icon icon={Link01Icon} size={24} />
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        className="sv-field"
-                        href={withReturnTo("/login", pathname)}
-                      >
-                        <span>{t("signInToLike")}</span>
-                      </Link>
                       <button
                         type="button"
                         className="sv-ib"
@@ -787,10 +785,16 @@ export function StoryViewer({
             <>
               <div
                 className="sv-backdrop"
+                data-out={leaving || undefined}
                 style={phone ? undefined : { background: "transparent" }}
                 onClick={closePanel}
               />
-              <div className="sv-menu" role="menu" aria-label={t("options")}>
+              <div
+                className="sv-menu"
+                data-out={leaving || undefined}
+                role="menu"
+                aria-label={t("options")}
+              >
                 <button
                   type="button"
                   role="menuitem"
@@ -828,9 +832,14 @@ export function StoryViewer({
           )}
           {confirm && (
             <>
-              <div className="sv-backdrop z-7" onClick={closePanel} />
+              <div
+                className="sv-backdrop z-7"
+                data-out={leaving || undefined}
+                onClick={closePanel}
+              />
               <div
                 className="sv-confirm"
+                data-out={leaving || undefined}
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="sv-confirm-title"
@@ -893,7 +902,7 @@ export function StoryViewer({
             aria-label={t("next")}
             onClick={() => step(1)}
           >
-            <Icon icon={ArrowRight01Icon} size={18} flip />
+            <Icon icon={ArrowRight01Icon} size={18} />
           </button>
         )}
       </div>

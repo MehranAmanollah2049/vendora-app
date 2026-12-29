@@ -200,7 +200,8 @@ export function NewStoriesDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange} full>
-      <ResponsiveDialogContent className="md:h-[min(660px,calc(100dvh-48px))] md:max-h-none md:max-w-[860px]">
+      {/* The 2FA dialogs' size, one column (owner, 2026-12-29). */}
+      <ResponsiveDialogContent className="sm:max-w-[400px]">
         <ResponsiveDialogHeader title={t("title")} />
         {!current ? (
           <div
@@ -215,18 +216,18 @@ export function NewStoriesDialog({
               add(e.dataTransfer.files);
             }}
             className={cn(
-              "border-rail m-4 flex flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border-[1.5px] border-dashed p-6 text-center transition-colors md:m-6",
+              "border-rail m-4 flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed px-5 py-8 text-center transition-colors md:m-5",
               over && "border-brand bg-brand-soft/40",
             )}
           >
-            <span className="bg-muted mb-1.5 grid size-16 place-items-center rounded-[18px]">
-              <Icon icon={CloudUploadIcon} size={28} />
+            <span className="bg-muted mb-1 grid size-12 place-items-center rounded-[14px]">
+              <Icon icon={CloudUploadIcon} size={24} />
             </span>
-            <b className="text-[17px] font-semibold max-md:hidden">
+            <b className="text-[15px] font-semibold max-md:hidden">
               {t("drop")}
             </b>
             <b className="text-[15px] font-semibold md:hidden">{t("pick")}</b>
-            <p className="text-muted-foreground m-0 mb-2.5 max-w-[340px] text-sm leading-normal">
+            <p className="text-muted-foreground m-0 mb-2 max-w-[300px] text-sm leading-normal">
               {t("rules")}
             </p>
             <Button onClick={() => picker.current?.click()}>
@@ -234,8 +235,8 @@ export function NewStoriesDialog({
             </Button>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto md:grid md:grid-cols-[300px_minmax(0,1fr)] md:overflow-hidden">
-            <div className="md:bg-muted flex flex-col items-center justify-center gap-3.5 px-4 pt-4 pb-1 md:min-h-0 md:p-5">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="flex flex-col items-center gap-2.5 px-4 pt-4 pb-1">
               <Preview item={current} />
               <span className="text-muted-foreground max-w-full truncate text-xs">
                 {current.name}
@@ -253,7 +254,7 @@ export function NewStoriesDialog({
           <div
             role="list"
             aria-label={t("files")}
-            className="flex shrink-0 [scrollbar-width:none] items-center gap-2.5 overflow-x-auto border-t px-4 py-3 md:px-6"
+            className="flex shrink-0 [scrollbar-width:none] items-center gap-2.5 overflow-x-auto border-t px-4 py-3 md:px-5"
           >
             {items.map((x, i) => (
               <Thumb
@@ -318,7 +319,7 @@ function Preview({ item }: { item: Item }) {
   const locale = useLocale() as Locale;
   const first = item.products[0];
   return (
-    <div className="[container-type:inline-size] relative aspect-[9/16] h-[300px] shrink-0 overflow-hidden rounded-xl bg-[#2a2d33] text-white md:h-full md:max-h-[420px]">
+    <div className="[container-type:inline-size] relative aspect-[9/16] h-[240px] shrink-0 overflow-hidden rounded-xl bg-[#2a2d33] text-white">
       {item.preview &&
         (item.kind === "video" ? (
           <video
@@ -389,7 +390,7 @@ function FileForm({
         : [...chosen, p],
     });
   return (
-    <div className="flex min-h-0 flex-col gap-5 px-4 pt-1 pb-4 md:overflow-y-auto md:px-6 md:py-5">
+    <div className="flex flex-col gap-5 px-4 pt-3 pb-4 md:px-5">
       {(item.status === "failed" || item.status === "bad") && (
         <div
           role="alert"

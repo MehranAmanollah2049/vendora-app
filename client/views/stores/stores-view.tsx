@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  FavouriteIcon,
   FireIcon,
   PackageIcon,
   SparklesIcon,
@@ -47,10 +46,11 @@ import {
   StoreResults,
 } from "~/widgets/store-list/store-results";
 import { StoreSearch } from "~/widgets/store-list/store-search";
+import { HeartIcon } from "~/ui/heart";
 
 const SORT_ICONS = {
   popular: FireIcon,
-  liked: FavouriteIcon,
+  liked: HeartIcon,
   rating: StarIcon,
   products: PackageIcon,
   newest: SparklesIcon,

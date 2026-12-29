@@ -5,19 +5,22 @@ import {
   BubbleChatIcon,
   Cancel01Icon,
   Delete02Icon,
-  FavouriteIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { AnimatedNumber } from "~/components/animated-number";
 import { Link, usePathname } from "~/i18n/navigation";
-import type { Locale } from "~/i18n/routing";
+import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
+import type { Paginated } from "~/lib/api-client";
 import { formatMoney } from "~/lib/money";
+import { cn } from "~/lib/utils";
 import { useMe } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -35,11 +38,13 @@ import {
   useStoryComments,
   useStoryViewers,
 } from "~/modules/stories/queries";
-import type { Story } from "~/modules/stories/types";
+import type { Story, StoryComment } from "~/modules/stories/types";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
+
+import { HeartIcon } from "~/ui/heart";
 
 import { useAgo } from "./use-ago";
 
@@ -60,7 +65,7 @@ export function StorySheet({
   children,
 }: {
   title: string;
-  count?: string;
+  count?: ReactNode;
   leaving: boolean;
   onClose: () => void;
   footer?: ReactNode;
@@ -136,13 +141,9 @@ export function StorySheet({
             </div>
           </div>
           <div className="sv-sheet-body">{children}</div>
+          {footer && <div className="sv-sheet-foot">{footer}</div>}
         </div>
       </div>
-      {footer && (
-        <div className="sv-sheet-foot" data-out={leaving || undefined}>
-          {footer}
-        </div>
-      )}
     </>
   );
 }
@@ -157,7 +158,8 @@ function Empty({
   text: string;
 }) {
   return (
-    <div className="mx-0 my-auto flex flex-col items-center gap-1.5 px-2 py-8 text-center">
+    // From the top: the sheet runs past the visible part, so centring hides it.
+    <div className="flex flex-col items-center gap-1.5 px-2 pt-10 pb-8 text-center">
       <span className="bg-muted text-muted-foreground mb-1 grid size-12 place-items-center rounded-[14px]">
         <Icon icon={icon} />
       </span>
@@ -179,8 +181,9 @@ function Rows() {
   ));
 }
 
-/** Comments: public to everyone who watches; the author, the store's seller
- * and admins delete (with Undo). */
+/** Comments: public to everyone who watches; members write and reply, the
+ * author, the store's seller and admins delete (with Undo). Replies hang on
+ * one continuous rail, as the product page's answers (PRD §12.4). */
 export function CommentsPanel({
   story,
   mine,
@@ -193,7 +196,6 @@ export function CommentsPanel({
   onClose: () => void;
 }) {
   const t = useT("stories");
-  const ago = useAgo();
   const pathname = usePathname();
   const errorText = useErrorText();
   const client = useQueryClient();
@@ -201,17 +203,50 @@ export function CommentsPanel({
   const comments = useStoryComments(story.id, true);
   const post = usePostComment(story.id);
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<StoryComment | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const list = comments.data?.pages.flatMap((p) => p.data) ?? [];
+  const total = list.reduce((n, c) => n + 1 + c.replies.length, 0);
   const refresh = () => client.invalidateQueries({ queryKey: storyKeys.all });
+  const failed = (e: Error) =>
+    toast.error(errorText(e), { duration: TOAST_MS.error });
   const send = () => {
     const body = draft.trim();
     if (!body || post.isPending) return;
-    post.mutate(body, {
-      onSuccess: () => setDraft(""),
-      onError: (e) => toast.error(errorText(e), { duration: TOAST_MS.error }),
-    });
+    post.mutate(
+      { body, parentId: replyTo?.id },
+      {
+        onSuccess: () => {
+          setDraft("");
+          setReplyTo(null);
+        },
+        onError: failed,
+      },
+    );
   };
-  const remove = (id: string) =>
+  const reply = (c: StoryComment) => {
+    setReplyTo(c);
+    input.current?.focus();
+  };
+  // Off the list at once (it slides away), then the server; Undo restores.
+  const remove = (id: string) => {
+    if (replyTo?.id === id) setReplyTo(null);
+    client.setQueryData<InfiniteData<Paginated<StoryComment, CommentsMeta>>>(
+      storyKeys.comments(story.id),
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            data: page.data
+              .filter((c) => c.id !== id)
+              .map((c) => ({
+                ...c,
+                replies: c.replies.filter((r) => r.id !== id),
+              })),
+          })),
+        },
+    );
     void deleteComment(id).then(
       () => {
         void refresh();
@@ -220,41 +255,74 @@ export function CommentsPanel({
           className: "toast-undo",
           action: {
             label: t("undo"),
-            onClick: () =>
-              void restoreComment(id).then(refresh, (e: Error) =>
-                toast.error(errorText(e), { duration: TOAST_MS.error }),
-              ),
+            onClick: () => void restoreComment(id).then(refresh, failed),
           },
         });
       },
-      (e: Error) => toast.error(errorText(e), { duration: TOAST_MS.error }),
+      (e: Error) => {
+        void refresh();
+        failed(e);
+      },
     );
+  };
   const canDelete = (authorId: string) =>
     !!me && (me.id === authorId || mine || me.role === "admin");
+  const row = (c: StoryComment) => (
+    <Comment
+      comment={c}
+      onReply={me ? () => reply(c) : undefined}
+      onDelete={canDelete(c.author.id) ? () => remove(c.id) : undefined}
+    />
+  );
 
   return (
     <StorySheet
       title={t("comments")}
-      count={comments.data ? String(list.length) : undefined}
+      count={comments.data ? <AnimatedNumber value={total} /> : undefined}
       leaving={leaving}
       onClose={onClose}
       footer={
         me ? (
           <>
-            <input
-              className="bg-muted focus:border-foreground focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
-              aria-label={t("addComment")}
-              placeholder={t("addComment")}
-              maxLength={300}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  send();
+            <span className="relative flex min-w-0 flex-1">
+              <input
+                ref={input}
+                className="bg-muted focus:border-foreground focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent ps-4 pe-11 text-sm transition-colors outline-none"
+                aria-label={
+                  replyTo
+                    ? t("replyTo", { name: replyTo.author.name })
+                    : t("addComment")
                 }
-              }}
-            />
+                placeholder={
+                  replyTo
+                    ? t("replyTo", { name: replyTo.author.name })
+                    : t("addComment")
+                }
+                maxLength={300}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    send();
+                  } else if (e.key === "Escape" && replyTo) {
+                    e.stopPropagation();
+                    setReplyTo(null);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                aria-label={t("cancelReply")}
+                tabIndex={replyTo ? 0 : -1}
+                aria-hidden={!replyTo}
+                data-on={replyTo ? true : undefined}
+                onClick={() => setReplyTo(null)}
+                className="text-muted-foreground hover:text-foreground hover:bg-background absolute end-1.5 top-1/2 grid size-8 -translate-y-1/2 scale-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent transition-[scale,color,background-color] duration-200 data-on:scale-100"
+              >
+                <Icon icon={Cancel01Icon} size={16} />
+              </button>
+            </span>
             <Button
               variant="ghost"
               className="text-link"
@@ -285,51 +353,170 @@ export function CommentsPanel({
           text={t("noCommentsText")}
         />
       ) : (
-        list.map((c) => (
-          <div key={c.id} className="flex items-start gap-3 py-2.5">
-            <StoryAvatar
-              name={c.author.name}
-              image={c.author.avatarUrl}
-              isPlatform={c.author.isPlatform}
-              size={36}
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-normal">
-              <span className="flex flex-wrap items-center gap-2">
-                <b className="font-semibold">{c.author.name}</b>
-                {c.author.seller && (
-                  <span className="text-link bg-brand-soft inline-flex h-5 items-center rounded-full px-2 text-[11px] leading-none font-semibold">
-                    {t("seller")}
-                  </span>
+        <AnimatePresence initial={false}>
+          {list.map((c) => (
+            <SlideRow key={c.id}>
+              <div
+                className={cn(
+                  "relative py-2.5",
+                  // The rail: from under the photo to the last elbow (the
+                  // last reply covers what runs past its elbow).
+                  c.replies.length > 0 &&
+                    "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-2.5 before:border-s-[1.5px]",
                 )}
-                <small className="text-faint text-xs">{ago(c.createdAt)}</small>
-              </span>
-              <p className="text-badge-text m-0 [overflow-wrap:anywhere]">
-                {c.body}
-              </p>
-            </div>
-            {canDelete(c.author.id) && (
-              <Button
-                variant="icon"
-                className="text-faint -mt-1"
-                aria-label={t("deleteCommentBy", { name: c.author.name })}
-                onClick={() => remove(c.id)}
               >
-                <Icon icon={Delete02Icon} size={18} />
-              </Button>
-            )}
-          </div>
-        ))
+                {row(c)}
+                {c.replies.length > 0 && (
+                  <div className="ms-[17.25px]">
+                    <AnimatePresence initial={false}>
+                      {c.replies.map((r) => (
+                        <SlideRow key={r.id} className="group">
+                          <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-1px] group-last:after:top-[22px] group-last:after:bottom-0 group-last:after:w-[3.5px]">
+                            {row(r)}
+                          </div>
+                        </SlideRow>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+            </SlideRow>
+          ))}
+        </AnimatePresence>
       )}
-      {comments.hasNextPage && (
+      <More query={comments} label={t("moreComments")} />
+    </StorySheet>
+  );
+}
+
+type CommentsMeta = { nextCursor: string | null };
+
+/** One comment or reply: photo, name, time, text, then Reply. */
+function Comment({
+  comment: c,
+  onReply,
+  onDelete,
+}: {
+  comment: StoryComment;
+  onReply?: () => void;
+  onDelete?: () => void;
+}) {
+  const t = useT("stories");
+  const ago = useAgo();
+  const reply = c.parentId !== null;
+  return (
+    <div className="flex items-start gap-3">
+      <StoryAvatar
+        name={c.author.name}
+        image={c.author.avatarUrl}
+        isPlatform={c.author.isPlatform}
+        size={reply ? 28 : 36}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-normal">
+        <span className="flex flex-wrap items-center gap-2">
+          <b className="font-semibold">{c.author.name}</b>
+          {c.author.seller && (
+            <span className="text-link bg-brand-soft inline-flex h-5 items-center rounded-full px-2 text-[11px] leading-none font-semibold">
+              {t("seller")}
+            </span>
+          )}
+          <small className="text-faint text-xs">{ago(c.createdAt)}</small>
+        </span>
+        <p className="text-badge-text m-0 [overflow-wrap:anywhere]">{c.body}</p>
+        {onReply && (
+          <button
+            type="button"
+            onClick={onReply}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -ms-1 h-7 self-start rounded-sm border-0 bg-transparent px-1 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
+          >
+            {t("reply")}
+          </button>
+        )}
+      </div>
+      {onDelete && (
         <Button
-          variant="ghost"
-          loading={comments.isFetchingNextPage}
-          onClick={() => void comments.fetchNextPage()}
+          variant="icon"
+          className="text-faint -mt-1"
+          aria-label={t("deleteCommentBy", { name: c.author.name })}
+          onClick={onDelete}
         >
-          {t("moreComments")}
+          <Icon icon={Delete02Icon} size={18} />
         </Button>
       )}
-    </StorySheet>
+    </div>
+  );
+}
+
+/** A comment row: it opens in place, and on delete slides off the sheet
+ * first, then closes so the rows below move up (owner, 2026-12-29). */
+function SlideRow({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  const rtl = dirOf(useLocale() as Locale) === "rtl";
+  const ease = [0.2, 0.8, 0.2, 1] as const;
+  return (
+    <motion.div
+      layout={reduce ? false : "position"}
+      initial={{ height: 0 }}
+      animate={{ height: "auto", x: 0 }}
+      exit={{
+        x: rtl ? "-110%" : "110%",
+        height: 0,
+        transition: reduce
+          ? { duration: 0 }
+          : {
+              x: { duration: 0.28, ease: [0.4, 0, 1, 1] },
+              height: { delay: 0.24, duration: 0.22, ease },
+            },
+      }}
+      transition={{ duration: reduce ? 0 : 0.25, ease }}
+      className={cn("overflow-clip [overflow-clip-margin:4px]", className)}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Loads the next page as the list's end comes into view (PRD §14). */
+function More({
+  query,
+  label,
+}: {
+  /** For screen readers, while the next page loads. */
+  label: string;
+  query: {
+    hasNextPage: boolean;
+    isFetchingNextPage: boolean;
+    fetchNextPage: () => unknown;
+  };
+}) {
+  const end = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage || !end.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry!.isIntersecting) void fetchNextPage();
+    });
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  if (!hasNextPage) return null;
+  return (
+    <div ref={end}>
+      {isFetchingNextPage && (
+        <>
+          <span className="sr-only" role="status">
+            {label}
+          </span>
+          <Rows />
+        </>
+      )}
+    </div>
   );
 }
 
@@ -436,7 +623,7 @@ export function ViewersPanel({
             <b className="flex-1 text-sm font-medium">{v.name}</b>
             {v.liked && (
               <Icon
-                icon={FavouriteIcon}
+                icon={HeartIcon}
                 size={18}
                 label={t("liked")}
                 className="text-[#e11d48] [&_path]:fill-current"
@@ -445,15 +632,7 @@ export function ViewersPanel({
           </div>
         ))
       )}
-      {viewers.hasNextPage && (
-        <Button
-          variant="ghost"
-          loading={viewers.isFetchingNextPage}
-          onClick={() => void viewers.fetchNextPage()}
-        >
-          {t("moreViewers")}
-        </Button>
-      )}
+      <More query={viewers} label={t("moreViewers")} />
     </StorySheet>
   );
 }
