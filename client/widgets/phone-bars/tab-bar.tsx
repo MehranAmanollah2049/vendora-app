@@ -91,7 +91,9 @@ const TABS = [
 
 /** The phones' floating glass tab bar (PRD §14.4, board `MobileHome`). While
  * scrolling down it shrinks to a slim icon pill (narrower, lower, labels
- * gone), as Foodzy's; scrolling up or reaching the page end restores it. */
+ * gone), as Foodzy's; scrolling up or reaching the page end restores it.
+ * Slim, the active pill sits 10px from the bar's edges and its neighbours:
+ * 5px padding plus 5px each side of the pill. */
 export function TabBar() {
   const t = useT("shell");
   const down = useScrolledDown(54, true);
@@ -103,7 +105,7 @@ export function TabBar() {
       data-tab-bar
       data-down={down || undefined}
       aria-label={t("tabs")}
-      className="bg-background/88 group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_12px_32px_-8px_rgb(15_16_18/.16)] backdrop-blur-[20px] backdrop-saturate-[1.8] transition-[left,right,height] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] data-down:inset-x-14 data-down:h-13.5 motion-reduce:transition-none md:hidden"
+      className="bg-background/88 group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_12px_32px_-8px_rgb(15_16_18/.16)] backdrop-blur-[20px] backdrop-saturate-[1.8] transition-[left,right,height,padding] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] data-down:inset-x-14 data-down:h-13.5 data-down:px-1.25 motion-reduce:transition-none md:hidden"
     >
       {TABS.map(({ key, href, icon, on }) => {
         const active =
@@ -119,12 +121,12 @@ export function TabBar() {
             aria-label={
               key === "cart" && count > 0 ? t("cartWith", { count }) : undefined
             }
-            className="focus-visible:ring-ring relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
+            className="focus-visible:ring-ring relative flex min-w-0 flex-col items-center justify-center rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
           >
             <Ripple />
             <span
               className={cn(
-                "relative grid h-8 w-14 place-items-center transition-colors duration-300 *:[grid-area:1/1] motion-reduce:**:transition-none",
+                "relative grid h-8 w-14 place-items-center [transition:color_.3s,width_.35s_cubic-bezier(.4,0,.2,1)] *:[grid-area:1/1] group-data-down/tabs:w-[calc(100%-10px)] motion-reduce:transition-none motion-reduce:**:transition-none",
                 active ? "text-brand" : "text-muted-foreground",
               )}
             >
@@ -154,7 +156,7 @@ export function TabBar() {
             </span>
             <span
               className={cn(
-                "max-h-[11px] max-w-full truncate text-[11px] leading-none font-medium [transition:color_.3s,max-height_.3s_cubic-bezier(.4,0,.2,1),opacity_.2s] group-data-down/tabs:max-h-0 group-data-down/tabs:opacity-0 motion-reduce:transition-none",
+                "mt-1 max-h-[11px] max-w-full truncate text-[11px] leading-none font-medium [transition:color_.3s,max-height_.3s_cubic-bezier(.4,0,.2,1),margin_.3s_cubic-bezier(.4,0,.2,1),opacity_.2s] group-data-down/tabs:mt-0 group-data-down/tabs:max-h-0 group-data-down/tabs:opacity-0 motion-reduce:transition-none",
                 active ? "text-link" : "text-faint",
               )}
             >
