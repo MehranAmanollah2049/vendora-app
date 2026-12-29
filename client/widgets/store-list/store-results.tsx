@@ -13,6 +13,7 @@ import {
 import type { useStores } from "~/modules/stores/queries";
 import { Button } from "~/ui/button";
 import { hasMore, ListEnd } from "~/widgets/product-list/list-end";
+import { useStoryLogos } from "~/widgets/stories/store-stories";
 
 const GRID =
   "grid gap-3 sm:grid-cols-2 md:grid-cols-1 md:gap-4 lg:grid-cols-2 xl:grid-cols-3";
@@ -31,6 +32,7 @@ export function StoreResults({
   onClear: () => void;
 }) {
   const t = useT();
+  const stories = useStoryLogos();
   const { data, isError, isFetching, isPlaceholderData, refetch } = query;
   const pages = data?.pages ?? [];
   // Sales that changed meanwhile can bring a store back on a later page.
@@ -42,6 +44,7 @@ export function StoreResults({
   return (
     // The old results stay as they are until the new ones are there.
     <div aria-busy={isPlaceholderData}>
+      {stories.viewer}
       <Glide
         on={
           first
@@ -56,7 +59,10 @@ export function StoreResults({
             <ul className={GRID}>
               {stores.map((store) => (
                 <li key={store.slug} className="min-w-0">
-                  <StoreCard store={store} />
+                  <StoreCard
+                    store={store}
+                    logo={(plain) => stories.logoFor(store, 52, plain)}
+                  />
                 </li>
               ))}
               {hasMore(query) &&

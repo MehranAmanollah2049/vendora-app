@@ -76,6 +76,13 @@ beforeEach(() => {
   );
 });
 
+vi.mock("~/widgets/stories/store-stories", () => ({
+  useStoryLogos: () => ({
+    logoFor: (_store: unknown, _size: number, plain: React.ReactNode) => plain,
+    viewer: null,
+  }),
+}));
+
 function show(
   search: string,
   answer: (query: URLSearchParams) => Response | Promise<Response>,

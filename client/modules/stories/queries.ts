@@ -1,0 +1,224 @@
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useLocale } from "next-intl";
+
+import { api, readCookie } from "~/lib/api-client";
+import { localStore } from "~/lib/local-store";
+import { PERSONAL } from "~/lib/query-client";
+import { useMe } from "~/modules/auth/queries";
+
+import { storyKeys } from "./keys";
+import type {
+  Highlight,
+  MyStories,
+  NewStory,
+  OwnHighlight,
+  OwnStory,
+  StoryComment,
+  StoryRing,
+  StoryViewer,
+} from "./types";
+
+const isMember = () => readCookie("csrf_token") !== undefined;
+
+/** The home row (PRD §4.26). */
+export function useStoryFeed() {
+  return useQuery({
+    queryKey: storyKeys.feed(useLocale()),
+    queryFn: ({ signal }) => api.get<StoryRing[]>("/stories", { signal }),
+    staleTime: 60_000,
+  });
+}
+
+/** One store's live stories (the store pages). */
+export function useStoreStories(slug: string) {
+  return useQuery({
+    queryKey: storyKeys.store(useLocale(), slug),
+    queryFn: ({ signal }) =>
+      api.get<StoryRing>(`/stores/${slug}/stories`, { signal }),
+    staleTime: 60_000,
+  });
+}
+
+export function useStoreHighlights(slug: string) {
+  return useQuery({
+    queryKey: storyKeys.highlights(useLocale(), slug),
+    queryFn: ({ signal }) =>
+      api.get<Highlight[]>(`/stores/${slug}/highlights`, { signal }),
+    staleTime: 60_000,
+  });
+}
+
+/** Whether the signed-in person posts stories: a seller, or an admin for
+ * Vendora (D26). */
+export function useCanPost() {
+  const { data: me } = useMe();
+  return !!me && (!!me.storeId || me.role === "admin");
+}
+
+/** The store's own live stories with their counts. */
+export function useOwnStories() {
+  return useQuery({
+    queryKey: storyKeys.own(useLocale()),
+    queryFn: ({ signal }) =>
+      api.get<StoryRing<OwnStory>>("/seller/stories", { signal }),
+    enabled: useCanPost(),
+    meta: PERSONAL,
+  });
+}
+
+export function useOwnHighlights(enabled: boolean) {
+  return useQuery({
+    queryKey: storyKeys.ownHighlights(),
+    queryFn: ({ signal }) =>
+      api.get<OwnHighlight[]>("/seller/highlights", { signal }),
+    enabled,
+    meta: PERSONAL,
+  });
+}
+
+// What this browser has watched and pressed Shop on: guests' only record of
+// seen stories, and the once-per-browser Shop count (PRD §3.24).
+const seenStore = localStore("vendora:stories-seen");
+const clickedStore = localStore("vendora:stories-clicked");
+const KEPT = 500;
+const idsOf = (text: string | null) => {
+  try {
+    const list: unknown = JSON.parse(text ?? "[]");
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+const remember = (store: ReturnType<typeof localStore>, id: string) => {
+  const ids = idsOf(store.read());
+  if (!ids.includes(id))
+    store.write(JSON.stringify([id, ...ids].slice(0, KEPT)));
+};
+
+/** The person's watched and liked stories: this browser's and, signed in,
+ * the server's. */
+export function useMyStories(): MyStories {
+  const local = seenStore.useValue((text) => text ?? "[]");
+  const { data } = useQuery({
+    queryKey: storyKeys.mine(),
+    queryFn: ({ signal }) => api.get<MyStories>("/me/stories", { signal }),
+    enabled: !!useMe().data,
+    meta: PERSONAL,
+  });
+  return {
+    seen: [...idsOf(local), ...(data?.seen ?? [])],
+    liked: data?.liked ?? [],
+  };
+}
+
+/** Marks a story watched, here and on the server. */
+export function useMarkSeen() {
+  const client = useQueryClient();
+  return (id: string) => {
+    if (idsOf(seenStore.read()).includes(id)) return;
+    remember(seenStore, id);
+    if (!isMember()) return;
+    void api
+      .post(`/stories/${id}/view`)
+      .then(() => client.invalidateQueries({ queryKey: storyKeys.mine() }))
+      .catch(() => undefined);
+  };
+}
+
+/** Counts a Shop press, once per story in this browser. */
+export function recordShopClick(id: string) {
+  if (idsOf(clickedStore.read()).includes(id)) return;
+  remember(clickedStore, id);
+  void api.post(`/stories/${id}/click`).catch(() => undefined);
+}
+
+/** A like shows at once and is taken back if it fails. */
+export function useStoryLike() {
+  const client = useQueryClient();
+  const key = storyKeys.mine();
+  return useMutation({
+    mutationFn: ({ id, liked }: { id: string; liked: boolean }) =>
+      liked
+        ? api.put(`/stories/${id}/like`)
+        : api.delete(`/stories/${id}/like`),
+    onMutate: async ({ id, liked }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<MyStories>(key);
+      client.setQueryData<MyStories>(key, (old) => ({
+        seen: old?.seen ?? [],
+        liked: liked
+          ? [id, ...(old?.liked ?? [])]
+          : (old?.liked ?? []).filter((x) => x !== id),
+      }));
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
+  });
+}
+
+export function useStoryComments(id: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: storyKeys.comments(id),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<StoryComment, { nextCursor: string | null }>(
+        `/stories/${id}/comments${pageParam ? `?cursor=${pageParam}` : ""}`,
+        { signal },
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.meta.nextCursor,
+    enabled,
+  });
+}
+
+export function useStoryViewers(id: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: storyKeys.viewers(id),
+    queryFn: ({ pageParam, signal }) =>
+      api.list<StoryViewer, { nextCursor: string | null }>(
+        `/seller/stories/${id}/viewers${pageParam ? `?cursor=${pageParam}` : ""}`,
+        { signal },
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.meta.nextCursor,
+    enabled,
+    meta: PERSONAL,
+  });
+}
+
+/** After anything that changes what the rows show. */
+export function useRefreshStories() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: storyKeys.all });
+}
+
+export function usePostComment(id: string) {
+  const refresh = useRefreshStories();
+  return useMutation({
+    mutationFn: (body: string) =>
+      api.post<StoryComment>(`/stories/${id}/comments`, { body }),
+    onSuccess: () => void refresh(),
+  });
+}
+
+export const deleteComment = (id: string) =>
+  api.delete(`/stories/comments/${id}`);
+export const restoreComment = (id: string) =>
+  api.post(`/stories/comments/${id}/restore`);
+export const deleteStory = (id: string) => api.delete(`/seller/stories/${id}`);
+export const postStories = (stories: NewStory[]) =>
+  api.post<OwnStory[]>("/seller/stories", { stories });
+
+export const createHighlight = (title: string, storyIds: string[]) =>
+  api.post<OwnHighlight>("/seller/highlights", { title, storyIds });
+export const updateHighlight = (
+  id: string,
+  patch: { title?: string; storyIds?: string[] },
+) => api.patch<OwnHighlight>(`/seller/highlights/${id}`, patch);
+export const deleteHighlight = (id: string) =>
+  api.delete(`/seller/highlights/${id}`);

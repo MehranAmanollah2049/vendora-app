@@ -1,0 +1,929 @@
+"use client";
+
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  BookmarkAdd01Icon,
+  BubbleChatIcon,
+  Cancel01Icon,
+  Delete02Icon,
+  FastForwardIcon,
+  FavouriteIcon,
+  Link01Icon,
+  MoreHorizontalIcon,
+  PauseIcon,
+  PlayIcon,
+  ShoppingBag01Icon,
+  ViewIcon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from "@hugeicons/core-free-icons";
+import { useReducedMotion } from "motion/react";
+import { useLocale } from "next-intl";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+
+import { Logo } from "~/components/logo";
+import { PHONE_QUERY, useMediaQuery } from "~/hooks/use-media-query";
+import { Link, usePathname } from "~/i18n/navigation";
+import { dirOf, type Locale } from "~/i18n/routing";
+import { useT } from "~/i18n/use-t";
+import { formatMoney } from "~/lib/money";
+import { formatNumber } from "~/lib/numbers";
+import { useMe } from "~/modules/auth/queries";
+import { withReturnTo } from "~/modules/auth/return-to";
+import { useErrorText } from "~/modules/auth/use-error-text";
+import { StoryAvatar } from "~/modules/stories/components/story-avatar";
+import { StoryFace } from "~/modules/stories/components/story-face";
+import {
+  deleteStory,
+  recordShopClick,
+  useMarkSeen,
+  useMyStories,
+  useOwnStories,
+  useRefreshStories,
+  useStoryLike,
+} from "~/modules/stories/queries";
+import { resumeAt } from "~/modules/stories/order";
+import type { OwnStory, StoryRing } from "~/modules/stories/types";
+import { Button } from "~/ui/button";
+import { Icon } from "~/ui/icon";
+import { TOAST_MS } from "~/ui/sonner";
+
+import {
+  CommentsPanel,
+  HighlightPanel,
+  ShopPanel,
+  ViewersPanel,
+  type Panel,
+} from "./story-sheets";
+import { useAgo } from "./use-ago";
+
+const TURN_MS = 460;
+const PHOTO_MS = 5000;
+const HOLD_MS = 220;
+/** Sound stays as the person left it for the visit (PRD §4.26). */
+let soundOn = false;
+
+type Cube = {
+  to: number;
+  idx: number;
+  dir: 1 | -1;
+  ang: number;
+  anim: boolean;
+};
+type Press = {
+  x: number;
+  y: number;
+  w: number;
+  zone: "back" | "middle" | "fast";
+  axis: "x" | "y" | null;
+  held: boolean;
+  dx: number;
+  dy: number;
+};
+
+/**
+ * The story viewer (PRD §4.26, boards `StoryViewer`, `MobileStoryViewer`):
+ * full screen on phones, the story alone at 9:16 over a dark page on desktop.
+ * `rings` are the stores it steps through, in order; it opens at `start`.
+ */
+export function StoryViewer({
+  rings,
+  start,
+  fromStart = false,
+  onStoreChange,
+  onClose,
+}: {
+  rings: StoryRing[];
+  start: number;
+  /** Highlights: from the first story, whatever was seen. */
+  fromStart?: boolean;
+  onStoreChange?: (ring: StoryRing) => void;
+  onClose: () => void;
+}) {
+  const t = useT("stories");
+  const locale = useLocale() as Locale;
+  const rtl = dirOf(locale) === "rtl";
+  const s = rtl ? -1 : 1;
+  const phone = useMediaQuery(PHONE_QUERY) === true;
+  const reduce = useReducedMotion() ?? false;
+  const pathname = usePathname();
+  const ago = useAgo();
+  const errorText = useErrorText();
+  const { data: me } = useMe();
+  const own = useOwnStories().data;
+  const mineSeen = useMyStories();
+  const markSeen = useMarkSeen();
+  const like = useStoryLike();
+  const refresh = useRefreshStories();
+
+  const [gone, setGone] = useState<string[]>([]);
+  const list = rings
+    .map((r) => ({
+      ...r,
+      stories: r.stories.filter((x) => !gone.includes(x.id)),
+    }))
+    .filter((r) => r.stories.length);
+  const [seenAtOpen] = useState(mineSeen.seen);
+  const [at, setAt] = useState(() => ({
+    ring: start,
+    idx: fromStart ? 0 : resumeAt(rings[start]!, mineSeen.seen),
+  }));
+  const [closing, setClosing] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(!soundOn);
+  const [hold, setHold] = useState<"pause" | "fast" | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [cube, setCube] = useState<Cube | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [chip, setChip] = useState("");
+  const [pop, setPop] = useState(false);
+
+  const ringIdx = Math.min(at.ring, list.length - 1);
+  const ring = list[ringIdx];
+  const idx = ring ? Math.min(at.idx, ring.stories.length - 1) : 0;
+  const story = ring?.stories[idx];
+  const mine = !!own && !!ring && own.store.slug === ring.store.slug;
+  const counts: OwnStory | undefined = mine
+    ? own.stories.find((x) => x.id === story?.id)
+    : undefined;
+  const liked = !!story && mineSeen.liked.includes(story.id);
+
+  const root = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const progress = useRef(0);
+  const press = useRef<Press | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const playing =
+    !!story &&
+    !closing &&
+    !paused &&
+    hold !== "pause" &&
+    !panel &&
+    !menu &&
+    !confirm &&
+    !cube &&
+    !dragY;
+
+  const close = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(onClose, reduce ? 0 : 200);
+  };
+  const go = (ring: number, idx: number) => {
+    progress.current = 0;
+    if (bar.current) bar.current.style.width = "0%";
+    setAt({ ring, idx });
+    setCube(null);
+    setPanel(null);
+    setMenu(false);
+    setConfirm(false);
+  };
+  const startOf = (r: number, dir: number) =>
+    dir > 0 && !fromStart ? resumeAt(list[r]!, seenAtOpen) : 0;
+  /** To the next or previous store: the cube turns to it. */
+  const turn = (dir: 1 | -1, from = 0) => {
+    const to = ringIdx + dir;
+    if (!list[to]) {
+      setCube(null);
+      if (dir > 0) close();
+      else progress.current = 0;
+      return;
+    }
+    const idx = startOf(to, dir);
+    if (reduce) return go(to, idx);
+    setCube({ to, idx, dir, ang: from, anim: false });
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setCube({ to, idx, dir, ang: -90 * dir * s, anim: true }),
+      ),
+    );
+    setTimeout(() => go(to, idx), TURN_MS + 40);
+  };
+  const step = (dir: 1 | -1) => {
+    if (!ring || cube) return;
+    if (dir > 0 && idx < ring.stories.length - 1) go(ringIdx, idx + 1);
+    else if (dir < 0 && idx > 0) go(ringIdx, idx - 1);
+    else turn(dir);
+  };
+
+  // Seen, and the URL follows the store.
+  useEffect(() => {
+    if (story) markSeen(story.id);
+  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (ring) onStoreChange?.(ring);
+  }, [ring?.store.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Its last story deleted: nothing left to show.
+  useEffect(() => {
+    if (!ring) onClose();
+  }, [ring]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The page under it stays still, and focus comes to it.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    root.current?.focus({ preventScroll: true });
+    return () => {
+      html.style.overflow = before;
+    };
+  }, []);
+
+  // The clock: photos 5 s, videos their length; twice as fast while held.
+  useEffect(() => {
+    if (!playing || !story) return;
+    const length =
+      story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
+    let last = performance.now();
+    let raf = requestAnimationFrame(function tick(now) {
+      const dt = Math.min(64, now - last);
+      last = now;
+      progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
+      if (bar.current) {
+        bar.current.style.width = `${Math.min(100, progress.current * 100)}%`;
+      }
+      if (progress.current >= 1) {
+        step(1);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(raf);
+  }); // Every render: the progress lives in a ref, so a restart loses nothing.
+
+  // The video plays with the clock.
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.playbackRate = hold === "fast" ? 2 : 1;
+    if (playing) void v.play().catch(() => undefined);
+    else v.pause();
+  }, [playing, hold, story?.id]);
+  useEffect(() => {
+    if (video.current) video.current.currentTime = 0;
+  }, [story?.id]);
+
+  if (!ring || !story) return null;
+
+  const openPanel = (name: Panel) => {
+    setMenu(false);
+    setLeaving(false);
+    setPanel(name);
+  };
+  const closePanel = () => {
+    setMenu(false);
+    setConfirm(false);
+    if (!panel) return;
+    setLeaving(true);
+    setTimeout(
+      () => {
+        setPanel(null);
+        setLeaving(false);
+      },
+      reduce ? 0 : 220,
+    );
+  };
+  const flash = (text: string) => {
+    setChip(text);
+    setTimeout(() => setChip(""), 1600);
+  };
+  const copyLink = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("story", ring.store.slug);
+    void navigator.clipboard?.writeText(url.toString()).catch(() => undefined);
+    flash(t("linkCopied"));
+  };
+  const toggleLike = () => {
+    if (!liked) {
+      setPop(true);
+      setTimeout(() => setPop(false), 460);
+    }
+    like.mutate({ id: story.id, liked: !liked });
+  };
+  const remove = () => {
+    setConfirm(false);
+    const id = story.id;
+    void deleteStory(id).then(
+      () => {
+        setGone((g) => [...g, id]);
+        toast.success(t("deleted"));
+        void refresh();
+      },
+      (e: Error) => toast.error(errorText(e), { duration: TOAST_MS.error }),
+    );
+  };
+  const toggleSound = () => {
+    soundOn = muted;
+    setMuted(!muted);
+  };
+
+  // Tap the back third for back, elsewhere next. Hold: pause and hide the
+  // controls; hold on the far third: 2x. Drag down closes, up opens the
+  // comments, sideways turns the cube. All mirrored in RTL.
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button > 0 || cube) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = rtl ? r.right - e.clientX : e.clientX - r.left;
+    press.current = {
+      x: e.clientX,
+      y: e.clientY,
+      w: r.width,
+      zone:
+        x < r.width / 3 ? "back" : x > (r.width * 2) / 3 ? "fast" : "middle",
+      axis: null,
+      held: false,
+      dx: 0,
+      dy: 0,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => {
+      const p = press.current;
+      if (p && !p.axis) {
+        p.held = true;
+        setHold(p.zone === "fast" ? "fast" : "pause");
+      }
+    }, HOLD_MS);
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const p = press.current;
+    if (!p) return;
+    p.dx = e.clientX - p.x;
+    p.dy = e.clientY - p.y;
+    if (!p.axis && Math.hypot(p.dx, p.dy) > 12) {
+      p.axis = Math.abs(p.dy) > Math.abs(p.dx) ? "y" : "x";
+      clearTimeout(holdTimer.current);
+      setHold(null);
+    }
+    if (p.axis === "y") setDragY(Math.max(0, p.dy));
+    if (p.axis === "x") {
+      const dir = ((p.dx < 0 ? 1 : -1) * s) as 1 | -1;
+      const to = ringIdx + dir;
+      const ang = Math.max(-90, Math.min(90, (p.dx / p.w) * 90));
+      setCube(
+        reduce || !list[to]
+          ? null
+          : { to, idx: startOf(to, dir), dir, ang, anim: false },
+      );
+    }
+  };
+  const up = () => {
+    const p = press.current;
+    press.current = null;
+    clearTimeout(holdTimer.current);
+    if (!p) return;
+    if (p.held && !p.axis) return setHold(null);
+    if (p.axis === "y") {
+      setDragY(0);
+      if (p.dy > 110) close();
+      else if (p.dy < -80) openPanel("comments");
+      return;
+    }
+    if (p.axis === "x") {
+      if (Math.abs(p.dx) > p.w * 0.2) {
+        const dir = ((p.dx < 0 ? 1 : -1) * s) as 1 | -1;
+        turn(dir, cube?.ang ?? 0);
+      } else if (cube) {
+        setCube({ ...cube, ang: 0, anim: true });
+        setTimeout(() => setCube(null), TURN_MS);
+      }
+      return;
+    }
+    step(p.zone === "back" ? -1 : 1);
+  };
+  const cancel = () => {
+    press.current = null;
+    clearTimeout(holdTimer.current);
+    setHold(null);
+    setDragY(0);
+    setCube(null);
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (panel || menu || confirm) closePanel();
+      else close();
+      return;
+    }
+    const typing = (e.target as Element).closest("input, textarea");
+    if (typing || panel || confirm) return;
+    const forward = rtl ? "ArrowLeft" : "ArrowRight";
+    const backward = rtl ? "ArrowRight" : "ArrowLeft";
+    if (e.key === forward) step(1);
+    else if (e.key === backward) step(-1);
+    else if (e.key === " ") {
+      e.preventDefault();
+      setPaused((p) => !p);
+    } else if (e.key === "m" || e.key === "M") toggleSound();
+  };
+
+  const ghost = cube ? list[cube.to] : undefined;
+  const ang = cube?.ang ?? 0;
+  const alpha = dragY ? Math.max(0.25, 1 - dragY / 500) : 1;
+  const firstOfAll = ringIdx === 0 && idx === 0;
+  const products = story.products;
+  const views = formatNumber(counts?.viewCount ?? 0, locale);
+
+  return createPortal(
+    <div
+      ref={root}
+      className="sv"
+      data-phone={phone || undefined}
+      data-hold={hold || undefined}
+      data-closing={closing || undefined}
+      style={{ "--a": alpha } as React.CSSProperties}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("viewerLabel", { name: ring.store.name })}
+      tabIndex={-1}
+      onKeyDown={onKey}
+      dir={dirOf(locale)}
+    >
+      <span className="sr-only" aria-live="polite">
+        {t("live", {
+          n: idx + 1,
+          total: ring.stories.length,
+          name: ring.store.name,
+        })}
+      </span>
+      {!phone && (
+        <div className="sv-top">
+          <Logo className="text-white" />
+          <button
+            type="button"
+            className="sv-ib"
+            aria-label={t("close")}
+            onClick={close}
+          >
+            <Icon icon={Cancel01Icon} size={24} />
+          </button>
+        </div>
+      )}
+      <div className="sv-main">
+        {!phone && (
+          <button
+            type="button"
+            className="sv-nav"
+            data-off={firstOfAll || undefined}
+            aria-label={t("previous")}
+            onClick={() => step(-1)}
+          >
+            <Icon icon={ArrowLeft01Icon} size={18} flip />
+          </button>
+        )}
+        <div
+          className="sv-sw"
+          data-drag={dragY ? true : undefined}
+          style={{
+            transform: dragY
+              ? `translateY(${dragY}px) scale(${1 - dragY / 1800})`
+              : undefined,
+          }}
+        >
+          <div className="sv-cube">
+            <div
+              className="sv-rot"
+              data-anim={cube?.anim || undefined}
+              style={{ transform: `translateZ(-50cqw) rotateY(${ang}deg)` }}
+            >
+              {ghost && cube && (
+                <div
+                  className="sv-face"
+                  aria-hidden
+                  style={{
+                    transform: `rotateY(${90 * cube.dir * s}deg) translateZ(50cqw)`,
+                  }}
+                >
+                  <div className="sv-stage">
+                    <StoryFace story={ghost.stories[cube.idx]!} />
+                    <span className="sv-scrim" data-at="top" />
+                    <span className="sv-scrim" data-at="bottom" />
+                    <Bars count={ghost.stories.length} done={cube.idx} />
+                    <div className="sv-head">
+                      <span className="sv-who">
+                        <StoryAvatar
+                          className="sv-av"
+                          name={ghost.store.name}
+                          image={ghost.store.logo}
+                          isPlatform={ghost.store.isPlatform}
+                          size={32}
+                        />
+                        <span className="sv-name">{ghost.store.name}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className="sv-shade"
+                    style={{ opacity: (1 - Math.abs(ang) / 90) * 0.5 }}
+                  />
+                </div>
+              )}
+              <div
+                className="sv-face"
+                style={{ transform: "translateZ(50cqw)" }}
+              >
+                <div className="sv-stage">
+                  <StoryFace story={story} muted={muted} videoRef={video} />
+                  <span className="sv-scrim" data-at="top" />
+                  <span className="sv-scrim" data-at="bottom" />
+                  <div
+                    className="sv-tap"
+                    aria-hidden
+                    onPointerDown={down}
+                    onPointerMove={move}
+                    onPointerUp={up}
+                    onPointerCancel={cancel}
+                    onContextMenu={(e) => e.preventDefault()}
+                  />
+                  <Bars
+                    count={ring.stories.length}
+                    done={idx}
+                    current={bar}
+                    className="sv-ui"
+                  />
+                  <div className="sv-head sv-ui">
+                    <Link
+                      href={`/stores/${ring.store.slug}`}
+                      className="sv-who"
+                    >
+                      <StoryAvatar
+                        className="sv-av"
+                        name={ring.store.name}
+                        image={ring.store.logo}
+                        isPlatform={ring.store.isPlatform}
+                        size={32}
+                      />
+                      <span className="sv-name">{ring.store.name}</span>
+                    </Link>
+                    <span className="sv-age">{ago(story.createdAt)}</span>
+                    <span className="flex-1" />
+                    {story.kind === "video" && (
+                      <button
+                        type="button"
+                        className="sv-ib"
+                        aria-label={t(muted ? "soundOn" : "soundOff")}
+                        onClick={toggleSound}
+                      >
+                        <Icon icon={muted ? VolumeOffIcon : VolumeHighIcon} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="sv-ib"
+                      aria-label={t(paused ? "play" : "pause")}
+                      onClick={() => setPaused(!paused)}
+                    >
+                      <Icon icon={paused ? PlayIcon : PauseIcon} />
+                    </button>
+                    {mine && (
+                      <button
+                        type="button"
+                        className="sv-ib"
+                        aria-label={t("options")}
+                        aria-haspopup="menu"
+                        aria-expanded={menu}
+                        onClick={() => setMenu(!menu)}
+                      >
+                        <Icon icon={MoreHorizontalIcon} />
+                      </button>
+                    )}
+                    {phone && (
+                      <button
+                        type="button"
+                        className="sv-ib"
+                        aria-label={t("close")}
+                        onClick={close}
+                      >
+                        <Icon icon={Cancel01Icon} />
+                      </button>
+                    )}
+                  </div>
+                  {story.caption && (
+                    <p className="sv-caption sv-ui">{story.caption}</p>
+                  )}
+                  {products.length === 1 && (
+                    <Link
+                      className="sv-shop sv-ui"
+                      href={`/p/${products[0]!.id}/${products[0]!.slug}`}
+                      onClick={() => recordShopClick(story.id)}
+                    >
+                      <Icon icon={ShoppingBag01Icon} size={18} />
+                      {t("shop")}
+                      <small>{formatMoney(products[0]!.price, locale)}</small>
+                    </Link>
+                  )}
+                  {products.length > 1 && (
+                    <button
+                      type="button"
+                      className="sv-shop sv-ui"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        recordShopClick(story.id);
+                        openPanel("shop");
+                      }}
+                    >
+                      <Icon icon={ShoppingBag01Icon} size={18} />
+                      {t("shop")}
+                      <small>{t("products", { count: products.length })}</small>
+                    </button>
+                  )}
+                  {hold === "fast" && (
+                    <span className="sv-chip" data-at="top" aria-hidden>
+                      <Icon icon={FastForwardIcon} size={14} />
+                      {t("fast")}
+                    </span>
+                  )}
+                  {chip && (
+                    <span className="sv-chip" data-at="bottom" role="status">
+                      {chip}
+                    </span>
+                  )}
+                  {phone && (
+                    <>
+                      <button
+                        type="button"
+                        className="sr-only"
+                        onClick={() => step(-1)}
+                      >
+                        {t("previous")}
+                      </button>
+                      <button
+                        type="button"
+                        className="sr-only"
+                        onClick={() => step(1)}
+                      >
+                        {t("next")}
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="sv-foot sv-ui">
+                  {mine ? (
+                    <div className="sv-own">
+                      <button
+                        type="button"
+                        className="sv-stat"
+                        aria-label={t("seenBy", {
+                          count: counts?.viewCount ?? 0,
+                        })}
+                        onClick={() => openPanel("viewers")}
+                      >
+                        <Icon icon={ViewIcon} size={18} />
+                        {views}
+                      </button>
+                      <span className="sv-stat" data-static>
+                        <Icon icon={FavouriteIcon} size={18} />
+                        {formatNumber(counts?.likeCount ?? 0, locale)}
+                        <span className="sr-only">{t("likes")}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="sv-stat"
+                        aria-label={t("commentsCount", {
+                          count: story.commentCount,
+                        })}
+                        onClick={() => openPanel("comments")}
+                      >
+                        <Icon icon={BubbleChatIcon} size={18} />
+                        {formatNumber(story.commentCount, locale)}
+                      </button>
+                      {products.length > 0 && (
+                        <span className="sv-stat" data-static>
+                          <Icon icon={ShoppingBag01Icon} size={18} />
+                          {formatNumber(counts?.clickCount ?? 0, locale)}
+                          <span className="sr-only">{t("shopTaps")}</span>
+                        </span>
+                      )}
+                    </div>
+                  ) : me ? (
+                    <>
+                      <button
+                        type="button"
+                        className="sv-field"
+                        onClick={() => openPanel("comments")}
+                      >
+                        <span>{t("addComment")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="sv-ib sv-like"
+                        data-on={liked || undefined}
+                        data-pop={pop || undefined}
+                        aria-pressed={liked}
+                        aria-label={t(liked ? "unlike" : "like")}
+                        onClick={toggleLike}
+                      >
+                        <Icon
+                          icon={FavouriteIcon}
+                          size={24}
+                          className={liked ? "[&_path]:fill-current" : ""}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        className="sv-ib"
+                        aria-label={t("commentsCount", {
+                          count: story.commentCount,
+                        })}
+                        onClick={() => openPanel("comments")}
+                      >
+                        <Icon icon={BubbleChatIcon} size={24} />
+                        {story.commentCount > 0 && (
+                          <small>
+                            {formatNumber(story.commentCount, locale)}
+                          </small>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="sv-ib"
+                        aria-label={t("copyLink")}
+                        onClick={copyLink}
+                      >
+                        <Icon icon={Link01Icon} size={24} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        className="sv-field"
+                        href={withReturnTo("/login", pathname)}
+                      >
+                        <span>{t("signInToLike")}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        className="sv-ib"
+                        aria-label={t("copyLink")}
+                        onClick={copyLink}
+                      >
+                        <Icon icon={Link01Icon} size={24} />
+                      </button>
+                    </>
+                  )}
+                </div>
+                <span
+                  className="sv-shade"
+                  style={{ opacity: (Math.abs(ang) / 90) * 0.5 }}
+                />
+              </div>
+            </div>
+          </div>
+          {menu && (
+            <>
+              <div
+                className="sv-backdrop"
+                style={phone ? undefined : { background: "transparent" }}
+                onClick={closePanel}
+              />
+              <div className="sv-menu" role="menu" aria-label={t("options")}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sv-mi"
+                  onClick={() => openPanel("highlight")}
+                >
+                  <Icon icon={BookmarkAdd01Icon} />
+                  {t("addToHighlight")}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sv-mi"
+                  data-danger
+                  onClick={() => {
+                    setMenu(false);
+                    setConfirm(true);
+                  }}
+                >
+                  <Icon icon={Delete02Icon} />
+                  {t("delete")}
+                </button>
+                {phone && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sv-mi justify-center"
+                    onClick={closePanel}
+                  >
+                    {t("cancel")}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          {confirm && (
+            <>
+              <div className="sv-backdrop z-7" onClick={closePanel} />
+              <div
+                className="sv-confirm"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="sv-confirm-title"
+                aria-describedby="sv-confirm-text"
+              >
+                <h2
+                  id="sv-confirm-title"
+                  className="font-display m-0 text-[17px] font-bold"
+                >
+                  {t("deleteTitle")}
+                </h2>
+                <p
+                  id="sv-confirm-text"
+                  className="text-muted-foreground m-0 mb-2 text-sm leading-normal"
+                >
+                  {t("deleteText")}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={closePanel}>
+                    {t("cancel")}
+                  </Button>
+                  <Button variant="destructive" onClick={remove}>
+                    {t("deleteConfirm")}
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+          {panel === "comments" && (
+            <CommentsPanel
+              story={story}
+              mine={mine}
+              leaving={leaving}
+              onClose={closePanel}
+            />
+          )}
+          {panel === "shop" && (
+            <ShopPanel story={story} leaving={leaving} onClose={closePanel} />
+          )}
+          {panel === "viewers" && (
+            <ViewersPanel
+              storyId={story.id}
+              views={views}
+              leaving={leaving}
+              onClose={closePanel}
+            />
+          )}
+          {panel === "highlight" && (
+            <HighlightPanel
+              story={story}
+              leaving={leaving}
+              onClose={closePanel}
+            />
+          )}
+        </div>
+        {!phone && (
+          <button
+            type="button"
+            className="sv-nav"
+            aria-label={t("next")}
+            onClick={() => step(1)}
+          >
+            <Icon icon={ArrowRight01Icon} size={18} flip />
+          </button>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function Bars({
+  count,
+  done,
+  current,
+  className,
+}: {
+  count: number;
+  /** Stories before this one are full. */
+  done: number;
+  current?: React.Ref<HTMLElement>;
+  className?: string;
+}) {
+  return (
+    <div className={`sv-bars ${className ?? ""}`} aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i}>
+          <i
+            ref={i === done ? current : undefined}
+            style={{ width: i < done ? "100%" : "0%" }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+}

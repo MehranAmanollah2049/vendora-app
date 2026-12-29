@@ -1,0 +1,280 @@
+"use client";
+
+import {
+  Add01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+} from "@hugeicons/core-free-icons";
+import { useState } from "react";
+
+import { SliderDots, useSlider } from "~/components/slider";
+import { Swap } from "~/components/swap";
+import { useHydrated } from "~/hooks/use-hydrated";
+import { useT } from "~/i18n/use-t";
+import { cn } from "~/lib/utils";
+import {
+  StoryAvatar,
+  StoryRing as Ring,
+  type RingState,
+} from "~/modules/stories/components/story-avatar";
+import { allSeen, rowOrder } from "~/modules/stories/order";
+import {
+  useCanPost,
+  useMyStories,
+  useOwnStories,
+  useStoryFeed,
+} from "~/modules/stories/queries";
+import type { StoryStore } from "~/modules/stories/types";
+import { Button } from "~/ui/button";
+import { Icon } from "~/ui/icon";
+import { Skeleton } from "~/ui/skeleton";
+
+import { NewStoriesDialog } from "./new-stories-dialog";
+import { useStoryHost } from "./story-host";
+
+/**
+ * The home stories row (PRD §4.26, boards `HomeStories`, `MobileHomeStories`):
+ * desktop under the hero with its title row, phones under the top bar with
+ * no title. "Your story" first for sellers and admins.
+ */
+export function StoriesRow({ className }: { className?: string }) {
+  const t = useT("stories");
+  const feed = useStoryFeed();
+  const own = useOwnStories();
+  const canPost = useCanPost();
+  const { seen } = useMyStories();
+  const [adding, setAdding] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const ownId = own.data?.store.id;
+  const others = rowOrder(
+    (feed.data ?? []).filter((r) => r.store.id !== ownId),
+    seen,
+  );
+  const ownRing = own.data?.stories.length ? own.data : null;
+  const host = useStoryHost([...(ownRing ? [ownRing] : []), ...others]);
+
+  if (!feed.isPending && !others.length && !canPost) return null;
+  const items = [
+    ...(canPost && own.data
+      ? [
+          <StoryItem
+            key="own"
+            store={own.data.store}
+            label={t("yourStory")}
+            state={
+              posting
+                ? "upload"
+                : ownRing
+                  ? allSeen(ownRing, seen)
+                    ? "seen"
+                    : "new"
+                  : "none"
+            }
+            onOpen={() =>
+              ownRing
+                ? host.open(ownRing.store.slug, [ownRing])
+                : setAdding(true)
+            }
+            onAdd={() => setAdding(true)}
+            ariaLabel={
+              ownRing
+                ? t("ringLabel", {
+                    name: t("yourStory"),
+                    count: ownRing.stories.length,
+                  })
+                : t("addStories")
+            }
+          />,
+        ]
+      : []),
+    ...others.map((ring) => {
+      const done = allSeen(ring, seen);
+      return (
+        <StoryItem
+          key={ring.store.id}
+          store={ring.store}
+          label={ring.store.name}
+          state={done ? "seen" : "new"}
+          onOpen={() => host.open(ring.store.slug, others)}
+          ariaLabel={t(done ? "ringLabelSeen" : "ringLabel", {
+            name: ring.store.name,
+            count: ring.stories.length,
+          })}
+        />
+      );
+    }),
+  ];
+  return (
+    <>
+      <Swap id={feed.isPending ? "loading" : "ready"} className={className}>
+        {feed.isPending ? <RowSkeleton /> : <Track items={items} />}
+      </Swap>
+      {host.viewer}
+      {canPost && (
+        <NewStoriesDialog
+          open={adding}
+          onOpenChange={setAdding}
+          onPosting={setPosting}
+        />
+      )}
+    </>
+  );
+}
+
+function Track({ items }: { items: React.ReactNode[] }) {
+  const t = useT("stories");
+  const hydrated = useHydrated();
+  const { ref, at, count, go } = useSlider(items.length, {
+    breakpoints: { "(max-width: 767.98px)": { active: false } },
+    slidesToScroll: 4,
+    containScroll: "trimSnaps",
+  });
+  return (
+    <section
+      aria-label={t("title")}
+      className="mx-auto flex w-full max-w-[1320px] flex-col gap-3.5 md:px-6"
+    >
+      <div className="flex items-end gap-4 max-md:hidden">
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-xl font-bold ltr:tracking-[-0.02em]">
+            {t("title")}
+          </h2>
+          <span className="text-muted-foreground text-sm">{t("subtitle")}</span>
+        </div>
+        {count > 1 && (
+          <div className="ms-auto flex items-center gap-1">
+            <Button
+              variant="icon"
+              aria-label={t("previous")}
+              disabled={!hydrated || at === 0}
+              onClick={() => go(at - 1)}
+              className="size-8 before:inset-0 [&>svg]:size-[18px]"
+            >
+              <Icon icon={ArrowLeft01Icon} size={18} flip />
+            </Button>
+            <SliderDots
+              at={at}
+              count={count}
+              go={go}
+              label={(n) => t("page", { n, total: count })}
+              dotClassName="bg-foreground/18 data-current:bg-foreground size-1.5 data-current:w-[18px]"
+            />
+            <Button
+              variant="icon"
+              aria-label={t("next")}
+              disabled={!hydrated || at === count - 1}
+              onClick={() => go(at + 1)}
+              className="size-8 before:inset-0 [&>svg]:size-[18px]"
+            >
+              <Icon icon={ArrowRight01Icon} size={18} flip />
+            </Button>
+          </div>
+        )}
+      </div>
+      <div
+        ref={ref}
+        className="max-md:snap-row relative py-0.5 select-none md:overflow-hidden"
+      >
+        <ul className="m-0 flex list-none gap-1 p-0 max-md:w-max max-md:px-3 md:gap-4">
+          {items}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** One store in a row: its round logo in the ring, its name under it. */
+export function StoryItem({
+  store,
+  label,
+  state,
+  ariaLabel,
+  onOpen,
+  onAdd,
+}: {
+  store: StoryStore;
+  label: string;
+  state: RingState;
+  ariaLabel: string;
+  onOpen: () => void;
+  /** "Your story": the + badge. */
+  onAdd?: () => void;
+}) {
+  const t = useT("stories");
+  const hydrated = useHydrated();
+  return (
+    <li className="story-item relative flex w-[70px] shrink-0 snap-start flex-col items-center md:w-[84px]">
+      <button
+        type="button"
+        disabled={!hydrated}
+        aria-label={ariaLabel}
+        onClick={onOpen}
+        className="focus-visible:ring-ring flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl border-0 bg-transparent px-0 py-0.5 outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2"
+      >
+        <span className="contents md:hidden">
+          <Ring state={state} size={66} progress={1}>
+            <StoryAvatar
+              name={store.name}
+              image={store.logo}
+              isPlatform={store.isPlatform}
+              size={56}
+            />
+          </Ring>
+        </span>
+        <span className="contents max-md:hidden">
+          <Ring state={state} size={76} progress={1}>
+            <StoryAvatar
+              name={store.name}
+              image={store.logo}
+              isPlatform={store.isPlatform}
+              size={64}
+            />
+          </Ring>
+        </span>
+        <span
+          className={cn(
+            "max-w-full truncate text-xs leading-tight font-medium md:text-[12.5px]",
+            state === "seen" && !onAdd
+              ? "text-muted-foreground font-normal"
+              : "text-badge-text",
+          )}
+        >
+          {label}
+        </span>
+      </button>
+      {onAdd && (
+        <button
+          type="button"
+          aria-label={t("addStories")}
+          disabled={!hydrated}
+          onClick={onAdd}
+          className="bg-brand border-background absolute start-[calc(50%+14px)] top-12 box-content grid size-[22px] cursor-pointer place-items-center rounded-full border-[2.5px] p-0 text-white transition-transform hover:scale-110 md:start-[calc(50%+18px)] md:top-14"
+        >
+          <Icon icon={Add01Icon} size={14} />
+        </button>
+      )}
+    </li>
+  );
+}
+
+function RowSkeleton() {
+  return (
+    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-3.5 md:px-6">
+      <div className="flex flex-col gap-1.5 max-md:hidden">
+        <Skeleton className="h-6 w-24" />
+        <Skeleton className="h-4 w-56" />
+      </div>
+      <div className="flex gap-1 overflow-hidden max-md:px-3 md:gap-4">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div
+            key={i}
+            className="flex w-[70px] shrink-0 flex-col items-center gap-1.5 md:w-[84px]"
+          >
+            <Skeleton className="size-[66px] rounded-full md:size-[76px]" />
+            <Skeleton className="h-3 w-12" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
