@@ -87,7 +87,7 @@ Boards: `StoryOwnMenu`, `MobileStoryOwnMenu` (the Add to highlight sheet); the s
 - [x] **14F.6** `client`: comments animate in, slide off on delete (Undo), load on scroll; the input is part of the sheet.
 - [x] **14F.7** `client`: the New stories dialog at the 2FA dialogs' size, one column.
 - [x] **14F.8** `client`: guests' Shop presses no longer send them to sign-in; a shared `?story=` link no longer breaks the server render.
-- [ ] **14F.9** Production has no store logos (its demo data predates them), so stores show initials there; patch them from the seed with the owner's go.
+- [x] **14F.9** Production had no store logos (its demo data predates them); the six seller logos were uploaded and set in place from the seed (owner's go, 2026-12-29).
 - [x] **14F.10** `server` + `client`: likes on comments and replies with their count, guests by device; authors edit their own (⋯ menu, "edited" mark); delete asks in a sheet first.
 - [x] **14F.11** `server` + `client`: a highlight's cover is one of its stories, picked in Edit highlight.
 - [x] **14F.12** `client`: every animated number rolls its digits on page load (the counter's animation), app-wide.
