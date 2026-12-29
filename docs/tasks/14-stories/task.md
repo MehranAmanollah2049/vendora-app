@@ -3,7 +3,7 @@
 > **Goal:** stores post short photo and video **Stories** that everyone watches from the home page, as in Instagram: tap through, hold to pause, swipe between stores, like, comment, and a Shop button that opens the tagged products. Stories leave after 24 hours unless the seller keeps them in a **Highlight**.
 > **PRD:** §3.24, §4.26, §7.3 (Stories), §8.2, §12.2, D28.
 
-Boards (canvas section "Stories (phase 14)"): `HomeStories`, `StoryViewer`, `StoryComments`, `StoryShop`, `StoryOwn`, `StoryOwnMenu`, `StoryAdd`, `StoryAddUploading` and their `Mobile…` boards, plus `MobileHomeStoriesGuest`. The row, viewer and dialog live in `Main` and `MobileHome` behind the `stories` prop. Every board is **waiting for the owner's approval**: no task starts before it.
+Boards (canvas section "Stories (phase 14)"): `HomeStories`, `StoryViewer`, `StoryComments`, `StoryShop`, `StoryOwn`, `StoryOwnMenu`, `StoryAdd`, `StoryAddUploading` and their `Mobile…` boards, plus `MobileHomeStoriesGuest`. The row, viewer and dialog live in `Main` and `MobileHome` behind the `stories` prop. The owner approved the boards by starting the phase (2026-12-29) and asked for all four tasks in **one PR** (branch `feat/14-stories`), plus the extras at the end.
 
 ---
 
@@ -13,12 +13,13 @@ Branch `feat/14a-stories-viewer` · PR `Add the home stories row and the story v
 
 Boards: `HomeStories`, `StoryViewer`, `StoryShop`, `MobileHomeStories`, `MobileHomeStoriesGuest`, `MobileStoryViewer`, `MobileStoryShop`
 
-- [ ] **14A.1** `server`: `Story` and `StoryView` (§3.24) with their indexes; `GET /stories` (the row: stores with live stories, ordered as §4.26) and `GET /stores/:slug/stories`; `POST /stories/:id/view` (signed in, idempotent). Products on a story are resolved to the ones still approved with an active offer.
-- [ ] **14A.2** `client`: the row on the home page, under the hero on desktop (above Featured brands) and right under the phone top bar; rings for new and seen (seen kept in `localStorage` for guests); loading skeleton, and no row at all when nothing is live.
-- [ ] **14A.3** `client`: the viewer, desktop and phone: progress bars, auto-advance, tap zones, hold to pause and hide the controls (focus mode), hold on the right third for 2x, drag down to close, drag sideways to change store (cube turn), keyboard (arrows, Space, M, Esc), mute and pause buttons, neighbour previews and arrows on desktop, resume at the first unseen story, `?story=` in the URL so Back closes it, RTL mirrored.
-- [ ] **14A.4** `client`: the Shop button: one product opens its page; more opens the "Shop this story" panel (desktop) or sheet (phone).
-- [ ] **14A.5** `seed`: demo stories for Vendora and the demo stores (photos from the catalog images, captions, tagged products), `isDemo` so they never expire (D28); also inserted into production in place, as the prod seed note says. Store avatars use the seller stores' seed logos (PR #112).
-- [ ] **14A.6** `docs`: PRD §7.3 shapes for these endpoints.
+- [x] **14A.1** `server`: `Story` and `StoryView` (§3.24) with their indexes; `GET /stories` (the row: stores with live stories, ordered as §4.26) and `GET /stores/:slug/stories`; `POST /stories/:id/view` (signed in, idempotent). Products on a story are resolved to the ones still approved with an active offer.
+- [x] **14A.2** `client`: the row on the home page, under the hero on desktop (above Featured brands) and right under the phone top bar; rings for new and seen (seen kept in `localStorage` for guests); loading skeleton, and no row at all when nothing is live.
+- [x] **14A.3** `client`: the viewer, desktop and phone: progress bars, auto-advance, tap zones, hold to pause and hide the controls (focus mode), hold on the right third for 2x, drag down to close, drag sideways to change store (cube turn), keyboard (arrows, Space, M, Esc), mute and pause buttons, neighbour previews and arrows on desktop, resume at the first unseen story, `?story=` in the URL so Back closes it, RTL mirrored.
+- [x] **14A.4** `client`: the Shop button: one product opens its page; more opens the "Shop this story" panel (desktop) or sheet (phone).
+- [x] **14A.5** `seed`: demo stories for Vendora and the demo stores (photos from the catalog images, captions, tagged products), `isDemo` so they never expire (D28). Store avatars use the seller stores' seed logos (PR #112). Built as drawn stories (`style`) over the products' cut-out photos.
+- [ ] **14A.5b** `ops`: insert the demo stories (and their likes, comments, views and highlights) into production in place, as the prod seed note says, and start the story generator there (one admin dashboard visit runs the sweep). After the merge, with the owner's go.
+- [x] **14A.6** `docs`: PRD §7.3 shapes for these endpoints.
 
 **Done when:** a guest and a signed-in user can watch every store's stories on desktop and phone with every gesture above, in all 4 locales (RTL mirrored), and the Shop button reaches the product page.
 
@@ -30,11 +31,11 @@ Branch `feat/14b-new-stories` · PR `Let sellers post and delete stories`
 
 Boards: `HomeStories`, `StoryAdd`, `StoryAddUploading`, `StoryOwnMenu` and their `Mobile…` boards
 
-- [ ] **14B.1** `server`: `POST /uploads/images?kind=story` (re-encoded WebP, 1080×1920 at most) and video uploads: straight from the browser to Vercel Blob (`@vercel/blob/client`) with the server handing out the upload token, or one multipart request with the `local` driver (MP4 or MOV, 50 MB). `shortcut: the server checks type and size only, not the video's length (checked in the browser); add an ffprobe check if anyone abuses it`.
-- [ ] **14B.2** `server`: `POST /seller/stories { stories: [{ media, kind, durationMs?, caption?, productIds? }] }` (1–10, all or none; media must be one of our uploads; products the store has an offer on, 5 at most), `DELETE /seller/stories/:id` (deletes its media, likes, comments and views); the `expire-story` job (§8.2) and the admin sweep fallback. Admins post for Vendora (D26).
-- [ ] **14B.3** `client`: "Your story" first in the row with its + badge (sellers and admins only). The **New stories** dialog: a responsive dialog on desktop, a full-screen flow on phone; drop zone and picker (10 files a batch), checks for type, size and length before upload, a progress ring per file, failed files with Try again, remove, caption (200), product tags with search (5), live preview with the Shop pill, Share once nothing is uploading. While posting, the own ring shows the progress; "N stories shared" toast with Undo (deletes them).
-- [ ] **14B.4** `client`: the seller's own story: ⋯ → Delete story (confirm dialog, no Undo: the media is gone for good), the viewer moves on or closes.
-- [ ] **14B.5** `docs`: PRD §7.3 shapes; demo seed unchanged.
+- [x] **14B.1** `server`: `POST /uploads/images?kind=story` (re-encoded WebP, 1080×1920 at most) and video uploads: straight from the browser to Vercel Blob (`@vercel/blob/client`) with the server handing out the upload token, or one multipart request with the `local` driver (MP4 or MOV, 50 MB). `shortcut: the server checks type and size only, not the video's length (checked in the browser); add an ffprobe check if anyone abuses it`.
+- [x] **14B.2** `server`: `POST /seller/stories { stories: [{ media, kind, durationMs?, caption?, productIds? }] }` (1–10, all or none; media must be one of our uploads; products the store has an offer on, 5 at most), `DELETE /seller/stories/:id` (deletes its media, likes, comments and views); the `expire-story` job (§8.2) and the admin sweep fallback. Admins post for Vendora (D26).
+- [x] **14B.3** `client`: "Your story" first in the row with its + badge (sellers and admins only). The **New stories** dialog: a responsive dialog on desktop, a full-screen flow on phone; drop zone and picker (10 files a batch), checks for type, size and length before upload, a progress ring per file, failed files with Try again, remove, caption (200), product tags with search (5), live preview with the Shop pill, Share once nothing is uploading. While posting, the own ring shows the progress; "N stories shared" toast with Undo (deletes them).
+- [x] **14B.4** `client`: the seller's own story: ⋯ → Delete story (confirm dialog, no Undo: the media is gone for good), the viewer moves on or closes.
+- [x] **14B.5** `docs`: PRD §7.3 shapes; demo seed unchanged.
 
 **Done when:** a seller posts several photos and a video with captions and products from desktop and phone, sees the upload progress, finds them on the home page, deletes one, and the rest leave by themselves after 24 hours.
 
@@ -46,10 +47,10 @@ Branch `feat/14c-story-likes-comments` · PR `Add likes, comments and viewers to
 
 Boards: `StoryViewer`, `StoryComments`, `StoryOwn` and their `Mobile…` boards
 
-- [ ] **14C.1** `server`: `StoryLike` and `StoryComment` (§3.24); `PUT|DELETE /stories/:id/like`; `GET /stories/:id/comments?cursor`, `POST /stories/:id/comments { body }` (1–300, 20 an hour per user), `DELETE /stories/comments/:id` (author, the store's seller or an admin; a soft delete) and `POST /stories/comments/:id/restore` (Undo, 10 minutes); `GET /seller/stories/:id/viewers?cursor` (who watched, who liked). Counts cached on the Story.
-- [ ] **14C.2** `client`: the like heart (pop motion), the comment field, the comments panel (desktop, beside the story) and sheet (phone; drag up also opens it), the story pauses while it is open, Seller chip, delete with an Undo toast; guests see "Sign in to like and comment".
-- [ ] **14C.3** `client`: the seller's own story bar: Seen by N, likes, comments; the viewers list.
-- [ ] **14C.4** `seed`: likes, comments and views on the demo stories.
+- [x] **14C.1** `server`: `StoryLike` and `StoryComment` (§3.24); `PUT|DELETE /stories/:id/like`; `GET /stories/:id/comments?cursor`, `POST /stories/:id/comments { body }` (1–300, 20 an hour per user), `DELETE /stories/comments/:id` (author, the store's seller or an admin; a soft delete) and `POST /stories/comments/:id/restore` (Undo, 10 minutes); `GET /seller/stories/:id/viewers?cursor` (who watched, who liked). Counts cached on the Story.
+- [x] **14C.2** `client`: the like heart (pop motion), the comment field, the comments panel (desktop, beside the story) and sheet (phone; drag up also opens it), the story pauses while it is open, Seller chip, delete with an Undo toast; guests see "Sign in to like and comment".
+- [x] **14C.3** `client`: the seller's own story bar: Seen by N, likes, comments; the viewers list.
+- [x] **14C.4** `seed`: likes, comments and views on the demo stories.
 
 **Done when:** signed-in users like and comment from desktop and phone, the seller sees counts and viewers on their own stories and can delete any comment on them, and guests are sent to sign in.
 
@@ -61,8 +62,17 @@ Branch `feat/14d-highlights` · PR `Add story highlights to store pages`
 
 Boards: `StoryOwnMenu`, `MobileStoryOwnMenu` (the Add to highlight sheet); the store-page row follows the canvas patterns (`Store`, `MobileStore`, PRD §12.0)
 
-- [ ] **14D.1** `server`: `Highlight` (§3.24); `GET /stores/:slug/highlights`, `POST /seller/highlights { title }`, `PATCH /seller/highlights/:id { title?, storyIds? }`, `DELETE /seller/highlights/:id`; a story in a highlight keeps its media after 24 hours, and `expire-story` deletes it only when no highlight holds it.
-- [ ] **14D.2** `client`: ⋯ → Add to highlight (pick or create, Done); a Highlights row on the store page (desktop and phone) that opens the same viewer; the seller renames, reorders and removes from there.
-- [ ] **14D.3** `seed`: two highlights for a demo store.
+- [x] **14D.1** `server`: `Highlight` (§3.24); `GET /stores/:slug/highlights`, `POST /seller/highlights { title }`, `PATCH /seller/highlights/:id { title?, storyIds? }`, `DELETE /seller/highlights/:id`; a story in a highlight keeps its media after 24 hours, and `expire-story` deletes it only when no highlight holds it.
+- [x] **14D.2** `client`: ⋯ → Add to highlight (pick or create, Done); a Highlights row on the store page (desktop and phone) that opens the same viewer; the seller renames, reorders and removes from there.
+- [x] **14D.3** `seed`: two highlights for a demo store.
 
 **Done when:** a seller keeps a story in a highlight, it stays on their store page after it leaves the home row, and deleting the highlight lets the story expire.
+
+---
+
+## Extras (owner, 2026-12-29, same PR)
+
+- [x] **14E.1** `client`: stories on the stores index (the card's logo becomes the ring) and on the store page (the header logo), opening the viewer there.
+- [x] **14E.2** `server` + `client`: Shop presses counted (`POST /stories/:id/click`, once per story per browser, `clickCount`); the seller sees them on their own story. `shortcut: counts browsers, not people; tie it to the signed-in user if sellers need exact numbers`.
+- [x] **14E.3** `server`: the story generator (`generate-stories` job, every 36 h): drawn stories about random in-stock products of random active stores, in five styles (spotlight, deal, fresh, pick, few) chosen from the product; restarted by the admin sweep, the demo reset and a local server start.
+- [ ] **14E.4** Known gap: generated stories live 24 h and batches come every 36 h, so for 12 h of every 36 only the demo stories fill the row. Shorten the interval if the owner wants it always full (1,000 QStash messages a day leave room).
