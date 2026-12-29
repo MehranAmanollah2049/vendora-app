@@ -5,6 +5,7 @@ import type { Types } from "mongoose";
 
 import type { SeedContext } from "../context.js";
 import { DAY, oid, prng, SEED, t, type L10n } from "../ids.js";
+import { imageUrl } from "../images.js";
 
 type ReturnDays = 0 | 7 | 14 | 30;
 
@@ -12,6 +13,8 @@ export type StoreDoc = {
   _id: Types.ObjectId;
   name: string;
   slug: string;
+  /** Seller stores only; Vendora shows its own mark. */
+  logo?: string;
   ownerId: Types.ObjectId | null;
   isPlatform: boolean;
   description: L10n;
@@ -121,6 +124,9 @@ export const SELLER_STORES = [
   },
 ] as const;
 
+/** Seed image name of a seller store's logo (`seed/images/store-<slug>.webp`). */
+export const storeLogo = (slug: string) => `store-${slug}`;
+
 const RETURN_DAYS: ReturnDays[] = [0, 7, 14, 30];
 
 export function buildStores(ctx: SeedContext): StoreDoc[] {
@@ -132,6 +138,7 @@ export function buildStores(ctx: SeedContext): StoreDoc[] {
       phone: string;
       email: string;
       returnDays: ReturnDays;
+      logo?: string;
     },
   ): StoreDoc => {
     const createdAt = new Date(
@@ -141,6 +148,7 @@ export function buildStores(ctx: SeedContext): StoreDoc[] {
       _id: oid(`store:${s.slug}`),
       name: s.name,
       slug: s.slug,
+      ...(s.logo && { logo: s.logo }),
       ownerId: s.ownerId,
       isPlatform: s.ownerId === null,
       description: s.description,
@@ -182,6 +190,7 @@ export function buildStores(ctx: SeedContext): StoreDoc[] {
     ...SELLER_STORES.map((s) =>
       store({
         ...s,
+        logo: imageUrl(storeLogo(s.slug)),
         ownerId: oid(`user:${s.owner[1]}`),
         email: s.owner[1],
         // Mixed windows, including "No returns" (0).

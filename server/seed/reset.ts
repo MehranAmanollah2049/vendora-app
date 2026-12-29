@@ -11,6 +11,7 @@ import { checkDemoData } from "./check.js";
 import type { SeedContext } from "./context.js";
 import { CATALOG } from "./data/catalog.js";
 import { imageNames } from "./data/products.js";
+import { SELLER_STORES, storeLogo } from "./data/stores.js";
 import { buildDemoData, insertDemoData } from "./demo.js";
 import { copyImages, IMAGE_DIR, missingImages } from "./images.js";
 
@@ -40,11 +41,14 @@ export async function resetDemoData(admin: {
     throw new Error(`Seed check failed:\n  ${problems.join("\n  ")}`);
   }
   const data = buildDemoData(ctx);
-  const images = CATALOG.flatMap(imageNames);
+  const images = [
+    ...CATALOG.flatMap(imageNames),
+    ...SELLER_STORES.map((s) => storeLogo(s.slug)),
+  ];
   const missing = missingImages(images);
   if (missing.length > 0) {
     throw new Error(
-      `${missing.length} product images are missing from ${IMAGE_DIR}:\n  ${missing.map((n) => `${n}.webp`).join("\n  ")}`,
+      `${missing.length} seed images are missing from ${IMAGE_DIR}:\n  ${missing.map((n) => `${n}.webp`).join("\n  ")}`,
     );
   }
   const db = mongoose.connection.db;
