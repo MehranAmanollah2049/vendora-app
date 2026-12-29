@@ -74,5 +74,17 @@ Boards: `StoryOwnMenu`, `MobileStoryOwnMenu` (the Add to highlight sheet); the s
 
 - [x] **14E.1** `client`: stories on the stores index (the card's logo becomes the ring) and on the store page (the header logo), opening the viewer there.
 - [x] **14E.2** `server` + `client`: Shop presses counted (`POST /stories/:id/click`, once per story per browser, `clickCount`); the seller sees them on their own story. `shortcut: counts browsers, not people; tie it to the signed-in user if sellers need exact numbers`.
-- [x] **14E.3** `server`: the story generator (`generate-stories` job, every 36 h): drawn stories about random in-stock products of random active stores, in five styles (spotlight, deal, fresh, pick, few) chosen from the product; restarted by the admin sweep, the demo reset and a local server start.
+- [x] **14E.3** `server`: the story generator (a batch every 36 h): drawn stories about random in-stock products of random active stores, in five styles (spotlight, deal, fresh, pick, few) chosen from the product; run by the `stories-tick` job every 12 h from a QStash schedule each production build registers, so it needs no visitor or admin; locally the server runs the tick itself.
 - [ ] **14E.4** Known gap: generated stories live 24 h and batches come every 36 h, so for 12 h of every 36 only the demo stories fill the row. Shorten the interval if the owner wants it always full (1,000 QStash messages a day leave room).
+
+## Review round (owner, 2026-12-29, same PR)
+
+- [x] **14F.1** `server` + `client`: replies on comments, one level deep, on the product page's rail; Reply and "Reply to {name}…" for members; guests read the comments.
+- [x] **14F.2** `server`: story uploads no story uses are deleted from Blob after 24 h (`expire-upload`, plus the 12 h sweep).
+- [x] **14F.3** `client`: the app's heart (Foodzy outline and shine, our fill pop and burst) everywhere a heart shows, the story like included.
+- [x] **14F.4** `client`: viewer: round controls, smaller header buttons, smaller tap zones, no RTL mirroring, controls stay at 2x, phone stories full screen, no white plate behind drawn products (caption under the price), drag-close keeps sliding.
+- [x] **14F.5** `client`: Instagram-style opening (the ring spins until the first story loads; the next one preloads), ring hover transitions, more room in the phone row.
+- [x] **14F.6** `client`: comments animate in, slide off on delete (Undo), load on scroll; the input is part of the sheet.
+- [x] **14F.7** `client`: the New stories dialog at the 2FA dialogs' size, one column.
+- [x] **14F.8** `client`: guests' Shop presses no longer send them to sign-in; a shared `?story=` link no longer breaks the server render.
+- [ ] **14F.9** Production has no store logos (its demo data predates them), so stores show initials there; patch them from the seed with the owner's go.
