@@ -93,7 +93,9 @@ const TABS = [
  * scrolling down it shrinks to a slim icon pill (narrower, lower, labels
  * gone), as Foodzy's; scrolling up or reaching the page end restores it.
  * Slim, the active pill sits 10px from the bar's edges and its neighbours:
- * 5px padding plus 5px each side of the pill. */
+ * 5px padding plus 5px each side of the pill. Its shadow fades out within
+ * the 16px under it: iOS Safari cuts fixed elements at the viewport's
+ * bottom while drawing the page on under its toolbar, which made a line. */
 export function TabBar() {
   const t = useT("shell");
   const down = useScrolledDown(54, true);
@@ -105,7 +107,7 @@ export function TabBar() {
       data-tab-bar
       data-down={down || undefined}
       aria-label={t("tabs")}
-      className="bg-background/88 group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_12px_32px_-8px_rgb(15_16_18/.16)] backdrop-blur-[20px] backdrop-saturate-[1.8] transition-[left,right,height,padding] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] data-down:inset-x-14 data-down:h-13.5 data-down:px-1.25 motion-reduce:transition-none md:hidden"
+      className="bg-background/88 group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_4px_12px_-4px_rgb(15_16_18/.14)] backdrop-blur-[20px] backdrop-saturate-[1.8] transition-[left,right,height,padding] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] data-down:inset-x-14 data-down:h-13.5 data-down:px-1.25 motion-reduce:transition-none md:hidden"
     >
       {TABS.map(({ key, href, icon, on }) => {
         const active =
