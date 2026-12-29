@@ -76,15 +76,16 @@ export async function toBannerImage(data: Buffer): Promise<Buffer> {
   }
 }
 
-/** A story photo (14B): fit 1080 × 1920, kept whole. */
+/** A story photo (14B): any shape, kept whole, at most 2560px on its longest
+ * side, so wide and tall photos stay sharp too (owner, 2026-12-30). */
 export async function toStoryImage(data: Buffer): Promise<Buffer> {
   await checkedMetadata(data);
   try {
     return await sharp(data, { limitInputPixels: MAX_PIXELS })
       .rotate()
       .resize({
-        width: 1080,
-        height: 1920,
+        width: 2560,
+        height: 2560,
         fit: "inside",
         withoutEnlargement: true,
       })
