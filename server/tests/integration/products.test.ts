@@ -455,7 +455,7 @@ describe("GET /deals", () => {
       o.status === "active" &&
       o.stock > 0 &&
       effectivePrice(o, now) < o.price &&
-      o.saleEndsAt!.getTime() <= now.getTime() + 7 * DAY,
+      o.saleEndsAt!.getTime() <= now.getTime() + DAY,
   );
   const products = new Set(live.map((o) => String(o.productId)));
 
@@ -523,8 +523,8 @@ describe("GET /deals", () => {
   it("starts a repeating sale again when it ends, within 7 days", async () => {
     const [first] = (await deals()).data;
     const productId = new mongoose.Types.ObjectId(first!.id);
-    // Two whole windows and an hour ago: the next end is in 6 days, 23 hours.
-    const ended = Date.now() - 14 * DAY - DAY / 24;
+    // Two whole windows and an hour ago: the next end is in 23 hours.
+    const ended = Date.now() - 2 * DAY - DAY / 24;
     await collection("offers").updateMany(
       { productId, salePrice: { $exists: true } },
       { $set: { saleEndsAt: new Date(ended) } },
@@ -533,7 +533,7 @@ describe("GET /deals", () => {
     const [a, b] = await Promise.all([deals(), deals()]);
     for (const page of [a, b]) {
       const again = page.data.find((c) => c.id === first!.id)!;
-      expect(Date.parse(again.saleEndsAt)).toBe(ended + 21 * DAY);
+      expect(Date.parse(again.saleEndsAt)).toBe(ended + 3 * DAY);
       expect(again).toMatchObject({ price: first!.price, soldPct: 0 });
     }
   });

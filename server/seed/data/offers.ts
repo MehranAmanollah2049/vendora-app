@@ -146,10 +146,12 @@ export function buildOffers(
       const markup = 0.94 + random() * 0.12;
       // One sale per store and product, on every variant it sells.
       const r = random();
+      // Flash deals end within 24 hours (owner, 2026-12-29); the longer
+      // sales join them on their last day.
       const saleHours =
-        r < 0.1
-          ? 2 + random() * 22
-          : r < 0.2
+        r < 0.2
+          ? 2 + random() * 21
+          : r < 0.25
             ? 24 + random() * 144
             : r < 0.3
               ? 168 + random() * 500
