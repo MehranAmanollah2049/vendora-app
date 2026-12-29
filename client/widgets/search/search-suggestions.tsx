@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { compact } from "~/lib/numbers";
 import { MovingRow } from "~/components/moving";
 import { Link } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
@@ -153,7 +154,12 @@ export function SearchSuggestions({
                         <small className="text-faint text-xs font-normal">
                           {t.rich("search.count", {
                             count: productCount,
-                            n: () => <AnimatedNumber value={productCount} />,
+                            n: () => (
+                              <AnimatedNumber
+                                value={productCount}
+                                options={compact(productCount, 1000)}
+                              />
+                            ),
                           })}
                         </small>
                       </Link>

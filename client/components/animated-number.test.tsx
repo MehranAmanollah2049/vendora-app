@@ -3,35 +3,63 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { AnimatedNumber, visualOrder } from "./animated-number";
+import { AnimatedNumber, travel, visualOrder } from "./animated-number";
 
 const wrap = (locale: string, ui: ReactNode) => (
   <NextIntlClientProvider locale={locale} messages={{}}>
     {ui}
   </NextIntlClientProvider>
 );
-const shown = (container: HTMLElement) =>
-  container.querySelector("[aria-hidden]");
-/** The first digit's rolling span: moved down while it waits to roll in. */
-const firstDigit = (container: HTMLElement) =>
-  shown(container)?.querySelector(":scope > span > span") as HTMLElement | null;
+/** What the counter shows: each column's landed digit, open columns only. */
+const landed = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLElement>("[aria-hidden] > span")]
+    .filter((column) => !column.hasAttribute("data-lead"))
+    .map((column) => {
+      const strip = column.querySelector<HTMLElement>("[data-strip]");
+      if (!strip) return column.textContent;
+      const y = Number(/-?[\d.]+/.exec(strip.style.transform || "0")![0]);
+      return strip.children[Math.round((-y * 11) / 100)]!.textContent;
+    })
+    .join("");
+/** A page that opened a while ago: numbers land at once. */
+function settled(path: string) {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+  window.history.replaceState(null, "", path);
+  render(wrap("en", <AnimatedNumber value={0} />));
+  clock.mockReturnValue(5000);
+  return clock;
+}
 
 describe("AnimatedNumber", () => {
   it("lands on the value in the locale's digits", () => {
+    const clock = settled("/digits");
     const { container } = render(wrap("fa", <AnimatedNumber value={1250} />));
-    expect(shown(container)).toHaveTextContent("۱٬۲۵۰");
+    expect(landed(container)).toBe("۱٬۲۵۰");
     screen.getByText("۱٬۲۵۰", { selector: ".sr-only" });
+    clock.mockRestore();
   });
 
   it("formats cents as money and follows a new value", () => {
+    const clock = settled("/money");
     const { container, rerender } = render(
       wrap("en", <AnimatedNumber value={1250} money />),
     );
-    expect(shown(container)).toHaveTextContent("$12.50");
+    expect(landed(container)).toBe("$12.50");
     rerender(wrap("en", <AnimatedNumber value={104900} money />));
     expect(
       screen.getByText("$1,049.00", { selector: ".sr-only" }),
     ).toBeTruthy();
+    clock.mockRestore();
+  });
+
+  it("rolls each column its own short way, like a counter", () => {
+    // 0 → 1,049: the last digits spin one more turn, the first just rolls.
+    expect(travel(0, 9, 0, 1049)).toBe(19);
+    expect(travel(0, 0, 2, 1049)).toBe(10);
+    expect(travel(0, 1, 3, 1049)).toBe(1);
+    // 9 → 10 rolls on up; 10 → 9 rolls back down.
+    expect(travel(9, 0, 0, 1)).toBe(1);
+    expect(travel(0, 9, 0, -1)).toBe(-1);
   });
 
   it("lays right-to-left prices out as they read", () => {
@@ -40,18 +68,17 @@ describe("AnimatedNumber", () => {
     expect(visualOrder("1,200%")).toBe("1,200%");
   });
 
-  it("rolls in only while its page opens", () => {
+  it("counts up from 0 only while its page opens", () => {
     const clock = vi.spyOn(performance, "now").mockReturnValue(5000);
     window.history.replaceState(null, "", "/one");
-    const opening = render(wrap("en", <AnimatedNumber value={7} />));
-    expect(firstDigit(opening.container)?.style.transform).toContain("100%");
+    const opening = render(wrap("en", <AnimatedNumber value={1049} />));
+    // It starts on a lone 0: the columns before it have no width yet.
+    expect(landed(opening.container)).toBe("0");
 
     // Later on the same page, or back on it: the number is just there.
     clock.mockReturnValue(8000);
-    const later = render(wrap("en", <AnimatedNumber value={7} />));
-    expect(firstDigit(later.container)?.style.transform ?? "").not.toContain(
-      "100%",
-    );
+    const later = render(wrap("en", <AnimatedNumber value={1049} />));
+    expect(landed(later.container)).toBe("1,049");
     clock.mockRestore();
   });
 });

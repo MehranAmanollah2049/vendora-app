@@ -18,14 +18,11 @@ const roll = {
 export function RollingText({
   text,
   up = false,
-  intro = false,
   className,
 }: {
   text: string;
   /** The value went up. */
   up?: boolean;
-  /** Roll every character in on mount, a quick cascade (a page opening). */
-  intro?: boolean;
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -54,7 +51,7 @@ export function RollingText({
               key={fromEnd}
               className="relative inline-flex overflow-hidden"
             >
-              <AnimatePresence mode="popLayout" initial={intro} custom={up}>
+              <AnimatePresence mode="popLayout" initial={false} custom={up}>
                 <motion.span
                   key={`${seen.changes[fromEnd] ?? 0}`}
                   custom={up}
@@ -62,13 +59,7 @@ export function RollingText({
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={
-                    reduce
-                      ? { duration: 0 }
-                      : intro && !seen.changes[fromEnd]
-                        ? { duration: 0.45, ease: "easeOut", delay: i * 0.035 }
-                        : { duration: 0.25, ease: "easeOut" }
-                  }
+                  transition={{ duration: reduce ? 0 : 0.25, ease: "easeOut" }}
                 >
                   {char}
                 </motion.span>

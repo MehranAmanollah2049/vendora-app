@@ -7,6 +7,7 @@ import {
   Store01Icon,
 } from "@hugeicons/core-free-icons";
 import { AnimatedNumber } from "~/components/animated-number";
+import { compact } from "~/lib/numbers";
 import { CountChip } from "~/components/count-chip";
 import { Fact, FACT, FACTS } from "~/components/fact";
 import { ShareButton } from "~/components/share-button";
@@ -56,14 +57,20 @@ export function BrandHeader({
           label={t("shell.products")}
           note={t("brands.inCategories", { count: categories.length })}
         >
-          <AnimatedNumber value={brand.productCount} />
+          <AnimatedNumber
+            value={brand.productCount}
+            options={compact(brand.productCount, 1000)}
+          />
         </Fact>
         <Fact
           icon={Store01Icon}
           label={t("shell.stores")}
           note={t("brands.sell", { name })}
         >
-          <AnimatedNumber value={brand.storeCount} />
+          <AnimatedNumber
+            value={brand.storeCount}
+            options={compact(brand.storeCount, 1000)}
+          />
         </Fact>
         <Fact
           icon={StarIcon}
@@ -72,7 +79,12 @@ export function BrandHeader({
             rating.count > 0
               ? t.rich("store.ratings", {
                   count: rating.count,
-                  n: () => <AnimatedNumber value={rating.count} />,
+                  n: () => (
+                    <AnimatedNumber
+                      value={rating.count}
+                      options={compact(rating.count, 1000)}
+                    />
+                  ),
                 })
               : t("store.noRatings")
           }
@@ -88,7 +100,10 @@ export function BrandHeader({
           label={t("filters.onSale")}
           note={t("brands.deals")}
         >
-          <AnimatedNumber value={brand.dealCount} />
+          <AnimatedNumber
+            value={brand.dealCount}
+            options={compact(brand.dealCount, 1000)}
+          />
         </Fact>
       </dl>
       {categories.length > 1 && (

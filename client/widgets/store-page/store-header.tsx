@@ -209,7 +209,12 @@ function Facts({ store }: { store: StoreDetail }) {
                 {" · "}
                 {t.rich("ratings", {
                   count: rating.count,
-                  n: () => <AnimatedNumber value={rating.count} />,
+                  n: () => (
+                    <AnimatedNumber
+                      value={rating.count}
+                      options={compact(rating.count, 1000)}
+                    />
+                  ),
                 })}
               </>
             ) : (
@@ -247,7 +252,10 @@ function Facts({ store }: { store: StoreDetail }) {
         />
       </Fact>
       <Fact icon={PackageIcon} label={t("products")} note={t("forSale")}>
-        <AnimatedNumber value={store.productCount} />
+        <AnimatedNumber
+          value={store.productCount}
+          options={compact(store.productCount, 1000)}
+        />
       </Fact>
       <Fact icon={HeartIcon} label={t("likes")} note={t("likesNote")}>
         <RollingText text={formatNumber(likes, locale)} />
