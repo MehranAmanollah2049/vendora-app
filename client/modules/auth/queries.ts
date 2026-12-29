@@ -5,9 +5,11 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  type UseQueryResult,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useHydrated } from "~/hooks/use-hydrated";
 import type { Locale } from "~/i18n/routing";
 import { ApiError, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
@@ -58,10 +60,24 @@ export const authKeys = {
   passkeys: () => [...authKeys.all, "passkeys"] as const,
 };
 
+/** What `useMe` gives while React hydrates: what the server drew with. */
+const HYDRATING = {
+  data: undefined,
+  isPending: true,
+  isLoading: true,
+  isSuccess: false,
+  isError: false,
+  error: null,
+  status: "pending",
+} as unknown as UseQueryResult<User | null>;
+
 /** The signed-in user, or `null` for a guest (PRD §13.2): fresh until a
- * mutation changes it. */
-export function useMe() {
-  return useQuery<User | null>({
+ * mutation changes it. Pending while the page hydrates, as on the server:
+ * a part hydrating after the header fetched it (a Suspense boundary) would
+ * otherwise draw the user where the server drew a skeleton. */
+export function useMe(): UseQueryResult<User | null> {
+  const hydrated = useHydrated();
+  const query = useQuery<User | null>({
     queryKey: authKeys.me(),
     queryFn: async ({ signal }) => {
       // The CSRF cookie lives exactly as long as the session, so without it
@@ -77,6 +93,7 @@ export function useMe() {
     staleTime: Infinity,
     retry: false,
   });
+  return hydrated ? query : HYDRATING;
 }
 
 /** Saves a picked language on the profile; does nothing for a guest. The page
