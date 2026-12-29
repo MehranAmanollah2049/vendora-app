@@ -84,6 +84,10 @@
 }
 .sv[data-phone] {
   background: rgb(0 0 0 / var(--a));
+  /* With the keyboard up, iOS scrolls the page under this fixed box and its
+     see-through keyboard shows it below a sheet: paint the sheet's white
+     around the box instead (owner, 2026-12-30). Off screen otherwise. */
+  box-shadow: 0 0 0 100vmax var(--background);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;

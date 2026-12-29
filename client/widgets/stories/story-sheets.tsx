@@ -403,6 +403,9 @@ export function CommentsPanel({
                   className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
                   aria-label={placeholder}
                   placeholder={placeholder}
+                  // Not a contact field: no "AutoFill Contact" bar on iPhone.
+                  autoComplete="off"
+                  enterKeyHint="send"
                   maxLength={300}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -938,6 +941,8 @@ export function HighlightPanel({
           className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
           aria-label={t("newHighlight")}
           placeholder={t("newHighlight")}
+          autoComplete="off"
+          enterKeyHint="done"
           maxLength={30}
           value={name}
           onChange={(e) => setName(e.target.value)}
