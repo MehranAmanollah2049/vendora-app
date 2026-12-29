@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircleIcon, Store01Icon } from "@hugeicons/core-free-icons";
+import { Suspense } from "react";
 
 import { EmptyState } from "~/components/empty-state";
 import { Swap } from "~/components/swap";
@@ -77,8 +78,12 @@ function Sections({ home }: { home: Home }) {
           <ShippingCard over={freeShippingOver} />
         </div>
       </div>
-      {/* Phones: right under the top bar (board `MobileHomeStories`). */}
-      <StoriesRow className="max-md:-order-1" />
+      {/* Phones: right under the top bar (board `MobileHomeStories`). It
+          reads `?story=`, which a static page may only do inside Suspense:
+          without it each rebuild fails and the home page turns 404. */}
+      <Suspense>
+        <StoriesRow className="max-md:-order-1" />
+      </Suspense>
       {brands.length > 0 && <BrandStrip brands={brands} />}
       {categories.length > 0 ? (
         <CategoryStrip categories={categories} />
