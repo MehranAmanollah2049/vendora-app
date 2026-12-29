@@ -47,6 +47,9 @@ export type StoryComment = {
   parentId: string | null;
   /** Oldest first; always empty on a reply. */
   replies: StoryComment[];
+  likeCount: number;
+  /** Its author changed the text. */
+  edited: boolean;
   author: {
     id: string;
     name: string;
@@ -63,7 +66,13 @@ export type StoryViewer = {
   at: string;
 };
 
-export type Highlight = { id: string; title: string; stories: Story[] };
+export type Highlight = {
+  id: string;
+  title: string;
+  stories: Story[];
+  /** The story its ring shows; `null`: the first one. */
+  coverId: string | null;
+};
 
 /** The seller's own, empty ones too. */
 export type OwnHighlight = { id: string; title: string; storyIds: string[] };

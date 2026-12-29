@@ -93,7 +93,12 @@ function Drawn({ story, style }: { story: Story; style: StoryStyle }) {
                 maximumFractionDigits: 1,
               }),
             })
-          : t(style === "deal" || style === "few" ? "spotlight" : style);
+          : // The product lost what the style needs since: say it plainly.
+            t(
+              style === "deal" || style === "few" || style === "pick"
+                ? "spotlight"
+                : style,
+            );
   return (
     <div className="sv-art" style={{ background: toneOf(story) }}>
       <span className="sv-photo">

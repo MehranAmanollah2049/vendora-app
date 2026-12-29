@@ -43,7 +43,8 @@ export function StoryAvatar({
         className={cn(box, "bg-brand")}
         style={{ width: size, height: size }}
       >
-        <LogoMark size={size} />
+        {/* Fills the box: inside a ring the box is smaller than `size`. */}
+        <LogoMark size={size} className="size-full" />
       </span>
     );
   }

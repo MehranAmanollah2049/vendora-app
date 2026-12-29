@@ -18,6 +18,7 @@ import {
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useT } from "~/i18n/use-t";
+import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import {
   StoryAvatar,
@@ -212,7 +213,9 @@ function HighlightItem({
   onEdit?: () => void;
 }) {
   const t = useT("stories");
-  const cover = highlight.stories[0]!;
+  const cover =
+    highlight.stories.find((s) => s.id === highlight.coverId) ??
+    highlight.stories[0]!;
   return (
     <li className="story-item relative flex w-[70px] shrink-0 snap-start flex-col items-center md:w-[84px]">
       <button
@@ -286,6 +289,13 @@ function EditForm({
   const refresh = useRefreshStories();
   const [title, setTitle] = useState(highlight.title);
   const [stories, setStories] = useState(highlight.stories);
+  const [coverId, setCoverId] = useState(
+    highlight.coverId ?? highlight.stories[0]?.id ?? null,
+  );
+  // A cover taken out falls back to the first story.
+  const cover = stories.some((s) => s.id === coverId)
+    ? coverId
+    : (stories[0]?.id ?? null);
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const fail = (e: Error) =>
@@ -299,13 +309,18 @@ function EditForm({
   const before = {
     title: highlight.title,
     storyIds: highlight.stories.map((s) => s.id),
+    coverId: highlight.coverId,
   };
 
   const save = () => {
     if (busy || !title.trim()) return;
     setBusy("save");
     const storyIds = stories.map((s) => s.id);
-    void updateHighlight(highlight.id, { title: title.trim(), storyIds })
+    void updateHighlight(highlight.id, {
+      title: title.trim(),
+      storyIds,
+      coverId: cover,
+    })
       .then(() => {
         onDone();
         void refresh();
@@ -373,38 +388,69 @@ function EditForm({
               key={s.id}
               className="border-border flex min-h-16 items-center gap-3 border-b py-1.5 last:border-b-0"
             >
-              <span className="[container-type:inline-size] relative h-[52px] w-[30px] shrink-0 overflow-hidden rounded-md bg-[#2a2d33]">
-                <StoryFace story={s} muted />
+              {/* The thumbnail picks the cover (owner, 2026-12-29). */}
+              <button
+                type="button"
+                aria-pressed={cover === s.id}
+                aria-label={t("useAsCover")}
+                onClick={() => setCoverId(s.id)}
+                className="focus-visible:ring-ring relative shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2"
+              >
+                <span
+                  className={cn(
+                    "[container-type:inline-size] relative block h-[52px] w-[30px] overflow-hidden rounded-md bg-[#2a2d33] transition-shadow duration-200",
+                    cover === s.id &&
+                      "shadow-[0_0_0_2px_var(--background),0_0_0_3.5px_var(--brand)]",
+                  )}
+                >
+                  <StoryFace story={s} muted />
+                </span>
+              </button>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm">
+                  {s.caption ??
+                    s.products[0]?.title ??
+                    t("story", { n: i + 1 })}
+                </span>
+                <span
+                  className="text-link grid text-xs font-medium transition-[grid-template-rows] duration-200"
+                  style={{ gridTemplateRows: cover === s.id ? "1fr" : "0fr" }}
+                >
+                  <span className="min-h-0 overflow-hidden">{t("cover")}</span>
+                </span>
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm">
-                {s.caption ?? s.products[0]?.title ?? t("story", { n: i + 1 })}
+              {/* Close together (owner, 2026-12-29). */}
+              <span className="-me-2 flex shrink-0 items-center">
+                <Button
+                  variant="icon"
+                  className="size-9 before:inset-0"
+                  aria-label={t("moveUp")}
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                >
+                  <Icon icon={ArrowUp01Icon} />
+                </Button>
+                <Button
+                  variant="icon"
+                  className="size-9 before:inset-0"
+                  aria-label={t("moveDown")}
+                  disabled={i === stories.length - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <Icon icon={ArrowDown01Icon} />
+                </Button>
+                <Button
+                  variant="icon"
+                  className="size-9 before:inset-0"
+                  aria-label={t("takeOut")}
+                  disabled={stories.length === 1}
+                  onClick={() =>
+                    setStories((list) => list.filter((x) => x.id !== s.id))
+                  }
+                >
+                  <Icon icon={Cancel01Icon} />
+                </Button>
               </span>
-              <Button
-                variant="icon"
-                aria-label={t("moveUp")}
-                disabled={i === 0}
-                onClick={() => move(i, -1)}
-              >
-                <Icon icon={ArrowUp01Icon} />
-              </Button>
-              <Button
-                variant="icon"
-                aria-label={t("moveDown")}
-                disabled={i === stories.length - 1}
-                onClick={() => move(i, 1)}
-              >
-                <Icon icon={ArrowDown01Icon} />
-              </Button>
-              <Button
-                variant="icon"
-                aria-label={t("takeOut")}
-                disabled={stories.length === 1}
-                onClick={() =>
-                  setStories((list) => list.filter((x) => x.id !== s.id))
-                }
-              >
-                <Icon icon={Cancel01Icon} />
-              </Button>
             </li>
           ))}
         </ul>

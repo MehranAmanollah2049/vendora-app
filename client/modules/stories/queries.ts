@@ -85,6 +85,11 @@ export function useOwnHighlights(enabled: boolean) {
 // seen stories, and the once-per-browser Shop count (PRD §3.24).
 const seenStore = localStore("vendora:stories-seen");
 const clickedStore = localStore("vendora:stories-clicked");
+// Comments this browser liked, and its own id: guests like by device.
+// shortcut: a member's likes show only on the browser they liked from; add
+// `liked` to GET /me/stories if they should follow the account.
+const commentLikesStore = localStore("vendora:comment-likes");
+const deviceStore = localStore("vendora:device");
 const KEPT = 500;
 const idsOf = (text: string | null) => {
   try {
@@ -206,6 +211,41 @@ export function usePostComment(id: string) {
   });
 }
 
+/** This browser's id, made on first use. */
+function deviceId(): string {
+  const known = deviceStore.read();
+  if (known) return known;
+  const made = crypto.randomUUID();
+  deviceStore.write(made);
+  return made;
+}
+
+/** The comments this browser liked. */
+export function useLikedComments(): string[] {
+  return idsOf(commentLikesStore.useValue((text) => text ?? "[]"));
+}
+
+/** Likes or unlikes a comment, guests too; resolves to the new count. */
+export async function likeComment(id: string, liked: boolean) {
+  const ids = idsOf(commentLikesStore.read());
+  commentLikesStore.write(
+    JSON.stringify(
+      liked
+        ? [id, ...ids.filter((x) => x !== id)].slice(0, KEPT)
+        : ids.filter((x) => x !== id),
+    ),
+  );
+  const { likeCount } = await api.post<{ likeCount: number }>(
+    `/stories/comments/${id}/like`,
+    { liked },
+    { headers: { "X-Device-Id": deviceId() } },
+  );
+  return likeCount;
+}
+
+export const editComment = (id: string, body: string) =>
+  api.patch<StoryComment>(`/stories/comments/${id}`, { body });
+
 export const deleteComment = (id: string) =>
   api.delete(`/stories/comments/${id}`);
 export const restoreComment = (id: string) =>
@@ -218,7 +258,7 @@ export const createHighlight = (title: string, storyIds: string[]) =>
   api.post<OwnHighlight>("/seller/highlights", { title, storyIds });
 export const updateHighlight = (
   id: string,
-  patch: { title?: string; storyIds?: string[] },
+  patch: { title?: string; storyIds?: string[]; coverId?: string | null },
 ) => api.patch<OwnHighlight>(`/seller/highlights/${id}`, patch);
 export const deleteHighlight = (id: string) =>
   api.delete(`/seller/highlights/${id}`);

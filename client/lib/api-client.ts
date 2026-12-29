@@ -166,7 +166,8 @@ function fetchCsrfToken(): Promise<void> {
 }
 
 /** Public counters guests add to: product views and story Shop presses. */
-const VIEWS = /^\/(products\/\w+\/views|stories\/\w+\/click)$/;
+const VIEWS =
+  /^\/(products\/\w+\/views|stories\/\w+\/click|stories\/comments\/\w+\/like)$/;
 
 async function csrfHeader(
   method: Method,

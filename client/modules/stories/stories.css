@@ -394,6 +394,11 @@
   color: rgb(255 255 255 / 0.75);
   flex: none;
 }
+@keyframes sv-shop-in {
+  from {
+    transform: translate(-50%, 140px);
+  }
+}
 .sv-caption {
   position: absolute;
   inset-inline: 16px;
@@ -416,6 +421,8 @@
   bottom: 76px;
   z-index: 3;
   transform: translateX(-50%);
+  /* Up from under the story, so it reads as a button over it (owner). */
+  animation: sv-shop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -492,9 +499,10 @@
 .sv[data-phone] .sv-foot {
   bottom: calc(12px + env(safe-area-inset-bottom));
 }
-/* The like heart: white until it fills. */
-.sv .reaction[data-on="false"],
-.sv .sv-ib:hover > .reaction[data-on="false"] {
+/* The story's like heart: white until it fills (only on the dark bar; the
+ * comments sheet is white). */
+.sv-foot .reaction[data-on="false"],
+.sv-foot .sv-ib:hover > .reaction[data-on="false"] {
   color: #fff;
 }
 .sv-field {
@@ -840,9 +848,6 @@
     scale: 0.94;
   }
 }
-.sv-confirm[data-out] {
-  animation: sv-menu-out 0.18s ease both;
-}
 .sv[data-phone] .sv-menu[data-out] {
   animation: sv-down 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
@@ -889,24 +894,40 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
+/* Confirms (delete a story or a comment) are sheets too (owner). */
 .sv-confirm {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  inset-inline: 0;
+  bottom: 0;
   z-index: 8;
-  width: min(300px, calc(100% - 32px));
-  transform: translate(-50%, -50%);
   background: var(--background);
   color: var(--foreground);
-  border-radius: 16px;
-  padding: 20px;
+  border-radius: 20px 20px 12px 12px;
+  padding: 22px 20px 20px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 8px;
   text-align: start;
-  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.5);
-  animation: sv-menu 0.2s ease both;
+  animation: sv-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sv-confirm::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: #dcdde0;
+}
+.sv[data-phone] .sv-confirm {
+  border-radius: 20px 20px 0 0;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.sv-confirm[data-out] {
+  animation: sv-down 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

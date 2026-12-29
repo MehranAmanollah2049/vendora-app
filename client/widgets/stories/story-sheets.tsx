@@ -5,6 +5,8 @@ import {
   BubbleChatIcon,
   Cancel01Icon,
   Delete02Icon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -15,8 +17,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { Glide } from "~/components/glide";
+import { ReactionIcon } from "~/components/reaction-button";
+import { Swap } from "~/components/swap";
 import { Link, usePathname } from "~/i18n/navigation";
-import { dirOf, type Locale } from "~/i18n/routing";
+import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import type { Paginated } from "~/lib/api-client";
 import { formatMoney } from "~/lib/money";
@@ -30,11 +35,14 @@ import { storyKeys } from "~/modules/stories/keys";
 import {
   createHighlight,
   deleteComment,
+  editComment,
+  likeComment,
   recordShopClick,
   restoreComment,
   updateHighlight,
   useOwnHighlights,
   usePostComment,
+  useLikedComments,
   useStoryComments,
   useStoryViewers,
 } from "~/modules/stories/queries";
@@ -181,9 +189,10 @@ function Rows() {
   ));
 }
 
-/** Comments: public to everyone who watches; members write and reply, the
- * author, the store's seller and admins delete (with Undo). Replies hang on
- * one continuous rail, as the product page's answers (PRD §12.4). */
+/** Comments: public to everyone who watches; members write, reply and edit
+ * their own; anyone likes, guests by device; the author, the store's seller
+ * and admins delete (confirm, then Undo). Replies hang on one continuous
+ * rail, as the product page's answers (PRD §12.4). */
 export function CommentsPanel({
   story,
   mine,
@@ -202,51 +211,92 @@ export function CommentsPanel({
   const { data: me } = useMe();
   const comments = useStoryComments(story.id, true);
   const post = usePostComment(story.id);
+  const liked = useLikedComments();
   const [draft, setDraft] = useState("");
-  const [replyTo, setReplyTo] = useState<StoryComment | null>(null);
+  // Replying to a comment, or editing one's own: shown over the field.
+  const [target, setTarget] = useState<Target | null>(null);
+  const [saving, setSaving] = useState(false);
+  // The ⋯ sheet, then the delete confirm; `out` plays the exit.
+  const [sheet, setSheet] = useState<{
+    kind: "menu" | "confirm";
+    comment: StoryComment;
+    out: boolean;
+  } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = comments.data?.pages.flatMap((p) => p.data) ?? [];
   const total = list.reduce((n, c) => n + 1 + c.replies.length, 0);
   const refresh = () => client.invalidateQueries({ queryKey: storyKeys.all });
   const failed = (e: Error) =>
     toast.error(errorText(e), { duration: TOAST_MS.error });
-  const send = () => {
-    const body = draft.trim();
-    if (!body || post.isPending) return;
-    post.mutate(
-      { body, parentId: replyTo?.id },
-      {
-        onSuccess: () => {
-          setDraft("");
-          setReplyTo(null);
-        },
-        onError: failed,
-      },
-    );
-  };
-  const reply = (c: StoryComment) => {
-    setReplyTo(c);
-    input.current?.focus();
-  };
-  // Off the list at once (it slides away), then the server; Undo restores.
-  const remove = (id: string) => {
-    if (replyTo?.id === id) setReplyTo(null);
-    client.setQueryData<InfiniteData<Paginated<StoryComment, CommentsMeta>>>(
+
+  type Data = InfiniteData<Paginated<StoryComment, CommentsMeta>>;
+  const patch = (fn: (c: StoryComment) => StoryComment | null) =>
+    client.setQueryData<Data>(
       storyKeys.comments(story.id),
       (data) =>
         data && {
           ...data,
           pages: data.pages.map((page) => ({
             ...page,
-            data: page.data
-              .filter((c) => c.id !== id)
-              .map((c) => ({
-                ...c,
-                replies: c.replies.filter((r) => r.id !== id),
-              })),
+            data: page.data.flatMap((c) => {
+              const top = fn(c);
+              if (!top) return [];
+              const replies = top.replies.flatMap((r) => fn(r) ?? []);
+              return [{ ...top, replies }];
+            }),
           })),
         },
     );
+
+  const closeSheet = () => {
+    if (!sheet || sheet.out) return;
+    setSheet({ ...sheet, out: true });
+    setTimeout(() => setSheet(null), 220);
+  };
+  const aim = (next: Target | null) => {
+    setTarget(next);
+    setDraft(next?.kind === "edit" ? next.comment.body : "");
+    if (next) input.current?.focus();
+  };
+  const send = () => {
+    const body = draft.trim();
+    if (!body || post.isPending || saving) return;
+    if (target?.kind === "edit") {
+      setSaving(true);
+      void editComment(target.comment.id, body)
+        .then((updated) => {
+          patch((c) =>
+            c.id === updated.id
+              ? { ...c, body: updated.body, edited: true }
+              : c,
+          );
+          aim(null);
+        }, failed)
+        .finally(() => setSaving(false));
+      return;
+    }
+    post.mutate(
+      { body, parentId: target?.comment.id },
+      { onSuccess: () => aim(null), onError: failed },
+    );
+  };
+  const like = (c: StoryComment) => {
+    const on = !liked.includes(c.id);
+    const shift = (n: number) => (x: StoryComment) =>
+      x.id === c.id ? { ...x, likeCount: Math.max(0, x.likeCount + n) } : x;
+    patch(shift(on ? 1 : -1));
+    void likeComment(c.id, on).then(
+      (count) => patch((x) => (x.id === c.id ? { ...x, likeCount: count } : x)),
+      (e: Error) => {
+        patch(shift(on ? -1 : 1));
+        failed(e);
+      },
+    );
+  };
+  // Off the list at once (it slides away), then the server; Undo restores.
+  const remove = (id: string) => {
+    if (target?.comment.id === id) aim(null);
+    patch((c) => (c.id === id ? null : c));
     void deleteComment(id).then(
       () => {
         void refresh();
@@ -265,141 +315,259 @@ export function CommentsPanel({
       },
     );
   };
-  const canDelete = (authorId: string) =>
-    !!me && (me.id === authorId || mine || me.role === "admin");
+  const canDelete = (c: StoryComment) =>
+    !!me && (me.id === c.author.id || mine || me.role === "admin");
   const row = (c: StoryComment) => (
     <Comment
       comment={c}
-      onReply={me ? () => reply(c) : undefined}
-      onDelete={canDelete(c.author.id) ? () => remove(c.id) : undefined}
+      liked={liked.includes(c.id)}
+      onLike={() => like(c)}
+      onReply={me ? () => aim({ kind: "reply", comment: c }) : undefined}
+      onMore={
+        canDelete(c)
+          ? () => setSheet({ kind: "menu", comment: c, out: false })
+          : undefined
+      }
     />
   );
+  const placeholder =
+    target?.kind === "reply"
+      ? t("replyTo", { name: target.comment.author.name })
+      : t("addComment");
 
   return (
-    <StorySheet
-      title={t("comments")}
-      count={comments.data ? <AnimatedNumber value={total} /> : undefined}
-      leaving={leaving}
-      onClose={onClose}
-      footer={
-        me ? (
-          <>
-            <span className="relative flex min-w-0 flex-1">
-              <input
-                ref={input}
-                className="bg-muted focus:border-foreground focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent ps-4 pe-11 text-sm transition-colors outline-none"
-                aria-label={
-                  replyTo
-                    ? t("replyTo", { name: replyTo.author.name })
-                    : t("addComment")
-                }
-                placeholder={
-                  replyTo
-                    ? t("replyTo", { name: replyTo.author.name })
-                    : t("addComment")
-                }
-                maxLength={300}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    send();
-                  } else if (e.key === "Escape" && replyTo) {
-                    e.stopPropagation();
-                    setReplyTo(null);
-                  }
-                }}
-              />
+    <>
+      <StorySheet
+        title={t("comments")}
+        count={comments.data ? <AnimatedNumber value={total} /> : undefined}
+        leaving={leaving}
+        onClose={onClose}
+        footer={
+          me ? (
+            <div className="flex min-w-0 flex-1 flex-col">
+              {/* What the field answers or edits, its × beside it. */}
+              <div
+                className="grid transition-[grid-template-rows] duration-250 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+                style={{ gridTemplateRows: target ? "1fr" : "0fr" }}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  {target && (
+                    <div className="flex items-start gap-2 pb-2.5">
+                      <span className="bg-rail mt-0.5 w-[3px] self-stretch rounded-full" />
+                      <span className="flex min-w-0 flex-1 flex-col text-[13px] leading-snug">
+                        <b className="font-semibold">
+                          {target.kind === "edit"
+                            ? t("editing")
+                            : t("replyingTo", {
+                                name: target.comment.author.name,
+                              })}
+                        </b>
+                        <span className="text-muted-foreground truncate">
+                          {target.comment.body}
+                        </span>
+                      </span>
+                      <Button
+                        variant="icon"
+                        className="-my-2 -me-2"
+                        aria-label={t(
+                          target.kind === "edit" ? "cancelEdit" : "cancelReply",
+                        )}
+                        onClick={() => aim(null)}
+                      >
+                        <Icon icon={Cancel01Icon} size={18} />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={input}
+                  className="bg-muted focus:border-foreground focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
+                  aria-label={placeholder}
+                  placeholder={placeholder}
+                  maxLength={300}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      send();
+                    } else if (e.key === "Escape" && target) {
+                      e.stopPropagation();
+                      aim(null);
+                    }
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  className="text-link"
+                  disabled={!draft.trim()}
+                  loading={post.isPending || saving}
+                  onClick={send}
+                >
+                  {t(target?.kind === "edit" ? "save" : "post")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              className="flex-1"
+              nativeButton={false}
+              render={<Link href={withReturnTo("/login", pathname)} />}
+            >
+              {t("signInToComment")}
+            </Button>
+          )
+        }
+      >
+        <Swap
+          id={comments.isPending ? "loading" : list.length ? "list" : "empty"}
+        >
+          {comments.isPending ? (
+            <Rows />
+          ) : list.length === 0 ? (
+            <Empty
+              icon={BubbleChatIcon}
+              title={t("noComments")}
+              text={t("noCommentsText")}
+            />
+          ) : (
+            <AnimatePresence initial={false}>
+              {list.map((c) => (
+                <SlideRow key={c.id}>
+                  <div
+                    className={cn(
+                      "relative py-2.5",
+                      // The rail: from under the photo to the last elbow (the
+                      // last reply covers what runs past its elbow).
+                      c.replies.length > 0 &&
+                        "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-2.5 before:border-s-[1.5px]",
+                    )}
+                  >
+                    {row(c)}
+                    {c.replies.length > 0 && (
+                      <div className="ms-[17.25px]">
+                        <AnimatePresence initial={false}>
+                          {c.replies.map((r) => (
+                            <SlideRow key={r.id} className="group">
+                              <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-1px] group-last:after:top-[22px] group-last:after:bottom-0 group-last:after:w-[3.5px]">
+                                {row(r)}
+                              </div>
+                            </SlideRow>
+                          ))}
+                        </AnimatePresence>
+                      </div>
+                    )}
+                  </div>
+                </SlideRow>
+              ))}
+            </AnimatePresence>
+          )}
+        </Swap>
+        <More query={comments} label={t("moreComments")} />
+      </StorySheet>
+      {sheet && (
+        <>
+          <div
+            className="sv-backdrop z-7"
+            data-out={sheet.out || undefined}
+            onClick={closeSheet}
+          />
+          {sheet.kind === "menu" ? (
+            <div
+              className="sv-confirm"
+              data-out={sheet.out || undefined}
+              role="menu"
+              aria-label={t("commentOptions")}
+            >
+              {me?.id === sheet.comment.author.id && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sv-mi"
+                  onClick={() => {
+                    closeSheet();
+                    aim({ kind: "edit", comment: sheet.comment });
+                  }}
+                >
+                  <Icon icon={PencilEdit02Icon} />
+                  {t("edit")}
+                </button>
+              )}
               <button
                 type="button"
-                aria-label={t("cancelReply")}
-                tabIndex={replyTo ? 0 : -1}
-                aria-hidden={!replyTo}
-                data-on={replyTo ? true : undefined}
-                onClick={() => setReplyTo(null)}
-                className="text-muted-foreground hover:text-foreground hover:bg-background absolute end-1.5 top-1/2 grid size-8 -translate-y-1/2 scale-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent transition-[scale,color,background-color] duration-200 data-on:scale-100"
+                role="menuitem"
+                className="sv-mi"
+                data-danger
+                onClick={() => setSheet({ ...sheet, kind: "confirm" })}
               >
-                <Icon icon={Cancel01Icon} size={16} />
+                <Icon icon={Delete02Icon} />
+                {t("delete")}
               </button>
-            </span>
-            <Button
-              variant="ghost"
-              className="text-link"
-              disabled={!draft.trim()}
-              loading={post.isPending}
-              onClick={send}
+            </div>
+          ) : (
+            <div
+              className="sv-confirm"
+              data-out={sheet.out || undefined}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="sv-comment-title"
+              aria-describedby="sv-comment-text"
             >
-              {t("post")}
-            </Button>
-          </>
-        ) : (
-          <Button
-            className="flex-1"
-            nativeButton={false}
-            render={<Link href={withReturnTo("/login", pathname)} />}
-          >
-            {t("signInToComment")}
-          </Button>
-        )
-      }
-    >
-      {comments.isPending ? (
-        <Rows />
-      ) : list.length === 0 ? (
-        <Empty
-          icon={BubbleChatIcon}
-          title={t("noComments")}
-          text={t("noCommentsText")}
-        />
-      ) : (
-        <AnimatePresence initial={false}>
-          {list.map((c) => (
-            <SlideRow key={c.id}>
-              <div
-                className={cn(
-                  "relative py-2.5",
-                  // The rail: from under the photo to the last elbow (the
-                  // last reply covers what runs past its elbow).
-                  c.replies.length > 0 &&
-                    "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-2.5 before:border-s-[1.5px]",
-                )}
+              <h2
+                id="sv-comment-title"
+                className="font-display m-0 text-[17px] font-bold"
               >
-                {row(c)}
-                {c.replies.length > 0 && (
-                  <div className="ms-[17.25px]">
-                    <AnimatePresence initial={false}>
-                      {c.replies.map((r) => (
-                        <SlideRow key={r.id} className="group">
-                          <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-1px] group-last:after:top-[22px] group-last:after:bottom-0 group-last:after:w-[3.5px]">
-                            {row(r)}
-                          </div>
-                        </SlideRow>
-                      ))}
-                    </AnimatePresence>
-                  </div>
-                )}
+                {t("deleteCommentTitle")}
+              </h2>
+              <p
+                id="sv-comment-text"
+                className="text-muted-foreground m-0 mb-2 text-sm leading-normal"
+              >
+                {t("deleteCommentText", {
+                  count: sheet.comment.replies.length,
+                })}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" onClick={closeSheet}>
+                  {t("cancel")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    closeSheet();
+                    remove(sheet.comment.id);
+                  }}
+                >
+                  {t("deleteCommentConfirm")}
+                </Button>
               </div>
-            </SlideRow>
-          ))}
-        </AnimatePresence>
+            </div>
+          )}
+        </>
       )}
-      <More query={comments} label={t("moreComments")} />
-    </StorySheet>
+    </>
   );
 }
 
 type CommentsMeta = { nextCursor: string | null };
+type Target = { kind: "reply" | "edit"; comment: StoryComment };
 
-/** One comment or reply: photo, name, time, text, then Reply. */
+/** One comment or reply: photo, name, time, text, then Reply and its likes;
+ * ⋯ for who may edit or delete it. */
 function Comment({
   comment: c,
+  liked,
+  onLike,
   onReply,
-  onDelete,
+  onMore,
 }: {
   comment: StoryComment;
+  liked: boolean;
+  onLike: () => void;
   onReply?: () => void;
-  onDelete?: () => void;
+  onMore?: () => void;
 }) {
   const t = useT("stories");
   const ago = useAgo();
@@ -420,34 +588,53 @@ function Comment({
               {t("seller")}
             </span>
           )}
-          <small className="text-faint text-xs">{ago(c.createdAt)}</small>
+          <small className="text-faint text-xs">
+            {ago(c.createdAt)}
+            {c.edited && ` · ${t("edited")}`}
+          </small>
         </span>
-        <p className="text-badge-text m-0 [overflow-wrap:anywhere]">{c.body}</p>
-        {onReply && (
+        <Glide on={c.body}>
+          <p className="text-badge-text m-0 [overflow-wrap:anywhere]">
+            {c.body}
+          </p>
+        </Glide>
+        <span className="-ms-1 flex items-center gap-1">
           <button
             type="button"
-            onClick={onReply}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -ms-1 h-7 self-start rounded-sm border-0 bg-transparent px-1 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
+            aria-pressed={liked}
+            aria-label={t(liked ? "unlike" : "like")}
+            onClick={onLike}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-7 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-1 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
           >
-            {t("reply")}
+            <ReactionIcon kind="save" on={liked} size={16} />
+            {c.likeCount > 0 && <AnimatedNumber value={c.likeCount} />}
           </button>
-        )}
+          {onReply && (
+            <button
+              type="button"
+              onClick={onReply}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring h-7 cursor-pointer rounded-sm border-0 bg-transparent px-1 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
+            >
+              {t("reply")}
+            </button>
+          )}
+        </span>
       </div>
-      {onDelete && (
+      {onMore && (
         <Button
           variant="icon"
           className="text-faint -mt-1"
-          aria-label={t("deleteCommentBy", { name: c.author.name })}
-          onClick={onDelete}
+          aria-label={t("commentMenuFor", { name: c.author.name })}
+          onClick={onMore}
         >
-          <Icon icon={Delete02Icon} size={18} />
+          <Icon icon={MoreHorizontalIcon} size={18} />
         </Button>
       )}
     </div>
   );
 }
 
-/** A comment row: it opens in place, and on delete slides off the sheet
+/** A comment row: it opens in place, and on delete slides off to the left
  * first, then closes so the rows below move up (owner, 2026-12-29). */
 function SlideRow({
   className,
@@ -457,7 +644,6 @@ function SlideRow({
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
-  const rtl = dirOf(useLocale() as Locale) === "rtl";
   const ease = [0.2, 0.8, 0.2, 1] as const;
   return (
     <motion.div
@@ -465,7 +651,8 @@ function SlideRow({
       initial={{ height: 0 }}
       animate={{ height: "auto", x: 0 }}
       exit={{
-        x: rtl ? "-110%" : "110%",
+        // Off to the left, in every language (owner, 2026-12-29).
+        x: "-110%",
         height: 0,
         transition: reduce
           ? { duration: 0 }

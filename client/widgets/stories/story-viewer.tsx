@@ -50,6 +50,7 @@ import {
   useMyStories,
   useOwnStories,
   useRefreshStories,
+  useStoryComments,
   useStoryLike,
 } from "~/modules/stories/queries";
 import { resumeAt } from "~/modules/stories/order";
@@ -70,7 +71,7 @@ import {
 import { useAgo } from "./use-ago";
 
 const TURN_MS = 460;
-const PHOTO_MS = 5000;
+const PHOTO_MS = 7000;
 const HOLD_MS = 220;
 /** Sound stays as the person left it for the visit (PRD §4.26). */
 let soundOn = false;
@@ -161,6 +162,9 @@ export function StoryViewer({
     ? own.stories.find((x) => x.id === story?.id)
     : undefined;
   const liked = !!story && mineSeen.liked.includes(story.id);
+  // Loaded with the story, so the sheet opens straight into the list
+  // (CLAUDE.md: data behind a click loads with its trigger).
+  useStoryComments(story?.id ?? "", !!story);
 
   const root = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
@@ -627,6 +631,8 @@ export function StoryViewer({
                   )}
                   {products.length === 1 && (
                     <Link
+                      // Rises in with every story: a control, not the image.
+                      key={story.id}
                       className="sv-shop sv-ui"
                       href={`/p/${products[0]!.id}/${products[0]!.slug}`}
                       onClick={() => recordShopClick(story.id)}
@@ -638,6 +644,7 @@ export function StoryViewer({
                   )}
                   {products.length > 1 && (
                     <button
+                      key={story.id}
                       type="button"
                       className="sv-shop sv-ui"
                       aria-haspopup="dialog"

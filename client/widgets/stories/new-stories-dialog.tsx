@@ -379,9 +379,12 @@ function FileForm({
     staleTime: 60_000,
   });
   const chosen = item.products;
+  // Ticking keeps the order (owner, 2026-12-29): the search's order, with
+  // ticked products another search found on top.
+  const found = search.data ?? [];
   const shown = [
-    ...chosen,
-    ...(search.data ?? []).filter((p) => !chosen.some((c) => c.id === p.id)),
+    ...chosen.filter((c) => !found.some((p) => p.id === c.id)),
+    ...found,
   ].slice(0, 12);
   const toggle = (p: ProductCardData) =>
     onChange({
