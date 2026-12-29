@@ -26,13 +26,17 @@ export type StorageDriver = {
   keys(): Promise<Set<string>>;
 };
 
-/** The only names the local driver stores: a random UUID and the format the
- * server wrote. Nothing from the user ever reaches a path. */
+/** An image's name: a random UUID and the format the server wrote. Nothing
+ * from the user ever reaches a path. */
 export const LOCAL_FILE_NAME =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
 
+/** Every name the server stores: images, and story videos (14B). */
+export const STORED_FILE_NAME =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|mp4|mov)$/;
+
 function assertKey(key: string): void {
-  if (!LOCAL_FILE_NAME.test(key)) throw new Error(`Bad storage key: ${key}`);
+  if (!STORED_FILE_NAME.test(key)) throw new Error(`Bad storage key: ${key}`);
 }
 
 export function createLocalDriver(dir: string): StorageDriver {

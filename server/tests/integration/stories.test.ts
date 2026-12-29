@@ -1,0 +1,420 @@
+import mongoose, { Types } from "mongoose";
+import sharp from "sharp";
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { buildDemoData, insertDemoData } from "../../seed/demo.js";
+import { createApp } from "../../src/app.js";
+import { settleAfterResponse } from "../../src/lib/after-response.js";
+import { storage } from "../../src/lib/drivers/storage.js";
+import { Offer } from "../../src/modules/catalog/offer.model.js";
+import {
+  generateStories,
+  styleFor,
+} from "../../src/modules/stories/auto-stories.service.js";
+import {
+  Highlight,
+  StoryComment,
+  StoryLike,
+  StoryView,
+} from "../../src/modules/stories/story-social.model.js";
+import { Story, StoryUpload } from "../../src/modules/stories/story.model.js";
+import {
+  expireStory,
+  sweepStories,
+} from "../../src/modules/stories/story.service.js";
+import type {
+  OwnStory,
+  PublicStoryComment,
+  PublicStoryRing,
+} from "../../src/modules/stories/story.types.js";
+import { Store } from "../../src/modules/stores/store.model.js";
+import { User } from "../../src/modules/users/user.model.js";
+import { cookieHeader, createUser, signIn, type Jar } from "../helpers/auth.js";
+import { useTestDb } from "../helpers/db.js";
+import { APP_ORIGIN } from "../setup.js";
+
+useTestDb();
+const app = createApp();
+
+const data = buildDemoData({
+  now: new Date(),
+  adminEmail: "admin@admin.com",
+  adminPasswordHash: "unused",
+  demoPasswordHash: "unused",
+});
+const techhub = data.stores.find((s) => s.slug === "techhub")!;
+const vendora = data.stores.find((s) => s.isPlatform)!;
+const techhubStory = data.stories.find(
+  (s) => s.storeId.equals(techhub._id) && s.isDemo,
+)!;
+
+const get = (path: string, jar?: Jar) => {
+  const req = request(app).get(`/api/v1${path}`);
+  return jar ? req.set("Cookie", cookieHeader(jar)) : req;
+};
+const send = (
+  method: "post" | "put" | "patch" | "delete",
+  path: string,
+  jar: Jar | null,
+  body?: object,
+) => {
+  const req = request(app)[method](`/api/v1${path}`).set("Origin", APP_ORIGIN);
+  return (
+    jar
+      ? req.set("Cookie", cookieHeader(jar)).set("X-CSRF-Token", jar.csrf_token)
+      : req
+  ).send(body);
+};
+const uploadPhoto = async (jar: Jar) => {
+  const png = await sharp({
+    create: { width: 900, height: 1600, channels: 3, background: "#1b2230" },
+  })
+    .png()
+    .toBuffer();
+  const res = await request(app)
+    .post("/api/v1/uploads/images?kind=story")
+    .set("Origin", APP_ORIGIN)
+    .set("Cookie", cookieHeader(jar))
+    .set("X-CSRF-Token", jar.csrf_token)
+    .attach("file", png, "story.png")
+    .expect(201);
+  return (res.body as { data: { url: string } }).data.url;
+};
+
+let seller: Jar;
+let buyer: Jar;
+let admin: Jar;
+beforeEach(async () => {
+  await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
+  const s = await createUser({ email: "seller@example.com" });
+  await User.updateOne({ _id: s._id }, { storeId: techhub._id });
+  seller = await signIn(app, "seller@example.com");
+  await createUser({ email: "buyer@example.com" });
+  buyer = await signIn(app, "buyer@example.com");
+  await createUser({ email: "boss@example.com", role: "admin" });
+  admin = await signIn(app, "boss@example.com");
+});
+
+describe("the row", () => {
+  it("lists every active store with live stories, with their products", async () => {
+    const res = await get("/stories").expect(200);
+    expect(res.headers["cache-control"]).toContain("public");
+    const rings = (res.body as { data: PublicStoryRing[] }).data;
+    expect(rings.length).toBe(data.stores.length);
+    for (const ring of rings) {
+      expect(ring.stories.length).toBeGreaterThan(0);
+      for (const s of ring.stories) {
+        expect(s.style).not.toBeNull();
+        expect(s.products.length).toBe(1);
+        // Demo stories never age past a day (D28).
+        expect(Date.now() - Date.parse(s.createdAt)).toBeLessThan(86_400_000);
+      }
+    }
+    // The highlights' older stories have left the row.
+    const ids = rings.flatMap((r) => r.stories.map((s) => s.id));
+    const old = data.stories.filter((s) => !s.isDemo);
+    for (const s of old) expect(ids).not.toContain(String(s._id));
+
+    await Store.updateOne({ _id: techhub._id }, { status: "suspended" });
+    const after = (await get("/stories").expect(200)).body as {
+      data: PublicStoryRing[];
+    };
+    expect(after.data.map((r) => r.store.slug)).not.toContain("techhub");
+    await get("/stores/techhub/stories").expect(404);
+  });
+
+  it("leaves out products the store no longer has in stock", async () => {
+    await Offer.updateMany(
+      { storeId: techhub._id, productId: techhubStory.productIds[0] },
+      { stock: 0 },
+    );
+    const ring = (await get("/stores/techhub/stories").expect(200)).body as {
+      data: PublicStoryRing;
+    };
+    const story = ring.data.stories.find(
+      (s) => s.id === String(techhubStory._id),
+    );
+    expect(story?.products).toEqual([]);
+  });
+});
+
+describe("views, clicks and likes", () => {
+  it("counts a person's view once, and not the store's own", async () => {
+    const id = String(techhubStory._id);
+    await send("post", `/stories/${id}/view`, null).expect(401);
+    await send("post", `/stories/${id}/view`, buyer).expect(204);
+    await send("post", `/stories/${id}/view`, buyer).expect(204);
+    await send("post", `/stories/${id}/view`, seller).expect(204);
+    const story = await Story.findById(id).lean();
+    expect(story!.viewCount).toBe(techhubStory.viewCount + 1);
+    const mine = (await get("/me/stories", buyer).expect(200)).body as {
+      data: { seen: string[] };
+    };
+    expect(mine.data.seen).toContain(id);
+  });
+
+  it("counts Shop presses from anyone", async () => {
+    const id = String(techhubStory._id);
+    await send("post", `/stories/${id}/click`, null).expect(204);
+    await send(
+      "post",
+      `/stories/${new Types.ObjectId().toHexString()}/click`,
+      null,
+    ).expect(404);
+    expect((await Story.findById(id).lean())!.clickCount).toBe(
+      techhubStory.clickCount + 1,
+    );
+  });
+
+  it("likes and unlikes, idempotently", async () => {
+    const id = String(techhubStory._id);
+    await send("put", `/stories/${id}/like`, null).expect(401);
+    await send("put", `/stories/${id}/like`, buyer).expect(200);
+    await send("put", `/stories/${id}/like`, buyer).expect(200);
+    expect((await Story.findById(id).lean())!.likeCount).toBe(
+      techhubStory.likeCount + 1,
+    );
+    await send("delete", `/stories/${id}/like`, buyer).expect(200);
+    await send("delete", `/stories/${id}/like`, buyer).expect(200);
+    expect((await Story.findById(id).lean())!.likeCount).toBe(
+      techhubStory.likeCount,
+    );
+  });
+});
+
+describe("comments", () => {
+  it("posts, lists, deletes and restores, for the right people", async () => {
+    const id = String(techhubStory._id);
+    await send("post", `/stories/${id}/comments`, null, { body: "Hi" }).expect(
+      401,
+    );
+    await send("post", `/stories/${id}/comments`, buyer, { body: "  " }).expect(
+      422,
+    );
+    const made = (
+      await send("post", `/stories/${id}/comments`, buyer, {
+        body: "Do you have it in blue?",
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    expect(made.data.author.seller).toBe(false);
+    const reply = (
+      await send("post", `/stories/${id}/comments`, seller, {
+        body: "Soon!",
+      }).expect(201)
+    ).body as { data: PublicStoryComment };
+    expect(reply.data.author).toMatchObject({
+      seller: true,
+      name: techhub.name,
+    });
+
+    const list = (await get(`/stories/${id}/comments`).expect(200)).body as {
+      data: PublicStoryComment[];
+    };
+    expect(list.data.map((c) => c.id)).toContain(made.data.id);
+
+    // Someone else can't; the store's seller and admins can.
+    await createUser({ email: "other@example.com" });
+    const stranger = await signIn(app, "other@example.com");
+    await send("delete", `/stories/comments/${made.data.id}`, stranger).expect(
+      403,
+    );
+    await send("delete", `/stories/comments/${made.data.id}`, seller).expect(
+      204,
+    );
+    let story = await Story.findById(id).lean();
+    expect(story!.commentCount).toBe(techhubStory.commentCount + 1);
+    await send(
+      "post",
+      `/stories/comments/${made.data.id}/restore`,
+      buyer,
+    ).expect(204);
+    story = await Story.findById(id).lean();
+    expect(story!.commentCount).toBe(techhubStory.commentCount + 2);
+    await send("delete", `/stories/comments/${reply.data.id}`, admin).expect(
+      204,
+    );
+
+    // Undo only within 10 minutes.
+    await StoryComment.updateOne(
+      { _id: reply.data.id },
+      { deletedAt: new Date(Date.now() - 11 * 60_000) },
+    );
+    await send(
+      "post",
+      `/stories/comments/${reply.data.id}/restore`,
+      seller,
+    ).expect(409);
+  });
+});
+
+describe("posting and deleting", () => {
+  it("needs a store, or an admin for Vendora", async () => {
+    await send("get", "/seller/stories", buyer).expect(403);
+    const own = (await get("/seller/stories", admin).expect(200)).body as {
+      data: PublicStoryRing<OwnStory>;
+    };
+    expect(own.data.store.slug).toBe(vendora.slug);
+    expect(own.data.stories[0]).toHaveProperty("viewCount");
+  });
+
+  it("posts the store's own uploads with its products, all or none", async () => {
+    const url = await uploadPhoto(seller);
+    const theirs = await uploadPhoto(admin);
+    const product = String(techhubStory.productIds[0]);
+    const notSold = data.offers.find(
+      (o) =>
+        !data.offers.some(
+          (x) =>
+            x.storeId.equals(techhub._id) && x.productId.equals(o.productId),
+        ),
+    )!.productId;
+
+    const post = (stories: object[]) =>
+      send("post", "/seller/stories", seller, { stories });
+    await post([{ media: theirs, kind: "image" }]).expect(422);
+    await post([{ media: "https://example.com/x.webp", kind: "image" }]).expect(
+      422,
+    );
+    await post([{ media: url, kind: "video", durationMs: 4000 }]).expect(422);
+    await post([
+      { media: url, kind: "image", productIds: [String(notSold)] },
+    ]).expect(422);
+    expect(await Story.countDocuments({ media: url })).toBe(0);
+
+    const res = await post([
+      {
+        media: url,
+        kind: "image",
+        caption: " Back in stock ",
+        productIds: [product],
+      },
+    ]).expect(201);
+    const [story] = (res.body as { data: OwnStory[] }).data;
+    expect(story).toMatchObject({ caption: "Back in stock", likeCount: 0 });
+    expect(story!.products.map((p) => p.id)).toEqual([product]);
+    // A file is shared once.
+    await post([{ media: url, kind: "image" }]).expect(409);
+
+    // Deleting takes everything with it, the file too.
+    await send("post", `/stories/${story!.id}/view`, buyer).expect(204);
+    await send("put", `/stories/${story!.id}/like`, buyer).expect(200);
+    await send("delete", `/seller/stories/${story!.id}`, admin).expect(404);
+    await send("delete", `/seller/stories/${story!.id}`, seller).expect(204);
+    await settleAfterResponse();
+    expect(await Story.exists({ _id: story!.id })).toBeNull();
+    expect(await StoryView.countDocuments({ storyId: story!.id })).toBe(0);
+    expect(await StoryLike.countDocuments({ storyId: story!.id })).toBe(0);
+    const key = url.split("/").at(-1)!;
+    expect(await StoryUpload.exists({ key })).toBeNull();
+    expect((await storage().keys()).has(key)).toBe(false);
+  });
+
+  it("lists who watched and who liked, for the store only", async () => {
+    const id = String(techhubStory._id);
+    await send("post", `/stories/${id}/view`, buyer).expect(204);
+    await send("put", `/stories/${id}/like`, buyer).expect(200);
+    await get(`/seller/stories/${id}/viewers`, admin).expect(404);
+    const res = (await get(`/seller/stories/${id}/viewers`, seller).expect(200))
+      .body as { data: { name: string; liked: boolean }[] };
+    expect(res.data[0]).toMatchObject({ name: "Test Person", liked: true });
+  });
+});
+
+describe("expiry and highlights", () => {
+  it("expires a story past its time unless a highlight keeps it", async () => {
+    const kept = data.highlights[0]!.storyIds[0]!;
+    await expireStory(String(kept));
+    expect(await Story.exists({ _id: kept })).not.toBeNull();
+
+    const loose = new Types.ObjectId();
+    await Story.create({
+      _id: loose,
+      storeId: techhub._id,
+      kind: "image",
+      media: "/api/v1/uploads/x.webp",
+      createdAt: new Date(Date.now() - 2 * 86_400_000),
+      expiresAt: new Date(Date.now() - 86_400_000),
+    });
+    expect(await sweepStories()).toBe(1);
+    expect(await Story.exists({ _id: loose })).toBeNull();
+
+    // Deleting the highlight lets its expired story go.
+    const highlight = data.highlights[0]!;
+    await send(
+      "delete",
+      `/seller/highlights/${String(highlight._id)}`,
+      seller,
+    ).expect(204);
+    await settleAfterResponse();
+    expect(await Story.exists({ _id: kept })).toBeNull();
+    // Live ones stay.
+    expect(await Story.exists({ _id: highlight.storyIds[1] })).not.toBeNull();
+  });
+
+  it("makes, renames, reorders and shows highlights on the store page", async () => {
+    const live = data.stories.filter(
+      (s) => s.storeId.equals(techhub._id) && s.isDemo,
+    );
+    const made = (
+      await send("post", "/seller/highlights", seller, {
+        title: "Phones",
+        storyIds: [String(live[0]!._id)],
+      }).expect(201)
+    ).body as { data: { id: string } };
+    await send("post", "/seller/highlights", seller, {
+      title: "Theirs",
+      storyIds: [
+        String(data.stories.find((s) => !s.storeId.equals(techhub._id))!._id),
+      ],
+    }).expect(422);
+    await send("patch", `/seller/highlights/${made.data.id}`, seller, {
+      title: "Top phones",
+      storyIds: live.map((s) => String(s._id)).reverse(),
+    }).expect(200);
+    await send("patch", `/seller/highlights/${made.data.id}`, admin, {
+      title: "Nope",
+    }).expect(404);
+    const page = (await get("/stores/techhub/highlights").expect(200)).body as {
+      data: { title: string; stories: { id: string }[] }[];
+    };
+    const mine = page.data.find((h) => h.title === "Top phones")!;
+    expect(mine.stories.map((s) => s.id)).toEqual(
+      live.map((s) => String(s._id)).reverse(),
+    );
+    expect(page.data.length).toBe(data.highlights.length + 1);
+    expect(await Highlight.countDocuments({ storeId: techhub._id })).toBe(3);
+  });
+});
+
+describe("the story generator", () => {
+  it("writes one batch per 36 hours, however often it runs", async () => {
+    const before = await Story.countDocuments({ auto: true });
+    expect(before).toBe(0);
+    await generateStories();
+    const made = await Story.find({ auto: true }).lean();
+    expect(made.length).toBeGreaterThan(0);
+    for (const s of made) {
+      expect(s.expiresAt!.getTime() - s.createdAt.getTime()).toBe(86_400_000);
+      expect(s.productIds.length).toBe(1);
+      expect(s.style).toBeTruthy();
+    }
+    await generateStories();
+    expect(await Story.countDocuments({ auto: true })).toBe(made.length);
+
+    // Expiring a generated story keeps its product photo.
+    await Story.updateOne(
+      { _id: made[0]!._id },
+      { expiresAt: new Date(Date.now() - 1000) },
+    );
+    await expireStory(String(made[0]!._id));
+    expect(await Story.exists({ _id: made[0]!._id })).toBeNull();
+  });
+
+  it("only picks a style the product can carry", () => {
+    const plain = { onSale: false, few: false, rated: false, fresh: false };
+    expect(styleFor(plain, 0.99)).toBe("spotlight");
+    expect(styleFor({ ...plain, onSale: true }, 0.99)).toBe("deal");
+    expect(styleFor({ ...plain, few: true }, 0.99)).toBe("few");
+  });
+});

@@ -1,0 +1,255 @@
+// Likes, comments and viewers (14C, PRD §4.26).
+import { trusted, Types } from "mongoose";
+
+import { inTransaction } from "../../lib/after-commit.js";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../lib/errors.js";
+import { Store } from "../stores/store.model.js";
+import { User } from "../users/user.model.js";
+import { Story } from "./story.model.js";
+import { openStory } from "./story.service.js";
+import { StoryComment, StoryLike, StoryView } from "./story-social.model.js";
+import type { PublicStoryComment, StoryViewer } from "./story.types.js";
+
+const UNDO_MS = 10 * 60 * 1000;
+const PAGE = 20;
+
+type Caller = {
+  _id: Types.ObjectId;
+  role: string;
+  storeId?: Types.ObjectId | null;
+};
+
+/** Likes or unlikes; doing it again changes nothing. */
+export async function setStoryLike(
+  userId: Types.ObjectId,
+  id: string,
+  liked: boolean,
+): Promise<{ liked: boolean }> {
+  const story = await openStory(id);
+  await inTransaction(async (session) => {
+    const like = { storyId: story._id, userId };
+    const changed = liked
+      ? (
+          await StoryLike.updateOne(
+            like,
+            { $setOnInsert: like },
+            { upsert: true, session },
+          )
+        ).upsertedCount
+      : -(await StoryLike.deleteOne(like, { session })).deletedCount;
+    if (changed) {
+      await Story.updateOne(
+        { _id: story._id },
+        { $inc: { likeCount: changed } },
+        { session },
+      );
+    }
+  });
+  return { liked };
+}
+
+/** Whether the caller speaks for the story's store: its seller, or an admin
+ * for Vendora (D26). */
+async function speaksFor(caller: Caller, storeId: Types.ObjectId) {
+  if (caller.storeId?.equals(storeId)) return true;
+  if (caller.role !== "admin") return false;
+  return !!(await Store.exists({ _id: storeId, isPlatform: true }));
+}
+
+async function toPublicComments(
+  comments: {
+    _id: Types.ObjectId;
+    userId: Types.ObjectId;
+    body: string;
+    createdAt: Date;
+  }[],
+  storeId: Types.ObjectId,
+): Promise<PublicStoryComment[]> {
+  const [users, store] = await Promise.all([
+    User.find({ _id: trusted({ $in: comments.map((c) => c.userId) }) })
+      .select("name avatarUrl role storeId")
+      .lean(),
+    Store.findById(storeId).select("name logo isPlatform").lean(),
+  ]);
+  return comments.map((c) => {
+    const user = users.find((u) => u._id.equals(c.userId));
+    const seller =
+      !!user &&
+      (!!user.storeId?.equals(storeId) ||
+        (user.role === "admin" && !!store?.isPlatform));
+    return {
+      id: c._id.toHexString(),
+      body: c.body,
+      createdAt: c.createdAt.toISOString(),
+      author: {
+        id: c.userId.toHexString(),
+        name: seller ? store!.name : (user?.name ?? ""),
+        avatarUrl: seller ? (store!.logo ?? null) : (user?.avatarUrl ?? null),
+        seller,
+        isPlatform: seller && !!store?.isPlatform,
+      },
+    };
+  });
+}
+
+/** `GET /stories/:id/comments?cursor`: oldest first, 20 at a time; the
+ * cursor is the last comment of the page before. */
+export async function listComments(
+  id: string,
+  cursor?: string,
+): Promise<{ items: PublicStoryComment[]; nextCursor: string | null }> {
+  const story = await openStory(id);
+  const after = cursor && (await StoryComment.findById(cursor).lean());
+  const found = await StoryComment.find({
+    storyId: story._id,
+    deletedAt: null,
+    ...(after && {
+      $or: [
+        { createdAt: trusted({ $gt: after.createdAt }) },
+        { createdAt: after.createdAt, _id: trusted({ $gt: after._id }) },
+      ],
+    }),
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .limit(PAGE + 1)
+    .lean();
+  const items = await toPublicComments(found.slice(0, PAGE), story.storeId);
+  return {
+    items,
+    nextCursor: found.length > PAGE ? items.at(-1)!.id : null,
+  };
+}
+
+export async function postComment(
+  userId: Types.ObjectId,
+  id: string,
+  body: string,
+): Promise<PublicStoryComment> {
+  const story = await openStory(id);
+  const comment = await inTransaction(async (session) => {
+    const [made] = await StoryComment.create(
+      [{ storyId: story._id, userId, body: body.trim() }],
+      { session },
+    );
+    await Story.updateOne(
+      { _id: story._id },
+      { $inc: { commentCount: 1 } },
+      { session },
+    );
+    return made!;
+  });
+  return (await toPublicComments([comment], story.storeId))[0]!;
+}
+
+async function ownComment(caller: Caller, id: string) {
+  const comment = Types.ObjectId.isValid(id)
+    ? await StoryComment.findById(id).lean()
+    : null;
+  const story = comment && (await Story.findById(comment.storyId).lean());
+  if (!comment || !story) throw new NotFoundError("Comment not found");
+  const may =
+    comment.userId.equals(caller._id) ||
+    caller.role === "admin" ||
+    (await speaksFor(caller, story.storeId));
+  if (!may) throw new ForbiddenError();
+  return comment;
+}
+
+/** `DELETE /stories/comments/:id`: the author, the store's seller or an admin;
+ * a soft delete, so Undo can bring it back. */
+export async function deleteComment(caller: Caller, id: string): Promise<void> {
+  const comment = await ownComment(caller, id);
+  if (comment.deletedAt) return;
+  await inTransaction(async (session) => {
+    const { modifiedCount } = await StoryComment.updateOne(
+      { _id: comment._id, deletedAt: null },
+      { deletedAt: new Date() },
+      { session },
+    );
+    if (modifiedCount) {
+      await Story.updateOne(
+        { _id: comment.storyId },
+        { $inc: { commentCount: -1 } },
+        { session },
+      );
+    }
+  });
+}
+
+/** `POST /stories/comments/:id/restore`: Undo, within 10 minutes. */
+export async function restoreComment(
+  caller: Caller,
+  id: string,
+): Promise<void> {
+  const comment = await ownComment(caller, id);
+  if (!comment.deletedAt) return;
+  if (Date.now() - comment.deletedAt.getTime() > UNDO_MS) {
+    throw new ConflictError("CONFLICT", "It's too late to undo this");
+  }
+  await inTransaction(async (session) => {
+    const { modifiedCount } = await StoryComment.updateOne(
+      { _id: comment._id, deletedAt: comment.deletedAt },
+      { deletedAt: null },
+      { session },
+    );
+    if (modifiedCount) {
+      await Story.updateOne(
+        { _id: comment.storyId },
+        { $inc: { commentCount: 1 } },
+        { session },
+      );
+    }
+  });
+}
+
+/** `GET /seller/stories/:id/viewers?cursor`: who watched, newest first, and
+ * whether they liked it. */
+export async function listViewers(
+  storeId: Types.ObjectId,
+  id: string,
+  cursor?: string,
+): Promise<{ items: StoryViewer[]; nextCursor: string | null }> {
+  const story = Types.ObjectId.isValid(id)
+    ? await Story.findOne({ _id: id, storeId }).lean()
+    : null;
+  if (!story) throw new NotFoundError("Story not found");
+  const before = cursor && (await StoryView.findById(cursor).lean());
+  const views = await StoryView.find({
+    storyId: story._id,
+    ...(before && {
+      $or: [
+        { at: trusted({ $lt: before.at }) },
+        { at: before.at, _id: trusted({ $lt: before._id }) },
+      ],
+    }),
+  })
+    .sort({ at: -1, _id: -1 })
+    .limit(PAGE + 1)
+    .lean();
+  const page = views.slice(0, PAGE);
+  const ids = page.map((v) => v.userId);
+  const [users, likes] = await Promise.all([
+    User.find({ _id: trusted({ $in: ids }) })
+      .select("name avatarUrl")
+      .lean(),
+    StoryLike.find({ storyId: story._id, userId: trusted({ $in: ids }) })
+      .select("userId")
+      .lean(),
+  ]);
+  return {
+    items: page.map((v) => {
+      const user = users.find((u) => u._id.equals(v.userId));
+      return {
+        name: user?.name ?? "",
+        avatarUrl: user?.avatarUrl ?? null,
+        liked: likes.some((l) => l.userId.equals(v.userId)),
+        at: v.at.toISOString(),
+      };
+    }),
+    nextCursor: views.length > PAGE ? page.at(-1)!._id.toHexString() : null,
+  };
+}

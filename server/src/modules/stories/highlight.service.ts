@@ -1,0 +1,132 @@
+// Highlights (14D, PRD §4.26): named rows of stories on the store page that
+// outlive the 24 hours.
+import { trusted, Types } from "mongoose";
+
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../lib/errors.js";
+import type { Locale } from "../../lib/locale.js";
+import { activeStore } from "../stores/store-page.service.js";
+import { Story } from "./story.model.js";
+import { expireReleased, toPublicStories } from "./story.service.js";
+import {
+  Highlight,
+  MAX_HIGHLIGHTS,
+  MAX_HIGHLIGHT_STORIES,
+  type HighlightFields,
+} from "./story-social.model.js";
+import type { PublicHighlight } from "./story.types.js";
+
+async function toPublic(
+  highlights: HighlightFields[],
+  locale: Locale,
+): Promise<PublicHighlight[]> {
+  const stories = await Story.find({
+    _id: trusted({ $in: highlights.flatMap((h) => h.storyIds) }),
+  }).lean();
+  const shown = new Map(
+    (await toPublicStories(stories, locale)).map((s) => [s.id, s]),
+  );
+  return highlights
+    .map((h) => ({
+      id: h._id.toHexString(),
+      title: h.title,
+      stories: h.storyIds.flatMap((id) => shown.get(String(id)) ?? []),
+    }))
+    .filter((h) => h.stories.length);
+}
+
+/** `GET /stores/:slug/highlights`: in the order they were made; empty ones
+ * are left out. */
+export async function storeHighlights(
+  slug: string,
+  locale: Locale,
+): Promise<PublicHighlight[]> {
+  const store = await activeStore(slug);
+  const highlights = await Highlight.find({ storeId: store._id })
+    .sort({ createdAt: 1, _id: 1 })
+    .lean();
+  return toPublic(highlights, locale);
+}
+
+/** The seller's own, empty ones too (the Add to highlight sheet). */
+export async function ownHighlights(
+  storeId: Types.ObjectId,
+): Promise<{ id: string; title: string; storyIds: string[] }[]> {
+  const highlights = await Highlight.find({ storeId })
+    .sort({ createdAt: 1, _id: 1 })
+    .lean();
+  return highlights.map((h) => ({
+    id: h._id.toHexString(),
+    title: h.title,
+    storyIds: h.storyIds.map(String),
+  }));
+}
+
+async function storeStoryIds(storeId: Types.ObjectId, ids: string[]) {
+  const unique = [...new Set(ids)];
+  const found = await Story.countDocuments({
+    _id: trusted({ $in: unique.map((id) => new Types.ObjectId(id)) }),
+    storeId,
+  });
+  if (found !== unique.length) {
+    throw new ValidationError({ storyIds: "Pick your own stories" });
+  }
+  return unique.map((id) => new Types.ObjectId(id));
+}
+
+export async function createHighlight(
+  storeId: Types.ObjectId,
+  input: { title: string; storyIds?: string[] },
+): Promise<{ id: string; title: string; storyIds: string[] }> {
+  if ((await Highlight.countDocuments({ storeId })) >= MAX_HIGHLIGHTS) {
+    throw new ConflictError(
+      "CONFLICT",
+      `A store can have ${MAX_HIGHLIGHTS} highlights`,
+    );
+  }
+  const storyIds = await storeStoryIds(storeId, input.storyIds ?? []);
+  const h = await Highlight.create({
+    storeId,
+    title: input.title.trim(),
+    storyIds,
+  });
+  return { id: h.id, title: h.title, storyIds: storyIds.map(String) };
+}
+
+/** Renames, reorders, adds or removes. Stories it lets go of that are past
+ * their 24 hours leave now, unless another highlight keeps them. */
+export async function updateHighlight(
+  storeId: Types.ObjectId,
+  id: string,
+  patch: { title?: string; storyIds?: string[] },
+): Promise<{ id: string; title: string; storyIds: string[] }> {
+  const h = Types.ObjectId.isValid(id)
+    ? await Highlight.findOne({ _id: id, storeId })
+    : null;
+  if (!h) throw new NotFoundError("Highlight not found");
+  const before = h.storyIds;
+  if (patch.title !== undefined) h.title = patch.title.trim();
+  if (patch.storyIds) {
+    if (patch.storyIds.length > MAX_HIGHLIGHT_STORIES) {
+      throw new ValidationError({ storyIds: "Too many stories" });
+    }
+    h.storyIds = await storeStoryIds(storeId, patch.storyIds);
+  }
+  await h.save();
+  expireReleased(before.filter((s) => !h.storyIds.some((k) => k.equals(s))));
+  return { id, title: h.title, storyIds: h.storyIds.map(String) };
+}
+
+export async function deleteHighlight(
+  storeId: Types.ObjectId,
+  id: string,
+): Promise<void> {
+  const h = Types.ObjectId.isValid(id)
+    ? await Highlight.findOneAndDelete({ _id: id, storeId }).lean()
+    : null;
+  if (!h) throw new NotFoundError("Highlight not found");
+  expireReleased(h.storyIds);
+}

@@ -27,6 +27,8 @@ import "../modules/requests/request.model.js";
 import "../modules/reviews/review.model.js";
 import "../modules/reviews/vote.model.js";
 import "../modules/search/search-term.model.js";
+import "../modules/stories/story-social.model.js";
+import "../modules/stories/story.model.js";
 import "../modules/stores/store-like.model.js";
 import "../modules/stores/store.model.js";
 import "../modules/users/user.model.js";

@@ -76,6 +76,25 @@ export async function toBannerImage(data: Buffer): Promise<Buffer> {
   }
 }
 
+/** A story photo (14B): fit 1080 × 1920, kept whole. */
+export async function toStoryImage(data: Buffer): Promise<Buffer> {
+  await checkedMetadata(data);
+  try {
+    return await sharp(data, { limitInputPixels: MAX_PIXELS })
+      .rotate()
+      .resize({
+        width: 1080,
+        height: 1920,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 82 })
+      .toBuffer();
+  } catch {
+    throw new UnsupportedImageError();
+  }
+}
+
 /** A square avatar or store logo, cropped around the centre. */
 export async function toAvatarImage(data: Buffer): Promise<Buffer> {
   await checkedMetadata(data);
