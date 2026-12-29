@@ -10,6 +10,7 @@ import { useState } from "react";
 import { SliderDots, useSlider } from "~/components/slider";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { Collapse } from "~/components/collapse";
+import { useFadeIn } from "~/components/swap";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import {
@@ -52,10 +53,12 @@ export function StoriesRow({ className }: { className?: string }) {
   const ownRing = own.data?.stories.length ? own.data : null;
   const host = useStoryHost([...(ownRing ? [ownRing] : []), ...others]);
 
-  // No loading state (owner, 2026-12-29): hidden until the feed and what
-  // this person watched are both here, so the order never changes on
-  // screen; then it opens.
-  const show = !feed.isPending && ready && (others.length > 0 || canPost);
+  // The feed comes with the page, so the row holds its place from the first
+  // paint and nothing under it moves; its rings fade in once what this
+  // person watched (and their own ring) is known, so the order never
+  // changes on screen (owner, 2026-12-29). No loading state.
+  const show = (feed.data?.length ?? 0) > 0 || canPost;
+  const sorted = ready && (!canPost || !own.isPending);
   const items = [
     ...(canPost && own.data
       ? [
@@ -109,7 +112,7 @@ export function StoriesRow({ className }: { className?: string }) {
   return (
     <>
       <Collapse show={show} className={className}>
-        <Track items={items} />
+        <Track items={items} ready={sorted} />
       </Collapse>
       {host.viewer}
       {canPost && (
@@ -123,9 +126,10 @@ export function StoriesRow({ className }: { className?: string }) {
   );
 }
 
-function Track({ items }: { items: React.ReactNode[] }) {
+function Track({ items, ready }: { items: React.ReactNode[]; ready: boolean }) {
   const t = useT("stories");
   const hydrated = useHydrated();
+  const list = useFadeIn<HTMLUListElement>(ready);
   const { ref, at, count, go } = useSlider(items.length, {
     breakpoints: { "(max-width: 767.98px)": { active: false } },
     slidesToScroll: 4,
@@ -143,7 +147,7 @@ function Track({ items }: { items: React.ReactNode[] }) {
           </h2>
           <span className="text-muted-foreground text-sm">{t("subtitle")}</span>
         </div>
-        {count > 1 && (
+        {ready && count > 1 && (
           <div className="ms-auto flex items-center gap-1">
             <Button
               variant="icon"
@@ -177,7 +181,13 @@ function Track({ items }: { items: React.ReactNode[] }) {
         ref={ref}
         className="max-md:snap-row relative py-0.5 select-none md:overflow-hidden"
       >
-        <ul className="m-0 flex list-none gap-3 p-0 max-md:w-max max-md:px-4 md:gap-4">
+        <ul
+          ref={list}
+          className={cn(
+            "m-0 flex list-none gap-3 p-0 max-md:w-max max-md:px-4 md:gap-4",
+            !ready && "invisible",
+          )}
+        >
           {items}
         </ul>
       </div>

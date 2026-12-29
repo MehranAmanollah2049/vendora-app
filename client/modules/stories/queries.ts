@@ -114,16 +114,18 @@ export function useMyStories(): MyStories & { ready: boolean } {
   const local = seenStore.useValue((text) => text ?? "[]");
   const hydrated = useHydrated();
   const me = useMe();
+  // From the session cookie, so the list is asked for alongside /me, not after.
+  const member = hydrated && isMember();
   const { data, isPending } = useQuery({
     queryKey: storyKeys.mine(),
     queryFn: ({ signal }) => api.get<MyStories>("/me/stories", { signal }),
-    enabled: !!me.data,
+    enabled: member,
     meta: PERSONAL,
   });
   return {
-    seen: me.data ? (data?.seen ?? []) : idsOf(local),
+    seen: member ? (data?.seen ?? []) : idsOf(local),
     liked: data?.liked ?? [],
-    ready: hydrated && !me.isPending && (!me.data || !isPending),
+    ready: hydrated && !me.isPending && (!member || !isPending),
   };
 }
 
