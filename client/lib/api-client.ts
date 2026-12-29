@@ -4,7 +4,7 @@
 // page's locale. Tokens live in httpOnly cookies this code never sees.
 import { hasLocale } from "next-intl";
 
-import { localePath, routing, type Locale } from "~/i18n/routing";
+import { localePath, routing, stripLocale, type Locale } from "~/i18n/routing";
 
 export const API_BASE = "/api/v1";
 const CSRF_COOKIE = "csrf_token";
@@ -66,6 +66,14 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
 
 /** The same, but only when read: saving one is a click. */
 const QUIET_READS = /^(\/addresses|\/products\/\w+\/reviews\/me)$/;
+
+/** Only panel pages send a read's 401 to sign-in: anywhere else (the store,
+ * a story) the page just turns into its guest version (owner, 2026-12-29). */
+const inPanel = () =>
+  typeof window !== "undefined" &&
+  /^\/(account|seller|admin|checkout)(\/|$)/.test(
+    stripLocale(window.location.pathname),
+  );
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -415,7 +423,7 @@ async function request<T>(
   } catch (error) {
     const quiet =
       NO_SIGNED_OUT_HANDOVER.has(path) ||
-      (method === "GET" && QUIET_READS.test(path));
+      (method === "GET" && (QUIET_READS.test(path) || !inPanel()));
     if (isSignedOutError(error) && !quiet) {
       session.onSignedOut();
     }
