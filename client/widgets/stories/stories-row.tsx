@@ -142,7 +142,9 @@ export function StoriesRow({ className }: { className?: string }) {
  * same busy render loses its first frames and looks like a jump (owner,
  * 2026-12-29). */
 function useNextFrame(on: boolean) {
-  const [ready, setReady] = useState(false);
+  // Already on as it mounts: back from another page with everything known,
+  // so it is simply there; only a page load opens it (owner, 2026-12-29).
+  const [ready, setReady] = useState(on);
   useEffect(() => {
     if (!on || ready) return;
     const id = requestAnimationFrame(() => setReady(true));
