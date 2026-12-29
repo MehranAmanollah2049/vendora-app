@@ -871,16 +871,6 @@ export function StoryViewer({
                   <Icon icon={Delete02Icon} />
                   {t("delete")}
                 </button>
-                {phone && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="sv-mi justify-center"
-                    onClick={closePanel}
-                  >
-                    {t("cancel")}
-                  </button>
-                )}
               </div>
             </>
           )}
@@ -927,7 +917,6 @@ export function StoryViewer({
           {panel === "comments" && (
             <CommentsPanel
               story={story}
-              mine={mine}
               leaving={leaving}
               onClose={closePanel}
             />

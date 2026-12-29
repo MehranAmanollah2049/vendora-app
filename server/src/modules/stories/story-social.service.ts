@@ -57,14 +57,6 @@ export async function setStoryLike(
   return { liked };
 }
 
-/** Whether the caller speaks for the story's store: its seller, or an admin
- * for Vendora (D26). */
-async function speaksFor(caller: Caller, storeId: Types.ObjectId) {
-  if (caller.storeId?.equals(storeId)) return true;
-  if (caller.role !== "admin") return false;
-  return !!(await Store.exists({ _id: storeId, isPlatform: true }));
-}
-
 async function toPublicComments(
   comments: {
     _id: Types.ObjectId;
@@ -190,17 +182,14 @@ export async function postComment(
   return (await toPublicComments([comment], story.storeId))[0]!;
 }
 
-async function ownComment(caller: Caller, id: string) {
+/** A comment only an admin may delete or bring back (owner, 2026-12-30):
+ * not its author, not even the store's seller. */
+async function adminComment(caller: Caller, id: string) {
+  if (caller.role !== "admin") throw new ForbiddenError();
   const comment = Types.ObjectId.isValid(id)
     ? await StoryComment.findById(id).lean()
     : null;
-  const story = comment && (await Story.findById(comment.storyId).lean());
-  if (!comment || !story) throw new NotFoundError("Comment not found");
-  const may =
-    comment.userId.equals(caller._id) ||
-    caller.role === "admin" ||
-    (await speaksFor(caller, story.storeId));
-  if (!may) throw new ForbiddenError();
+  if (!comment) throw new NotFoundError("Comment not found");
   return comment;
 }
 
@@ -209,10 +198,10 @@ const liveReplies = (id: Types.ObjectId, session: ClientSession) =>
     session,
   );
 
-/** `DELETE /stories/comments/:id`: the author, the store's seller or an admin;
- * a soft delete, so Undo can bring it back. */
+/** `DELETE /stories/comments/:id`: admins only; a soft delete, so Undo can
+ * bring it back. */
 export async function deleteComment(caller: Caller, id: string): Promise<void> {
-  const comment = await ownComment(caller, id);
+  const comment = await adminComment(caller, id);
   if (comment.deletedAt) return;
   await inTransaction(async (session) => {
     const { modifiedCount } = await StoryComment.updateOne(
@@ -233,7 +222,7 @@ export async function deleteComment(caller: Caller, id: string): Promise<void> {
 }
 
 /** `PATCH /stories/comments/:id`: its author changes the text (no one else,
- * not even the seller: they may only delete). */
+ * not even the seller or an admin). */
 export async function editComment(
   caller: Caller,
   id: string,
@@ -302,7 +291,7 @@ export async function restoreComment(
   caller: Caller,
   id: string,
 ): Promise<void> {
-  const comment = await ownComment(caller, id);
+  const comment = await adminComment(caller, id);
   if (!comment.deletedAt) return;
   if (Date.now() - comment.deletedAt.getTime() > UNDO_MS) {
     throw new ConflictError("CONFLICT", "It's too late to undo this");

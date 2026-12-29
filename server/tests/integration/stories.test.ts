@@ -185,7 +185,7 @@ describe("views, clicks and likes", () => {
 });
 
 describe("comments", () => {
-  it("posts, lists, deletes and restores, for the right people", async () => {
+  it("posts and lists for everyone; only admins delete and restore", async () => {
     const id = String(techhubStory._id);
     await send("post", `/stories/${id}/comments`, null, { body: "Hi" }).expect(
       401,
@@ -214,13 +214,16 @@ describe("comments", () => {
     };
     expect(list.data.map((c) => c.id)).toContain(made.data.id);
 
-    // Someone else can't; the store's seller and admins can.
+    // Only admins delete: not someone else, not its author, not even the
+    // store's seller.
     await createUser({ email: "other@example.com" });
     const stranger = await signIn(app, "other@example.com");
-    await send("delete", `/stories/comments/${made.data.id}`, stranger).expect(
-      403,
-    );
-    await send("delete", `/stories/comments/${made.data.id}`, seller).expect(
+    for (const jar of [stranger, buyer, seller]) {
+      await send("delete", `/stories/comments/${made.data.id}`, jar).expect(
+        403,
+      );
+    }
+    await send("delete", `/stories/comments/${made.data.id}`, admin).expect(
       204,
     );
     let story = await Story.findById(id).lean();
@@ -229,6 +232,11 @@ describe("comments", () => {
       "post",
       `/stories/comments/${made.data.id}/restore`,
       buyer,
+    ).expect(403);
+    await send(
+      "post",
+      `/stories/comments/${made.data.id}/restore`,
+      admin,
     ).expect(204);
     story = await Story.findById(id).lean();
     expect(story!.commentCount).toBe(techhubStory.commentCount + 2);
@@ -244,7 +252,7 @@ describe("comments", () => {
     await send(
       "post",
       `/stories/comments/${reply.data.id}/restore`,
-      seller,
+      admin,
     ).expect(409);
   });
 });
@@ -290,12 +298,12 @@ describe("replies", () => {
     ]);
     expect(await count()).toBe(before + 3);
 
-    await send("delete", `/stories/comments/${top.data.id}`, buyer).expect(204);
+    await send("delete", `/stories/comments/${top.data.id}`, admin).expect(204);
     expect(await count()).toBe(before);
     await send(
       "post",
       `/stories/comments/${top.data.id}/restore`,
-      buyer,
+      admin,
     ).expect(204);
     expect(await count()).toBe(before + 3);
   });

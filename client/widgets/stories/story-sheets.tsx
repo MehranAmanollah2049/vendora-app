@@ -195,17 +195,15 @@ function Rows() {
 }
 
 /** Comments: public to everyone who watches; members write, reply and edit
- * their own; anyone likes, guests by device; the author, the store's seller
- * and admins delete (confirm, then Undo). Replies hang on one continuous
+ * their own; anyone likes, guests by device; only admins delete (confirm,
+ * then Undo; owner, 2026-12-30). Replies hang on one continuous
  * rail, as the product page's answers (PRD §12.4). */
 export function CommentsPanel({
   story,
-  mine,
   leaving,
   onClose,
 }: {
   story: Story;
-  mine: boolean;
   leaving: boolean;
   onClose: () => void;
 }) {
@@ -323,8 +321,8 @@ export function CommentsPanel({
       },
     );
   };
-  const canDelete = (c: StoryComment) =>
-    !!me && (me.id === c.author.id || mine || me.role === "admin");
+  // Only admins delete comments (owner, 2026-12-30).
+  const canDelete = () => me?.role === "admin";
   const row = (c: StoryComment) => (
     <Comment
       comment={c}
@@ -337,7 +335,7 @@ export function CommentsPanel({
           : undefined
       }
       onDelete={
-        canDelete(c) ? () => setSheet({ comment: c, out: false }) : undefined
+        canDelete() ? () => setSheet({ comment: c, out: false }) : undefined
       }
     />
   );
