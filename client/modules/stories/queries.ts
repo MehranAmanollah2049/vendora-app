@@ -1,4 +1,6 @@
 import {
+  hashKey,
+  type QueryKey,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -26,10 +28,20 @@ import type {
 
 const isMember = () => readCookie("csrf_token") !== undefined;
 
+/** Signing in or out drops the cached rows to ask again (`switchUser`): the
+ * old answer stays meanwhile, so a row never closes and reopens (owner,
+ * 2026-12-29). Only for the same query: another store's never shows. */
+const keepWhileRefetching =
+  (key: QueryKey) =>
+  <T>(previous: T | undefined, query?: { queryHash: string }) =>
+    query?.queryHash === hashKey(key) ? previous : undefined;
+
 /** The home row (PRD §4.26). */
 export function useStoryFeed() {
+  const queryKey = storyKeys.feed(useLocale());
   return useQuery({
-    queryKey: storyKeys.feed(useLocale()),
+    queryKey,
+    placeholderData: keepWhileRefetching(queryKey),
     queryFn: ({ signal }) => api.get<StoryRing[]>("/stories", { signal }),
     staleTime: 60_000,
   });
@@ -37,8 +49,10 @@ export function useStoryFeed() {
 
 /** One store's live stories (the store pages). */
 export function useStoreStories(slug: string) {
+  const queryKey = storyKeys.store(useLocale(), slug);
   return useQuery({
-    queryKey: storyKeys.store(useLocale(), slug),
+    queryKey,
+    placeholderData: keepWhileRefetching(queryKey),
     queryFn: ({ signal }) =>
       api.get<StoryRing>(`/stores/${slug}/stories`, { signal }),
     staleTime: 60_000,
@@ -46,8 +60,10 @@ export function useStoreStories(slug: string) {
 }
 
 export function useStoreHighlights(slug: string) {
+  const queryKey = storyKeys.highlights(useLocale(), slug);
   return useQuery({
-    queryKey: storyKeys.highlights(useLocale(), slug),
+    queryKey,
+    placeholderData: keepWhileRefetching(queryKey),
     queryFn: ({ signal }) =>
       api.get<Highlight[]>(`/stores/${slug}/highlights`, { signal }),
     staleTime: 60_000,
