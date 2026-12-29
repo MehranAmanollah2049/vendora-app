@@ -17,8 +17,8 @@ export type HostRing = StoryRing & { key?: string };
 /**
  * Opens the viewer from a row of rings, with `?<param>=<slug>` in the URL so
  * Back closes it (PRD §4.26). `rings` are the stores in the row's order; the
- * viewer keeps the order it opened with. As on Instagram, a pressed ring turns
- * (`loading` is its key) until its first story has loaded, then it opens.
+ * viewer keeps the order it opened with. It opens at once, with no loading
+ * state (owner, 2026-12-29); its first story starts loading as it does.
  */
 export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
   const [slug, setSlug] = useQueryState(param);
@@ -26,8 +26,6 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
   const pushed = useRef(false);
   const [order, setOrder] = useState<HostRing[] | null>(null);
   const [opening, setOpening] = useState(0);
-  const [loading, setLoading] = useState<string | null>(null);
-  const latest = useRef<string | null>(null);
   // A shared `?story=` link: the viewer portals into the page, so it opens
   // once the page runs in the browser, never in the server render.
   const hydrated = useHydrated();
@@ -35,19 +33,12 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
   const open = (key: string, sequence = rings ?? []) => {
     const ring = sequence.find((r) => keyOf(r) === key);
     if (!ring) return;
-    latest.current = key;
-    setLoading(key);
     const first = param === "story" ? resumeAt(ring, seen) : 0;
-    void preloadStory(ring.stories[first]).then(() => {
-      // Another ring pressed meanwhile wins.
-      if (latest.current !== key) return;
-      latest.current = null;
-      setLoading(null);
-      setOrder(sequence);
-      setOpening((n) => n + 1);
-      pushed.current = true;
-      void setSlug(key, { history: "push" });
-    });
+    void preloadStory(ring.stories[first]);
+    setOrder(sequence);
+    setOpening((n) => n + 1);
+    pushed.current = true;
+    void setSlug(key, { history: "push" });
   };
   // Closed by Back: the next close has no entry of its own to go back from.
   useEffect(() => {
@@ -79,7 +70,7 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
         onClose={close}
       />
     );
-  return { open, viewer, openSlug: slug, loading };
+  return { open, viewer, openSlug: slug };
 }
 
 /** A ring's URL key: its store, or a highlight's id. */

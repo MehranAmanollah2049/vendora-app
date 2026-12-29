@@ -7,6 +7,8 @@ import {
   Delete02Icon,
   MoreHorizontalIcon,
   PencilEdit02Icon,
+  SentIcon,
+  Tick02Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -17,6 +19,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
+import { compact } from "~/lib/numbers";
 import { Glide } from "~/components/glide";
 import { ReactionIcon } from "~/components/reaction-button";
 import { Swap } from "~/components/swap";
@@ -48,6 +51,8 @@ import {
 } from "~/modules/stories/queries";
 import type { Story, StoryComment } from "~/modules/stories/types";
 import { Button } from "~/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { Ripple } from "~/ui/ripple";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
@@ -215,10 +220,13 @@ export function CommentsPanel({
   const [draft, setDraft] = useState("");
   // Replying to a comment, or editing one's own: shown over the field.
   const [target, setTarget] = useState<Target | null>(null);
+  // The last one stays in the strip while it closes.
+  const [shownTarget, setShownTarget] = useState(target);
+  if (target && target !== shownTarget) setShownTarget(target);
+  const preview = target ?? shownTarget;
   const [saving, setSaving] = useState(false);
-  // The ⋯ sheet, then the delete confirm; `out` plays the exit.
+  // The delete confirm, a sheet; `out` plays its exit.
   const [sheet, setSheet] = useState<{
-    kind: "menu" | "confirm";
     comment: StoryComment;
     out: boolean;
   } | null>(null);
@@ -323,10 +331,13 @@ export function CommentsPanel({
       liked={liked.includes(c.id)}
       onLike={() => like(c)}
       onReply={me ? () => aim({ kind: "reply", comment: c }) : undefined}
-      onMore={
-        canDelete(c)
-          ? () => setSheet({ kind: "menu", comment: c, out: false })
+      onEdit={
+        me?.id === c.author.id
+          ? () => aim({ kind: "edit", comment: c })
           : undefined
+      }
+      onDelete={
+        canDelete(c) ? () => setSheet({ comment: c, out: false }) : undefined
       }
     />
   );
@@ -339,7 +350,11 @@ export function CommentsPanel({
     <>
       <StorySheet
         title={t("comments")}
-        count={comments.data ? <AnimatedNumber value={total} /> : undefined}
+        count={
+          comments.data ? (
+            <AnimatedNumber value={total} options={compact(total, 1000)} />
+          ) : undefined
+        }
         leaving={leaving}
         onClose={onClose}
         footer={
@@ -350,27 +365,29 @@ export function CommentsPanel({
                 className="grid transition-[grid-template-rows] duration-250 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
                 style={{ gridTemplateRows: target ? "1fr" : "0fr" }}
               >
-                <div className="min-h-0 overflow-hidden">
-                  {target && (
+                <div className="min-h-0 overflow-hidden" inert={!target}>
+                  {preview && (
                     <div className="flex items-start gap-2 pb-2.5">
                       <span className="bg-rail mt-0.5 w-[3px] self-stretch rounded-full" />
                       <span className="flex min-w-0 flex-1 flex-col text-[13px] leading-snug">
                         <b className="font-semibold">
-                          {target.kind === "edit"
+                          {preview.kind === "edit"
                             ? t("editing")
                             : t("replyingTo", {
-                                name: target.comment.author.name,
+                                name: preview.comment.author.name,
                               })}
                         </b>
                         <span className="text-muted-foreground truncate">
-                          {target.comment.body}
+                          {preview.comment.body}
                         </span>
                       </span>
                       <Button
                         variant="icon"
                         className="-my-2 -me-2"
                         aria-label={t(
-                          target.kind === "edit" ? "cancelEdit" : "cancelReply",
+                          preview.kind === "edit"
+                            ? "cancelEdit"
+                            : "cancelReply",
                         )}
                         onClick={() => aim(null)}
                       >
@@ -383,7 +400,7 @@ export function CommentsPanel({
               <div className="flex items-center gap-2">
                 <input
                   ref={input}
-                  className="bg-muted focus:border-foreground focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
+                  className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
                   aria-label={placeholder}
                   placeholder={placeholder}
                   maxLength={300}
@@ -399,15 +416,21 @@ export function CommentsPanel({
                     }
                   }}
                 />
+                {/* A round black send (owner), a tick while editing. */}
                 <Button
-                  variant="ghost"
-                  className="text-link"
+                  variant="primary"
+                  className="size-11 shrink-0 rounded-full px-0"
+                  aria-label={t(target?.kind === "edit" ? "save" : "post")}
                   disabled={!draft.trim()}
                   loading={post.isPending || saving}
+                  icon={
+                    <Icon
+                      icon={target?.kind === "edit" ? Tick02Icon : SentIcon}
+                      size={20}
+                    />
+                  }
                   onClick={send}
-                >
-                  {t(target?.kind === "edit" ? "save" : "post")}
-                </Button>
+                />
               </div>
             </div>
           ) : (
@@ -439,10 +462,12 @@ export function CommentsPanel({
                   <div
                     className={cn(
                       "relative py-2.5",
-                      // The rail: from under the photo to the last elbow (the
-                      // last reply covers what runs past its elbow).
+                      // The rail: from under the photo to the last elbow. The
+                      // last reply covers it from where its elbow starts to
+                      // curve, and it ends well inside that cover, so no
+                      // sliver shows past the last reply at any zoom.
                       c.replies.length > 0 &&
-                        "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-2.5 before:border-s-[1.5px]",
+                        "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-6 before:border-s-[1.5px]",
                     )}
                   >
                     {row(c)}
@@ -451,7 +476,7 @@ export function CommentsPanel({
                         <AnimatePresence initial={false}>
                           {c.replies.map((r) => (
                             <SlideRow key={r.id} className="group">
-                              <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-1px] group-last:after:top-[22px] group-last:after:bottom-0 group-last:after:w-[3.5px]">
+                              <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:z-1 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-2px] group-last:after:top-3 group-last:after:bottom-0 group-last:after:w-[5px]">
                                 {row(r)}
                               </div>
                             </SlideRow>
@@ -474,39 +499,7 @@ export function CommentsPanel({
             data-out={sheet.out || undefined}
             onClick={closeSheet}
           />
-          {sheet.kind === "menu" ? (
-            <div
-              className="sv-confirm"
-              data-out={sheet.out || undefined}
-              role="menu"
-              aria-label={t("commentOptions")}
-            >
-              {me?.id === sheet.comment.author.id && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="sv-mi"
-                  onClick={() => {
-                    closeSheet();
-                    aim({ kind: "edit", comment: sheet.comment });
-                  }}
-                >
-                  <Icon icon={PencilEdit02Icon} />
-                  {t("edit")}
-                </button>
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                className="sv-mi"
-                data-danger
-                onClick={() => setSheet({ ...sheet, kind: "confirm" })}
-              >
-                <Icon icon={Delete02Icon} />
-                {t("delete")}
-              </button>
-            </div>
-          ) : (
+          <div className="sv-clip">
             <div
               className="sv-confirm"
               data-out={sheet.out || undefined}
@@ -544,7 +537,7 @@ export function CommentsPanel({
                 </Button>
               </div>
             </div>
-          )}
+          </div>
         </>
       )}
     </>
@@ -554,24 +547,31 @@ export function CommentsPanel({
 type CommentsMeta = { nextCursor: string | null };
 type Target = { kind: "reply" | "edit"; comment: StoryComment };
 
-/** One comment or reply: photo, name, time, text, then Reply and its likes;
- * ⋯ for who may edit or delete it. */
+/** One comment or reply: photo, name, time, text and Reply; at the end its
+ * likes, then ⋯ (a popover) for who may edit or delete it. */
 function Comment({
   comment: c,
   liked,
   onLike,
   onReply,
-  onMore,
+  onEdit,
+  onDelete,
 }: {
   comment: StoryComment;
   liked: boolean;
   onLike: () => void;
   onReply?: () => void;
-  onMore?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) {
   const t = useT("stories");
   const ago = useAgo();
+  const [menu, setMenu] = useState(false);
   const reply = c.parentId !== null;
+  const item = (run: () => void) => () => {
+    setMenu(false);
+    run();
+  };
   return (
     <div className="flex items-start gap-3">
       <StoryAvatar
@@ -598,41 +598,85 @@ function Comment({
             {c.body}
           </p>
         </Glide>
-        <span className="-ms-1 flex items-center gap-1">
+        {onReply && (
           <button
             type="button"
-            aria-pressed={liked}
-            aria-label={t(liked ? "unlike" : "like")}
-            onClick={onLike}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-7 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-1 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
+            onClick={onReply}
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative -ms-1.5 h-7 cursor-pointer self-start rounded-md border-0 bg-transparent px-1.5 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
           >
-            <ReactionIcon kind="save" on={liked} size={16} />
-            {c.likeCount > 0 && <AnimatedNumber value={c.likeCount} />}
+            <Ripple />
+            {t("reply")}
           </button>
-          {onReply && (
-            <button
-              type="button"
-              onClick={onReply}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring h-7 cursor-pointer rounded-sm border-0 bg-transparent px-1 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
-            >
-              {t("reply")}
-            </button>
-          )}
-        </span>
+        )}
       </div>
-      {onMore && (
-        <Button
-          variant="icon"
-          className="text-faint -mt-1"
-          aria-label={t("commentMenuFor", { name: c.author.name })}
-          onClick={onMore}
+      {/* Likes beside ⋯ (owner, 2026-12-29). */}
+      <span className="-mt-1.5 flex shrink-0 items-center">
+        <button
+          type="button"
+          aria-pressed={liked}
+          aria-label={t(liked ? "unlike" : "like")}
+          onClick={onLike}
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-lg border-0 bg-transparent px-1.5 text-xs font-medium transition-colors duration-200 outline-none focus-visible:ring-2"
         >
-          <Icon icon={MoreHorizontalIcon} size={18} />
-        </Button>
-      )}
+          <Ripple />
+          <ReactionIcon kind="save" on={liked} size={16} />
+          <AnimatedNumber
+            value={c.likeCount}
+            options={compact(c.likeCount, 1000)}
+          />
+        </button>
+        {(onEdit || onDelete) && (
+          <Popover open={menu} onOpenChange={setMenu}>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="icon"
+                  className="text-faint size-8 before:inset-0 [&>[data-ripple]]:inset-0"
+                  aria-label={t("commentMenuFor", { name: c.author.name })}
+                />
+              }
+            >
+              <Icon icon={MoreHorizontalIcon} size={18} />
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              layerClassName="z-90"
+              aria-label={t("commentOptions")}
+              className="w-44 gap-0"
+            >
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={item(onEdit)}
+                  className={MENU_ROW}
+                >
+                  <Ripple />
+                  <Icon icon={PencilEdit02Icon} size={18} />
+                  {t("edit")}
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={item(onDelete)}
+                  className={cn(MENU_ROW, "text-link")}
+                >
+                  <Ripple />
+                  <Icon icon={Delete02Icon} size={18} />
+                  {t("delete")}
+                </button>
+              )}
+            </PopoverContent>
+          </Popover>
+        )}
+      </span>
     </div>
   );
 }
+
+/** A popover row, as the product page's ⋯ (`PostMenu`). */
+const MENU_ROW =
+  "hover:bg-muted focus-visible:ring-ring relative flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 text-start text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-9 md:text-[13px]";
 
 /** A comment row: it opens in place, and on delete slides off to the left
  * first, then closes so the rows below move up (owner, 2026-12-29). */
@@ -901,7 +945,7 @@ export function HighlightPanel({
       )}
       <div className="flex gap-2 pt-3 pb-1">
         <input
-          className="bg-muted focus:border-foreground focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
+          className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
           aria-label={t("newHighlight")}
           placeholder={t("newHighlight")}
           maxLength={30}

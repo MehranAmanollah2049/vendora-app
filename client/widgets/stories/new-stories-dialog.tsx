@@ -430,7 +430,7 @@ function FileForm({
           placeholder={t("captionPlaceholder")}
           value={item.caption}
           onChange={(e) => onChange({ caption: e.target.value })}
-          className="bg-input focus:border-foreground focus:bg-background min-h-21 w-full resize-y rounded-[10px] border border-transparent px-3.5 py-3 text-sm leading-normal transition-colors outline-none"
+          className="bg-input focus:border-foreground/15 focus:bg-background min-h-21 w-full resize-y rounded-[10px] border border-transparent px-3.5 py-3 text-sm leading-normal transition-colors outline-none"
         />
       </label>
       <div className="flex flex-col">
@@ -451,7 +451,7 @@ function FileForm({
           placeholder={t("search")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="bg-input focus:border-foreground focus:bg-background mb-1 h-11 w-full rounded-[10px] border border-transparent px-3.5 text-sm transition-colors outline-none"
+          className="bg-input focus:border-foreground/15 focus:bg-background mb-1 h-11 w-full rounded-[10px] border border-transparent px-3.5 text-sm transition-colors outline-none"
         />
         {shown.map((p) => {
           const on = chosen.some((c) => c.id === p.id);

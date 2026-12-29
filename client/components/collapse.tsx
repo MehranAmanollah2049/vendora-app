@@ -3,13 +3,18 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 
+import { cn } from "~/lib/utils";
+
 /** Opens and closes its content's height, so nothing around it jumps (PRD
  * §14.1). The content stays until the closing ends. */
 export function Collapse({
   show,
+  className,
   children,
 }: {
   show: boolean;
+  /** Its own box's, as a flex item (an order). */
+  className?: string;
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -24,7 +29,7 @@ export function Collapse({
             duration: reduce ? 0 : 0.2,
             ease: [0.2, 0.8, 0.2, 1],
           }}
-          className="overflow-hidden"
+          className={cn("overflow-hidden", className)}
         >
           {children}
         </motion.div>

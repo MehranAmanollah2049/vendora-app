@@ -59,11 +59,10 @@ export function StoryAvatar({
   );
 }
 
-export type RingState = "new" | "seen" | "none" | "upload" | "loading";
+export type RingState = "new" | "seen" | "none" | "upload";
 
 /** The story ring around an avatar: red while it has unseen stories, grey
- * when all are seen; `upload` fills red with the posting progress (0–1);
- * `loading` turns while the first story loads. */
+ * when all are seen; `upload` fills red with the posting progress (0–1). */
 export function StoryRing({
   state,
   size,

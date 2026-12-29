@@ -4082,6 +4082,7 @@
       "fileDone": "{name}, uploaded",
       "fileFailed": "{name}, not uploaded",
       "remove": "Remove {name}"
-    }
+    },
+    "coverImage": "Cover image"
   }
 }

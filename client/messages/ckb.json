@@ -4082,6 +4082,7 @@
       "fileDone": "{name}، بار کرا",
       "fileFailed": "{name}، بار نەکرا",
       "remove": "لابردنی {name}"
-    }
+    },
+    "coverImage": "وێنەی بەرگ"
   }
 }

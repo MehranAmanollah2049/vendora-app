@@ -60,33 +60,6 @@
     color: var(--foreground);
   }
 }
-/* Opening (as Instagram): the ring turns while the first story loads. */
-.story-ring[data-state="loading"] {
-  border-color: transparent;
-}
-.story-ring[data-state="loading"]::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  padding: 2px;
-  background: conic-gradient(
-    var(--brand) 0 25%,
-    rgb(214 31 58 / 0.15) 25% 50%,
-    var(--brand) 50% 75%,
-    rgb(214 31 58 / 0.15) 75%
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: story-spin 0.9s linear infinite;
-}
-@keyframes story-spin {
-  to {
-    rotate: 1turn;
-  }
-}
 
 /* --- The viewer --- */
 .sv {
@@ -396,7 +369,7 @@
 }
 @keyframes sv-shop-in {
   from {
-    transform: translate(-50%, 140px);
+    transform: translate(-50%, 60px);
   }
 }
 .sv-caption {
@@ -415,13 +388,27 @@
 .sv[data-phone] .sv-caption {
   bottom: calc(128px + env(safe-area-inset-bottom));
 }
+/* Clips Shop's rise at the top of the bottom bar (12px + 44px). */
+.sv-shop-lane {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 56px;
+  z-index: 3;
+  height: 72px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sv[data-phone] .sv-shop-lane {
+  bottom: calc(56px + env(safe-area-inset-bottom));
+}
 .sv-shop {
   position: absolute;
   left: 50%;
-  bottom: 76px;
-  z-index: 3;
+  bottom: 20px;
+  pointer-events: auto;
   transform: translateX(-50%);
-  /* Up from under the story, so it reads as a button over it (owner). */
+  /* Its own layer from the start, so the first rise doesn't stutter. */
+  will-change: transform;
   animation: sv-shop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
   display: inline-flex;
   align-items: center;
@@ -452,9 +439,6 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--muted-foreground);
-}
-.sv[data-phone] .sv-shop {
-  bottom: calc(76px + env(safe-area-inset-bottom));
 }
 .sv-chip {
   position: absolute;
@@ -895,11 +879,24 @@
   outline-offset: -2px;
 }
 /* Confirms (delete a story or a comment) are sheets too (owner). */
+/* The story box, clipped: a confirm slides up inside it, never from below
+   it (owner). The cube's box can't clip without flattening its turn. */
+.sv-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.sv[data-phone] .sv-clip {
+  border-radius: 0;
+}
 .sv-confirm {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  z-index: 8;
+  pointer-events: auto;
   background: var(--background);
   color: var(--foreground);
   border-radius: 20px 20px 12px 12px;

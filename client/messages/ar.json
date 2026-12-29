@@ -4082,6 +4082,7 @@
       "fileDone": "{name}، تم الرفع",
       "fileFailed": "{name}، لم يُرفع",
       "remove": "إزالة {name}"
-    }
+    },
+    "coverImage": "صورة الغلاف"
   }
 }

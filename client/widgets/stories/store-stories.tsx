@@ -6,6 +6,7 @@ import {
   Cancel01Icon,
   PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
+import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -17,6 +18,8 @@ import {
   ResponsiveDialogHeader,
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
+import { ImageUpload, type ImageValue } from "~/components/image-upload";
+import { LogoMark } from "~/components/logo";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -44,7 +47,6 @@ import type {
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { Input } from "~/ui/input";
-import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
 
 import { useStoryHost, type HostRing } from "./story-host";
@@ -165,20 +167,6 @@ export function HighlightsRow({ store }: { store: StoryStore }) {
   const rings = highlights.map((h) => ringOf(store, h));
   const host = useStoryHost(rings, "highlight");
   const [editing, setEditing] = useState<Highlight | null>(null);
-  if (query.isPending)
-    return (
-      <div className="flex gap-1 md:gap-4">
-        {Array.from({ length: 3 }, (_, i) => (
-          <div
-            key={i}
-            className="flex w-[70px] flex-col items-center gap-1.5 md:w-[84px]"
-          >
-            <Skeleton className="size-[66px] rounded-full md:size-[72px]" />
-            <Skeleton className="h-3 w-12" />
-          </div>
-        ))}
-      </div>
-    );
   if (!highlights.length) return null;
   return (
     <section aria-label={t("highlights")} className="flex flex-col gap-2">
@@ -216,6 +204,7 @@ function HighlightItem({
   const cover =
     highlight.stories.find((s) => s.id === highlight.coverId) ??
     highlight.stories[0]!;
+  const image = highlight.coverImage;
   return (
     <li className="story-item relative flex w-[70px] shrink-0 snap-start flex-col items-center md:w-[84px]">
       <button
@@ -232,7 +221,20 @@ function HighlightItem({
           data-state="seen"
         >
           <span className="[container-type:inline-size] relative overflow-hidden rounded-full bg-[#2a2d33]">
-            <StoryFace story={cover} muted />
+            {image ? (
+              <Image
+                src={image}
+                alt=""
+                fill
+                sizes="72px"
+                className="bg-background object-cover"
+              />
+            ) : ring.store.isPlatform && !highlight.coverId ? (
+              // Vendora's logo is its mark, not an image.
+              <LogoMark size={72} className="bg-brand size-full" />
+            ) : (
+              <StoryFace story={cover} muted />
+            )}
           </span>
         </span>
         <span className="text-badge-text max-w-full truncate text-xs leading-tight font-medium md:text-[12.5px]">
@@ -292,10 +294,15 @@ function EditForm({
   const [coverId, setCoverId] = useState(
     highlight.coverId ?? highlight.stories[0]?.id ?? null,
   );
+  // Its own image instead of a story (sellers pick or upload one, owner).
+  const [image, setImage] = useState<ImageValue | null>(
+    highlight.coverImage ? { url: highlight.coverImage } : null,
+  );
   // A cover taken out falls back to the first story.
   const cover = stories.some((s) => s.id === coverId)
     ? coverId
     : (stories[0]?.id ?? null);
+  const storyCover = image ? null : cover;
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const fail = (e: Error) =>
@@ -310,6 +317,7 @@ function EditForm({
     title: highlight.title,
     storyIds: highlight.stories.map((s) => s.id),
     coverId: highlight.coverId,
+    coverImage: highlight.coverImage,
   };
 
   const save = () => {
@@ -320,6 +328,9 @@ function EditForm({
       title: title.trim(),
       storyIds,
       coverId: cover,
+      ...(image?.file
+        ? { coverFile: image.file }
+        : { coverImage: image?.url ?? null }),
     })
       .then(() => {
         onDone();
@@ -382,6 +393,15 @@ function EditForm({
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">{t("coverImage")}</span>
+          <ImageUpload
+            value={image}
+            onChange={setImage}
+            label={t("coverImage")}
+            round
+          />
+        </div>
         <ul aria-label={t("highlightStories")} className="m-0 list-none p-0">
           {stories.map((s, i) => (
             <li
@@ -391,15 +411,18 @@ function EditForm({
               {/* The thumbnail picks the cover (owner, 2026-12-29). */}
               <button
                 type="button"
-                aria-pressed={cover === s.id}
+                aria-pressed={storyCover === s.id}
                 aria-label={t("useAsCover")}
-                onClick={() => setCoverId(s.id)}
+                onClick={() => {
+                  setCoverId(s.id);
+                  setImage(null);
+                }}
                 className="focus-visible:ring-ring relative shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2"
               >
                 <span
                   className={cn(
                     "[container-type:inline-size] relative block h-[52px] w-[30px] overflow-hidden rounded-md bg-[#2a2d33] transition-shadow duration-200",
-                    cover === s.id &&
+                    storyCover === s.id &&
                       "shadow-[0_0_0_2px_var(--background),0_0_0_3.5px_var(--brand)]",
                   )}
                 >
@@ -414,7 +437,9 @@ function EditForm({
                 </span>
                 <span
                   className="text-link grid text-xs font-medium transition-[grid-template-rows] duration-200"
-                  style={{ gridTemplateRows: cover === s.id ? "1fr" : "0fr" }}
+                  style={{
+                    gridTemplateRows: storyCover === s.id ? "1fr" : "0fr",
+                  }}
                 >
                   <span className="min-h-0 overflow-hidden">{t("cover")}</span>
                 </span>
@@ -423,7 +448,7 @@ function EditForm({
               <span className="-me-2 flex shrink-0 items-center">
                 <Button
                   variant="icon"
-                  className="size-9 before:inset-0"
+                  className="size-9 before:inset-0 [&>[data-ripple]]:inset-0"
                   aria-label={t("moveUp")}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
@@ -432,7 +457,7 @@ function EditForm({
                 </Button>
                 <Button
                   variant="icon"
-                  className="size-9 before:inset-0"
+                  className="size-9 before:inset-0 [&>[data-ripple]]:inset-0"
                   aria-label={t("moveDown")}
                   disabled={i === stories.length - 1}
                   onClick={() => move(i, 1)}
@@ -441,7 +466,7 @@ function EditForm({
                 </Button>
                 <Button
                   variant="icon"
-                  className="size-9 before:inset-0"
+                  className="size-9 before:inset-0 [&>[data-ripple]]:inset-0"
                   aria-label={t("takeOut")}
                   disabled={stories.length === 1}
                   onClick={() =>

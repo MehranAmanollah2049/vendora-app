@@ -37,7 +37,7 @@ import { Link, usePathname } from "~/i18n/navigation";
 import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { formatMoney } from "~/lib/money";
-import { formatNumber } from "~/lib/numbers";
+import { formatNumber, compact } from "~/lib/numbers";
 import { useMe } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -629,35 +629,41 @@ export function StoryViewer({
                   {story.caption && !story.style && (
                     <p className="sv-caption sv-ui">{story.caption}</p>
                   )}
-                  {products.length === 1 && (
-                    <Link
-                      // Rises in with every story: a control, not the image.
-                      key={story.id}
-                      className="sv-shop sv-ui"
-                      href={`/p/${products[0]!.id}/${products[0]!.slug}`}
-                      onClick={() => recordShopClick(story.id)}
-                    >
-                      <Icon icon={ShoppingBag01Icon} size={18} />
-                      {t("shop")}
-                      <small>{formatMoney(products[0]!.price, locale)}</small>
-                    </Link>
-                  )}
-                  {products.length > 1 && (
-                    <button
-                      key={story.id}
-                      type="button"
-                      className="sv-shop sv-ui"
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        recordShopClick(story.id);
-                        openPanel("shop");
-                      }}
-                    >
-                      <Icon icon={ShoppingBag01Icon} size={18} />
-                      {t("shop")}
-                      <small>{t("products", { count: products.length })}</small>
-                    </button>
-                  )}
+                  {/* Its lane ends at the bottom bar: Shop rises out from behind
+                   the bar, never over it (owner). */}
+                  <div className="sv-shop-lane">
+                    {products.length === 1 && (
+                      <Link
+                        // Rises in with every story: a control, not the image.
+                        key={story.id}
+                        className="sv-shop sv-ui"
+                        href={`/p/${products[0]!.id}/${products[0]!.slug}`}
+                        onClick={() => recordShopClick(story.id)}
+                      >
+                        <Icon icon={ShoppingBag01Icon} size={18} />
+                        {t("shop")}
+                        <small>{formatMoney(products[0]!.price, locale)}</small>
+                      </Link>
+                    )}
+                    {products.length > 1 && (
+                      <button
+                        key={story.id}
+                        type="button"
+                        className="sv-shop sv-ui"
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          recordShopClick(story.id);
+                          openPanel("shop");
+                        }}
+                      >
+                        <Icon icon={ShoppingBag01Icon} size={18} />
+                        {t("shop")}
+                        <small>
+                          {t("products", { count: products.length })}
+                        </small>
+                      </button>
+                    )}
+                  </div>
                   {hold === "fast" && (
                     <span className="sv-chip" data-at="top" aria-hidden>
                       <Icon icon={FastForwardIcon} size={14} />
@@ -700,11 +706,17 @@ export function StoryViewer({
                         onClick={() => openPanel("viewers")}
                       >
                         <Icon icon={ViewIcon} size={18} />
-                        <AnimatedNumber value={counts?.viewCount ?? 0} />
+                        <AnimatedNumber
+                          value={counts?.viewCount ?? 0}
+                          options={compact(counts?.viewCount ?? 0, 1000)}
+                        />
                       </button>
                       <span className="sv-stat" data-static>
                         <Icon icon={HeartIcon} size={18} />
-                        <AnimatedNumber value={counts?.likeCount ?? 0} />
+                        <AnimatedNumber
+                          value={counts?.likeCount ?? 0}
+                          options={compact(counts?.likeCount ?? 0, 1000)}
+                        />
                         <span className="sr-only">{t("likes")}</span>
                       </span>
                       <button
@@ -716,12 +728,18 @@ export function StoryViewer({
                         onClick={() => openPanel("comments")}
                       >
                         <Icon icon={BubbleChatIcon} size={18} />
-                        <AnimatedNumber value={story.commentCount} />
+                        <AnimatedNumber
+                          value={story.commentCount}
+                          options={compact(story.commentCount, 1000)}
+                        />
                       </button>
                       {products.length > 0 && (
                         <span className="sv-stat" data-static>
                           <Icon icon={ShoppingBag01Icon} size={18} />
-                          <AnimatedNumber value={counts?.clickCount ?? 0} />
+                          <AnimatedNumber
+                            value={counts?.clickCount ?? 0}
+                            options={compact(counts?.clickCount ?? 0, 1000)}
+                          />
                           <span className="sr-only">{t("shopTaps")}</span>
                         </span>
                       )}
@@ -764,11 +782,13 @@ export function StoryViewer({
                         onClick={() => openPanel("comments")}
                       >
                         <Icon icon={BubbleChatIcon} size={24} />
-                        {story.commentCount > 0 && (
-                          <small>
-                            <AnimatedNumber value={story.commentCount} />
-                          </small>
-                        )}
+                        {/* 0 too, so the count never pops in (owner). */}
+                        <small>
+                          <AnimatedNumber
+                            value={story.commentCount}
+                            options={compact(story.commentCount, 1000)}
+                          />
+                        </small>
                       </button>
                       <button
                         type="button"
@@ -844,33 +864,35 @@ export function StoryViewer({
                 data-out={leaving || undefined}
                 onClick={closePanel}
               />
-              <div
-                className="sv-confirm"
-                data-out={leaving || undefined}
-                role="alertdialog"
-                aria-modal="true"
-                aria-labelledby="sv-confirm-title"
-                aria-describedby="sv-confirm-text"
-              >
-                <h2
-                  id="sv-confirm-title"
-                  className="font-display m-0 text-[17px] font-bold"
+              <div className="sv-clip">
+                <div
+                  className="sv-confirm"
+                  data-out={leaving || undefined}
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="sv-confirm-title"
+                  aria-describedby="sv-confirm-text"
                 >
-                  {t("deleteTitle")}
-                </h2>
-                <p
-                  id="sv-confirm-text"
-                  className="text-muted-foreground m-0 mb-2 text-sm leading-normal"
-                >
-                  {t("deleteText")}
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="secondary" onClick={closePanel}>
-                    {t("cancel")}
-                  </Button>
-                  <Button variant="destructive" onClick={remove}>
-                    {t("deleteConfirm")}
-                  </Button>
+                  <h2
+                    id="sv-confirm-title"
+                    className="font-display m-0 text-[17px] font-bold"
+                  >
+                    {t("deleteTitle")}
+                  </h2>
+                  <p
+                    id="sv-confirm-text"
+                    className="text-muted-foreground m-0 mb-2 text-sm leading-normal"
+                  >
+                    {t("deleteText")}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="secondary" onClick={closePanel}>
+                      {t("cancel")}
+                    </Button>
+                    <Button variant="destructive" onClick={remove}>
+                      {t("deleteConfirm")}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </>

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useHydrated } from "~/hooks/use-hydrated";
 import { api, readCookie } from "~/lib/api-client";
 import { localStore } from "~/lib/local-store";
 import { PERSONAL } from "~/lib/query-client";
@@ -106,18 +107,22 @@ const remember = (store: ReturnType<typeof localStore>, id: string) => {
 };
 
 /** The person's watched and liked stories: this browser's and, signed in,
- * the server's. */
-export function useMyStories(): MyStories {
+ * the server's. `ready` once both are known (the page ran, the session and
+ * its list came), so a row sorted by them never re-sorts (owner). */
+export function useMyStories(): MyStories & { ready: boolean } {
   const local = seenStore.useValue((text) => text ?? "[]");
-  const { data } = useQuery({
+  const hydrated = useHydrated();
+  const me = useMe();
+  const { data, isPending } = useQuery({
     queryKey: storyKeys.mine(),
     queryFn: ({ signal }) => api.get<MyStories>("/me/stories", { signal }),
-    enabled: !!useMe().data,
+    enabled: !!me.data,
     meta: PERSONAL,
   });
   return {
     seen: [...idsOf(local), ...(data?.seen ?? [])],
     liked: data?.liked ?? [],
+    ready: hydrated && !me.isPending && (!me.data || !isPending),
   };
 }
 
@@ -256,9 +261,30 @@ export const postStories = (stories: NewStory[]) =>
 
 export const createHighlight = (title: string, storyIds: string[]) =>
   api.post<OwnHighlight>("/seller/highlights", { title, storyIds });
-export const updateHighlight = (
+/** A picked cover file is uploaded first, as a store logo is. */
+export const updateHighlight = async (
   id: string,
-  patch: { title?: string; storyIds?: string[]; coverId?: string | null },
-) => api.patch<OwnHighlight>(`/seller/highlights/${id}`, patch);
+  {
+    coverFile,
+    ...patch
+  }: {
+    title?: string;
+    storyIds?: string[];
+    coverId?: string | null;
+    coverImage?: string | null;
+    coverFile?: File;
+  },
+) =>
+  api.patch<OwnHighlight>(`/seller/highlights/${id}`, {
+    ...patch,
+    ...(coverFile && {
+      coverImage: (
+        await api.upload<{ url: string }>(
+          "/uploads/images?kind=logo",
+          coverFile,
+        )
+      ).url,
+    }),
+  });
 export const deleteHighlight = (id: string) =>
   api.delete(`/seller/highlights/${id}`);

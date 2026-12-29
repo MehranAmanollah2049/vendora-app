@@ -8,8 +8,8 @@ import {
 import { useState } from "react";
 
 import { SliderDots, useSlider } from "~/components/slider";
-import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
+import { Collapse } from "~/components/collapse";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import {
@@ -27,7 +27,6 @@ import {
 import type { StoryStore } from "~/modules/stories/types";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
-import { Skeleton } from "~/ui/skeleton";
 
 import { NewStoriesDialog } from "./new-stories-dialog";
 import { useStoryHost } from "./story-host";
@@ -42,7 +41,7 @@ export function StoriesRow({ className }: { className?: string }) {
   const feed = useStoryFeed();
   const own = useOwnStories();
   const canPost = useCanPost();
-  const { seen } = useMyStories();
+  const { seen, ready } = useMyStories();
   const [adding, setAdding] = useState(false);
   const [posting, setPosting] = useState(false);
   const ownId = own.data?.store.id;
@@ -53,7 +52,10 @@ export function StoriesRow({ className }: { className?: string }) {
   const ownRing = own.data?.stories.length ? own.data : null;
   const host = useStoryHost([...(ownRing ? [ownRing] : []), ...others]);
 
-  if (!feed.isPending && !others.length && !canPost) return null;
+  // No loading state (owner, 2026-12-29): hidden until the feed and what
+  // this person watched are both here, so the order never changes on
+  // screen; then it opens.
+  const show = !feed.isPending && ready && (others.length > 0 || canPost);
   const items = [
     ...(canPost && own.data
       ? [
@@ -64,13 +66,11 @@ export function StoriesRow({ className }: { className?: string }) {
             state={
               posting
                 ? "upload"
-                : host.loading === own.data.store.slug
-                  ? "loading"
-                  : ownRing
-                    ? allSeen(ownRing, seen)
-                      ? "seen"
-                      : "new"
-                    : "none"
+                : ownRing
+                  ? allSeen(ownRing, seen)
+                    ? "seen"
+                    : "new"
+                  : "none"
             }
             onOpen={() =>
               ownRing
@@ -96,9 +96,7 @@ export function StoriesRow({ className }: { className?: string }) {
           key={ring.store.id}
           store={ring.store}
           label={ring.store.name}
-          state={
-            host.loading === ring.store.slug ? "loading" : done ? "seen" : "new"
-          }
+          state={done ? "seen" : "new"}
           onOpen={() => host.open(ring.store.slug, others)}
           ariaLabel={t(done ? "ringLabelSeen" : "ringLabel", {
             name: ring.store.name,
@@ -110,9 +108,9 @@ export function StoriesRow({ className }: { className?: string }) {
   ];
   return (
     <>
-      <Swap id={feed.isPending ? "loading" : "ready"} className={className}>
-        {feed.isPending ? <RowSkeleton /> : <Track items={items} />}
-      </Swap>
+      <Collapse show={show} className={className}>
+        <Track items={items} />
+      </Collapse>
       {host.viewer}
       {canPost && (
         <NewStoriesDialog
@@ -152,7 +150,7 @@ function Track({ items }: { items: React.ReactNode[] }) {
               aria-label={t("previous")}
               disabled={!hydrated || at === 0}
               onClick={() => go(at - 1)}
-              className="size-8 before:inset-0 [&>svg]:size-[18px]"
+              className="size-8 before:inset-0 [&>[data-ripple]]:inset-0 [&>svg]:size-[18px]"
             >
               <Icon icon={ArrowLeft01Icon} size={18} flip />
             </Button>
@@ -168,7 +166,7 @@ function Track({ items }: { items: React.ReactNode[] }) {
               aria-label={t("next")}
               disabled={!hydrated || at === count - 1}
               onClick={() => go(at + 1)}
-              className="size-8 before:inset-0 [&>svg]:size-[18px]"
+              className="size-8 before:inset-0 [&>[data-ripple]]:inset-0 [&>svg]:size-[18px]"
             >
               <Icon icon={ArrowRight01Icon} size={18} flip />
             </Button>
@@ -259,27 +257,5 @@ export function StoryItem({
         </button>
       )}
     </li>
-  );
-}
-
-function RowSkeleton() {
-  return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-3.5 md:px-6">
-      <div className="flex flex-col gap-1.5 max-md:hidden">
-        <Skeleton className="h-6 w-24" />
-        <Skeleton className="h-4 w-56" />
-      </div>
-      <div className="flex gap-3 overflow-hidden max-md:px-4 md:gap-4">
-        {Array.from({ length: 12 }, (_, i) => (
-          <div
-            key={i}
-            className="flex w-[70px] shrink-0 flex-col items-center gap-1.5 md:w-[84px]"
-          >
-            <Skeleton className="size-[66px] rounded-full md:size-[76px]" />
-            <Skeleton className="h-3 w-12" />
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }

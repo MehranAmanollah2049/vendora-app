@@ -72,6 +72,8 @@ export type Highlight = {
   stories: Story[];
   /** The story its ring shows; `null`: the first one. */
   coverId: string | null;
+  /** An image its ring shows instead of a story (the store's logo). */
+  coverImage: string | null;
 };
 
 /** The seller's own, empty ones too. */

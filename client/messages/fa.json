@@ -4082,6 +4082,7 @@
       "fileDone": "{name}، بارگذاری شد",
       "fileFailed": "{name}، بارگذاری نشد",
       "remove": "برداشتن {name}"
-    }
+    },
+    "coverImage": "تصویر کاور"
   }
 }
