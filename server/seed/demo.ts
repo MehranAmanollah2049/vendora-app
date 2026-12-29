@@ -60,6 +60,7 @@ export const DEMO_COLLECTIONS = {
   stories: "stories",
   storyLikes: "storylikes",
   storyComments: "storycomments",
+  storyCommentLikes: "storycommentlikes",
   storyViews: "storyviews",
   highlights: "highlights",
 } as const;

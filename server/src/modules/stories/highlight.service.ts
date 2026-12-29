@@ -36,6 +36,7 @@ async function toPublic(
       stories: h.storyIds.flatMap((id) => shown.get(String(id)) ?? []),
       coverId:
         h.coverId && shown.has(String(h.coverId)) ? String(h.coverId) : null,
+      coverImage: h.coverImage ?? null,
     }))
     .filter((h) => h.stories.length);
 }
@@ -103,7 +104,12 @@ export async function createHighlight(
 export async function updateHighlight(
   storeId: Types.ObjectId,
   id: string,
-  patch: { title?: string; storyIds?: string[]; coverId?: string | null },
+  patch: {
+    title?: string;
+    storyIds?: string[];
+    coverId?: string | null;
+    coverImage?: string | null;
+  },
 ): Promise<{ id: string; title: string; storyIds: string[] }> {
   const h = Types.ObjectId.isValid(id)
     ? await Highlight.findOne({ _id: id, storeId })
@@ -122,7 +128,10 @@ export async function updateHighlight(
       throw new ValidationError({ coverId: "Pick one of its stories" });
     }
     h.coverId = patch.coverId ? new Types.ObjectId(patch.coverId) : null;
+    // A story picked as the cover replaces an image.
+    if (patch.coverImage === undefined) h.coverImage = null;
   }
+  if (patch.coverImage !== undefined) h.coverImage = patch.coverImage;
   await h.save();
   expireReleased(before.filter((s) => !h.storyIds.some((k) => k.equals(s))));
   return { id, title: h.title, storyIds: h.storyIds.map(String) };

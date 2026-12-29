@@ -73,4 +73,6 @@ export type PublicHighlight = {
   stories: PublicStory[];
   /** The story its ring shows; `null`: the first one. */
   coverId: string | null;
+  /** An image its ring shows instead of a story; `null`: a story. */
+  coverImage: string | null;
 };

@@ -1,12 +1,14 @@
 // Demo stories (PRD §4.26, D28): drawn stories about each store's own
 // products, which never expire, so the home row is never empty on a database
-// nobody reseeds; likes, comments and views from the buyers; and two
-// highlights for TechHub that keep two older stories past their 24 hours.
+// nobody reseeds; likes, comments (and their likes) and views from the
+// buyers; and two highlights for every store that keep two older stories
+// past their 24 hours, with the store's logo as their cover.
 import type { Types } from "mongoose";
 
 import type {
   HighlightFields,
   StoryCommentFields,
+  StoryCommentLikeFields,
   StoryLikeFields,
   StoryViewFields,
 } from "../../src/modules/stories/story-social.model.js";
@@ -53,6 +55,7 @@ export function buildStories(
   const stories: StoryFields[] = [];
   const likes: StoryLikeFields[] = [];
   const comments: StoryCommentFields[] = [];
+  const commentLikes: StoryCommentLikeFields[] = [];
   const views: StoryViewFields[] = [];
 
   const pickFor = (store: StoreDoc, n: number) => {
@@ -186,40 +189,64 @@ export function buildStories(
     ).length;
   }
 
-  // TechHub's highlights keep two stories past their 24 hours.
-  const techhub = stores.find((s) => s.slug === "techhub")!;
-  const older = pickFor(techhub, 2).map((p, i) =>
-    add(
-      techhub,
-      `old-${i}`,
-      p,
-      i + 1,
-      now - (3 + i) * DAY,
-      now - (2 + i) * DAY,
-    ),
-  );
-  const own = live.get("techhub") ?? [];
-  const highlights: HighlightFields[] = [
-    {
-      _id: oid("highlight:techhub:new"),
-      storeId: techhub._id,
-      title: "New in",
-      storyIds: [older[0]!._id, ...own.slice(0, 2)],
-      createdAt: new Date(now - 10 * DAY),
-    },
-    {
-      _id: oid("highlight:techhub:best"),
-      storeId: techhub._id,
-      title: "Best sellers",
-      storyIds: [older[1]!._id, ...own.slice(2)],
-      createdAt: new Date(now - 9 * DAY),
-    },
-  ];
+  // About half the comments liked by a few buyers.
+  for (const c of comments) {
+    const n = random() < 0.5 ? 1 + Math.floor(random() * 3) : 0;
+    for (const u of buyers.filter((b) => !b._id.equals(c.userId)).slice(0, n)) {
+      commentLikes.push({
+        _id: oid(`story-comment-like:${String(c._id)}:${u.email}`),
+        storyId: c.storyId,
+        commentId: c._id,
+        voter: `user:${String(u._id)}`,
+        createdAt: new Date(c.createdAt.getTime() + 30 * 60_000),
+      });
+      c.likeCount++;
+    }
+  }
+
+  // Every store's highlights, Vendora's too, keep two stories past their 24
+  // hours and show the store's logo as their cover (owner, 2026-12-29;
+  // Vendora's mark has no image, so its rings draw it; TechHub's ids as they
+  // were).
+  const highlights: HighlightFields[] = [];
+  stores.forEach((store, s) => {
+    const older = pickFor(store, 2).map((p, i) =>
+      add(
+        store,
+        `old-${i}`,
+        p,
+        i + 1,
+        now - (3 + i) * DAY,
+        now - (2 + i) * DAY,
+      ),
+    );
+    if (older.length < 2) return;
+    const own = live.get(store.slug) ?? [];
+    highlights.push(
+      {
+        _id: oid(`highlight:${store.slug}:new`),
+        storeId: store._id,
+        title: "New in",
+        storyIds: [older[0]!._id, ...own.slice(0, 2)],
+        coverImage: store.logo ?? null,
+        createdAt: new Date(now - (10 + s) * DAY),
+      },
+      {
+        _id: oid(`highlight:${store.slug}:best`),
+        storeId: store._id,
+        title: "Best sellers",
+        storyIds: [older[1]!._id, ...own.slice(2)],
+        coverImage: store.logo ?? null,
+        createdAt: new Date(now - (9 + s) * DAY),
+      },
+    );
+  });
 
   return {
     stories,
     storyLikes: likes,
     storyComments: comments,
+    storyCommentLikes: commentLikes,
     storyViews: views,
     highlights,
   };

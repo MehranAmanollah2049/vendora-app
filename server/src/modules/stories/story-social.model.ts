@@ -115,6 +115,8 @@ export type HighlightFields = {
   storyIds: Types.ObjectId[];
   /** The story its ring shows; the first one when unset. */
   coverId?: Types.ObjectId | null;
+  /** An image its ring shows instead (the store's logo, an upload). */
+  coverImage?: string | null;
   createdAt: Date;
 };
 
@@ -127,6 +129,7 @@ const highlightSchema = new Schema<HighlightFields>(
     title: { type: String, required: true, minlength: 1, maxlength: 30 },
     storyIds: { type: [Schema.Types.ObjectId], default: [] },
     coverId: { type: Schema.Types.ObjectId, default: null },
+    coverImage: { type: String, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 );

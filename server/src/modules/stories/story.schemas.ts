@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { STORED_IMAGE_URL } from "../auth/auth.schemas.js";
+
 import { STORY_KINDS } from "./story.model.js";
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/i, "Must be an id");
@@ -67,12 +69,19 @@ export const highlightPatchBody = z
     storyIds: z.array(objectId).max(100).optional(),
     /** One of its stories; `null` goes back to the first. */
     coverId: objectId.nullable().optional(),
+    /** An uploaded image instead of a story; `null` takes it off. */
+    coverImage: z
+      .string()
+      .regex(STORED_IMAGE_URL, "Upload the image first")
+      .nullable()
+      .optional(),
   })
   .refine(
     (b) =>
       b.title !== undefined ||
       b.storyIds !== undefined ||
-      b.coverId !== undefined,
+      b.coverId !== undefined ||
+      b.coverImage !== undefined,
     {
       message: "Send a title or the stories",
     },

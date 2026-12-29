@@ -445,7 +445,11 @@ describe("posting and deleting", () => {
 
 describe("expiry and highlights", () => {
   it("expires a story past its time unless a highlight keeps it", async () => {
-    const kept = data.highlights[0]!.storyIds[0]!;
+    // TechHub's first highlight: the seller below deletes it.
+    const highlight = data.highlights.find((h) =>
+      h.storeId.equals(techhub._id),
+    )!;
+    const kept = highlight.storyIds[0]!;
     await expireStory(String(kept));
     expect(await Story.exists({ _id: kept })).not.toBeNull();
 
@@ -462,7 +466,6 @@ describe("expiry and highlights", () => {
     expect(await Story.exists({ _id: loose })).toBeNull();
 
     // Deleting the highlight lets its expired story go.
-    const highlight = data.highlights[0]!;
     await send(
       "delete",
       `/seller/highlights/${String(highlight._id)}`,
@@ -504,20 +507,46 @@ describe("expiry and highlights", () => {
     await send("patch", `/seller/highlights/${made.data.id}`, seller, {
       coverId: new Types.ObjectId().toHexString(),
     }).expect(422);
+    // Or an image it uploaded; a link from elsewhere is refused.
+    const image = "/api/v1/uploads/0f8fad5b-d9cb-469f-a165-70867728950e.webp";
+    await send("patch", `/seller/highlights/${made.data.id}`, seller, {
+      coverImage: "https://example.com/x.webp",
+    }).expect(422);
+    await send("patch", `/seller/highlights/${made.data.id}`, seller, {
+      coverImage: image,
+    }).expect(200);
     const page = (await get("/stores/techhub/highlights").expect(200)).body as {
       data: {
         title: string;
         stories: { id: string }[];
         coverId: string | null;
+        coverImage: string | null;
       }[];
     };
     const mine = page.data.find((h) => h.title === "Top phones")!;
     expect(mine.stories.map((s) => s.id)).toEqual(
       live.map((s) => String(s._id)).reverse(),
     );
-    expect(mine.coverId).toBe(String(live[1]!._id));
-    expect(page.data.length).toBe(data.highlights.length + 1);
-    expect(await Highlight.countDocuments({ storeId: techhub._id })).toBe(3);
+    expect(mine).toMatchObject({
+      coverId: String(live[1]!._id),
+      coverImage: image,
+    });
+    const seeded = data.highlights.filter((h) =>
+      h.storeId.equals(techhub._id),
+    ).length;
+    expect(page.data.length).toBe(seeded + 1);
+    expect(await Highlight.countDocuments({ storeId: techhub._id })).toBe(
+      seeded + 1,
+    );
+    // Picking a story as the cover takes the image off.
+    await send("patch", `/seller/highlights/${made.data.id}`, seller, {
+      coverId: String(live[0]!._id),
+    }).expect(200);
+    const again = (await get("/stores/techhub/highlights").expect(200))
+      .body as { data: { title: string; coverImage: string | null }[] };
+    expect(again.data.find((h) => h.title === "Top phones")!.coverImage).toBe(
+      null,
+    );
   });
 });
 
