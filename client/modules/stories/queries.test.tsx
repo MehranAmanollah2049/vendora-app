@@ -8,9 +8,10 @@ import { storyKeys } from "./keys";
 import { useStoreHighlights } from "./queries";
 
 const get = vi.fn();
+let session: string | undefined;
 vi.mock("~/lib/api-client", () => ({
   api: { get: (...args: unknown[]) => get(...args) },
-  readCookie: () => undefined,
+  readCookie: () => session,
 }));
 
 const wrap = (client: QueryClient) =>
@@ -51,5 +52,36 @@ describe("story rows across sign-out", () => {
     );
     rerender({ slug: "urban" });
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe("own stories", () => {
+  it("are asked for alongside the profile in a poster's browser", async () => {
+    session = "token";
+    localStorage.setItem("vendora:poster", "1");
+    get.mockReset();
+    get.mockReturnValue(new Promise(() => {}));
+    // A fresh module: the store keeps what it read in memory.
+    vi.resetModules();
+    const { useOwnStories } = await import("./queries");
+    renderHook(() => useOwnStories(), { wrapper: wrap(new QueryClient()) });
+    await waitFor(() =>
+      expect(get.mock.calls.map((c) => c[0])).toContain("/seller/stories"),
+    );
+    // The profile is still on its way.
+    expect(get.mock.calls.map((c) => c[0])).toContain("/me");
+  });
+
+  it("wait for the profile in a buyer's browser", async () => {
+    session = "token";
+    localStorage.setItem("vendora:poster", "0");
+    get.mockReset();
+    get.mockReturnValue(new Promise(() => {}));
+    // A fresh module: the store keeps what it read in memory.
+    vi.resetModules();
+    const { useOwnStories } = await import("./queries");
+    renderHook(() => useOwnStories(), { wrapper: wrap(new QueryClient()) });
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    expect(get.mock.calls.map((c) => c[0])).not.toContain("/seller/stories");
   });
 });
