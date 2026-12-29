@@ -337,13 +337,13 @@ export function MergeDialog({
                     <input
                       type="radio"
                       name="merge-into"
-                      className="sr-only"
+                      className="peer sr-only"
                       checked={picked === c.id}
                       onChange={() => setPicked(c.id)}
                     />
                     <span
                       aria-hidden
-                      className="border-faint/50 group-has-checked/ro:border-brand size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/ro:border-[6px]"
+                      className="border-faint/50 peer-checked:border-brand size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 peer-checked:border-[6px]"
                     />
                     <Thumb src={c.image} size="xs" />
                     <span className="flex min-w-0 flex-col gap-0.5">

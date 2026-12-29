@@ -22,6 +22,7 @@ import { useT } from "~/i18n/use-t";
 import { ApiError } from "~/lib/api-client";
 import { formatMoney } from "~/lib/money";
 import { formatNumber, INTL_LOCALE } from "~/lib/numbers";
+import { cn } from "~/lib/utils";
 import { useAddressLine } from "~/modules/addresses/queries";
 import type { Address } from "~/modules/addresses/types";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -234,17 +235,22 @@ function Method({
         checked={checked}
         disabled={disabled}
         onChange={onPick}
-        className="sr-only"
+        className="peer sr-only"
       />
       <span
         aria-hidden
-        className="border-faint/50 group-has-checked/pay:border-brand group-has-disabled/pay:bg-muted size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 group-has-checked/pay:border-[6px] max-md:order-last"
+        className="border-faint/50 peer-checked:border-brand peer-disabled:bg-muted size-5 shrink-0 rounded-full border-2 transition-[border-color,border-width] duration-200 peer-checked:border-[6px] max-md:order-last"
       />
       <span className="bg-muted text-ink-hover grid size-10 shrink-0 place-items-center rounded-xl">
         <Icon icon={icon} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="group-has-disabled/pay:text-muted-foreground text-[15px] leading-5 font-semibold">
+        <span
+          className={cn(
+            "text-[15px] leading-5 font-semibold",
+            disabled && "text-muted-foreground",
+          )}
+        >
           {title}
         </span>
         <span className="text-muted-foreground text-[13px] leading-[1.45] md:text-sm">
