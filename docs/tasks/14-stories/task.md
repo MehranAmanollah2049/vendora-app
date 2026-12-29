@@ -17,7 +17,7 @@ Boards: `HomeStories`, `StoryViewer`, `StoryShop`, `MobileHomeStories`, `MobileH
 - [ ] **14A.2** `client`: the row on the home page, under the hero on desktop (above Featured brands) and right under the phone top bar; rings for new and seen (seen kept in `localStorage` for guests); loading skeleton, and no row at all when nothing is live.
 - [ ] **14A.3** `client`: the viewer, desktop and phone: progress bars, auto-advance, tap zones, hold to pause and hide the controls (focus mode), hold on the right third for 2x, drag down to close, drag sideways to change store (cube turn), keyboard (arrows, Space, M, Esc), mute and pause buttons, neighbour previews and arrows on desktop, resume at the first unseen story, `?story=` in the URL so Back closes it, RTL mirrored.
 - [ ] **14A.4** `client`: the Shop button: one product opens its page; more opens the "Shop this story" panel (desktop) or sheet (phone).
-- [ ] **14A.5** `seed`: demo stories for Vendora and the demo stores (photos from the catalog images, captions, tagged products), `isDemo` so they never expire (D28); also inserted into production in place, as the prod seed note says.
+- [ ] **14A.5** `seed`: demo stories for Vendora and the demo stores (photos from the catalog images, captions, tagged products), `isDemo` so they never expire (D28); also inserted into production in place, as the prod seed note says. Store avatars use the seller stores' seed logos (PR #112).
 - [ ] **14A.6** `docs`: PRD §7.3 shapes for these endpoints.
 
 **Done when:** a guest and a signed-in user can watch every store's stories on desktop and phone with every gesture above, in all 4 locales (RTL mirrored), and the Shop button reaches the product page.
