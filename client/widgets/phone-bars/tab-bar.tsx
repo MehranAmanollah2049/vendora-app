@@ -9,6 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 
 import { Link, usePathname } from "~/i18n/navigation";
+import { useScrolledDown } from "~/hooks/use-scrolled-down";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { CartBadge } from "~/modules/cart/components/cart-badge";
@@ -88,17 +89,21 @@ const TABS = [
   },
 ] as const;
 
-/** The phones' floating glass tab bar (PRD §14.4, board `MobileHome`). */
+/** The phones' floating glass tab bar (PRD §14.4, board `MobileHome`). While
+ * scrolling down it shrinks to a slim icon pill (narrower, lower, labels
+ * gone), as Foodzy's; scrolling up or reaching the page end restores it. */
 export function TabBar() {
   const t = useT("shell");
+  const down = useScrolledDown(54, true);
   const pathname = usePathname();
   const inactive = useTabsInactive();
   const count = badgeCount(useCart().cart);
   return (
     <nav
       data-tab-bar
+      data-down={down || undefined}
       aria-label={t("tabs")}
-      className="bg-background/88 fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_12px_32px_-8px_rgb(15_16_18/.16)] backdrop-blur-[20px] backdrop-saturate-[1.8] md:hidden"
+      className="bg-background/88 group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_12px_32px_-8px_rgb(15_16_18/.16)] backdrop-blur-[20px] backdrop-saturate-[1.8] transition-[left,right,height] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] data-down:inset-x-14 data-down:h-13.5 motion-reduce:transition-none md:hidden"
     >
       {TABS.map(({ key, href, icon, on }) => {
         const active =
@@ -149,7 +154,7 @@ export function TabBar() {
             </span>
             <span
               className={cn(
-                "max-w-full truncate text-[11px] leading-none font-medium transition-colors duration-300",
+                "max-h-[11px] max-w-full truncate text-[11px] leading-none font-medium [transition:color_.3s,max-height_.3s_cubic-bezier(.4,0,.2,1),opacity_.2s] group-data-down/tabs:max-h-0 group-data-down/tabs:opacity-0 motion-reduce:transition-none",
                 active ? "text-link" : "text-faint",
               )}
             >

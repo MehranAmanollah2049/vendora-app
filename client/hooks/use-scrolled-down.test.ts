@@ -25,3 +25,16 @@ it("is on while scrolling down past the offset, off going up or near the top", (
   scrollTo(60);
   expect(result.current).toBe(false);
 });
+
+it("turns off at the page end when asked to", () => {
+  window.innerHeight = 800;
+  Object.defineProperty(document.documentElement, "scrollHeight", {
+    configurable: true,
+    value: 2000,
+  });
+  const { result } = renderHook(() => useScrolledDown(100, true));
+  scrollTo(300);
+  expect(result.current).toBe(true);
+  scrollTo(1200);
+  expect(result.current).toBe(false);
+});
