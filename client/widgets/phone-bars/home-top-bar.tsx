@@ -36,7 +36,7 @@ export function HomeTopBar() {
       />
       <div
         data-scrolled={scrolled || undefined}
-        className="bg-background data-scrolled:border-border pointer-events-auto flex flex-col gap-2.5 border-b border-transparent px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-3 transition-[transform,border-color] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/bar:not-focus-within:-translate-y-[54px] motion-reduce:transition-none"
+        className="bg-background data-scrolled:border-border pointer-events-auto flex flex-col gap-2.5 border-b border-transparent px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-3 transition-[transform,translate,border-color] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] group-data-down/bar:not-focus-within:-translate-y-[54px] motion-reduce:transition-none"
       >
         <div className="flex h-11 items-center">
           <Logo size={28} />

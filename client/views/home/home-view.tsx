@@ -77,8 +77,9 @@ function Sections({ home }: { home: Home }) {
           <ShippingCard over={freeShippingOver} />
         </div>
       </div>
-      {/* Phones: right under the top bar (board `MobileHomeStories`). */}
-      <StoriesRow className="max-md:-order-1" />
+      {/* Phones: right under the top bar (board `MobileHomeStories`), a
+          little closer to it (owner, 2026-12-29). */}
+      <StoriesRow className="max-md:-order-1 max-md:-mt-2" />
       {brands.length > 0 && <BrandStrip brands={brands} />}
       {categories.length > 0 ? (
         <CategoryStrip categories={categories} />
