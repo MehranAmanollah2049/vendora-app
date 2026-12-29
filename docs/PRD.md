@@ -400,6 +400,14 @@ Same idea as inventory-app's stock ledger (ADR 0003): balances only change by ap
 - **AuditLog**: admin actions, named after their route (`settings.update`, `requests.approve`, `products.merge`, `users.update`…, §7.3 Audit): `actorId | "auto"`, `action`, `entity`, `entityId`, `target` (the record's name: plain or localized text, or null), `changes` (`{ field, from?, to? }[]`: the fields that differ between the record before and after the action, secrets and self-changing fields left out, a value over 300 characters kept as the field name only; for actions with no single record, what was sent as `to`), `at`. TTL 180 days.
 - **WebhookEvent**: processed MockGateway event ids (idempotency), TTL 30 days.
 
+### 3.24 Stories (phase 14, design waiting for approval)
+
+- **Story**: `{ storeId, kind: "image" | "video", media (our upload's URL), durationMs (video only, ≤ 30 000), caption? (≤ 200, plain text, shown as written, not translated), productIds (≤ 5, products the store has an offer on), likeCount, commentCount, viewCount (cached), isDemo?, createdAt, expiresAt }`. `expiresAt` = `createdAt` + 24 h; `null` for `isDemo` (D28: the seeded demo stories, so the demo row is never empty on a database nobody reseeds; `shortcut: their age shows as seeded; date them on read if that looks wrong`). Indexes `{ storeId, createdAt }`, `{ expiresAt }`. At most 30 live stories per store.
+- **StoryView**: `{ storyId, userId, at }`, unique `{ storyId, userId }`; a signed-in user watched it (seen rings, the seller's viewers list). TTL 7 days on `at`. Guests keep their seen stories in `localStorage`.
+- **StoryLike**: `{ storyId, userId, createdAt }`, unique `{ storyId, userId }`.
+- **StoryComment**: `{ storyId, userId, body (1–300), createdAt, deletedAt? }`; a delete sets `deletedAt` (Undo clears it within 10 minutes); deleted ones are never returned.
+- **Highlight**: `{ storeId, title (1–30), storyIds (ordered, ≤ 100), createdAt }`, at most 20 per store; its cover is its first story.
+
 ---
 
 ## 4. Business rules
@@ -749,6 +757,23 @@ All state lives in the URL (nuqs) so lists are shareable:
 
 - Dashboard and Finance pages show: GMV, platform revenue (commissions + Vendora sales + shipping − platform discounts), commissions by store, pending seller balances, withdrawals, wallet deposits. Charts by day/week/month.
 - `admin_adjustment` ledger entries: an admin can credit/debit a user wallet or store balance with a required note (audit logged).
+
+### 4.26 Stories (phase 14, design waiting for approval)
+
+> Canvas section "Stories (phase 14)". Behaves like Instagram stories. Tasks in `docs/tasks/14-stories/task.md`.
+
+- **Who**: everyone watches, guests too. Liking and commenting need sign-in. Posting needs an active store: its seller, and admins for Vendora (D26). A suspended store's stories are hidden.
+- **The row** (home): desktop right under the hero, above Featured brands, with a title row: "Stories" and under it, on its own line, "From the stores, gone in 24 hours"; the slider arrows show only when the row is wider than the page; phone right under the top bar, above the hero, a sideways scroll with no title. Each store is its round logo, close together (84 px items on desktop, 70 px on phone). Avatars follow the design, never random colours: the store's logo, Vendora's red mark, or a grey initials tile. The ring is red while it has unseen stories, grey when all are seen. Order: "Your story" first (sellers and admins only; a + badge opens **New stories**; with no live story the item is just the logo and the +), then stores with unseen stories (newest first), then seen ones. No row when nothing is live.
+- **The viewer** opens full screen on phone and over a dark page on desktop (only the story at 9:16, no other stories in the background; arrows beside it), with `?story=<storeSlug>` in the URL so Back closes it. It starts at the store's first unseen story. Photos show 5 s, videos their length (≤ 30 s), sound off until the person turns it on (kept for the visit). After a store's last story the next store starts; after the last store the viewer closes.
+- **Gestures** (finger on phone, mouse on desktop; mirrored in RTL): tap the left third for back, elsewhere for next; hold to pause and hide every control (focus mode); hold on the right third to play at 2x (a "2×" chip shows); drag down to close (the story shrinks with the finger and the page shows through); drag up to open the comments; drag sideways to the next or previous store: a 3D cube turn that follows the finger or mouse (past 20% of the width it completes, otherwise it springs back); the arrows, a tap past the last story and the keys turn it the same way, on desktop and phone. Keys: ← →, Space (pause), M (sound), Esc (close the panel, then the viewer). Pause and sound also have buttons. With Reduce Motion the turns and slides are instant; the stories still move on (there is a pause button).
+- **Header**: store logo and name (links to the store page), age ("2h"), sound (videos), pause, and on the seller's own story a ⋯ menu: **Add to highlight**, **Delete story** (a confirm dialog; no Undo, as the media is deleted for good).
+- **Shop**: shown only when the seller tagged products. One product: "Shop · $price" opens its page. More: "Shop · N products" opens "Shop this story" (a sheet, below) listing them. Products no longer approved or without an active offer are left out.
+- **Bottom bar**: "Add a comment…", like (heart, pop motion), comments (with count), copy link. Guests see "Sign in to like and comment". On the seller's own story instead: Seen by N (opens the viewers list: who watched, a heart for who liked), likes, comments. Like counts and viewers are shown only to the store's seller.
+- **Comments** are public to everyone who watches; 1–300 characters, 20 an hour per user. They open in a sheet that pauses the story. The author, the store's seller and admins can delete one (toast with Undo). The store's own replies carry a "Seller" chip.
+- **Sheets** (comments, Shop this story, Seen by, Add to highlight; desktop and phone): the sheet rises over the bottom 58% of the story with rounded top corners and a grabber, and the story dims behind it. Scrolling its list up moves the whole sheet up until it fills the story; on the way its corners and grabber fade out so it merges with the window. Its header drags down to close it, or a tap on the dimmed story above; the input (or Done) stays pinned at the bottom.
+- **New stories** (sellers): a responsive dialog on desktop, a full-screen flow on phone. Drop or pick up to 10 photos (JPG, PNG, WebP, 5 MB) and videos (MP4, MOV, 30 s, 50 MB); files that break a rule are marked with the reason before upload. Each file uploads at once with a progress ring; a failed upload has Try again; any file can be removed. Per file: caption (200) and up to 5 tagged products (search in the store's products), with a live 9:16 preview. **Share N stories** is enabled once nothing is uploading; failed files are left out. Then a "N stories shared" toast with Undo.
+- **Expiry**: a story leaves the row and the viewer at `expiresAt`. The `expire-story` job (§8.2) then deletes its media, likes, comments and views, unless a highlight holds it.
+- **Highlights**: a row of named circles on the store page (desktop and phone) that opens the same viewer. Stories in a highlight keep their media after 24 hours. The seller adds from the ⋯ menu (pick existing ones, or create one by name) and renames, reorders or removes from the store page.
 
 ---
 
@@ -1101,6 +1126,13 @@ Built in 7B (checkout address):
 - Audit (10P): every admin write that succeeds (any `POST`/`PATCH`/`DELETE` under `/admin`, dry runs left out) is logged with its admin, an action named after its route (`products.approve`, `users.update`, `banners.create`, `settings.update`, `demo.reset`…), the entity (`products`), the `:id`, the record's name as `target` and its changed fields, before → after, as `changes` (§3.23); auto-process steps (11A) use `actorId: "auto"`. `GET /admin/audit-log?actor=people|auto&q&page` (newest first, 20 a page; `q`: words of the action, `products approve`, or of the record's name) → `{ data: { id, at, actor: "auto" | { id, name, avatarUrl }, action, entity, entityId, target, changes: { field, from?, to? }[] }[], meta: { page, limit, total, totalPages, empty } }`.
 - Demo: `POST /admin/demo/reset { confirm: "RESET" }` → `204` (re-runs the demo seed with `SEED_ADMIN_*`, `409` without them; dropping the database signs everyone out, the admin too)
 
+**Stories** (phase 14, §4.26; shapes are written in as each task is built)
+
+- Public: `GET /stories` (the home row: stores with live stories, each with its stories in order), `GET /stores/:slug/stories`, `GET /stores/:slug/highlights`, `GET /stories/:id/comments?cursor`.
+- Signed in: `POST /stories/:id/view` (idempotent), `PUT|DELETE /stories/:id/like`, `POST /stories/:id/comments { body }`, `DELETE /stories/comments/:id` (author, the store's seller, an admin), `POST /stories/comments/:id/restore` (Undo, 10 minutes).
+- Seller (`/seller/*`; admins for Vendora): `POST /seller/stories { stories: [{ media, kind, durationMs?, caption?, productIds? }] }` (1–10, all or none), `DELETE /seller/stories/:id`, `GET /seller/stories/:id/viewers?cursor`, `POST /seller/highlights { title }`, `PATCH|DELETE /seller/highlights/:id`.
+- Media: `POST /uploads/images?kind=story` (re-encoded WebP, ≤ 1080×1920). Videos go straight from the browser to Vercel Blob through `@vercel/blob/client` (the server hands out the upload token; the server's own requests are capped at 4.5 MB on Vercel), or as one multipart request with the `local` driver.
+
 **Machine endpoints (server domain, no cookies)**: `POST /webhooks/mockgateway` (8E: acts on `payment_intent.succeeded`, `.payment_failed`, `.requires_action`, `.processing` and `.canceled`, each by re-reading the payment from the gateway; `payment_failed` is what tells a declined card from an unused page, for orders and top-ups alike), `POST /internal/jobs/advance`, `POST /internal/jobs/expire-order`, `POST /realtime/auth` (cookie-authenticated, called by pusher-js through the client rewrite), `GET /health`.
 
 ---
@@ -1122,7 +1154,7 @@ Built in 7B (checkout address):
 ### 8.2 Jobs (Upstash QStash)
 
 - Free plan (checked 2026-12-19: 1,000 messages/day, each retry counts as one). The server publishes with `@upstash/qstash` `publishJSON({ url: <SERVER_URL>/api/v1/internal/jobs/…, delay })`.
-- Jobs: `advance` (§4.13), `expire-order` (§4.9). Both idempotent, both verify the signature (§6).
+- Jobs: `advance` (§4.13), `expire-order` (§4.9), `expire-story` (§4.26, one per story, at its `expiresAt`). All idempotent, all verify the signature (§6). The admin sweep also expires stories whose job was lost.
 - **Driver interface** `JobDriver: qstash | local`. `local` (dev and tests) uses an in-process `setTimeout` calling the same handler, so no tunnel is needed locally; the unpaid orders' timers start again with the server. Tests call handlers directly.
 - **Budget**: one order with 2 shipments costs ~1 expiry + 6 advance messages. 1,000/day ≈ 140 simulated orders/day. If the quota is hit, publish fails → the item keeps `autoAt = null`, the item simply stays in review (admins see "Waiting for an admin"), logged as a warning. An admin can always act.
 - Fallback sweep: any admin opening the admin dashboard triggers `POST /admin/jobs/sweep`, which advances overdue items (`autoAt < now − 30 s`) — covers lost messages without a cron.
@@ -1265,6 +1297,7 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
 | Emails §4.19                    | `Email` (sign-in code), `EmailPasswordReset`, `EmailConfirmChange`, `EmailOrderShipped`, `MobileEmailSignInCode`, `MobileEmailOrderShipped`                                                                                                                         |
 | Two-factor and passkeys §5 (1E) | `AccountSecurity`, `AccountTwoFactorManage`, `AccountTwoFactorSetup`, `AccountRecoveryCodes`, `AccountPasskeys`, `AccountAddPasskey`, `VerifySheet`, `VerifySheetCode`, `AuthPasskey`, `AuthTwoFactor`, `AuthRecoveryCode` + their `Mobile…` (approved 2026-12-25)  |
 | Toasts §14.9                    | `Toasts` (all scenarios + rules), `MobileToasts`, `MobileToastsBar`, `MobileToastsUndo`                                                                                                                                                                             |
+| Stories §4.26                   | `HomeStories`, `StoryViewer`, `StoryComments`, `StoryShop`, `StoryOwn`, `StoryOwnMenu`, `StoryAdd`, `StoryAddUploading` + their `Mobile…`, `MobileHomeStoriesGuest` (waiting for approval)                                                                          |
 
 - **Status (2026-12-15)**: every screen in this table is approved by the owner, including the 2026-12-15 round (header states, search, guest states, empty popovers, auth link pages, review/Q&A approval, emails, toasts).
 - **Screens with no board** (any small state a board doesn't show) are built **following the canvas patterns**: the closest boards' layout, components, type, spacing, states and motion, on desktop and phone (owner decision 2026-12-15). No separate design round.
@@ -1300,7 +1333,7 @@ Every approved screen, desktop and phone, lives on one **claude.ai design canvas
 
 ### 12.2 Home `/`
 
-§4.21. Hero carousel, category cards, flash deals with countdowns, recently viewed, rows, brands, stores.
+§4.21. Hero carousel, category cards, flash deals with countdowns, recently viewed, rows, brands, stores. Stories (§4.26): above Featured brands on desktop, right under the top bar on phone.
 
 ### 12.3 Product list `/products`, `/categories/[slug]`, `/brands/[slug]`, `/deals`
 
@@ -1884,6 +1917,7 @@ Vitest + Testing Library for components with logic (filters ↔ URL, variant pic
 | D25 | Sellers own their shipments' status (admins only for Vendora); auto-process still advances them and the seller can act by hand at any time. `sending` carries a tracking number (generated, editable) shown to the buyer (§4.13, §4.13.1).                  |
 | D26 | Vendora acts like any other seller: every store setting a seller has (e.g. `returnDays`), admins set for Vendora (approved 2026-12-14).                                                                                                                     |
 | D27 | Voice search listens in the site's current language (owner, 2026-12-19); it uses the browser's speech recognition, so no paid service, and our server only matches the words to the catalog, asking Gemini (free tier) when that leaves words over (§4.18). |
+| D28 | Stories (owner, 2026-12-29, §4.26): 24 h unless in a Highlight; demo stories never expire (`isDemo`); cube turn.                                                                                                                                            |
 
 ### 19.2 Accepted risks
 
@@ -1923,5 +1957,6 @@ Phases by page area, in build order (rewritten 2026-12-15 with the owner). Each 
 | 11  | Auto-process             | engine + admin timers, shipments, approvals                                                                                                                                                                                      |
 | 12  | Demo data and polish     | full demo activity, translations pass, design / motion / a11y pass, Digikala catalog as the seed                                                                                                                                 |
 | 13  | Deploy                   | server, client, verify + handoff (§16.3)                                                                                                                                                                                         |
+| 14  | Stories                  | stories row + viewer, new stories + delete, likes + comments + viewers, highlights                                                                                                                                               |
 
 Definition of done per task: as inventory-app §20.3 (server endpoints per §7 with tests; client pages per §12 with all states, all 4 locales; works end to end for every role it touches; checks green; demo seed updated; PRD updated if behavior changed; one PR approved by the owner).
