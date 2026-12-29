@@ -90,6 +90,14 @@ _Avoid_: Current price, final price
 The platform's share of a **Seller**'s sale (default 5%), taken from each **Shipment**.
 _Avoid_: Fee, cut
 
+**Story**:
+A photo or short video a **Store** posts to the home page for 24 hours, optionally tagging some of its products for the Shop button.
+_Avoid_: Post, status, reel
+
+**Highlight**:
+A named set of a **Store**'s **Stories** kept on its store page after their 24 hours.
+_Avoid_: Album, saved stories
+
 ### Buying
 
 **Cart**:
