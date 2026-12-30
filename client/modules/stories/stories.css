@@ -722,7 +722,9 @@
   inset: 0;
   z-index: 6;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* No rubber band: at full height, pulling past the list's end showed the
+     story under the sheet's bottom (owner, 2026-12-30). */
+  overscroll-behavior: none;
   scrollbar-width: none;
   border-radius: 12px;
   background: rgb(0 0 0 / 0.45);
@@ -776,6 +778,9 @@
   display: flex;
   flex-direction: column;
   background: var(--background);
+  /* White past its bottom too, wherever a browser still bounces (a shadow,
+     so the list gets no extra scroll). */
+  box-shadow: 0 50vh 0 var(--background);
   color: var(--foreground);
   text-align: start;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
