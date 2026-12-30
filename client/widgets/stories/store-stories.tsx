@@ -6,7 +6,6 @@ import {
   Cancel01Icon,
   PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
-import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -19,7 +18,6 @@ import {
 } from "~/components/responsive-dialog";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { ImageUpload, type ImageValue } from "~/components/image-upload";
-import { LogoMark } from "~/components/logo";
 import { useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -27,6 +25,7 @@ import {
   StoryAvatar,
   StoryRing as Ring,
 } from "~/modules/stories/components/story-avatar";
+import { HighlightCover } from "~/modules/stories/components/highlight-cover";
 import { StoryFace } from "~/modules/stories/components/story-face";
 import { allSeen } from "~/modules/stories/order";
 import {
@@ -201,10 +200,6 @@ function HighlightItem({
   onEdit?: () => void;
 }) {
   const t = useT("stories");
-  const cover =
-    highlight.stories.find((s) => s.id === highlight.coverId) ??
-    highlight.stories[0]!;
-  const image = highlight.coverImage;
   return (
     <li className="story-item relative flex w-[70px] shrink-0 snap-start flex-col items-center md:w-[84px]">
       <button
@@ -221,20 +216,15 @@ function HighlightItem({
           data-state="seen"
         >
           <span className="[container-type:inline-size] relative overflow-hidden rounded-full bg-[#2a2d33]">
-            {image ? (
-              <Image
-                src={image}
-                alt=""
-                fill
-                sizes="72px"
-                className="bg-background object-cover"
-              />
-            ) : ring.store.isPlatform && !highlight.coverId ? (
-              // Vendora's logo is its mark, not an image.
-              <LogoMark size={72} className="bg-brand size-full" />
-            ) : (
-              <StoryFace story={cover} muted />
-            )}
+            <HighlightCover
+              image={highlight.coverImage}
+              story={
+                highlight.stories.find((s) => s.id === highlight.coverId) ??
+                highlight.stories[0]
+              }
+              mark={ring.store.isPlatform && !highlight.coverId}
+              size={72}
+            />
           </span>
         </span>
         <span className="text-badge-text max-w-full truncate text-xs leading-tight font-medium md:text-[12.5px]">

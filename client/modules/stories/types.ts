@@ -77,7 +77,14 @@ export type Highlight = {
 };
 
 /** The seller's own, empty ones too. */
-export type OwnHighlight = { id: string; title: string; storyIds: string[] };
+export type OwnHighlight = {
+  id: string;
+  title: string;
+  storyIds: string[];
+  coverImage: string | null;
+  /** Its cover story, else its first; `null` with an image or no stories. */
+  cover: Story | null;
+};
 
 export type NewStory = {
   media: string;
