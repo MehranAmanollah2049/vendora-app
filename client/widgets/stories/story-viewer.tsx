@@ -788,7 +788,12 @@ export function StoryViewer({
                   </div>
                   {/* A drawn story lays its caption out under the price. */}
                   {story.caption && !story.style && (
-                    <p className="sv-caption sv-ui">{story.caption}</p>
+                    <p
+                      className="sv-caption sv-ui"
+                      data-low={products.length === 0 || undefined}
+                    >
+                      {story.caption}
+                    </p>
                   )}
                   {/* Its lane ends at the bottom bar: Shop rises out from behind
                    the bar, never over it (owner). */}
@@ -991,8 +996,8 @@ export function StoryViewer({
               onClose={closePanel}
             >
               <div role="menu" aria-label={t("options")} className="sv-actions">
-                {/* Live ones only: not from a highlight, not a drawn one. */}
-                {!fromStart && !story.style && (
+                {/* Any live one, not from a highlight (owner, 2026-12-30). */}
+                {!fromStart && (
                   <button
                     type="button"
                     role="menuitem"
