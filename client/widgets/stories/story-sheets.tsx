@@ -401,6 +401,10 @@ export function CommentsPanel({
         onSuccess: (made) => {
           add(made);
           aim(null);
+          // Posted: focus mode ends by itself (owner, 2026-12-30), once the
+          // new comment has slid open, so the keyboard and the sheet go down
+          // after it and not over it.
+          setTimeout(() => input.current?.blur(), 260);
         },
         onError: failed,
       },
@@ -629,38 +633,43 @@ export function CommentsPanel({
               text={t("noCommentsText")}
             />
           ) : (
-            <AnimatePresence initial={false}>
-              {list.map((c) => (
-                <SlideRow key={c.id}>
-                  <div
-                    className={cn(
-                      "relative py-2.5",
-                      // The rail: from under the photo to the last elbow. The
-                      // last reply covers it from where its elbow starts to
-                      // curve, and it ends well inside that cover, so no
-                      // sliver shows past the last reply at any zoom.
-                      c.replies.length > 0 &&
-                        "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-6 before:border-s-[1.5px]",
-                    )}
-                  >
-                    {row(c)}
-                    {c.replies.length > 0 && (
-                      <div className="ms-[17.25px]">
-                        <AnimatePresence initial={false}>
-                          {c.replies.map((r) => (
-                            <SlideRow key={r.id} className="group">
-                              <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:z-1 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-2px] group-last:after:top-3 group-last:after:bottom-0 group-last:after:w-[5px]">
-                                {row(r)}
-                              </div>
-                            </SlideRow>
-                          ))}
-                        </AnimatePresence>
-                      </div>
-                    )}
-                  </div>
-                </SlideRow>
-              ))}
-            </AnimatePresence>
+            // Rows glide against the list, not the screen, so the sheet
+            // moving (the keyboard going, focus mode ending) doesn't make
+            // them slide back as if they had moved.
+            <motion.div layoutRoot>
+              <AnimatePresence initial={false}>
+                {list.map((c) => (
+                  <SlideRow key={c.id}>
+                    <div
+                      className={cn(
+                        "relative py-2.5",
+                        // The rail: from under the photo to the last elbow. The
+                        // last reply covers it from where its elbow starts to
+                        // curve, and it ends well inside that cover, so no
+                        // sliver shows past the last reply at any zoom.
+                        c.replies.length > 0 &&
+                          "before:border-rail before:absolute before:start-[17.25px] before:top-[50px] before:bottom-6 before:border-s-[1.5px]",
+                      )}
+                    >
+                      {row(c)}
+                      {c.replies.length > 0 && (
+                        <div className="ms-[17.25px]">
+                          <AnimatePresence initial={false}>
+                            {c.replies.map((r) => (
+                              <SlideRow key={r.id} className="group">
+                                <div className="before:border-rail group-last:after:bg-background relative ps-6 pt-2 before:pointer-events-none before:absolute before:start-0 before:top-3 before:z-1 before:h-2.5 before:w-[18px] before:rounded-es-[10px] before:border-s-[1.5px] before:border-b-[1.5px] group-last:after:absolute group-last:after:start-[-2px] group-last:after:top-3 group-last:after:bottom-0 group-last:after:w-[5px]">
+                                  {row(r)}
+                                </div>
+                              </SlideRow>
+                            ))}
+                          </AnimatePresence>
+                        </div>
+                      )}
+                    </div>
+                  </SlideRow>
+                ))}
+              </AnimatePresence>
+            </motion.div>
           )}
         </Swap>
         <More query={comments} label={t("moreComments")} />
