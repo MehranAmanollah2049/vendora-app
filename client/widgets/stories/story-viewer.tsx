@@ -153,6 +153,8 @@ export function StoryViewer({
   const [dragY, setDragY] = useState(0);
   const [cube, setCube] = useState<Cube | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  // Opened from the footer's "Add a comment": its field takes focus.
+  const [write, setWrite] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [menu, setMenu] = useState(false);
   // "swap": opened from the ⋯ sheet, over its dim.
@@ -451,8 +453,9 @@ export function StoryViewer({
   };
   // Reads no state, so the footer and swipes that call it stay cached by the
   // React Compiler while sheets come and go (owner: best performance).
-  const openPanel = (name: Panel) => {
+  const openPanel = (name: Panel, write = false) => {
     setLeaving(false);
+    setWrite(write);
     setPanel(name);
   };
   // Sheets, the menu and the confirm leave with their animation.
@@ -921,7 +924,7 @@ export function StoryViewer({
                       <button
                         type="button"
                         className="sv-field"
-                        onClick={() => openPanel("comments")}
+                        onClick={() => openPanel("comments", true)}
                       >
                         <span>{t("addComment")}</span>
                       </button>
@@ -1052,6 +1055,7 @@ export function StoryViewer({
           {panel === "comments" && (
             <CommentsPanel
               story={story}
+              write={write}
               leaving={leaving}
               onClose={closePanel}
             />
