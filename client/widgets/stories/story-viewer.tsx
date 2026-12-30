@@ -18,7 +18,7 @@ import {
   VolumeHighIcon,
   VolumeOffIcon,
 } from "@hugeicons/core-free-icons";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import {
   useEffect,
@@ -827,64 +827,57 @@ export function StoryViewer({
                   {/* Its lane ends at the bottom bar: Shop rises out from behind
                    the bar, never over it (owner). */}
                   <div className="sv-shop-lane">
-                    {/* Each story's Shop slides down behind the bar as the
-                     next one rises: no jump (owner). A whole transform, so
+                    {/* Each story's Shop rises from behind the bar; the last
+                     story's leaves at once, so a new story never shows the
+                     old one first (owner, 2026-12-30). A whole transform, so
                      the browser runs it off the main thread. */}
-                    <AnimatePresence>
-                      {products.length > 0 && (
-                        <motion.div
-                          key={story.id}
-                          className="sv-shop-slot"
-                          initial={{ transform: "translateY(60px)" }}
-                          animate={{
-                            transform: "translateY(0px)",
-                            transition: reduce
-                              ? { duration: 0 }
-                              : {
-                                  delay: 0.25,
-                                  duration: 0.5,
-                                  ease: [0.22, 1, 0.36, 1],
-                                },
-                          }}
-                          exit={{
-                            transform: "translateY(60px)",
-                            transition: reduce
-                              ? { duration: 0 }
-                              : { duration: 0.2, ease: [0.4, 0, 1, 1] },
-                          }}
-                        >
-                          {products.length === 1 ? (
-                            <Link
-                              className="sv-shop sv-ui"
-                              href={`/p/${products[0]!.id}/${products[0]!.slug}`}
-                              onClick={() => recordShopClick(story.id)}
-                            >
-                              <Icon icon={ShoppingBag01Icon} size={18} />
-                              {t("shop")}
-                              <small>
-                                {formatMoney(products[0]!.price, locale)}
-                              </small>
-                            </Link>
-                          ) : (
-                            <button
-                              type="button"
-                              className="sv-shop sv-ui"
-                              aria-haspopup="dialog"
-                              onClick={() => {
-                                recordShopClick(story.id);
-                                openPanel("shop");
-                              }}
-                            >
-                              <Icon icon={ShoppingBag01Icon} size={18} />
-                              {t("shop")}
-                              <small>
-                                {t("products", { count: products.length })}
-                              </small>
-                            </button>
-                          )}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    {products.length > 0 && (
+                      <motion.div
+                        key={story.id}
+                        className="sv-shop-slot"
+                        initial={{ transform: "translateY(60px)" }}
+                        animate={{
+                          transform: "translateY(0px)",
+                          transition: reduce
+                            ? { duration: 0 }
+                            : {
+                                delay: 0.25,
+                                duration: 0.5,
+                                ease: [0.22, 1, 0.36, 1],
+                              },
+                        }}
+                      >
+                        {products.length === 1 ? (
+                          <Link
+                            className="sv-shop sv-ui"
+                            href={`/p/${products[0]!.id}/${products[0]!.slug}`}
+                            onClick={() => recordShopClick(story.id)}
+                          >
+                            <Icon icon={ShoppingBag01Icon} size={18} />
+                            {t("shop")}
+                            <small>
+                              {formatMoney(products[0]!.price, locale)}
+                            </small>
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            className="sv-shop sv-ui"
+                            aria-haspopup="dialog"
+                            onClick={() => {
+                              recordShopClick(story.id);
+                              openPanel("shop");
+                            }}
+                          >
+                            <Icon icon={ShoppingBag01Icon} size={18} />
+                            {t("shop")}
+                            <small>
+                              {t("products", { count: products.length })}
+                            </small>
+                          </button>
+                        )}
+                      </motion.div>
+                    )}
                   </div>
                   {hold === "fast" && (
                     <span className="sv-chip" data-at="top" aria-hidden>
