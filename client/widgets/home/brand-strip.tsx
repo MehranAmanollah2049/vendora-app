@@ -18,15 +18,10 @@ export function BrandStrip({ brands }: { brands: FeaturedBrand[] }) {
       className="max-md:gap-1"
       // Room for the hover lift and the focus ring.
       viewportClassName="md:-my-1 md:py-1"
-      // Logos carry their own space; names need more.
-      trackClassName={
-        brands.every((b) => b.logo) ? "max-md:gap-4" : "max-md:gap-10"
-      }
+      // Each as wide as its logo, the same space between them.
+      trackClassName="gap-8 md:gap-14"
       slides={brands.map(({ slug, name, logo }) => (
-        <li
-          key={slug}
-          className="shrink-0 snap-start md:w-1/5 lg:w-1/6 xl:w-1/8"
-        >
+        <li key={slug} className="shrink-0 snap-start">
           <Link
             href={`/brands/${slug}`}
             draggable={false}
@@ -36,11 +31,12 @@ export function BrandStrip({ brands }: { brands: FeaturedBrand[] }) {
               <Image
                 src={logo}
                 alt={name}
-                // The logo sits in the middle third of its square: show that band.
-                width={480}
-                height={480}
+                // As tall as every logo's band, as wide as the logo: the
+                // width below is a guess the loaded file replaces.
+                width={544}
+                height={272}
                 draggable={false}
-                className="aspect-3/1 w-33 object-cover md:h-full md:w-auto"
+                className="h-9 w-auto md:h-[42px]"
               />
             ) : (
               name

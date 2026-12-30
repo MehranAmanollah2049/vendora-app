@@ -154,7 +154,7 @@ export function BrandHeaderSkeleton() {
   return (
     <div aria-hidden className={FRAME}>
       <div className="flex items-center gap-3 md:items-start md:gap-6">
-        <Skeleton className="h-14 w-28 shrink-0 rounded-[16px] md:h-[88px] md:w-44 md:rounded-[25px]" />
+        <Skeleton className="h-14 w-[90px] shrink-0 rounded-[16px] md:h-[88px] md:w-[141px] md:rounded-[25px]" />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <Skeleton className="h-[38px] w-40 md:h-[53px] md:w-60" />
           <Skeleton className="h-[22px] w-full max-w-[480px] max-md:hidden" />
