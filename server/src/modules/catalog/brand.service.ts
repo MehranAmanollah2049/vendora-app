@@ -44,7 +44,7 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
     brandId: trusted({ $in: brands.map((b) => b._id) }),
     status: "approved",
   })
-    .select("brandId categoryId stats")
+    .select({ brandId: 1, categoryId: 1, stats: 1, images: { $slice: 1 } })
     .lean();
   const ids = products.map((p) => p._id);
   const [offers, cards] = await Promise.all([
@@ -78,7 +78,11 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
         .flatMap(([id, items]) => {
           const category = categoryOf.get(id ?? "");
           const sold = items.reduce((sum, p) => sum + p.stats.salesCount, 0);
-          return category ? { category, sold, count: items.length } : [];
+          const best = items.reduce((a, b) =>
+            b.stats.salesCount > a.stats.salesCount ? b : a,
+          );
+          const image = best.images[0]?.url ?? null;
+          return category ? { category, sold, count: items.length, image } : [];
         })
         .sort(
           (a, b) =>
@@ -103,11 +107,12 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
         }),
       ),
       categories: shelves((p) => String(p.categoryId)).map(
-        ({ category: c, count }) => ({
+        ({ category: c, count, image }) => ({
           slug: c.slug,
           name: localize(c.name, locale),
           shortName: localize(c.shortName ?? c.name, locale),
           icon: c.icon ?? null,
+          image,
           productCount: count,
         }),
       ),
