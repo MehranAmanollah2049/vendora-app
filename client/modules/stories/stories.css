@@ -596,22 +596,6 @@
   object-fit: contain;
   pointer-events: none;
 }
-/* The photo again, tiny and stretched (so soft), darker over the dark
-   backdrop, filling the space around it. No CSS filter in the viewer. */
-.sv-fill {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.55;
-  pointer-events: none;
-}
-/* The new-story previews aren't in the 3D turn: a real blur is fine. */
-.sv-fill[data-blur] {
-  filter: blur(24px);
-  transform: scale(1.1);
-}
 .sv-photo {
   position: relative;
   width: 72cqw;

@@ -336,15 +336,6 @@ function Preview({ item }: { item: Item }) {
           />
         ) : (
           <>
-            {/* As the viewer shows it: whole, the blurred photo around it. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-            <img
-              className="sv-fill"
-              data-blur
-              src={item.preview}
-              alt=""
-              aria-hidden
-            />
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
             <img className="sv-media" src={item.preview} alt="" />
           </>
@@ -556,14 +547,6 @@ function Thumb({
             <video className="sv-media" src={item.preview} muted />
           ) : (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-              <img
-                className="sv-fill"
-                data-blur
-                src={item.preview}
-                alt=""
-                aria-hidden
-              />
               {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
               <img className="sv-media" src={item.preview} alt="" />
             </>
