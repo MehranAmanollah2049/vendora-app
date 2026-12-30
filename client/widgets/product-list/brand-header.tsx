@@ -11,6 +11,9 @@ import { compact } from "~/lib/numbers";
 import { CountChip } from "~/components/count-chip";
 import { Fact, FACT, FACTS } from "~/components/fact";
 import { ShareButton } from "~/components/share-button";
+import { useLocale } from "next-intl";
+
+import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { BrandLogo } from "~/modules/brands/components/brand-logo";
 import type { BrandDetail } from "~/modules/brands/types";
@@ -41,12 +44,7 @@ export function BrandHeader({
   return (
     <section aria-label={name} className={FRAME}>
       <div className="flex items-center gap-3 md:items-start md:gap-6">
-        <span className="md:hidden">
-          <BrandLogo brand={brand} size={56} />
-        </span>
-        <span className="max-md:hidden">
-          <BrandLogo brand={brand} size={88} />
-        </span>
+        <BrandLogo brand={brand} size={useLogoSize()} />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <h1 className="text-[40px] leading-[.95] font-extrabold wrap-break-word md:text-[56px] ltr:tracking-[-0.045em] rtl:leading-[1.15]">
             {name}
@@ -136,6 +134,14 @@ export function BrandHeader({
   );
 }
 
+/** The logo tile is as tall as the text beside it: the name on phones, the
+ * name, the 12px gap and one line of the about text on desktop. The name's
+ * line is 0.95 of its size, 1.15 in RTL. */
+function useLogoSize(): [number, number] {
+  const lead = dirOf(useLocale() as Locale) === "rtl" ? 1.15 : 0.95;
+  return [40 * lead, 56 * lead + 12 + 15 * 1.55];
+}
+
 const About = ({
   className,
   children,
@@ -151,10 +157,21 @@ const About = ({
 );
 
 export function BrandHeaderSkeleton() {
+  const [phone, desktop] = useLogoSize();
+  const tile = (h: number) => ({
+    width: h * 1.35,
+    height: h,
+    borderRadius: h * 0.28,
+  });
   return (
     <div aria-hidden className={FRAME}>
       <div className="flex items-center gap-3 md:items-start md:gap-6">
-        <Skeleton className="h-14 w-[90px] shrink-0 rounded-[16px] md:h-[88px] md:w-[141px] md:rounded-[25px]" />
+        <span className="flex md:hidden">
+          <Skeleton style={tile(phone)} className="shrink-0" />
+        </span>
+        <span className="hidden md:flex">
+          <Skeleton style={tile(desktop)} className="shrink-0" />
+        </span>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <Skeleton className="h-[38px] w-40 md:h-[53px] md:w-60" />
           <Skeleton className="h-[22px] w-full max-w-[480px] max-md:hidden" />

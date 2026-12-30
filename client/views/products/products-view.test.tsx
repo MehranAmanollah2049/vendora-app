@@ -349,6 +349,7 @@ it("shows a brand's own list, without brand as a filter", async () => {
     name,
     shortName: name,
     icon: null,
+    image: null,
     productCount: 2,
   });
   const fetch = show("", () => page(["a"], null, 1), {

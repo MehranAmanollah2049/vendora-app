@@ -25,6 +25,7 @@ const kind = (slug: string, shortName: string) => ({
   name: slug,
   shortName,
   icon: null,
+  image: null,
   productCount: 1,
 });
 const brand = (

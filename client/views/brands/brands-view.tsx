@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   AlertCircleIcon,
   ArrowRight01Icon,
@@ -384,7 +385,8 @@ function TopCard({ brand }: { brand: Brand }) {
     >
       <Ripple />
       <span className="flex items-center gap-3">
-        <BrandLogo brand={brand} size={40} />
+        {/* As tall as the name and the line under it. */}
+        <BrandLogo brand={brand} size={[48, 52.5]} />
         <span className="flex min-w-0 flex-col gap-1">
           <span className="font-display truncate text-[22px] leading-[1.15] font-extrabold md:text-[26px] ltr:tracking-[-0.035em]">
             {brand.name}
@@ -395,12 +397,23 @@ function TopCard({ brand }: { brand: Brand }) {
         </span>
       </span>
       <span className="flex gap-1.5">
-        {kinds.map(({ slug, icon }) => (
+        {kinds.map(({ slug, icon, image }) => (
           <span
             key={slug}
-            className="bg-muted text-ink-hover group-hover:bg-border grid h-16 flex-1 place-items-center rounded-[10px] transition-colors duration-200 md:h-[87px]"
+            className="bg-muted text-ink-hover group-hover:bg-border grid h-16 min-w-0 flex-1 place-items-center rounded-[10px] transition-colors duration-200 md:h-[87px]"
           >
-            <CategoryIcon name={icon} size={26} />
+            {image ? (
+              <Image
+                src={image}
+                alt=""
+                width={240}
+                height={240}
+                draggable={false}
+                className="size-full object-contain p-2"
+              />
+            ) : (
+              <CategoryIcon name={icon} size={26} />
+            )}
           </span>
         ))}
       </span>
@@ -443,7 +456,8 @@ function BrandCard({ brand }: { brand: Brand }) {
       className="md:border-border md:hover:border-badge-border md:hover:bg-muted/60 focus-visible:ring-ring relative flex h-full min-h-15 items-center gap-3 rounded-xl py-2 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset md:border md:px-3.5 md:py-3"
     >
       <Ripple />
-      <BrandLogo brand={brand} size={36} />
+      {/* As tall as the two lines beside it. */}
+      <BrandLogo brand={brand} size={[41, 42]} />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px] md:gap-1">
         <span className="flex min-h-[22px] items-center gap-2 text-[15px] font-semibold">
           <span className="min-w-0 truncate">{brand.name}</span>
@@ -492,7 +506,7 @@ function IndexSkeleton() {
                 className={`${TOP_CARD} border-border flex flex-col gap-3 border p-3.5 md:p-[18px]`}
               >
                 <div className="flex items-center gap-3">
-                  <Skeleton className="h-10 w-16 shrink-0 rounded-[11px]" />
+                  <Skeleton className="h-12 w-[65px] shrink-0 rounded-[13px] md:h-[52.5px] md:w-[71px] md:rounded-[15px]" />
                   <div className="flex flex-col gap-1">
                     <Skeleton className="h-[25px] w-24 md:h-[30px]" />
                     <Skeleton className="h-4 w-36" />

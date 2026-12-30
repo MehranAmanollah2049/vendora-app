@@ -2,19 +2,34 @@ import Image from "next/image";
 
 import { storeInitials } from "~/modules/stores/store-initials";
 
-/** A brand's logo tile, 1.6 times as wide as tall (PRD §12.13): its one-color
- * logo fitted on white inside a hairline frame, its initials on grey without
- * one. */
+/** Width to height. */
+const RATIO = 1.35;
+
+/** A brand's logo (PRD §12.13): its one-color logo fitted in a fixed slot, no
+ * frame, so the names beside it line up; its initials on grey without one.
+ * `size` is its height, or [phone, desktop] heights, each matching the text
+ * beside it. */
 export function BrandLogo({
   brand,
   size,
 }: {
   brand: { name: string; logo: string | null };
-  /** Its height. */
-  size: number;
+  size: number | [number, number];
 }) {
+  if (Array.isArray(size)) {
+    return (
+      <>
+        <span className="flex shrink-0 md:hidden">
+          <BrandLogo brand={brand} size={size[0]} />
+        </span>
+        <span className="hidden shrink-0 md:flex">
+          <BrandLogo brand={brand} size={size[1]} />
+        </span>
+      </>
+    );
+  }
   const style = {
-    width: size * 1.6,
+    width: size * RATIO,
     height: size,
     borderRadius: size * 0.28,
   };
@@ -34,11 +49,11 @@ export function BrandLogo({
       src={brand.logo}
       alt=""
       // Sharp on 3x phone screens.
-      width={size * 5}
-      height={size * 3}
+      width={Math.round(size * RATIO * 3)}
+      height={Math.round(size * 3)}
       draggable={false}
-      style={{ ...style, padding: `${size * 0.12}px ${size * 0.16}px` }}
-      className="border-border shrink-0 border bg-white object-contain"
+      style={{ width: style.width, height: size }}
+      className="shrink-0 object-contain"
     />
   );
 }

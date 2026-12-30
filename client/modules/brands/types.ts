@@ -17,6 +17,8 @@ export type Brand = {
     name: string;
     shortName: string;
     icon: string | null;
+    /** The photo of its best-selling product there. */
+    image: string | null;
     productCount: number;
   }[];
 };
