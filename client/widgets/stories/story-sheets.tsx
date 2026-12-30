@@ -402,12 +402,18 @@ export function CommentsPanel({
       { body, parentId: target?.comment.id },
       {
         onSuccess: (made) => {
-          add(made);
+          const scrolled = add(made);
           aim(null);
           // Posted: focus mode ends by itself (owner, 2026-12-30), once the
-          // new comment has slid open, so the keyboard and the sheet go down
-          // after it and not over it.
-          setTimeout(() => input.current?.blur(), 260);
+          // new comment has slid open and the list is back at its top, so
+          // the keyboard and the sheet go down after them, never during.
+          const from = performance.now();
+          const settle = () => {
+            const t = performance.now() - from;
+            if (t >= 260 && (scrolled() || t > 900)) input.current?.blur();
+            else requestAnimationFrame(settle);
+          };
+          requestAnimationFrame(settle);
         },
         onError: failed,
       },
@@ -415,8 +421,9 @@ export function CommentsPanel({
   };
   // In the list at once, not after the refetch (it slides open): a comment
   // on top, as the server orders them, and a reply under its comment; a new
-  // comment scrolls the list back to its top (owner, 2026-12-30).
-  const add = (made: StoryComment) => {
+  // comment scrolls the list back to its top (owner, 2026-12-30). Returns
+  // whether that scroll is over.
+  const add = (made: StoryComment): (() => boolean) => {
     client.setQueryData<Data>(
       storyKeys.comments(story.id),
       (data) =>
@@ -438,8 +445,16 @@ export function CommentsPanel({
     );
     const sheets = input.current?.closest(".sv-sheets");
     const top = sheets?.querySelector<HTMLElement>(".sv-gap")?.offsetHeight;
-    if (!made.parentId && sheets && top !== undefined && sheets.scrollTop > top)
+    if (
+      !made.parentId &&
+      sheets &&
+      top !== undefined &&
+      sheets.scrollTop > top
+    ) {
       sheets.scrollTo({ top, behavior: "smooth" });
+      return () => Math.abs(sheets.scrollTop - top) < 1;
+    }
+    return () => true;
   };
   const like = (c: StoryComment) => {
     const on = !liked.includes(c.id);

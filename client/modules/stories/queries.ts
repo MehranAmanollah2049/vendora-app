@@ -357,12 +357,42 @@ export function useRefreshStories() {
   return () => client.invalidateQueries({ queryKey: storyKeys.all });
 }
 
+/** `data` with one more comment on story `id`, wherever the story sits
+ * (a row of rings, a ring, highlights); untouched parts keep their identity,
+ * so nothing else re-renders. */
+function withOneMore(data: unknown, id: string): unknown {
+  if (Array.isArray(data)) {
+    const next = data.map((x) => withOneMore(x, id));
+    return next.some((x, i) => x !== data[i]) ? next : data;
+  }
+  if (!data || typeof data !== "object") return data;
+  const o = data as { id?: unknown; commentCount?: unknown; stories?: unknown };
+  if (o.id === id && typeof o.commentCount === "number") {
+    return { ...o, commentCount: o.commentCount + 1 };
+  }
+  if (!Array.isArray(o.stories)) return data;
+  const stories = withOneMore(o.stories, id);
+  return stories === o.stories ? data : { ...o, stories };
+}
+
 export function usePostComment(id: string) {
-  const refresh = useRefreshStories();
+  const client = useQueryClient();
   return useMutation({
     mutationFn: (comment: { body: string; parentId?: string }) =>
       api.post<StoryComment>(`/stories/${id}/comments`, comment),
-    onSuccess: () => void refresh(),
+    // The sheet puts the comment in its list itself; here only its count
+    // goes up, in place. Refetching every story query instead landed while
+    // the new row slid open and the keyboard went down, and moved things:
+    // the jump that came "sometimes" (owner, 2026-12-30).
+    onSuccess: () =>
+      client.setQueriesData(
+        {
+          queryKey: storyKeys.all,
+          predicate: ({ queryKey }) =>
+            queryKey[1] !== "comments" && queryKey[1] !== "viewers",
+        },
+        (data: unknown) => withOneMore(data, id),
+      ),
   });
 }
 
