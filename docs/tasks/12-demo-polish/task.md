@@ -42,3 +42,16 @@ Top categories, in this order:
 - [x] `seed`: One photo per color, nothing more (owner, 2026-12-25): the 310 second views are gone (some showed another colorway, the Stanley Quencher's a mint one under green); a product needs 1–30 photos.
 
 **Done when:** `pnpm db:seed:demo` runs twice with identical results; home, category lists, search and product pages show only the new catalog, with no missing or badly cut photo and each color showing its own; both apps' checks pass.
+
+---
+
+## Task 12C: US units in English
+
+Branch `feat/12c-us-units` · PR `Show spec amounts in US units on English pages`
+
+Owner request, 2026-12-30 (ideas 59 and 60). The calendar part needs nothing new: fa already shows Solar Hijri dates and ar/ckb Gregorian, all with Persian digits (§13.3).
+
+- [x] **12C.1** `client`: English converts stored metric amounts to US units (kg → lb, ml → fl oz, m → ft), with no toggle, on the spec tiles, spec table, compare, filter ranges, chips and option labels; typed filter values go back to stored units in the URL (§13.3).
+- [x] **12C.2** `docs`: PRD §13.3.
+
+**Done when:** an English product page, compare page and product list show lb, fl oz and ft, and filtering by weight in lb finds the right products; fa/ar/ckb still show metric amounts.

@@ -41,7 +41,7 @@ Every task lists:
 | 09  | [Seller panel](09-seller-panel/task.md)              | 9A–9J   | Done                      |
 | 10  | [Admin panel](10-admin-panel/task.md)                | 10A–10P | Done                      |
 | 11  | [Auto-process](11-auto-process/task.md)              | 11A–11C | Done (one PR)             |
-| 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A     | Done                      |
+| 12  | [Demo data and polish](12-demo-polish/task.md)       | 12A–12C | Done                      |
 | 13  | [Deploy](13-deploy/task.md)                          | 13A–13D | In progress (13C.2, 13D)  |
 | 14  | [Stories](14-stories/task.md)                        | 14A–14E | In progress (14A.5b, ops) |
 
