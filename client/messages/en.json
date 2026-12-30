@@ -4017,7 +4017,7 @@
     "liked": "Liked",
     "moreViewers": "Loading more viewers…",
     "addToHighlight": "Add to highlight",
-    "highlightNote": "Highlights stay on your store page after 24 hours.",
+    "highlightNote": "Highlights stay on your store page.",
     "newHighlight": "New highlight",
     "add": "Add",
     "done": "Done",
@@ -4053,7 +4053,8 @@
       "title": "New stories",
       "drop": "Drop photos or videos here",
       "pick": "Pick photos or videos",
-      "rules": "Up to 10 at once. Photos JPEG, PNG or WebP up to 5 MB; videos MP4 or MOV up to 30 seconds and 50 MB.",
+      "rules": "Up to 10 at once. Photos JPEG, PNG or WebP up to 50 MB; videos MP4 or MOV up to 30 seconds and 50 MB.",
+      "fit": "Best fit: portrait 9:16, like 1080 × 1920.",
       "choose": "Choose files",
       "files": "Files",
       "addMore": "Add more",
@@ -4068,7 +4069,7 @@
       "retry": "Try again",
       "problem": {
         "type": "Use a JPEG, PNG or WebP photo, or an MP4 or MOV video.",
-        "photoSize": "Photos can be up to 5 MB.",
+        "photoSize": "Photos can be up to 50 MB.",
         "videoSize": "Videos can be up to 50 MB.",
         "length": "Videos can be up to 30 seconds."
       },
@@ -4083,6 +4084,7 @@
       "fileFailed": "{name}, not uploaded",
       "remove": "Remove {name}"
     },
-    "coverImage": "Cover image"
+    "coverImage": "Cover image",
+    "storyGone": "This story is no longer available"
   }
 }

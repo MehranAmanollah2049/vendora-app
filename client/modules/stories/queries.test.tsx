@@ -5,12 +5,19 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { storyKeys } from "./keys";
-import { useStoreHighlights } from "./queries";
+import { ApiError } from "~/lib/api-client";
+
+import { storyGone, useStoreHighlights } from "./queries";
 
 const get = vi.fn();
 let session: string | undefined;
 vi.mock("~/lib/api-client", () => ({
   api: { get: (...args: unknown[]) => get(...args) },
+  ApiError: class extends Error {
+    constructor(readonly status: number) {
+      super();
+    }
+  },
   readCookie: () => session,
 }));
 
@@ -83,5 +90,23 @@ describe("own stories", () => {
     renderHook(() => useOwnStories(), { wrapper: wrap(new QueryClient()) });
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(get.mock.calls.map((c) => c[0])).not.toContain("/seller/stories");
+  });
+});
+
+describe("storyGone", () => {
+  it("tells the viewers when a story's request finds it gone", () => {
+    const heard = vi.fn();
+    window.addEventListener("vendora:story-gone", heard);
+    const gone = new (ApiError as unknown as new (status: number) => Error)(
+      404,
+    );
+    const other = new (ApiError as unknown as new (status: number) => Error)(
+      500,
+    );
+    expect(storyGone(other)).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
+    expect(storyGone(gone)).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener("vendora:story-gone", heard);
   });
 });

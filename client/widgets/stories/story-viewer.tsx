@@ -21,6 +21,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -48,7 +49,9 @@ import {
   recordShopClick,
   useMarkSeen,
   useMyStories,
+  useOwnHighlights,
   useOwnStories,
+  usePrefetchComments,
   useRefreshStories,
   useStoryComments,
   useStoryLike,
@@ -65,6 +68,7 @@ import {
   CommentsPanel,
   HighlightPanel,
   ShopPanel,
+  StorySheet,
   ViewersPanel,
   type Panel,
 } from "./story-sheets";
@@ -73,8 +77,9 @@ import { useAgo } from "./use-ago";
 const TURN_MS = 460;
 const PHOTO_MS = 7000;
 const HOLD_MS = 220;
-/** Sound stays as the person left it for the visit (PRD §4.26). */
-let soundOn = false;
+/** Sound is on at first (owner, 2026-12-30), then stays as the person left it
+ * for the visit (PRD §4.26). */
+let soundOn = true;
 
 type Cube = {
   to: number;
@@ -150,7 +155,9 @@ export function StoryViewer({
   const [panel, setPanel] = useState<Panel | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  // "swap": opened from the ⋯ sheet, over its dim.
+  const [confirm, setConfirm] = useState<boolean | "swap">(false);
+  const [handoff, setHandoff] = useState(false);
   const [chip, setChip] = useState("");
 
   const ringIdx = Math.min(at.ring, list.length - 1);
@@ -158,6 +165,10 @@ export function StoryViewer({
   const idx = ring ? Math.min(at.idx, ring.stories.length - 1) : 0;
   const story = ring?.stories[idx];
   const mine = !!own && !!ring && own.store.slug === ring.store.slug;
+  // Loaded while the seller watches their own story, so "Add to highlight"
+  // opens straight into the list.
+  useOwnHighlights(mine);
+  const prefetchComments = usePrefetchComments();
   const counts: OwnStory | undefined = mine
     ? own.stories.find((x) => x.id === story?.id)
     : undefined;
@@ -167,6 +178,28 @@ export function StoryViewer({
   useStoryComments(story?.id ?? "", !!story);
 
   const root = useRef<HTMLDivElement>(null);
+  // A phone keyboard covers the screen's bottom (iOS, and Android since
+  // Chrome 108, without resizing the page; some browsers resize it): the
+  // viewer keeps to the part still seen, so a sheet's input sits right on
+  // the keyboard on every device.
+  const shown = !!ring && !!story;
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = root.current;
+    if (!phone || !vv || !el) return;
+    const fit = () => {
+      el.style.top = `${vv.offsetTop}px`;
+      el.style.height = `${vv.height}px`;
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      el.style.top = el.style.height = "";
+    };
+  }, [phone, shown]);
   const bar = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef(0);
@@ -226,35 +259,44 @@ export function StoryViewer({
     else turn(dir);
   };
 
-  // Seen, and the URL follows the store.
-  useEffect(() => {
-    if (story) markSeen(story.id);
-  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // While one plays, the next one loads (as Instagram).
-  useEffect(() => {
-    if (!ring) return;
+  // Once per story: seen, its comments fetched, and the next one loaded
+  // while it plays (as Instagram). Effect events, not disabled lint rules,
+  // which would keep the React Compiler off this whole viewer.
+  const storyId = story?.id;
+  const onStory = useEffectEvent(() => {
+    if (!ring || !story) return;
+    markSeen(story.id);
+    prefetchComments(story);
     const after = list[ringIdx + 1];
     void preloadStory(
       ring.stories[idx + 1] ??
         (after && after.stories[startOf(ringIdx + 1, 1)]),
     );
-  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
   useEffect(() => {
+    onStory();
+  }, [storyId]);
+  // The URL follows the store; its last story deleted, nothing is left.
+  const slug = ring?.store.slug;
+  const onRing = useEffectEvent(() => {
     if (ring) onStoreChange?.(ring);
-  }, [ring?.store.slug]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Its last story deleted: nothing left to show.
+    else onClose();
+  });
   useEffect(() => {
-    if (!ring) onClose();
-  }, [ring]); // eslint-disable-line react-hooks/exhaustive-deps
+    onRing();
+  }, [slug]);
 
-  // The page under it stays still, and focus comes to it.
+  // The page under it stays still (its countdowns too: `useNow`), and focus
+  // comes to it.
   useLayoutEffect(() => {
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
+    html.dataset.covered = "";
     root.current?.focus({ preventScroll: true });
     return () => {
       html.style.overflow = before;
+      delete html.dataset.covered;
     };
   }, []);
 
@@ -264,7 +306,8 @@ export function StoryViewer({
     const length =
       story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
     let last = performance.now();
-    let raf = requestAnimationFrame(function tick(now) {
+    let raf = 0;
+    const tick = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
       progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
@@ -276,7 +319,8 @@ export function StoryViewer({
         return;
       }
       raf = requestAnimationFrame(tick);
-    });
+    };
+    raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }); // Every render: the progress lives in a ref, so a restart loses nothing.
 
@@ -285,8 +329,17 @@ export function StoryViewer({
     const v = video.current;
     if (!v) return;
     v.playbackRate = hold === "fast" ? 2 : 1;
-    if (playing) void v.play().catch(() => undefined);
-    else v.pause();
+    if (playing) {
+      v.play().catch((error: unknown) => {
+        // Videos start with sound (owner, 2026-12-30); a browser that won't
+        // play sound yet plays them muted, with the sound button off.
+        if (v.muted || (error as Error).name !== "NotAllowedError") return;
+        soundOn = false;
+        setMuted(true);
+        v.muted = true;
+        void v.play().catch(() => undefined);
+      });
+    } else v.pause();
   }, [playing, hold, story?.id]);
   useEffect(() => {
     if (video.current) video.current.currentTime = 0;
@@ -294,8 +347,22 @@ export function StoryViewer({
 
   if (!ring || !story) return null;
 
+  // From the ⋯ sheet to the next one: it slides away without its dim while
+  // the next rises over the same dim, so nothing flashes (owner, 2026-12-30).
+  const handOver = (next: () => void) => {
+    setHandoff(true);
+    next();
+    setTimeout(
+      () => {
+        setMenu(false);
+        setHandoff(false);
+      },
+      reduce ? 0 : 220,
+    );
+  };
+  // Reads no state, so the footer and swipes that call it stay cached by the
+  // React Compiler while sheets come and go (owner: best performance).
   const openPanel = (name: Panel) => {
-    setMenu(false);
     setLeaving(false);
     setPanel(name);
   };
@@ -733,17 +800,11 @@ export function StoryViewer({
                         onClick={() => openPanel("viewers")}
                       >
                         <Icon icon={ViewIcon} size={18} />
-                        <AnimatedNumber
-                          value={counts?.viewCount ?? 0}
-                          options={compact(counts?.viewCount ?? 0, 1000)}
-                        />
+                        <Count value={counts?.viewCount ?? 0} />
                       </button>
                       <span className="sv-stat" data-static>
                         <Icon icon={HeartIcon} size={18} />
-                        <AnimatedNumber
-                          value={counts?.likeCount ?? 0}
-                          options={compact(counts?.likeCount ?? 0, 1000)}
-                        />
+                        <Count value={counts?.likeCount ?? 0} />
                         <span className="sr-only">{t("likes")}</span>
                       </span>
                       <button
@@ -755,18 +816,12 @@ export function StoryViewer({
                         onClick={() => openPanel("comments")}
                       >
                         <Icon icon={BubbleChatIcon} size={18} />
-                        <AnimatedNumber
-                          value={story.commentCount}
-                          options={compact(story.commentCount, 1000)}
-                        />
+                        <Count value={story.commentCount} />
                       </button>
                       {products.length > 0 && (
                         <span className="sv-stat" data-static>
                           <Icon icon={ShoppingBag01Icon} size={18} />
-                          <AnimatedNumber
-                            value={counts?.clickCount ?? 0}
-                            options={compact(counts?.clickCount ?? 0, 1000)}
-                          />
+                          <Count value={counts?.clickCount ?? 0} />
                           <span className="sr-only">{t("shopTaps")}</span>
                         </span>
                       )}
@@ -811,10 +866,7 @@ export function StoryViewer({
                         <Icon icon={BubbleChatIcon} size={24} />
                         {/* 0 too, so the count never pops in (owner). */}
                         <small>
-                          <AnimatedNumber
-                            value={story.commentCount}
-                            options={compact(story.commentCount, 1000)}
-                          />
+                          <Count value={story.commentCount} />
                         </small>
                       </button>
                       <button
@@ -836,24 +888,20 @@ export function StoryViewer({
             </div>
           </div>
           {menu && (
-            <>
-              <div
-                className="sv-backdrop"
-                data-out={leaving || undefined}
-                style={phone ? undefined : { background: "transparent" }}
-                onClick={closePanel}
-              />
-              <div
-                className="sv-menu"
-                data-out={leaving || undefined}
-                role="menu"
-                aria-label={t("options")}
-              >
+            // The comments' sheet, sized to its rows (owner, 2026-12-30).
+            <StorySheet
+              title={t("options")}
+              fit
+              under={handoff}
+              leaving={leaving || handoff}
+              onClose={closePanel}
+            >
+              <div role="menu" aria-label={t("options")} className="sv-actions">
                 <button
                   type="button"
                   role="menuitem"
                   className="sv-mi"
-                  onClick={() => openPanel("highlight")}
+                  onClick={() => handOver(() => openPanel("highlight"))}
                 >
                   <Icon icon={BookmarkAdd01Icon} />
                   {t("addToHighlight")}
@@ -863,31 +911,19 @@ export function StoryViewer({
                   role="menuitem"
                   className="sv-mi"
                   data-danger
-                  onClick={() => {
-                    setMenu(false);
-                    setConfirm(true);
-                  }}
+                  onClick={() => handOver(() => setConfirm("swap"))}
                 >
                   <Icon icon={Delete02Icon} />
                   {t("delete")}
                 </button>
-                {phone && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="sv-mi justify-center"
-                    onClick={closePanel}
-                  >
-                    {t("cancel")}
-                  </button>
-                )}
               </div>
-            </>
+            </StorySheet>
           )}
           {confirm && (
             <>
               <div
                 className="sv-backdrop z-7"
+                data-swap={confirm === "swap" || undefined}
                 data-out={leaving || undefined}
                 onClick={closePanel}
               />
@@ -927,7 +963,6 @@ export function StoryViewer({
           {panel === "comments" && (
             <CommentsPanel
               story={story}
-              mine={mine}
               leaving={leaving}
               onClose={closePanel}
             />
@@ -946,6 +981,8 @@ export function StoryViewer({
           {panel === "highlight" && (
             <HighlightPanel
               story={story}
+              platform={ring.store.isPlatform}
+              swap={handoff}
               leaving={leaving}
               onClose={closePanel}
             />
@@ -991,4 +1028,11 @@ function Bars({
       ))}
     </div>
   );
+}
+
+/** A count under the story. Only the number goes in, so a viewer render that
+ * leaves it alone (a sheet opening) skips its rolling digits and the layout
+ * reads they make (owner: best performance). */
+function Count({ value }: { value: number }) {
+  return <AnimatedNumber value={value} options={compact(value, 1000)} />;
 }

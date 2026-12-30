@@ -84,6 +84,10 @@
 }
 .sv[data-phone] {
   background: rgb(0 0 0 / var(--a));
+  /* With the keyboard up, iOS scrolls the page under this fixed box and its
+     see-through keyboard shows it below a sheet: one screen of the sheet's
+     white right below the box (owner, 2026-12-30). Off screen otherwise. */
+  box-shadow: 0 100vh 0 0 var(--background);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;
@@ -572,13 +576,30 @@
   padding: 56px 8cqw 132px;
   text-align: center;
 }
+/* Photos and videos of any shape show whole (owner, 2026-12-30). */
 .sv-media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   pointer-events: none;
+}
+/* The photo again, tiny and stretched (so soft), darker over the dark
+   backdrop, filling the space around it. No CSS filter in the viewer. */
+.sv-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* The new-story previews aren't in the 3D turn: a real blur is fine. */
+.sv-fill[data-blur] {
+  filter: blur(24px);
+  transform: scale(1.1);
 }
 .sv-photo {
   position: relative;
@@ -676,10 +697,21 @@
   inset: 0;
   z-index: 6;
   background: rgb(0 0 0 / 0.45);
-  animation: sv-in 0.25s ease both;
+  animation: sv-dim-in 0.25s ease both;
 }
 .sv-backdrop[data-out] {
-  animation: sv-out 0.22s ease both;
+  animation: sv-dim-out 0.22s ease both;
+}
+/* Only the dim fades, never the sheet on it (owner, 2026-12-30). */
+@keyframes sv-dim-in {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes sv-dim-out {
+  to {
+    background-color: transparent;
+  }
 }
 .sv-sheets {
   position: absolute;
@@ -693,7 +725,7 @@
   user-select: text;
   -webkit-user-select: text;
   touch-action: pan-y;
-  animation: sv-in 0.25s ease both;
+  animation: sv-dim-in 0.25s ease both;
 }
 .sv-sheets::-webkit-scrollbar {
   display: none;
@@ -702,7 +734,7 @@
   border-radius: 0;
 }
 .sv-sheets[data-out] {
-  animation: sv-out 0.22s ease both;
+  animation: sv-dim-out 0.22s ease both;
 }
 .sv-gap {
   height: 42%;
@@ -798,54 +830,35 @@
   padding: 10px 12px calc(20px + env(safe-area-inset-bottom));
 }
 
-/* The owner's ⋯ menu: a dropdown on desktop, a sheet on phones. */
-.sv-menu {
-  position: absolute;
-  top: 60px;
-  inset-inline-end: 8px;
-  z-index: 6;
-  width: 240px;
-  padding: 6px;
-  box-sizing: border-box;
-  background: var(--background);
-  color: var(--foreground);
-  border-radius: 14px;
-  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.45);
+/* A ⋯ menu in the comments' sheet, sized to its rows (owner, 2026-12-30). */
+.sv-sheets[data-fit] {
   display: flex;
   flex-direction: column;
-  transform-origin: top right;
-  animation: sv-menu 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-[dir="rtl"] .sv-menu {
-  transform-origin: top left;
+.sv-sheets[data-fit] .sv-gap {
+  flex: 1;
+  height: auto;
 }
-@keyframes sv-menu {
-  from {
-    opacity: 0;
-    scale: 0.94;
-  }
+.sv-sheets[data-fit] .sv-sheet {
+  min-height: 0;
 }
-.sv-menu[data-out] {
-  animation: sv-menu-out 0.18s ease both;
+/* Handing over: the ⋯ sheet slides away without its dim, and the next sheet
+   or confirm (data-swap, kept from its first render) comes over the same
+   dim, with no fade. */
+.sv-sheets[data-under] {
+  background: transparent;
+  animation: none;
 }
-@keyframes sv-menu-out {
-  to {
-    opacity: 0;
-    scale: 0.94;
-  }
+.sv-sheets[data-swap]:not([data-out]),
+.sv-backdrop[data-swap]:not([data-out]) {
+  animation: none;
 }
-.sv[data-phone] .sv-menu[data-out] {
-  animation: sv-down 0.22s cubic-bezier(0.4, 0, 1, 1) both;
-}
-.sv[data-phone] .sv-menu {
-  top: auto;
-  inset-inline: 0;
-  bottom: 0;
-  width: auto;
-  z-index: 7;
-  padding: 8px 8px calc(24px + env(safe-area-inset-bottom));
-  border-radius: 20px 20px 0 0;
-  animation: sv-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+.sv-actions {
+  display: flex;
+  flex-direction: column;
+  /* The rows' own 12px: their icons line up with the title. */
+  margin-inline: -12px;
+  padding: 4px 0 calc(16px + env(safe-area-inset-bottom));
 }
 .sv-mi {
   display: flex;

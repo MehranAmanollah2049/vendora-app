@@ -77,7 +77,16 @@ export type Highlight = {
 };
 
 /** The seller's own, empty ones too. */
-export type OwnHighlight = { id: string; title: string; storyIds: string[] };
+export type OwnHighlight = {
+  id: string;
+  title: string;
+  storyIds: string[];
+  /** The picked cover story, if it still shows. */
+  coverId: string | null;
+  coverImage: string | null;
+  /** The story its store page circle shows; `null` when it has none. */
+  cover: Story | null;
+};
 
 export type NewStory = {
   media: string;

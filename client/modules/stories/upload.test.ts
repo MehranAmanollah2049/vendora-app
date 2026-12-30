@@ -11,8 +11,7 @@ const file = (type: string, size: number) => {
 it("checks a story file's type and size before it uploads", () => {
   expect(problemOf(file("image/png", MAX_PHOTO_BYTES))).toBeNull();
   expect(problemOf(file("image/webp", MAX_PHOTO_BYTES + 1))).toBe("photoSize");
-  // A video may be bigger than a photo.
-  expect(problemOf(file("video/mp4", MAX_PHOTO_BYTES + 1))).toBeNull();
+  expect(problemOf(file("video/mp4", MAX_VIDEO_BYTES))).toBeNull();
   expect(problemOf(file("video/quicktime", MAX_VIDEO_BYTES + 1))).toBe(
     "videoSize",
   );
