@@ -1,9 +1,7 @@
-// Story files (14B, PRD §7.3): photos through the server, re-encoded; videos
-// straight to Vercel Blob with a token for the name the server gave them, or
-// in one request to the server with the `local` storage driver.
-import { put } from "@vercel/blob/client";
-
-import { api } from "~/lib/api-client";
+// Story files (14B, PRD §7.3): sent to the server in pieces, each one
+// confirmed, so the progress is what really arrived and a slow or flaky
+// connection only ever sends a lost piece again (owner, 2026-12-30).
+import { api, ApiError } from "~/lib/api-client";
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime"];
@@ -73,34 +71,86 @@ export async function shrinkPhoto(file: File): Promise<File> {
   return file;
 }
 
-/** Uploads one file; `onProgress` gets 0 to 1. Resolves to its URL. */
+/** Piece sizes: start small, double while pieces are quick, halve when
+ * they are slow or fail (the server takes at most 2 MB). */
+const MIN_PIECE = 64 * 1024;
+const FIRST_PIECE = 256 * 1024;
+const MAX_PIECE = 2 * 1024 * 1024;
+/** A piece that takes longer is given up and sent again, smaller. */
+const PIECE_TIMEOUT_MS = 30_000;
+/** Failures in a row before the file shows "Failed" (Retry starts over). */
+const MAX_FAILURES = 6;
+
+/** Worth sending again: no answer, a timeout, or the server busy or down;
+ * not a refusal (a bad file, no store). */
+const retryable = (error: unknown) =>
+  !(error instanceof ApiError) ||
+  error.status === 0 ||
+  error.status === 408 ||
+  error.status === 429 ||
+  error.status >= 500;
+
+/** Waits `ms`, and while the device is offline, until it is back. */
+async function pause(ms: number): Promise<void> {
+  await new Promise((done) => setTimeout(done, ms));
+  if (navigator.onLine) return;
+  await new Promise<void>((done) =>
+    window.addEventListener("online", () => done(), { once: true }),
+  );
+}
+
+/** Runs `send` again after a growing pause while it fails in a way worth
+ * retrying, `MAX_FAILURES` times at most. */
+async function withRetries<T>(
+  send: () => Promise<T>,
+  onFailure?: () => void,
+): Promise<T> {
+  for (let failures = 0; ;) {
+    try {
+      return await send();
+    } catch (error) {
+      failures++;
+      if (!retryable(error) || failures >= MAX_FAILURES) throw error;
+      onFailure?.();
+      await pause(Math.min(15_000, 1000 * 2 ** (failures - 1)));
+    }
+  }
+}
+
+/** Uploads one file; `onProgress` gets 0 to 1, the share the server has
+ * confirmed. Resolves to its URL. */
 export async function uploadStoryFile(
   file: File,
   onProgress: (progress: number) => void,
 ): Promise<string> {
-  if (PHOTO_TYPES.includes(file.type)) {
-    const { url } = await api.upload<{ url: string }>(
-      "/uploads/images?kind=story",
-      await shrinkPhoto(file),
-      onProgress,
-    );
-    return url;
+  const body = PHOTO_TYPES.includes(file.type) ? await shrinkPhoto(file) : file;
+  const { id } = await withRetries(() =>
+    api.post<{ id: string }>("/uploads/chunked", {
+      contentType: body.type,
+      size: body.size,
+    }),
+  );
+  let received = 0;
+  let piece = FIRST_PIECE;
+  while (received < body.size) {
+    const from = received;
+    const started = performance.now();
+    ({ received } = await withRetries(
+      () =>
+        api.put<{ received: number }>(
+          `/uploads/chunked/${id}?offset=${from}`,
+          body.slice(from, from + piece, "application/octet-stream"),
+          { signal: AbortSignal.timeout(PIECE_TIMEOUT_MS) },
+        ),
+      () => (piece = Math.max(MIN_PIECE, piece / 2)),
+    ));
+    onProgress(received / body.size);
+    const took = performance.now() - started;
+    if (took < 1500) piece = Math.min(MAX_PIECE, piece * 2);
+    else if (took > 5000) piece = Math.max(MIN_PIECE, piece / 2);
   }
-  const { url, pathname, clientToken } = await api.post<{
-    url: string;
-    pathname: string;
-    clientToken: string | null;
-  }>("/uploads/videos/token", { contentType: file.type, size: file.size });
-  if (clientToken) {
-    await put(pathname, file, {
-      access: "public",
-      token: clientToken,
-      contentType: file.type,
-      multipart: file.size > 8 * 1024 * 1024,
-      onUploadProgress: ({ percentage }) => onProgress(percentage / 100),
-    });
-    return url;
-  }
-  await api.upload(`/uploads/videos?key=${pathname}`, file, onProgress);
+  const { url } = await withRetries(() =>
+    api.post<{ url: string }>(`/uploads/chunked/${id}/complete`),
+  );
   return url;
 }

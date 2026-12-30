@@ -1003,3 +1003,20 @@
     transition: none !important;
   }
 }
+
+/* A story file's upload ring (new-stories-dialog.tsx): its share glides to
+   each amount the server confirms, never jumps (owner, 2026-12-30). */
+@property --up {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.sn-ring {
+  background: conic-gradient(#fff var(--up), rgb(255 255 255 / 0.3) 0);
+  transition: --up 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sn-ring {
+    transition: none;
+  }
+}
