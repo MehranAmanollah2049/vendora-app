@@ -501,10 +501,13 @@ describe("chunked uploads", () => {
   const sendAll = async (id: string, file: Buffer, size: number) => {
     const counts: number[] = [];
     for (let at = 0; at < file.length; at += size) {
-      const res = await piece(seller, id, at, file.subarray(at, at + size));
-      counts.push(
-        (res.expect(200).body as { data: { received: number } }).data.received,
-      );
+      const res = await piece(
+        seller,
+        id,
+        at,
+        file.subarray(at, at + size),
+      ).expect(200);
+      counts.push((res.body as { data: { received: number } }).data.received);
     }
     return counts;
   };
@@ -529,8 +532,13 @@ describe("chunked uploads", () => {
     // The same piece again (its answer was lost) and one ahead change
     // nothing: the answer says where the next one starts.
     for (const at of [0, size * 2]) {
-      const again = await piece(seller, id, at, png.subarray(at, at + size));
-      expect(again.expect(200).body).toEqual({ data: { received: size } });
+      const again = await piece(
+        seller,
+        id,
+        at,
+        png.subarray(at, at + size),
+      ).expect(200);
+      expect(again.body).toEqual({ data: { received: size } });
     }
     // Past the end of the file.
     await piece(seller, id, png.length - 1, Buffer.alloc(2)).expect(422);

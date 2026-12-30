@@ -260,7 +260,7 @@ export function NewStoriesDialog({
           <div
             role="list"
             aria-label={t("files")}
-            className="flex shrink-0 items-center gap-2.5 overflow-x-auto border-t px-4 py-3 [scrollbar-width:none] md:px-5"
+            className="flex shrink-0 [scrollbar-width:none] items-center gap-2.5 overflow-x-auto border-t px-4 py-3 md:px-5"
           >
             {items.map((x, i) => (
               <Thumb
