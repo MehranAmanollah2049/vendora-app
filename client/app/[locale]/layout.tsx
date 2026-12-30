@@ -19,6 +19,7 @@ import {
 } from "~/modules/auth/components/session-script";
 import { LiveNotifications } from "~/modules/notifications/components/live-notifications";
 import { VerifyProvider } from "~/modules/auth/components/verify-dialog";
+import { StoriesOnSignIn } from "~/modules/stories/components/stories-on-sign-in";
 import { QueryProvider } from "~/providers/query-provider";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -86,6 +87,7 @@ export default async function LocaleLayout({
               <TooltipProvider>
                 {children}
                 <LiveNotifications />
+                <StoriesOnSignIn />
                 <DemoReset />
                 <VerifyProvider />
                 <Toaster dir={dir} closeLabel={t("close")} />
