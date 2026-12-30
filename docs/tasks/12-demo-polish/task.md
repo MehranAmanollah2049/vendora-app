@@ -69,6 +69,7 @@ Owner request, 2026-12-30: replaces "names only, no logos" (§12.1, §12.13, §1
 - [x] **12D.3** `client`: The home "Featured brands" row shows the logos (the name without one); the brand page header, Top brands cards and A–Z rows show a 2:1 logo tile (`BrandLogo`), with skeletons to match.
 - [x] **12D.4** `docs`: PRD §7, §12.1, §12.13, §18.3.
 - [x] **12D.6** `seed` `client`: Each logo file as wide as its logo, so the home row spaces them evenly (each as wide as its logo, one gap), and tiles 1.6:1 with the logo fitted inside, the admin list included (owner, 2026-12-30). New file names (`brand-logo-<slug>`), since storage and browsers keep a file under its name.
+- [x] **12D.7** `server` `client`: Owner, 2026-12-30: brand logos on the brands index and brand page lose their frame and padding, sit in a 1.35:1 slot as tall as the text beside them; Top brands cards show the brand's best-selling product photo per type instead of icons (`categories[].image` on `GET /brands`); the phone home row shows 3.5 logos a screen so it reads as a slider.
 - [ ] **12D.5** `ops`: Production: upload the 22 logos and set each brand's `logo` in place (prod seed note), after the merge with the owner's go. Done for the first files on 2026-12-30; again for `brand-logo-<slug>` after 12D.6, deleting the old `brand-<slug>` files.
 
 **Done when:** the home row, the brands index and every brand page show the brand's logo on desktop and phone, in English and Persian; a brand without a logo still shows its name or initials.
