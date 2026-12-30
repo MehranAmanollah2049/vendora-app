@@ -85,12 +85,12 @@
 .sv[data-phone] {
   background: rgb(0 0 0 / var(--a));
 }
-/* Keyboard up (set by the viewer from visualViewport): the box keeps to the
-   visible part of the screen, and Safari's see-through keyboard, address and
-   AutoFill bars would show the page around it. White on every side, however
-   far Safari scrolls the page (owner, 2026-12-30). */
+/* Keyboard up (data-kb, set by the viewer from visualViewport): the box still
+   covers the whole screen, white, so Safari's clear keyboard, address and
+   AutoFill bars show white and never the page (owner, 2026-12-30); its
+   content keeps to the part still seen (.sv-main below). */
 .sv[data-phone][data-kb] {
-  box-shadow: 0 0 0 100vmax var(--background);
+  background: var(--background);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;
@@ -211,7 +211,8 @@
 }
 .sv[data-phone] .sv-main {
   position: absolute;
-  inset: 0;
+  inset: var(--vv-top, 0px) 0 var(--vv-bottom, 0px);
+  height: auto;
   display: block;
 }
 .sv[data-phone] .sv-sw {
@@ -785,7 +786,8 @@
     transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 0.2s ease;
 }
-.sv-sheet[data-drag] {
+/* Follows the finger as it drags (it must beat the phone rule above). */
+.sv .sv-sheet[data-drag] {
   transition: none;
 }
 .sv-sheets[data-out] .sv-sheet {

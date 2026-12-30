@@ -188,19 +188,68 @@ export function StoryViewer({
     const el = root.current;
     if (!phone || !vv || !el) return;
     const fit = () => {
-      el.style.top = `${vv.offsetTop}px`;
-      el.style.height = `${vv.height}px`;
-      // Keyboard up: Safari's bars over it are see-through, so the box paints
-      // white all around (data-kb in stories.css) and no page shows.
+      // The box stays on the whole screen, so no page shows anywhere, even
+      // under iOS 26's clear glass bars over the keyboard; its content keeps
+      // to the part the keyboard leaves (stories.css, .sv-main).
+      const top = vv.offsetTop;
+      el.style.setProperty("--vv-top", `${top}px`);
+      el.style.setProperty(
+        "--vv-bottom",
+        `${Math.max(0, el.clientHeight - top - vv.height)}px`,
+      );
       el.toggleAttribute("data-kb", window.innerHeight - vv.height > 120);
+    };
+    // Safari scrolls the page and pans the screen to bring a focused field
+    // above the keyboard, as the keyboard comes and as it goes, and the
+    // viewer jumps chasing it. A field lifted out of sight for the frame it
+    // focuses in gives Safari nothing to scroll to (as React Aria's
+    // usePreventScroll), so fit() only follows the keyboard's height. The
+    // viewer's text fields are all one-line textareas (story-sheets.tsx).
+    const hide = (t: HTMLElement) => {
+      t.style.transform = "translateY(-2000px)";
+      requestAnimationFrame(() => {
+        t.style.transform = "";
+      });
+    };
+    const field = (t: EventTarget | null) =>
+      t instanceof HTMLTextAreaElement ? t : null;
+    let from = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      from = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const t = field(e.target);
+      const moved = Math.abs((e.changedTouches[0]?.clientY ?? 0) - from) > 10;
+      if (!t || t === document.activeElement || moved) return;
+      e.preventDefault();
+      hide(t);
+      t.focus({ preventScroll: true });
+    };
+    const onFocus = (e: FocusEvent) => {
+      const t = field(e.target);
+      if (t) hide(t);
+    };
+    // Anything Safari still scrolls the page by goes straight back.
+    const page = window.scrollY;
+    const onScroll = () => {
+      if (window.scrollY !== page) window.scrollTo(0, page);
     };
     fit();
     vv.addEventListener("resize", fit);
     vv.addEventListener("scroll", fit);
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchend", onTouchEnd, { passive: false });
+    el.addEventListener("focusin", onFocus);
+    window.addEventListener("scroll", onScroll);
     return () => {
       vv.removeEventListener("resize", fit);
       vv.removeEventListener("scroll", fit);
-      el.style.top = el.style.height = "";
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("focusin", onFocus);
+      window.removeEventListener("scroll", onScroll);
+      el.style.removeProperty("--vv-top");
+      el.style.removeProperty("--vv-bottom");
       el.removeAttribute("data-kb");
     };
   }, [phone, shown]);
