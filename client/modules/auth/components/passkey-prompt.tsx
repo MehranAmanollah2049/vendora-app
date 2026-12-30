@@ -22,6 +22,7 @@ export function PasskeyPrompt({
   failure,
   title,
   text,
+  cancelledText,
   onStart,
 }: {
   step: CeremonyStep;
@@ -29,6 +30,8 @@ export function PasskeyPrompt({
   /** While the device asks. */
   title: string;
   text: string;
+  /** In place of the shared "cancelled" line. */
+  cancelledText?: string;
   onStart: () => void;
 }) {
   const t = useT("auth.passkey");
@@ -60,7 +63,9 @@ export function PasskeyPrompt({
       </p>
       <p className="text-muted-foreground max-w-[320px] text-[13px] leading-[1.45]">
         {step === "fail" || (step === "tap" && failure)
-          ? failureText(failure)
+          ? failure?.key === "cancelled" && cancelledText
+            ? cancelledText
+            : failureText(failure)
           : step === "tap"
             ? t("tapLine")
             : text}

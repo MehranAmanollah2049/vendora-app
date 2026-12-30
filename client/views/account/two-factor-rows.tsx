@@ -919,6 +919,8 @@ function AddPasskeyBody({
         failure={ceremony.failure}
         title={t("adding")}
         text={t("pkLine")}
+        // iOS reports a missing iCloud Keychain as a cancel.
+        cancelledText={t("pkNotSaved")}
         onStart={ceremony.start}
       />
     </ResponsiveDialogBody>

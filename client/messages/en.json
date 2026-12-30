@@ -622,6 +622,7 @@
       "passkeys": "Passkeys",
       "pkCount": "{count, plural, one {# passkey} other {# passkeys}}",
       "pkLine": "Sign in with your face or fingerprint. No password, no code.",
+      "pkNotSaved": "Your phone couldn't save a passkey. On iPhone, turn on iCloud Keychain or choose a passkey app in Settings → General → AutoFill & Passwords. Or use an authenticator app instead.",
       "add": "Add",
       "noSupport": "This device can't use passkeys",
       "manageLead": "Signing in with a password, paying, or changing your account asks for a code from your authenticator app.",
