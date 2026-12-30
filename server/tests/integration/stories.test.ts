@@ -736,8 +736,9 @@ describe("the story generator", () => {
     for (const n of perStore.values()) expect(n).toBeLessThanOrEqual(3);
     expect(batch.some((s) => s.caption)).toBe(true);
 
-    // Likes and comments from the demo buyers (the store answering some),
-    // never from a real account, counted on each story.
+    // Views, likes and comments from the demo buyers (the store answering
+    // some), never from a real account, counted on each story; only a buyer
+    // who watched likes or comments, after the view.
     const buyerIds = new Set(
       data.users
         .filter((u) => u.role === "user" && !u.storeId)
@@ -745,16 +746,33 @@ describe("the story generator", () => {
     );
     const owners = new Set(data.stores.map((s) => String(s.ownerId)));
     const ids = trusted({ $in: batch.map((s) => s._id) });
+    const views = await StoryView.find({ storyId: ids }).lean();
     const likes = await StoryLike.find({ storyId: ids }).lean();
     const said = await StoryComment.find({ storyId: ids }).lean();
     expect(likes.length).toBeGreaterThan(0);
     expect(said.length).toBeGreaterThan(0);
-    for (const l of likes) expect(buyerIds.has(String(l.userId))).toBe(true);
+    const viewAt = (storyId: Types.ObjectId, userId: Types.ObjectId) =>
+      views.find((v) => v.storyId.equals(storyId) && v.userId.equals(userId))
+        ?.at;
+    for (const v of views) expect(buyerIds.has(String(v.userId))).toBe(true);
+    for (const l of likes) {
+      expect(viewAt(l.storyId, l.userId)!.getTime()).toBeLessThanOrEqual(
+        l.createdAt.getTime(),
+      );
+    }
     for (const c of said) {
-      const who = String(c.userId);
-      expect(c.parentId ? owners.has(who) : buyerIds.has(who)).toBe(true);
+      if (c.parentId) {
+        expect(owners.has(String(c.userId))).toBe(true);
+        continue;
+      }
+      expect(viewAt(c.storyId, c.userId)!.getTime()).toBeLessThanOrEqual(
+        c.createdAt.getTime(),
+      );
     }
     for (const s of batch) {
+      expect(s.viewCount).toBe(
+        views.filter((v) => v.storyId.equals(s._id)).length,
+      );
       expect(s.likeCount).toBe(
         likes.filter((l) => l.storyId.equals(s._id)).length,
       );
