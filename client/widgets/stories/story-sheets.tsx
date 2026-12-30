@@ -51,7 +51,11 @@ import {
   useStoryComments,
   useStoryViewers,
 } from "~/modules/stories/queries";
-import type { Story, StoryComment } from "~/modules/stories/types";
+import type {
+  OwnHighlight,
+  Story,
+  StoryComment,
+} from "~/modules/stories/types";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Ripple } from "~/ui/ripple";
@@ -188,7 +192,7 @@ function Empty({
 }) {
   return (
     // From the top: the sheet runs past the visible part, so centring hides it.
-    <div className="flex flex-col items-center gap-1.5 px-2 pt-10 pb-8 text-center">
+    <div className="sv-empty flex flex-col items-center gap-1.5 px-2 pt-10 pb-8 text-center">
       <span className="bg-muted text-muted-foreground mb-1 grid size-12 place-items-center rounded-[14px]">
         <Icon icon={icon} />
       </span>
@@ -258,7 +262,7 @@ export function CommentsPanel({
     /** Took over from the ⋯ sheet: its dim is already there. */
     swap?: boolean;
   } | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const list = comments.data?.pages.flatMap((p) => p.data) ?? [];
   const total = list.reduce((n, c) => n + 1 + c.replies.length, 0);
   const refresh = () => client.invalidateQueries({ queryKey: storyKeys.all });
@@ -427,19 +431,39 @@ export function CommentsPanel({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <input
+                {/* One line, but a textarea: iPhone offers "AutoFill Contact"
+                    on text inputs whatever autoComplete says (owner). */}
+                <textarea
                   ref={input}
-                  className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
+                  rows={1}
+                  wrap="off"
+                  className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-full border border-transparent px-4 py-3 text-sm leading-5 transition-colors outline-none"
                   aria-label={placeholder}
                   placeholder={placeholder}
-                  // Not a contact field: no "AutoFill Contact" bar on iPhone.
                   autoComplete="off"
                   enterKeyHint="send"
                   maxLength={300}
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}
+                  // Typing on a phone: the sheet fills the space above the
+                  // keyboard and keeps to the essentials, as Instagram does.
+                  // Done typing, it goes back as it was; already full height,
+                  // it doesn't move at all (owner, 2026-12-30).
+                  onFocus={(e) => {
+                    const sheets = e.currentTarget.closest(".sv-sheets");
+                    if (!sheets) return;
+                    sheets.setAttribute("data-typing", "");
+                    const full =
+                      sheets.scrollTop >= sheets.clientHeight * 0.42 - 2;
+                    sheets.toggleAttribute("data-lift", !full);
+                  }}
+                  onBlur={(e) => {
+                    const sheets = e.currentTarget.closest(".sv-sheets");
+                    sheets?.removeAttribute("data-typing");
+                    sheets?.removeAttribute("data-lift");
+                  }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       send();
                     } else if (e.key === "Escape" && target) {
@@ -985,10 +1009,30 @@ export function HighlightPanel({
   const done = () => client.invalidateQueries({ queryKey: storyKeys.all });
   const fail = (e: unknown) =>
     toast.error(errorText(e), { duration: TOAST_MS.error });
-  const toggle = (id: string, on: boolean, ids: string[]) =>
-    void updateHighlight(id, {
-      storyIds: on ? [...ids, story.id] : ids.filter((x) => x !== story.id),
-    }).then(done, fail);
+  // Ticks change here at once; Done saves the ones that changed (owner,
+  // 2026-12-30). Closing otherwise leaves the highlights as they were.
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState(false);
+  const has = (h: OwnHighlight) => h.storyIds.includes(story.id);
+  const save = () => {
+    const changed = list.filter((h) => (picked[h.id] ?? has(h)) !== has(h));
+    if (!changed.length) return onClose();
+    setSaving(true);
+    void Promise.all(
+      changed.map((h) =>
+        updateHighlight(h.id, {
+          storyIds: has(h)
+            ? h.storyIds.filter((x) => x !== story.id)
+            : [...h.storyIds, story.id],
+        }),
+      ),
+    )
+      .then(() => {
+        void done();
+        onClose();
+      }, fail)
+      .finally(() => setSaving(false));
+  };
   const add = () => {
     if (!name.trim() || taken) return;
     setBusy(true);
@@ -1006,7 +1050,7 @@ export function HighlightPanel({
       leaving={leaving}
       onClose={onClose}
       footer={
-        <Button className="flex-1" onClick={onClose}>
+        <Button className="flex-1" loading={saving} onClick={save}>
           {t("done")}
         </Button>
       }
@@ -1018,7 +1062,7 @@ export function HighlightPanel({
         <Rows />
       ) : (
         list.map((h) => {
-          const on = h.storyIds.includes(story.id);
+          const on = picked[h.id] ?? has(h);
           return (
             <label
               key={h.id}
@@ -1040,24 +1084,27 @@ export function HighlightPanel({
                 type="checkbox"
                 className="accent-foreground size-5"
                 checked={on}
-                onChange={() => toggle(h.id, !on, h.storyIds)}
+                onChange={() => setPicked({ ...picked, [h.id]: !on })}
               />
             </label>
           );
         })
       )}
       <div className="flex gap-2 pt-3 pb-1">
-        <input
-          className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-lg border border-transparent px-4 text-sm transition-colors outline-none"
+        {/* A one-line textarea, like the comment field (no AutoFill bar). */}
+        <textarea
+          rows={1}
+          wrap="off"
+          className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-transparent px-4 py-3 text-sm leading-5 transition-colors outline-none"
           aria-label={t("newHighlight")}
           placeholder={t("newHighlight")}
           autoComplete="off"
           enterKeyHint="done"
           maxLength={30}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => setName(e.target.value.replace(/\n/g, " "))}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               add();
             }

@@ -190,6 +190,9 @@ export function StoryViewer({
     const fit = () => {
       el.style.top = `${vv.offsetTop}px`;
       el.style.height = `${vv.height}px`;
+      // Keyboard up: Safari's bars over it are see-through, so the box paints
+      // white all around (data-kb in stories.css) and no page shows.
+      el.toggleAttribute("data-kb", window.innerHeight - vv.height > 120);
     };
     fit();
     vv.addEventListener("resize", fit);
@@ -198,6 +201,7 @@ export function StoryViewer({
       vv.removeEventListener("resize", fit);
       vv.removeEventListener("scroll", fit);
       el.style.top = el.style.height = "";
+      el.removeAttribute("data-kb");
     };
   }, [phone, shown]);
   const bar = useRef<HTMLElement>(null);
@@ -291,12 +295,15 @@ export function StoryViewer({
   useLayoutEffect(() => {
     const html = document.documentElement;
     const before = html.style.overflow;
+    // Safari scrolls the page under it to reach a focused field: put it back.
+    const scrolled = window.scrollY;
     html.style.overflow = "hidden";
     html.dataset.covered = "";
     root.current?.focus({ preventScroll: true });
     return () => {
       html.style.overflow = before;
       delete html.dataset.covered;
+      if (window.scrollY !== scrolled) window.scrollTo(0, scrolled);
     };
   }, []);
 

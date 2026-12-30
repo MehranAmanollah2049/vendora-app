@@ -9,6 +9,7 @@ import { useT } from "~/i18n/use-t";
 import { useHome } from "~/modules/home/queries";
 import type { Home } from "~/modules/home/types";
 import { useLiveDeals } from "~/modules/products/live-deals";
+import { useMyStories, useOwnStories } from "~/modules/stories/queries";
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { BestSellers } from "~/widgets/home/best-sellers";
@@ -32,6 +33,11 @@ const SIDE = "grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-1 lg:grid-rows-2";
 /** The home page (PRD §4.21, boards `Main` and `MobileHome`). */
 export function HomeView() {
   const t = useT();
+  // The stories row waits inside Suspense, which renders after hydration:
+  // its personal lists start here, with /me, so a signed-in row opens as
+  // soon as a guest's (owner, 2026-12-30). Same queries, shared cache.
+  useMyStories();
+  useOwnStories();
   const { data, isError, isFetching, refetch } = useHome();
   useLiveDeals(data?.dealsEndAt, refetch);
   return (

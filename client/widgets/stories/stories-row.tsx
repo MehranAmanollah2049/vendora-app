@@ -77,10 +77,10 @@ export function StoriesRow({ className }: { className?: string }) {
                     : "new"
                   : "none"
             }
+            // One sequence, your story first: back from the first store
+            // comes to it (owner, 2026-12-30).
             onOpen={() =>
-              ownRing
-                ? host.open(ownRing.store.slug, [ownRing])
-                : setAdding(true)
+              ownRing ? host.open(ownRing.store.slug) : setAdding(true)
             }
             onAdd={() => setAdding(true)}
             ariaLabel={
@@ -102,7 +102,7 @@ export function StoriesRow({ className }: { className?: string }) {
           store={ring.store}
           label={ring.store.name}
           state={done ? "seen" : "new"}
-          onOpen={() => host.open(ring.store.slug, others)}
+          onOpen={() => host.open(ring.store.slug)}
           ariaLabel={t(done ? "ringLabelSeen" : "ringLabel", {
             name: ring.store.name,
             count: ring.stories.length,

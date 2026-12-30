@@ -13,7 +13,10 @@ import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
 import { FIRST_LOAD_SCRIPT } from "~/lib/progress";
 import { cn } from "~/lib/utils";
-import { SessionScript } from "~/modules/auth/components/session-script";
+import {
+  EarlyReads,
+  SessionScript,
+} from "~/modules/auth/components/session-script";
 import { LiveNotifications } from "~/modules/notifications/components/live-notifications";
 import { VerifyProvider } from "~/modules/auth/components/verify-dialog";
 import { QueryProvider } from "~/providers/query-provider";
@@ -68,6 +71,7 @@ export default async function LocaleLayout({
     >
       <head>
         <SessionScript />
+        <EarlyReads />
         <HeadScript code={FIRST_LOAD_SCRIPT} />
         <EarlyClicks />
       </head>

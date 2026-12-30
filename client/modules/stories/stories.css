@@ -84,10 +84,13 @@
 }
 .sv[data-phone] {
   background: rgb(0 0 0 / var(--a));
-  /* With the keyboard up, iOS scrolls the page under this fixed box and its
-     see-through keyboard shows it below a sheet: one screen of the sheet's
-     white right below the box (owner, 2026-12-30). Off screen otherwise. */
-  box-shadow: 0 100vh 0 0 var(--background);
+}
+/* Keyboard up (set by the viewer from visualViewport): the box keeps to the
+   visible part of the screen, and Safari's see-through keyboard, address and
+   AutoFill bars would show the page around it. White on every side, however
+   far Safari scrolls the page (owner, 2026-12-30). */
+.sv[data-phone][data-kb] {
+  box-shadow: 0 0 0 100vmax var(--background);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;
@@ -267,7 +270,7 @@
   top: calc(10px + env(safe-area-inset-top));
 }
 .sv[data-phone] .sv-head {
-  top: calc(18px + env(safe-area-inset-top));
+  top: calc(24px + env(safe-area-inset-top));
 }
 .sv-scrim {
   position: absolute;
@@ -325,7 +328,7 @@
 }
 .sv-head {
   position: absolute;
-  top: 18px;
+  top: 24px;
   inset-inline: 12px 8px;
   z-index: 3;
   display: flex;
@@ -739,6 +742,30 @@
 .sv-gap {
   height: 42%;
   cursor: pointer;
+  transition: height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* Typing a comment on a phone (owner, 2026-12-30): as on Instagram, while the
+   keyboard is up (data-kb, set by the viewer) the sheet takes the whole space
+   above it, square and without its grabber, as when scrolled up (data-lift,
+   only if it wasn't full height already), and an empty list shrinks to its
+   title (data-typing). Keyed to the keyboard, not focus: iOS can hide the
+   keyboard and keep the field focused, and the sheet must come back then. */
+.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-gap {
+  height: 0;
+}
+/* The inline radius and grabber fade follow the scroll, hence !important. */
+.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-sheet {
+  border-radius: 0 !important;
+}
+.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-grab {
+  opacity: 0 !important;
+  transition: opacity 0.2s ease;
+}
+.sv[data-phone][data-kb] .sv-sheets[data-typing] .sv-empty {
+  padding-block: 20px;
+}
+.sv[data-phone][data-kb] .sv-sheets[data-typing] .sv-empty > :not(b) {
+  display: none;
 }
 /* One sheet: header, list and footer move, drag and close together. */
 .sv-sheet {
@@ -752,6 +779,11 @@
   text-align: start;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   animation: sv-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.sv[data-phone] .sv-sheet {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.2s ease;
 }
 .sv-sheet[data-drag] {
   transition: none;
