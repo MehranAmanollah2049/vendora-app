@@ -8,7 +8,6 @@ import {
   ZapIcon,
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
-import Image from "next/image";
 import type { Ref } from "react";
 
 import type { Locale } from "~/i18n/routing";
@@ -54,7 +53,7 @@ export function StoryFace({
 }) {
   if (!story.style) {
     return (
-      <div className="sv-art" style={{ background: "#1f2023" }}>
+      <div className="sv-art" style={{ background: "#000" }}>
         {story.kind === "video" ? (
           <video
             ref={videoRef}
@@ -67,18 +66,7 @@ export function StoryFace({
           />
         ) : (
           <>
-            {/* Any shape, shown whole; the photo itself fills around it,
-                as a 16px copy the browser smooths into a blur: no CSS
-                filter, which flickers in the 3D turn (owner, 2026-12-30). */}
-            <Image
-              className="sv-fill"
-              src={story.media}
-              alt=""
-              aria-hidden
-              fill
-              sizes="16px"
-              draggable={false}
-            />
+            {/* Any shape, shown whole, on black (owner, 2026-12-30). */}
             {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed, any size */}
             <img
               className="sv-media"

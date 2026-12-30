@@ -18,6 +18,7 @@ import Image from "next/image";
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -292,10 +293,13 @@ function Rows() {
  * rail, as the product page's answers (PRD §12.4). */
 export function CommentsPanel({
   story,
+  write = false,
   leaving,
   onClose,
 }: {
   story: Story;
+  /** Opened to write one: the field takes focus (owner, 2026-12-30). */
+  write?: boolean;
   leaving: boolean;
   onClose: () => void;
 }) {
@@ -335,6 +339,10 @@ export function CommentsPanel({
     swap?: boolean;
   } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // In the same tap that opened the sheet, so phones show the keyboard.
+  useLayoutEffect(() => {
+    if (write) input.current?.focus({ preventScroll: true });
+  }, [write]);
   const list = comments.data?.pages.flatMap((p) => p.data) ?? [];
   const total = list.reduce((n, c) => n + 1 + c.replies.length, 0);
   const refresh = () => client.invalidateQueries({ queryKey: storyKeys.all });
@@ -389,8 +397,42 @@ export function CommentsPanel({
     }
     post.mutate(
       { body, parentId: target?.comment.id },
-      { onSuccess: () => aim(null), onError: failed },
+      {
+        onSuccess: (made) => {
+          add(made);
+          aim(null);
+        },
+        onError: failed,
+      },
     );
+  };
+  // In the list at once, not after the refetch (it slides open): a comment
+  // on top, as the server orders them, and a reply under its comment; a new
+  // comment scrolls the list back to its top (owner, 2026-12-30).
+  const add = (made: StoryComment) => {
+    client.setQueryData<Data>(
+      storyKeys.comments(story.id),
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page, i) => ({
+            ...page,
+            data: made.parentId
+              ? page.data.map((c) =>
+                  c.id === made.parentId
+                    ? { ...c, replies: [...c.replies, made] }
+                    : c,
+                )
+              : i === 0
+                ? [{ ...made, replies: [] }, ...page.data]
+                : page.data,
+          })),
+        },
+    );
+    const sheets = input.current?.closest(".sv-sheets");
+    const top = sheets?.querySelector<HTMLElement>(".sv-gap")?.offsetHeight;
+    if (!made.parentId && sheets && top !== undefined && sheets.scrollTop > top)
+      sheets.scrollTo({ top, behavior: "smooth" });
   };
   const like = (c: StoryComment) => {
     const on = !liked.includes(c.id);
@@ -551,6 +593,9 @@ export function CommentsPanel({
                   aria-label={t(target?.kind === "edit" ? "save" : "post")}
                   disabled={!draft.trim()}
                   loading={post.isPending || saving}
+                  // Keeps the field focused, so the keyboard stays and the
+                  // sheet doesn't move as the comment goes (owner).
+                  onPointerDown={(e) => e.preventDefault()}
                   icon={
                     <Icon
                       icon={target?.kind === "edit" ? Tick02Icon : SentIcon}
