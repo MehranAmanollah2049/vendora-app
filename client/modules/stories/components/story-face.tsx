@@ -61,7 +61,8 @@ export function StoryFace({
             src={story.media}
             muted={muted}
             playsInline
-            loop
+            // The viewer's own video ends its story; previews loop.
+            loop={!videoRef}
             preload="auto"
           />
         ) : (
