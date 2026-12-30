@@ -15,7 +15,13 @@ import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import Image from "next/image";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 
 import { AnimatedNumber } from "~/components/animated-number";
@@ -106,10 +112,80 @@ export function StorySheet({
   const [dy, setDy] = useState(0);
   const [dragging, setDragging] = useState(false);
   const start = useRef<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Where a pull on the list began (null: the list scrolls), and the finger's
+  // last spot and speed (px/ms), so a flick closes the sheet too.
+  const pulled = useRef<number | null>(null);
+  const touch = useRef({ ok: false, y: 0 });
+  const last = useRef({ y: 0, t: 0, v: 0 });
   const radius = Math.round(20 * (1 - merge) * 10) / 10;
+  const pull = (y: number, from: number) => {
+    const l = last.current;
+    const now = performance.now();
+    l.v = (y - l.y) / Math.max(1, now - l.t);
+    l.y = y;
+    l.t = now;
+    setDragging(true);
+    setDy(Math.max(0, y - from));
+  };
+  const grab = (y: number) => {
+    last.current = { y, t: performance.now(), v: 0 };
+  };
+  const release = (cancelled = false) => {
+    setDragging(false);
+    if (!cancelled && (dy > 110 || (dy > 10 && last.current.v > 0.4))) {
+      onClose();
+    } else setDy(0);
+  };
+  // As on a native sheet, pulling the list down from its top drags the sheet
+  // (owner, 2026-12-30). Native listeners: React's touchmove is passive, and
+  // the pull must stop the browser's own overscroll.
+  const onTouch = useEffectEvent((e: TouchEvent) => {
+    const el = box.current;
+    const y = e.touches[0]?.clientY ?? 0;
+    if (!el) return;
+    if (e.type === "touchstart") {
+      pulled.current = null;
+      touch.current = {
+        y,
+        // The header drags by itself and a tap above the sheet closes it.
+        ok: !(e.target as Element).closest(".sv-sheet-top, .sv-gap"),
+      };
+      return;
+    }
+    if (!touch.current.ok) return;
+    if (e.type === "touchmove") {
+      if (pulled.current === null) {
+        // Only from the top, downwards, before the browser takes the scroll.
+        if (el.scrollTop > 0 || y <= touch.current.y || !e.cancelable) return;
+        pulled.current = y;
+        grab(y);
+      }
+      if (e.cancelable) e.preventDefault();
+      pull(y, pulled.current);
+      return;
+    }
+    if (pulled.current === null) return;
+    pulled.current = null;
+    release(e.type === "touchcancel");
+  });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const on = (e: TouchEvent) => onTouch(e);
+    const kinds = ["touchstart", "touchmove", "touchend", "touchcancel"];
+    for (const k of kinds)
+      el.addEventListener(k, on as EventListener, {
+        passive: k !== "touchmove",
+      });
+    return () => {
+      for (const k of kinds) el.removeEventListener(k, on as EventListener);
+    };
+  }, []);
   return (
     <>
       <div
+        ref={box}
         className="sv-sheets"
         data-fit={fit || undefined}
         data-under={under || undefined}
@@ -138,24 +214,20 @@ export function StorySheet({
                 return;
               }
               start.current = e.clientY;
+              grab(e.clientY);
               e.currentTarget.setPointerCapture(e.pointerId);
             }}
             onPointerMove={(e) => {
-              if (start.current === null) return;
-              setDragging(true);
-              setDy(Math.max(0, e.clientY - start.current));
+              if (start.current !== null) pull(e.clientY, start.current);
             }}
             onPointerUp={() => {
               if (start.current === null) return;
               start.current = null;
-              setDragging(false);
-              if (dy > 110) onClose();
-              else setDy(0);
+              release();
             }}
             onPointerCancel={() => {
               start.current = null;
-              setDragging(false);
-              setDy(0);
+              release(true);
             }}
           >
             <span
