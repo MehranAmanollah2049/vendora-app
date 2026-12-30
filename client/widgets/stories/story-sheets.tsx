@@ -192,7 +192,7 @@ function Empty({
 }) {
   return (
     // From the top: the sheet runs past the visible part, so centring hides it.
-    <div className="flex flex-col items-center gap-1.5 px-2 pt-10 pb-8 text-center">
+    <div className="sv-empty flex flex-col items-center gap-1.5 px-2 pt-10 pb-8 text-center">
       <span className="bg-muted text-muted-foreground mb-1 grid size-12 place-items-center rounded-[14px]">
         <Icon icon={icon} />
       </span>
@@ -445,6 +445,23 @@ export function CommentsPanel({
                   maxLength={300}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}
+                  // Typing on a phone: the sheet fills the space above the
+                  // keyboard and keeps to the essentials, as Instagram does.
+                  // Done typing, it goes back as it was; already full height,
+                  // it doesn't move at all (owner, 2026-12-30).
+                  onFocus={(e) => {
+                    const sheets = e.currentTarget.closest(".sv-sheets");
+                    if (!sheets) return;
+                    sheets.setAttribute("data-typing", "");
+                    const full =
+                      sheets.scrollTop >= sheets.clientHeight * 0.42 - 2;
+                    sheets.toggleAttribute("data-lift", !full);
+                  }}
+                  onBlur={(e) => {
+                    const sheets = e.currentTarget.closest(".sv-sheets");
+                    sheets?.removeAttribute("data-typing");
+                    sheets?.removeAttribute("data-lift");
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                       e.preventDefault();
