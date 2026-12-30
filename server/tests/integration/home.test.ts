@@ -222,7 +222,11 @@ describe("GET /home", () => {
   it("names the featured brands that sell something, in order", async () => {
     const { brands } = await home("fa");
     expect(brands).toHaveLength(16);
-    expect(brands[0]).toEqual({ slug: "apple", name: "اپل" });
+    expect(brands[0]).toEqual({
+      slug: "apple",
+      name: "اپل",
+      logo: expect.stringMatching(/^\/api\/v1\/uploads\/.+\.webp$/),
+    });
 
     const apple = data.brands.find((b) => b.slug === "apple")!;
     await mongoose.connection

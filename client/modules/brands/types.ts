@@ -2,6 +2,8 @@
 export type Brand = {
   slug: string;
   name: string;
+  /** Its one-color logo on a transparent square. */
+  logo: string | null;
   /** Where it stands in the A–Z. */
   letter: string;
   productCount: number;

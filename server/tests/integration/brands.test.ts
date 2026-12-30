@@ -99,6 +99,7 @@ describe("GET /brands/:slug", () => {
       .filter((o) => o.status === "active" && own.has(String(o.productId)))
       .map((o) => String(o.storeId));
     expect(brand.storeCount).toBe(new Set(stores).size);
+    expect(brand.logo).toBe(apple.logo);
     expect(brand.departments).toEqual([
       { slug: "mobile", name: "Mobile" },
       { slug: "digital", name: "Digital" },

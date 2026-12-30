@@ -10,6 +10,7 @@ import { generateStories } from "../src/modules/stories/auto-stories.service.js"
 import { sealSecret } from "../src/lib/secret-box.js";
 import { checkDemoData } from "./check.js";
 import type { SeedContext } from "./context.js";
+import { BRANDS, brandLogo, slugOf } from "./data/brands.js";
 import { CATALOG } from "./data/catalog.js";
 import { imageNames } from "./data/products.js";
 import { SELLER_STORES, storeLogo } from "./data/stores.js";
@@ -45,6 +46,7 @@ export async function resetDemoData(admin: {
   const images = [
     ...CATALOG.flatMap(imageNames),
     ...SELLER_STORES.map((s) => storeLogo(s.slug)),
+    ...BRANDS.map(([en]) => brandLogo(slugOf(en))),
   ];
   const missing = missingImages(images);
   if (missing.length > 0) {
