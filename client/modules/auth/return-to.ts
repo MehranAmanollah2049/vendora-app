@@ -34,3 +34,10 @@ export function withReturnTo(path: string, returnTo: string): string {
     ? path
     : `${path}?returnTo=${encodeURIComponent(returnTo)}`;
 }
+
+/** Where the person is now, for a `returnTo`. Read when they tap, not from
+ * the router: a hook would re-render every button on the page whenever the
+ * URL changes, as when a story opens (owner: best performance). */
+export function here(): string {
+  return stripLocale(window.location.pathname) + window.location.search;
+}

@@ -3,7 +3,7 @@ import { useLocale } from "next-intl";
 import { toast } from "sonner";
 
 import { useHydrated } from "~/hooks/use-hydrated";
-import { useRouter } from "~/i18n/navigation";
+import { router } from "~/i18n/router";
 import { useT } from "~/i18n/use-t";
 import { api, ApiError } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
@@ -164,7 +164,6 @@ export function useCartActions() {
   const client = useQueryClient();
   const key = cartKeys.of(useLocale());
   const t = useT("cart");
-  const router = useRouter();
   const errorText = useErrorText();
 
   const { mutate, isPending, variables } = useMutation({

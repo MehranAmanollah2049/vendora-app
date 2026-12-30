@@ -6,9 +6,9 @@ import { toast } from "sonner";
 
 import { ReactionButton } from "~/components/reaction-button";
 import { useHydrated } from "~/hooks/use-hydrated";
-import { usePathname, useRouter } from "~/i18n/navigation";
+import { router } from "~/i18n/router";
 import { useT } from "~/i18n/use-t";
-import { withReturnTo } from "~/modules/auth/return-to";
+import { here, withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
@@ -33,8 +33,6 @@ export function SaveButton({
 }) {
   const t = useT("lists");
   const hydrated = useHydrated();
-  const router = useRouter();
-  const pathname = usePathname();
   const client = useQueryClient();
   const { data: lists, refetch } = useLists();
   const errorText = useErrorText();
@@ -63,7 +61,7 @@ export function SaveButton({
 
   const press = () => {
     if (!isMember()) {
-      router.push(withReturnTo("/login", pathname + window.location.search));
+      router.push(withReturnTo("/login", here()));
       return;
     }
     if (isPending) return;
