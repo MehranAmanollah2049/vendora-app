@@ -4,10 +4,11 @@
 // the batch before (a highlight keeps its stories, out of the row). "Reset
 // demo data" and `db:seed:demo` start a batch at once: the seed itself has
 // no live stories, only the older ones its highlights keep.
-import mongoose, { trusted, Types } from "mongoose";
+import mongoose, { trusted } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
 import { onJob } from "../../lib/drivers/jobs.js";
+import { oid, prng, SEED } from "../../../seed/ids.js";
 import { isDuplicateKeyError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { cardOffers } from "../catalog/product-card.service.js";
@@ -37,14 +38,15 @@ const batches = () =>
 
 /** Claims the next batch once the last is 36 hours old (an hour early is
  * fine: the 12-hourly tick may run a little early); only one caller wins. */
-async function claim(now: number): Promise<boolean> {
+async function claim(now: number): Promise<number | null> {
   const last = await batches().find().sort({ _id: -1 }).limit(1).next();
-  if (last && now - last.at.getTime() < BATCH_MS - HOUR_MS) return false;
+  if (last && now - last.at.getTime() < BATCH_MS - HOUR_MS) return null;
+  const batch = (last?._id ?? 0) + 1;
   try {
-    await batches().insertOne({ _id: (last?._id ?? 0) + 1, at: new Date(now) });
-    return true;
+    await batches().insertOne({ _id: batch, at: new Date(now) });
+    return batch;
   } catch (err) {
-    if (isDuplicateKeyError(err)) return false;
+    if (isDuplicateKeyError(err)) return null;
     throw err;
   }
 }
@@ -68,14 +70,18 @@ const shuffle = <T>(list: T[], random: () => number) =>
     .sort((a, b) => a[0] - b[0])
     .map(([, x]) => x);
 
-/** Writes one batch of stories and deletes the one before. Returns how
- * many it wrote. */
-export async function writeBatch(
-  now = Date.now(),
-  random = Math.random,
-): Promise<number> {
+/** Writes batch number `batch` and deletes the one before. Returns how
+ * many it wrote. The same batch number on the same data writes the same
+ * stories with the same ids: after a demo reset (batch 1 again) the pages
+ * and caches still holding the last batch 1 open its stories, not "no
+ * longer available" (owner, 2026-12-30). */
+export async function writeBatch(now: number, batch: number): Promise<number> {
+  const random = prng(SEED + batch);
   const stores = shuffle(
-    await Store.find({ status: "active" }).select("_id").lean(),
+    await Store.find({ status: "active" })
+      .select("_id")
+      .sort({ _id: 1 })
+      .lean(),
     random,
   );
   const docs: Pick<
@@ -103,6 +109,7 @@ export async function writeBatch(
       "images.0": trusted({ $exists: true }),
     })
       .select({ images: { $slice: 1 }, stats: 1, createdAt: 1 })
+      .sort({ _id: 1 })
       .lean();
     if (!products.length) continue;
     const chosen = shuffle(products, random).slice(
@@ -127,7 +134,7 @@ export async function writeBatch(
       );
       const captions = STYLE_CAPTIONS[style];
       docs.push({
-        _id: new Types.ObjectId(),
+        _id: oid(`story:auto:${batch}:${String(store._id)}:${i}`),
         storeId: store._id,
         kind: "image",
         media: p.images[0]!.url,
@@ -180,8 +187,9 @@ export async function writeBatch(
 /** A new batch once the last is 36 hours old, or there is none (a fresh
  * database). Returns how many stories it wrote. */
 export async function generateStories(now = Date.now()): Promise<number> {
-  if (!(await claim(now))) return 0;
-  const made = await writeBatch(now);
+  const batch = await claim(now);
+  if (batch === null) return 0;
+  const made = await writeBatch(now, batch);
   logger.info({ stories: made }, "stories generated");
   return made;
 }
