@@ -6,32 +6,32 @@ Each product has `<slug>.webp` (the cover, in its first color) and `<slug>--<col
 
 The six store logos (`store-<slug>.webp`) are not brand images: they are original marks drawn for this project's fictional seller stores, free to use.
 
-The brand logos (`brand-<slug>.webp`, owner 2026-12-30) are the brands' own logos, trimmed, recolored to one ink color (`#0F1012`) and centered on a 512×512 transparent canvas so every logo carries about the same weight:
+The brand logos (`brand-logo-<slug>.webp`, owner 2026-12-30) are the brands' own logos, trimmed, recolored to one ink color (`#0F1012`) and sized so every logo carries about the same weight, on a transparent canvas 272px tall and as wide as the logo:
 
-| File                      | Source                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `brand-apple.webp`        | Simple Icons (CC0), <https://simpleicons.org/?q=apple>                                                       |
-| `brand-samsung.webp`      | Simple Icons (CC0), <https://simpleicons.org/?q=samsung>                                                     |
-| `brand-nike.webp`         | Simple Icons (CC0), <https://simpleicons.org/?q=nike>                                                        |
-| `brand-puma.webp`         | Simple Icons (CC0), <https://simpleicons.org/?q=puma>                                                        |
-| `brand-reebok.webp`       | Simple Icons (CC0), <https://simpleicons.org/?q=reebok>                                                      |
-| `brand-xiaomi.webp`       | Simple Icons (CC0), <https://simpleicons.org/?q=xiaomi>                                                      |
-| `brand-bose.webp`         | Simple Icons (CC0), <https://simpleicons.org/?q=bose>                                                        |
-| `brand-panasonic.webp`    | Simple Icons (CC0), <https://simpleicons.org/?q=panasonic>                                                   |
-| `brand-bosch.webp`        | <https://www.bosch-home.com/marketing-app/_next/static/media/bosch.777c3df3.svg>                             |
-| `brand-philips.webp`      | The header logo of <https://www.philips.com>                                                                 |
-| `brand-simplehuman.webp`  | <https://www.simplehuman.com/cdn/shop/files/logo_group.svg> (the wordmark only)                              |
-| `brand-stanley.webp`      | The header logo of <https://www.stanley1913.com>                                                             |
-| `brand-olay.webp`         | <https://www.olay.com/cdn/shop/files/olay-logo.webp>                                                         |
-| `brand-lodge.webp`        | <https://www.lodgecastiron.com/cdn/shop/files/logo.svg>                                                      |
-| `brand-mejuri.webp`       | The header logo of <https://mejuri.com>                                                                      |
-| `brand-allbirds.webp`     | The header logo of <https://www.allbirds.com>                                                                |
-| `brand-cotopaxi.webp`     | The header logo of <https://www.cotopaxi.com>                                                                |
-| `brand-dr-bronners.webp`  | <https://www.drbronner.com/cdn/shop/files/drbronners-wordmark-blue_1.svg>                                    |
-| `brand-herbivore.webp`    | The header logo of <https://www.herbivorebotanicals.com>                                                     |
-| `brand-ricoh.webp`        | <https://www.ricoh.com/-/Media/Ricoh/Common/cmn_g_header_footer/img/logo/logo.svg> (the RICOH wordmark only) |
-| `brand-satechi.webp`      | <https://satechi.com/cdn/shop/files/logo_2.png>                                                              |
-| `brand-native-union.webp` | <https://www.nativeunion.com/cdn/shop/files/NEW_Website-Logo.png>                                            |
+| File                           | Source                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `brand-logo-apple.webp`        | Simple Icons (CC0), <https://simpleicons.org/?q=apple>                                                       |
+| `brand-logo-samsung.webp`      | Simple Icons (CC0), <https://simpleicons.org/?q=samsung>                                                     |
+| `brand-logo-nike.webp`         | Simple Icons (CC0), <https://simpleicons.org/?q=nike>                                                        |
+| `brand-logo-puma.webp`         | Simple Icons (CC0), <https://simpleicons.org/?q=puma>                                                        |
+| `brand-logo-reebok.webp`       | Simple Icons (CC0), <https://simpleicons.org/?q=reebok>                                                      |
+| `brand-logo-xiaomi.webp`       | Simple Icons (CC0), <https://simpleicons.org/?q=xiaomi>                                                      |
+| `brand-logo-bose.webp`         | Simple Icons (CC0), <https://simpleicons.org/?q=bose>                                                        |
+| `brand-logo-panasonic.webp`    | Simple Icons (CC0), <https://simpleicons.org/?q=panasonic>                                                   |
+| `brand-logo-bosch.webp`        | <https://www.bosch-home.com/marketing-app/_next/static/media/bosch.777c3df3.svg>                             |
+| `brand-logo-philips.webp`      | The header logo of <https://www.philips.com>                                                                 |
+| `brand-logo-simplehuman.webp`  | <https://www.simplehuman.com/cdn/shop/files/logo_group.svg> (the wordmark only)                              |
+| `brand-logo-stanley.webp`      | The header logo of <https://www.stanley1913.com>                                                             |
+| `brand-logo-olay.webp`         | <https://www.olay.com/cdn/shop/files/olay-logo.webp>                                                         |
+| `brand-logo-lodge.webp`        | <https://www.lodgecastiron.com/cdn/shop/files/logo.svg>                                                      |
+| `brand-logo-mejuri.webp`       | The header logo of <https://mejuri.com>                                                                      |
+| `brand-logo-allbirds.webp`     | The header logo of <https://www.allbirds.com>                                                                |
+| `brand-logo-cotopaxi.webp`     | The header logo of <https://www.cotopaxi.com>                                                                |
+| `brand-logo-dr-bronners.webp`  | <https://www.drbronner.com/cdn/shop/files/drbronners-wordmark-blue_1.svg>                                    |
+| `brand-logo-herbivore.webp`    | The header logo of <https://www.herbivorebotanicals.com>                                                     |
+| `brand-logo-ricoh.webp`        | <https://www.ricoh.com/-/Media/Ricoh/Common/cmn_g_header_footer/img/logo/logo.svg> (the RICOH wordmark only) |
+| `brand-logo-satechi.webp`      | <https://satechi.com/cdn/shop/files/logo_2.png>                                                              |
+| `brand-logo-native-union.webp` | <https://www.nativeunion.com/cdn/shop/files/NEW_Website-Logo.png>                                            |
 
 All rights stay with the brands and publishers listed. The images are used only to show real products in this non-commercial practice/portfolio project (a simulation, no sales). Remove any image on request of its owner.
 

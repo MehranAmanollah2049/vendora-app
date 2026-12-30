@@ -1,5 +1,5 @@
 // Brands (PRD §3.4, §18.3): real brands with their real logos (owner,
-// 2026-12-30; one-color ink, `seed/images/brand-<slug>.webp`). Each lists the
+// 2026-12-30; one-color ink, `seed/images/brand-logo-<slug>.webp`). Each lists the
 // categories where it appears in filters and menus; the first 16 are featured
 // on the home page (§12.1).
 import type { Types } from "mongoose";
@@ -268,8 +268,10 @@ const ABOUT: Record<string, [string, string, string, string]> = {
   ],
 };
 
-/** Seed image name of a brand's logo (`seed/images/brand-<slug>.webp`). */
-export const brandLogo = (slug: string) => `brand-${slug}`;
+/** Seed image name of a brand's logo (`seed/images/brand-logo-<slug>.webp`).
+ * A new name, not `brand-<slug>`: storage keeps a file under its name and
+ * browsers cache it for a year, so a changed logo needs a new one. */
+export const brandLogo = (slug: string) => `brand-logo-${slug}`;
 
 export const slugOf = (name: string) =>
   name
