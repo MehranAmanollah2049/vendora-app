@@ -270,7 +270,7 @@
   top: calc(10px + env(safe-area-inset-top));
 }
 .sv[data-phone] .sv-head {
-  top: calc(18px + env(safe-area-inset-top));
+  top: calc(24px + env(safe-area-inset-top));
 }
 .sv-scrim {
   position: absolute;
@@ -328,7 +328,7 @@
 }
 .sv-head {
   position: absolute;
-  top: 18px;
+  top: 24px;
   inset-inline: 12px 8px;
   z-index: 3;
   display: flex;
