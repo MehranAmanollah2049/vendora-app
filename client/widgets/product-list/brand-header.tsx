@@ -12,7 +12,6 @@ import { CountChip } from "~/components/count-chip";
 import { Fact, FACT, FACTS } from "~/components/fact";
 import { ShareButton } from "~/components/share-button";
 import { useT } from "~/i18n/use-t";
-import { BrandLogo } from "~/modules/brands/components/brand-logo";
 import type { BrandDetail } from "~/modules/brands/types";
 import { Skeleton } from "~/ui/skeleton";
 
@@ -40,13 +39,7 @@ export function BrandHeader({
   const { name, description, rating, categories } = brand;
   return (
     <section aria-label={name} className={FRAME}>
-      <div className="flex items-center gap-3 md:items-start md:gap-6">
-        <span className="md:hidden">
-          <BrandLogo brand={brand} size={56} />
-        </span>
-        <span className="max-md:hidden">
-          <BrandLogo brand={brand} size={88} />
-        </span>
+      <div className="flex items-end gap-3 md:items-start md:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <h1 className="text-[40px] leading-[.95] font-extrabold wrap-break-word md:text-[56px] ltr:tracking-[-0.045em] rtl:leading-[1.15]">
             {name}
@@ -153,14 +146,10 @@ const About = ({
 export function BrandHeaderSkeleton() {
   return (
     <div aria-hidden className={FRAME}>
-      <div className="flex items-center gap-3 md:items-start md:gap-6">
-        <Skeleton className="h-14 w-[90px] shrink-0 rounded-[16px] md:h-[88px] md:w-[141px] md:rounded-[25px]" />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <Skeleton className="h-[38px] w-40 md:h-[53px] md:w-60" />
-          <Skeleton className="h-[22px] w-full max-w-[480px] max-md:hidden" />
-        </div>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-[38px] w-40 md:h-[53px] md:w-60" />
+        <Skeleton className="h-[22px] w-full max-w-[480px]" />
       </div>
-      <Skeleton className="h-[22px] w-full max-w-[480px] md:hidden" />
       <div className={TILES}>
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className={`${FACT} h-[98px] md:h-[107px]`} />

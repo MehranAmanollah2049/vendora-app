@@ -18,8 +18,9 @@ export function BrandStrip({ brands }: { brands: FeaturedBrand[] }) {
       className="max-md:gap-1"
       // Room for the hover lift and the focus ring.
       viewportClassName="md:-my-1 md:py-1"
-      // Each as wide as its logo, the same space between them.
-      trackClassName="gap-8 md:gap-14"
+      // Each as wide as its logo, one gap between them; from the page edge
+      // like the other rows.
+      trackClassName="gap-10 md:gap-14"
       slides={brands.map(({ slug, name, logo }) => (
         <li key={slug} className="shrink-0 snap-start">
           <Link

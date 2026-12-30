@@ -44,7 +44,7 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
     brandId: trusted({ $in: brands.map((b) => b._id) }),
     status: "approved",
   })
-    .select("brandId categoryId stats")
+    .select({ brandId: 1, categoryId: 1, stats: 1, images: { $slice: 1 } })
     .lean();
   const ids = products.map((p) => p._id);
   const [offers, cards] = await Promise.all([
@@ -95,6 +95,15 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
       letter: letterOf(name),
       productCount: own.length,
       storeCount: new Set(own.flatMap((p) => p.stores)).size,
+      // Ordered as the list's "Best selling" sort.
+      topImages: own
+        .toSorted(
+          (a, b) =>
+            b.stats.salesCount - a.stats.salesCount ||
+            String(a._id).localeCompare(String(b._id)),
+        )
+        .flatMap((p) => p.images[0]?.url ?? [])
+        .slice(0, 3),
       hasDeals: own.some((p) => p.onSale),
       departments: shelves((p) => topOf(String(p.categoryId))).map(
         ({ category: c }) => ({

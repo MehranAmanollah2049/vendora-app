@@ -8,6 +8,8 @@ export type Brand = {
   letter: string;
   productCount: number;
   storeCount: number;
+  /** Photos of its 3 best-selling products, the most sold first. */
+  topImages: string[];
   hasDeals: boolean;
   /** The main categories it sells in, the best selling first. */
   departments: { slug: string; name: string }[];
