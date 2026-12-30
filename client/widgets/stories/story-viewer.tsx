@@ -187,13 +187,7 @@ export function StoryViewer({
     const vv = window.visualViewport;
     const el = root.current;
     if (!phone || !vv || !el) return;
-    let last = vv.height;
     const fit = () => {
-      // The keyboard went down (iOS leaves the field focused): blur it, so
-      // the comments sheet lowers again.
-      if (vv.height - last > 120)
-        (document.activeElement as HTMLElement)?.blur();
-      last = vv.height;
       el.style.top = `${vv.offsetTop}px`;
       el.style.height = `${vv.height}px`;
       // Keyboard up: Safari's bars over it are see-through, so the box paints
