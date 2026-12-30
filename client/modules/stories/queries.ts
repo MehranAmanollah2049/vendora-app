@@ -99,6 +99,21 @@ export function useStoryGone(handler: () => void) {
 /** "1" when this browser's last known profile could post stories. */
 const posterStore = localStore("vendora:poster");
 
+/** Shared with `StoriesOnSignIn`. */
+export const ownQuery = (locale: string) => ({
+  queryKey: storyKeys.own(locale),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api.get<StoryRing<OwnStory>>("/seller/stories", { signal }),
+  meta: PERSONAL,
+});
+
+export const mineQuery = {
+  queryKey: storyKeys.mine(),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api.get<MyStories>("/me/stories", { signal }),
+  meta: PERSONAL,
+};
+
 /** The store's own live stories with their counts. A browser that last saw
  * a poster asks while the profile still loads, not after it, so the stories
  * row doesn't wait two requests on a phone (owner, 2026-12-30). */
@@ -111,9 +126,7 @@ export function useOwnStories() {
     if (posterStore.read() !== known) posterStore.write(known);
   }, [me.isPending, canPost]);
   return useQuery({
-    queryKey: storyKeys.own(useLocale()),
-    queryFn: ({ signal }) =>
-      api.get<StoryRing<OwnStory>>("/seller/stories", { signal }),
+    ...ownQuery(useLocale()),
     // Read straight from storage (not rendered), so the request goes out on
     // the first render, with /me, not after hydration (owner, 2026-12-30).
     enabled:
@@ -122,7 +135,6 @@ export function useOwnStories() {
         isMember() &&
         typeof window !== "undefined" &&
         posterStore.read() === "1"),
-    meta: PERSONAL,
   });
 }
 
@@ -172,12 +184,7 @@ export function useMyStories(): MyStories & { ready: boolean } {
   // first render, not after hydration: a signed-in row opens as soon as a
   // guest's (owner, 2026-12-30). What it shows still waits for hydration.
   const member = hydrated && isMember();
-  const { data, isPending } = useQuery({
-    queryKey: storyKeys.mine(),
-    queryFn: ({ signal }) => api.get<MyStories>("/me/stories", { signal }),
-    enabled: isMember(),
-    meta: PERSONAL,
-  });
+  const { data, isPending } = useQuery({ ...mineQuery, enabled: isMember() });
   return {
     seen: member ? (data?.seen ?? []) : idsOf(local),
     liked: data?.liked ?? [],
