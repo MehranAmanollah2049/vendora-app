@@ -1608,6 +1608,7 @@ As inventory-app §13 (TanStack Query key factories per module, `lib/api-client.
 
 - `<html lang dir>` from the locale; Tailwind **logical properties** only (`ms-`, `pe-`, `start-`, `end-`); directional icons (chevrons, arrows) flip in RTL; carousels and sliders RTL-aware.
 - Numbers, prices and dates via `Intl` with the locale (`fa` → Persian digits and the **Solar Hijri** calendar for dates, `ar` → Persian digits, `ckb` → Persian digits: every RTL locale shows Persian digits ۰–۹, owner 2026-12-15; this includes numbers inside translated messages: the client's `useT`/`getT` wrappers turn every digit next-intl prints into Persian in RTL; dates Gregorian for ar/ckb). Inputs accept any digit set and normalize to ASCII.
+- **Units follow the language** (owner, 2026-12-30): the catalog stores metric amounts, and English shows them in US units with one decimal (kg → lb, ml → fl oz, m → ft) on spec tiles, the spec table, compare, filter ranges, filter chips and option labels; a typed filter value is converted back to the stored unit for the URL. There is no toggle. Inches, mm, liters and every other unit stay as stored, as do fa/ar/ckb (their unit names are translated). Seller and admin forms always take the stored unit.
 - Messages are ICU (plurals). A CI-free script `pnpm i18n:check` (client) fails when a key is missing in any locale; it runs in the client `test` script.
 - Locale switcher keeps the current path and query.
 
