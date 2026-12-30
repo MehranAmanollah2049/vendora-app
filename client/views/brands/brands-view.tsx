@@ -492,7 +492,7 @@ function IndexSkeleton() {
                 className={`${TOP_CARD} border-border flex flex-col gap-3 border p-3.5 md:p-[18px]`}
               >
                 <div className="flex items-center gap-3">
-                  <Skeleton className="h-10 w-20 shrink-0 rounded-[11px]" />
+                  <Skeleton className="h-10 w-16 shrink-0 rounded-[11px]" />
                   <div className="flex flex-col gap-1">
                     <Skeleton className="h-[25px] w-24 md:h-[30px]" />
                     <Skeleton className="h-4 w-36" />

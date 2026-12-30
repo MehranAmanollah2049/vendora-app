@@ -2,10 +2,9 @@ import Image from "next/image";
 
 import { storeInitials } from "~/modules/stores/store-initials";
 
-/** A brand's logo tile, twice as wide as tall (PRD §12.13): its one-color logo
- * on white inside a hairline frame, its initials on grey without one. The
- * logo sits in the middle band of a square file, so the tile shows the middle
- * half of it. */
+/** A brand's logo tile, 1.6 times as wide as tall (PRD §12.13): its one-color
+ * logo fitted on white inside a hairline frame, its initials on grey without
+ * one. */
 export function BrandLogo({
   brand,
   size,
@@ -14,7 +13,11 @@ export function BrandLogo({
   /** Its height. */
   size: number;
 }) {
-  const style = { width: size * 2, height: size, borderRadius: size * 0.28 };
+  const style = {
+    width: size * 1.6,
+    height: size,
+    borderRadius: size * 0.28,
+  };
   if (!brand.logo) {
     return (
       <span
@@ -31,11 +34,11 @@ export function BrandLogo({
       src={brand.logo}
       alt=""
       // Sharp on 3x phone screens.
-      width={size * 6}
-      height={size * 6}
+      width={size * 5}
+      height={size * 3}
       draggable={false}
-      style={style}
-      className="border-border shrink-0 border bg-white object-cover"
+      style={{ ...style, padding: `${size * 0.12}px ${size * 0.16}px` }}
+      className="border-border shrink-0 border bg-white object-contain"
     />
   );
 }

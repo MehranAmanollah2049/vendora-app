@@ -41,7 +41,7 @@ import { cn } from "~/lib/utils";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { useAdminBrands, useBrandAction } from "~/modules/admin/queries";
 import type { AdminBrand, BrandInput } from "~/modules/admin/types";
-import { StoreLogo } from "~/modules/stores/components/store-logo";
+import { BrandLogo } from "~/modules/brands/components/brand-logo";
 import { Button } from "~/ui/button";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -77,12 +77,8 @@ function useBrandName() {
   return (b: AdminBrand) => b.name[locale] || b.name.en;
 }
 
-/** A brand's logo tile, initials without one, as a store's. */
-const logoOf = (b: AdminBrand) => ({
-  name: b.name.en,
-  logo: b.logo,
-  isPlatform: false,
-});
+/** A brand's logo tile, initials without one, as on the storefront. */
+const logoOf = (b: AdminBrand) => ({ name: b.name.en, logo: b.logo });
 
 /**
  * Brands (PRD §3.4, §12.8, boards `AdminBrands`, `MobileAdminBrands` and
@@ -259,7 +255,7 @@ function DesktopTable({
             <MovingRow as="tr" key={b.id}>
               <td className={cn(TD, "ps-5")}>
                 <span className="flex min-w-0 items-center gap-3">
-                  <StoreLogo store={logoOf(b)} size={40} />
+                  <BrandLogo brand={logoOf(b)} size={40} />
                   <span className="min-w-0">
                     <b className="block truncate text-sm font-semibold">
                       {lines.name(b)}
@@ -307,7 +303,7 @@ function PhoneRow({
   return (
     <MovingRow as="li" className="border-border border-t first:border-t-0">
       <div className="flex items-center gap-3 py-3 ps-4 pe-2">
-        <StoreLogo store={logoOf(b)} size={40} />
+        <BrandLogo brand={logoOf(b)} size={40} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center justify-between gap-3">
             <b className="truncate text-sm font-semibold">{lines.name(b)}</b>
