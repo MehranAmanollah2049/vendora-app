@@ -4,7 +4,6 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
-import { prng } from "../../seed/ids.js";
 import { createApp } from "../../src/app.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { storage } from "../../src/lib/drivers/storage.js";
@@ -97,7 +96,7 @@ let admin: Jar;
 beforeEach(async () => {
   await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
   // The live row is the generator's (the seed has only highlights' stories).
-  await writeBatch(Date.now(), prng(1));
+  await writeBatch(Date.now(), 102);
   techhubStory = (await liveOf(techhub._id))[0]!;
   const s = await createUser({ email: "seller@example.com" });
   await User.updateOne({ _id: s._id }, { storeId: techhub._id });
@@ -688,7 +687,18 @@ describe("story files", () => {
 describe("the story generator", () => {
   it("posts a new batch every 36 hours and deletes the one before", async () => {
     const now = Date.now();
-    const first = await Story.find({ auto: true }).lean();
+    const first = await Story.find({ auto: true }).sort({ _id: 1 }).lean();
+    // The same batch on the same data is the same stories, ids too: pages
+    // cached before a demo reset still open them.
+    await Story.deleteMany({ auto: true });
+    await writeBatch(now, 102);
+    const again = await Story.find({ auto: true }).sort({ _id: 1 }).lean();
+    expect(again.map((s) => String(s._id))).toEqual(
+      first.map((s) => String(s._id)),
+    );
+    expect(again.map((s) => String(s.productIds[0]))).toEqual(
+      first.map((s) => String(s.productIds[0])),
+    );
     // A highlight keeps one of the old batch, out of the row.
     const kept = first[0]!;
     await Highlight.create({
