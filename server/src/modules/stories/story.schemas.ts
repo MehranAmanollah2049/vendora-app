@@ -62,6 +62,26 @@ export const videoTokenBody = z.strictObject({
 });
 export type VideoTokenBody = z.infer<typeof videoTokenBody>;
 
+/** A story file sent in pieces: a photo (shrunk in the browser, at most
+ * 5 MB like `POST /uploads/images`) or a video (at most 50 MB). */
+export const chunkedBody = z.discriminatedUnion("contentType", [
+  z.strictObject({
+    contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    size: z
+      .number()
+      .int()
+      .min(1)
+      .max(5 * 1024 * 1024),
+  }),
+  videoTokenBody,
+]);
+export type ChunkedBody = z.infer<typeof chunkedBody>;
+
+export const chunkQuery = z.strictObject({
+  offset: z.coerce.number().int().min(0),
+});
+export type ChunkQuery = z.infer<typeof chunkQuery>;
+
 const title = z.string().trim().min(1).max(30);
 
 export const newHighlightBody = z.strictObject({

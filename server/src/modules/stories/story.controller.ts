@@ -26,6 +26,8 @@ import type {
   PostStoriesBody,
   StoryPatchBody,
   VideoTokenBody,
+  ChunkedBody,
+  ChunkQuery,
 } from "./story.schemas.js";
 import {
   deleteComment,
@@ -38,6 +40,7 @@ import {
   setStoryLike,
 } from "./story-social.service.js";
 import { storeVideo, videoToken } from "./story-upload.js";
+import { completeChunked, putChunk, startChunked } from "./story-chunks.js";
 import {
   deleteStory,
   editStory,
@@ -227,4 +230,26 @@ export const uploadVideoController: RequestHandler = async (req, res) => {
     req.file!.buffer,
   );
   res.status(201).json({ data });
+};
+
+export const startChunkedController: RequestHandler = async (req, res) => {
+  const { contentType, size } = req.body as ChunkedBody;
+  res
+    .status(201)
+    .json({ data: await startChunked(storeOf(req), contentType, size) });
+};
+
+export const putChunkController: RequestHandler = async (req, res) => {
+  const { offset } = req.query as unknown as ChunkQuery;
+  // `express.raw` leaves `{}` when the body isn't a piece.
+  const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  res.json({
+    data: await putChunk(storeOf(req), idOf(req), offset, data),
+  });
+};
+
+export const completeChunkedController: RequestHandler = async (req, res) => {
+  res
+    .status(201)
+    .json({ data: await completeChunked(storeOf(req), idOf(req)) });
 };
