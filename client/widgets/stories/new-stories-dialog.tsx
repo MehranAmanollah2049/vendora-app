@@ -10,9 +10,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
+import { AnimatedNumber } from "~/components/animated-number";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -46,6 +47,7 @@ import {
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { TOAST_MS } from "~/ui/sonner";
+import { Spinner } from "~/ui/spinner";
 
 type Item = {
   id: string;
@@ -545,7 +547,6 @@ function Thumb({
   onRemove: () => void;
 }) {
   const t = useT("stories.new");
-  const locale = useLocale() as Locale;
   const pct = Math.round(item.progress * 100);
   return (
     <div role="listitem" className="relative shrink-0 pe-1.5 pt-1.5">
@@ -577,14 +578,18 @@ function Thumb({
           ))}
         {item.status === "up" && (
           <span className="absolute inset-0 grid place-items-center bg-[rgb(15_16_18/0.5)]">
+            {/* Glides between the amounts the server confirms; once all is
+             there, it turns while the server finishes the file. */}
             <span
-              className="grid size-[34px] place-items-center rounded-full"
-              style={{
-                background: `conic-gradient(#fff ${pct}%, rgb(255 255 255 / 0.3) 0)`,
-              }}
+              className="sn-ring grid size-[34px] place-items-center rounded-full"
+              style={{ "--up": `${pct}%` } as CSSProperties}
             >
-              <span className="grid size-7 place-items-center rounded-full bg-[rgb(15_16_18/0.55)] text-[10px] font-bold tabular-nums">
-                {formatNumber(pct, locale)}
+              <span className="grid size-7 place-items-center rounded-full bg-[rgb(15_16_18/0.55)] text-[10px] font-bold">
+                {pct < 100 ? (
+                  <AnimatedNumber value={pct} />
+                ) : (
+                  <Spinner size={14} />
+                )}
               </span>
             </span>
           </span>

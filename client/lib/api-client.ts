@@ -502,7 +502,8 @@ export const api = {
     body?: unknown,
     options?: Pick<Options, "headers" | "envelope">,
   ) => request<T>("POST", path, { ...options, body }),
-  put: <T>(path: string, body?: unknown) => request<T>("PUT", path, { body }),
+  put: <T>(path: string, body?: unknown, options?: Pick<Options, "signal">) =>
+    request<T>("PUT", path, { ...options, body }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>("PATCH", path, { body }),
   delete: <T>(path: string) => request<T>("DELETE", path),

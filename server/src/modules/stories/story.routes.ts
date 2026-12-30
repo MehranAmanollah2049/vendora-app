@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import { z } from "zod";
 
 import { authenticate, authOf } from "../../middleware/authenticate.js";
@@ -8,6 +8,7 @@ import { validate } from "../../middleware/validate.js";
 import {
   clickController,
   commentsController,
+  completeChunkedController,
   createHighlightController,
   deleteCommentController,
   deleteHighlightController,
@@ -22,7 +23,9 @@ import {
   ownStoriesController,
   postCommentController,
   postStoriesController,
+  putChunkController,
   restoreCommentController,
+  startChunkedController,
   storeHighlightsController,
   storeStoriesController,
   updateHighlightController,
@@ -32,7 +35,10 @@ import {
   viewersController,
 } from "./story.controller.js";
 import { requireStoryStore } from "./story.guard.js";
+import { MAX_CHUNK_BYTES } from "./story-chunks.js";
 import {
+  chunkedBody,
+  chunkQuery,
   commentBody,
   commentLikeBody,
   cursorQuery,
@@ -53,6 +59,8 @@ const perUser = (name: string, limit: number, windowSeconds: number) =>
   rateLimit({ name, limit, windowSeconds }, (req) => authOf(req).user.id);
 const commentsPerUser = perUser("story-comment:user", 20, 60 * 60);
 const uploadsPerUser = perUser("story-upload:user", 60, 60 * 60);
+// A 50 MB video in 64 KB pieces is 800 of them.
+const chunksPerUser = perUser("story-chunk:user", 3000, 60 * 60);
 const clicksPerIp = rateLimit({
   name: "story-click:ip",
   limit: 60,
@@ -184,4 +192,30 @@ storyRoutes.post(
   uploadsPerUser,
   videoUpload,
   uploadVideoController,
+);
+
+// A story file in pieces (owner, 2026-12-30): each piece read only after
+// the person and their store are known.
+storyRoutes.post(
+  "/uploads/chunked",
+  ...seller,
+  validate({ body: chunkedBody }),
+  uploadsPerUser,
+  startChunkedController,
+);
+storyRoutes.put(
+  "/uploads/chunked/:id",
+  ...seller,
+  params,
+  validate({ query: chunkQuery }),
+  chunksPerUser,
+  express.raw({ type: "application/octet-stream", limit: MAX_CHUNK_BYTES }),
+  putChunkController,
+);
+storyRoutes.post(
+  "/uploads/chunked/:id/complete",
+  ...seller,
+  params,
+  chunksPerUser,
+  completeChunkedController,
 );

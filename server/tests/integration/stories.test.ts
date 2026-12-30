@@ -479,6 +479,116 @@ describe("posting and deleting", () => {
   });
 });
 
+describe("chunked uploads", () => {
+  const piece = (jar: Jar, id: string, offset: number, data: Buffer) =>
+    request(app)
+      .put(`/api/v1/uploads/chunked/${id}?offset=${offset}`)
+      .set("Origin", APP_ORIGIN)
+      .set("Cookie", cookieHeader(jar))
+      .set("X-CSRF-Token", jar.csrf_token)
+      .set("Content-Type", "application/octet-stream")
+      .send(data);
+  const start = async (contentType: string, size: number) =>
+    (
+      (
+        await send("post", "/uploads/chunked", seller, {
+          contentType,
+          size,
+        }).expect(201)
+      ).body as { data: { id: string } }
+    ).data.id;
+  /** Sends `file` in `size`-byte pieces; returns each answer's count. */
+  const sendAll = async (id: string, file: Buffer, size: number) => {
+    const counts: number[] = [];
+    for (let at = 0; at < file.length; at += size) {
+      const res = await piece(
+        seller,
+        id,
+        at,
+        file.subarray(at, at + size),
+      ).expect(200);
+      counts.push((res.body as { data: { received: number } }).data.received);
+    }
+    return counts;
+  };
+
+  it("takes a photo piece by piece, says where to carry on, and stores it once", async () => {
+    const png = await sharp({
+      create: { width: 900, height: 1600, channels: 3, background: "#1b2230" },
+    })
+      .png()
+      .toBuffer();
+    await send("post", "/uploads/chunked", buyer, {
+      contentType: "image/png",
+      size: png.length,
+    }).expect(403);
+    const id = await start("image/png", png.length);
+    const size = Math.ceil(png.length / 3);
+
+    const first = await piece(seller, id, 0, png.subarray(0, size)).expect(200);
+    expect(first.body).toEqual({ data: { received: size } });
+    // Not all here yet.
+    await send("post", `/uploads/chunked/${id}/complete`, seller).expect(409);
+    // The same piece again (its answer was lost) and one ahead change
+    // nothing: the answer says where the next one starts.
+    for (const at of [0, size * 2]) {
+      const again = await piece(
+        seller,
+        id,
+        at,
+        png.subarray(at, at + size),
+      ).expect(200);
+      expect(again.body).toEqual({ data: { received: size } });
+    }
+    // Past the end of the file.
+    await piece(seller, id, png.length - 1, Buffer.alloc(2)).expect(422);
+    // Another store's upload isn't there for this one.
+    await piece(buyer, id, size, png.subarray(size)).expect(403);
+
+    await piece(seller, id, size, png.subarray(size)).expect(200);
+    const done = (
+      await send("post", `/uploads/chunked/${id}/complete`, seller).expect(201)
+    ).body as { data: { url: string } };
+    expect(done.data.url).toMatch(/\/uploads\/[0-9a-f-]{36}\.webp$/);
+    const key = done.data.url.split("/").at(-1)!;
+    expect(await StoryUpload.exists({ key })).toBeTruthy();
+    expect((await storage().keys()).has(key)).toBe(true);
+    // Asking again answers the same file.
+    const again = (
+      await send("post", `/uploads/chunked/${id}/complete`, seller).expect(201)
+    ).body as { data: { url: string } };
+    expect(again.data.url).toBe(done.data.url);
+    // And it is a story upload like any other.
+    await send("post", "/seller/stories", seller, {
+      stories: [{ media: done.data.url, kind: "image" }],
+    }).expect(201);
+  });
+
+  it("takes a video and turns away a file that isn't one", async () => {
+    const video = Buffer.concat([
+      Buffer.from([0, 0, 0, 24]),
+      Buffer.from("ftypmp42", "latin1"),
+      Buffer.alloc(5000, 7),
+    ]);
+    const id = await start("video/mp4", video.length);
+    expect((await sendAll(id, video, 1024)).at(-1)).toBe(video.length);
+    const done = (
+      await send("post", `/uploads/chunked/${id}/complete`, seller).expect(201)
+    ).body as { data: { url: string } };
+    expect(done.data.url).toMatch(/\.mp4$/);
+
+    const fake = Buffer.alloc(3000, 1);
+    const bad = await start("video/mp4", fake.length);
+    await sendAll(bad, fake, 1024);
+    await send("post", `/uploads/chunked/${bad}/complete`, seller).expect(415);
+    // Photos stay at 5 MB, videos at 50 MB.
+    await send("post", "/uploads/chunked", seller, {
+      contentType: "image/jpeg",
+      size: 6 * 1024 * 1024,
+    }).expect(422);
+  });
+});
+
 describe("editing a story", () => {
   it("edits a live story's caption and products, for its store only", async () => {
     const url = await uploadPhoto(seller);
