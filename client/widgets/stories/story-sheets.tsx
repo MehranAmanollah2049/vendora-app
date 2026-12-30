@@ -394,6 +394,8 @@ export function CommentsPanel({
               : c,
           );
           aim(null);
+          // Saved: focus mode ends, as after posting (owner, 2026-12-30).
+          input.current?.blur();
         }, failed)
         .finally(() => setSaving(false));
       return;
@@ -491,8 +493,9 @@ export function CommentsPanel({
       },
     );
   };
-  // Only admins delete comments (owner, 2026-12-30).
-  const canDelete = () => me?.role === "admin";
+  // Admins delete any comment, authors their own (owner, 2026-12-30).
+  const canDelete = (c: StoryComment) =>
+    me?.role === "admin" || me?.id === c.author.id;
   const row = (c: StoryComment) => (
     <Comment
       comment={c}
@@ -505,7 +508,7 @@ export function CommentsPanel({
           : undefined
       }
       onDelete={
-        canDelete() ? () => setSheet({ comment: c, out: false }) : undefined
+        canDelete(c) ? () => setSheet({ comment: c, out: false }) : undefined
       }
       onMore={() => setActions({ comment: c, out: false })}
     />
@@ -719,7 +722,7 @@ export function CommentsPanel({
                 {t("edit")}
               </button>
             )}
-            {canDelete() && (
+            {canDelete(actions.comment) && (
               <button
                 type="button"
                 role="menuitem"
