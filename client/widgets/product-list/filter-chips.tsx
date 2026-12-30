@@ -90,9 +90,10 @@ export function useFilterChips(
     if (facet.type === "number") {
       const { from, to } = chosenRange(attrs, key);
       if (from === null && to === null) continue;
+      const measure = text.measure(facet.unit);
       const value = range(
-        text.number(from ?? facet.min),
-        [text.number(to ?? facet.max), text.unit(facet.unit)]
+        measure.format(from ?? facet.min),
+        [measure.format(to ?? facet.max), measure.unit]
           .filter(Boolean)
           .join(" "),
       );

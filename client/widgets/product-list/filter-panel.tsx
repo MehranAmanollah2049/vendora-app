@@ -375,16 +375,20 @@ function AttributeFilter({
   const text = useFilterText();
   const { key, name } = facet;
   if (facet.type === "number") {
+    const measure = text.measure(facet.unit);
     return (
       <RangeFields
         label={name}
         icon={attributeIcon(key)}
-        unit={text.unit(facet.unit)}
+        unit={measure.unit}
         min={facet.min}
         max={facet.max}
         {...chosenRange(attrs, key)}
-        format={text.number}
-        parse={parseNumber}
+        format={measure.format}
+        parse={(typed) => {
+          const n = parseNumber(typed);
+          return n === null ? null : measure.toStored(n);
+        }}
         onChange={({ from, to }) =>
           onChange(
             withAttrs(attrs, {

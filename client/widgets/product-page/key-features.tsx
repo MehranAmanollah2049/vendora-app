@@ -53,9 +53,6 @@ export function KeyFeatures({
   );
 }
 
-/** "256 GB": a number and its unit. */
-const AMOUNT = /^(\d+(?:\.\d+)?) (\S+)$/;
-
 /** "5000 mAh", "Yes", "Bluetooth, Wi-Fi". */
 export function SpecValue({ spec }: { spec: ProductSpec }) {
   const t = useT("product");
@@ -64,17 +61,13 @@ export function SpecValue({ spec }: { spec: ProductSpec }) {
   if (spec.type === "boolean") return t(spec.value ? "yes" : "no");
   if (spec.type === "text") {
     return spec.values
-      .map((value) => {
-        const [, number, unit] = AMOUNT.exec(value) ?? [];
-        return number && unit
-          ? `${text.number(Number(number))} ${text.unit(unit)}`
-          : text.label(value);
-      })
+      .map((value) => text.amount(value) ?? text.label(value))
       .join(dirOf(locale) === "rtl" ? "، " : ", ");
   }
+  const measure = text.measure(spec.unit);
   return (
     <>
-      <AnimatedNumber value={spec.value} /> {text.unit(spec.unit)}
+      <AnimatedNumber value={measure.value(spec.value)} /> {measure.unit}
     </>
   );
 }
