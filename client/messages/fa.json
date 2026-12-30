@@ -4031,6 +4031,7 @@
     "highlightLabel": "{name}: {count} استوری",
     "editHighlight": "ویرایش {name}",
     "editTitle": "ویرایش هایلایت",
+    "editStory": "ویرایش استوری",
     "highlightName": "نام",
     "highlightStories": "استوری‌ها",
     "story": "استوری {n}",

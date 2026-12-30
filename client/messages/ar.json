@@ -4031,6 +4031,7 @@
     "highlightLabel": "{name}: {count, plural, one {قصة} two {قصتان} few {# قصص} many {# قصة} other {# قصة}}",
     "editHighlight": "تعديل {name}",
     "editTitle": "تعديل المجموعة",
+    "editStory": "تعديل القصة",
     "highlightName": "الاسم",
     "highlightStories": "القصص",
     "story": "القصة {n}",

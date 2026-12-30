@@ -4031,6 +4031,7 @@
     "highlightLabel": "{name}: {count, plural, one {# story} other {# stories}}",
     "editHighlight": "Edit {name}",
     "editTitle": "Edit highlight",
+    "editStory": "Edit story",
     "highlightName": "Name",
     "highlightStories": "Stories",
     "story": "Story {n}",
