@@ -1,16 +1,19 @@
-import mongoose, { Types } from "mongoose";
+import mongoose, { trusted, Types } from "mongoose";
 import sharp from "sharp";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
+import { prng } from "../../seed/ids.js";
 import { createApp } from "../../src/app.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { storage } from "../../src/lib/drivers/storage.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
 import {
+  endForeverStories,
   generateStories,
   styleFor,
+  writeBatch,
 } from "../../src/modules/stories/auto-stories.service.js";
 import {
   Highlight,
@@ -19,7 +22,11 @@ import {
   StoryView,
 } from "../../src/modules/stories/story-social.model.js";
 import { sweepUploads } from "../../src/modules/stories/story-upload.js";
-import { Story, StoryUpload } from "../../src/modules/stories/story.model.js";
+import {
+  Story,
+  StoryUpload,
+  type StoryFields,
+} from "../../src/modules/stories/story.model.js";
 import {
   expireStory,
   sweepStories,
@@ -46,9 +53,10 @@ const data = buildDemoData({
 });
 const techhub = data.stores.find((s) => s.slug === "techhub")!;
 const vendora = data.stores.find((s) => s.isPlatform)!;
-const techhubStory = data.stories.find(
-  (s) => s.storeId.equals(techhub._id) && s.isDemo,
-)!;
+/** The generator's live stories of a store, written in `beforeEach`. */
+const liveOf = (storeId: Types.ObjectId) =>
+  Story.find({ storeId, auto: true }).sort({ createdAt: 1 }).lean();
+let techhubStory: StoryFields;
 
 const get = (path: string, jar?: Jar) => {
   const req = request(app).get(`/api/v1${path}`);
@@ -88,6 +96,9 @@ let buyer: Jar;
 let admin: Jar;
 beforeEach(async () => {
   await insertDemoData(mongoose.connection.db!, data, { priceHistory: false });
+  // The live row is the generator's (the seed has only highlights' stories).
+  await writeBatch(Date.now(), prng(1));
+  techhubStory = (await liveOf(techhub._id))[0]!;
   const s = await createUser({ email: "seller@example.com" });
   await User.updateOne({ _id: s._id }, { storeId: techhub._id });
   seller = await signIn(app, "seller@example.com");
@@ -108,14 +119,13 @@ describe("the row", () => {
       for (const s of ring.stories) {
         expect(s.style).not.toBeNull();
         expect(s.products.length).toBe(1);
-        // Demo stories never age past a day (D28).
-        expect(Date.now() - Date.parse(s.createdAt)).toBeLessThan(86_400_000);
+        // Posted over the last 3 hours.
+        expect(Date.now() - Date.parse(s.createdAt)).toBeLessThan(10_800_000);
       }
     }
     // The highlights' older stories have left the row.
     const ids = rings.flatMap((r) => r.stories.map((s) => s.id));
-    const old = data.stories.filter((s) => !s.isDemo);
-    for (const s of old) expect(ids).not.toContain(String(s._id));
+    for (const s of data.stories) expect(ids).not.toContain(String(s._id));
 
     await Store.updateOne({ _id: techhub._id }, { status: "suspended" });
     const after = (await get("/stories").expect(200)).body as {
@@ -453,9 +463,7 @@ describe("posting and deleting", () => {
   });
 
   it("never counts or lists an admin on Vendora's own stories", async () => {
-    const own = data.stories.find(
-      (s) => s.storeId.equals(vendora._id) && s.isDemo,
-    )!;
+    const own = (await liveOf(vendora._id))[0]!;
     const id = String(own._id);
     const before = (await Story.findById(id).lean())!.viewCount;
     await send("post", `/stories/${id}/view`, admin).expect(204);
@@ -515,11 +523,9 @@ describe("editing a story", () => {
     await edit(seller, { caption: "Late" }).expect(409);
   });
 
-  it("edits the store's live demo stories too, drawn ones included", async () => {
-    const drawn = data.stories.find(
-      (s) => s.storeId.equals(techhub._id) && s.isDemo && s.style,
-    )!;
-    expect(drawn.expiresAt).toBeNull();
+  it("edits the store's live drawn stories too", async () => {
+    const drawn = techhubStory;
+    expect(drawn.style).toBeTruthy();
     const res = (
       await send("patch", `/seller/stories/${String(drawn._id)}`, seller, {
         caption: "Now",
@@ -559,14 +565,16 @@ describe("expiry and highlights", () => {
     ).expect(204);
     await settleAfterResponse();
     expect(await Story.exists({ _id: kept })).toBeNull();
-    // Live ones stay.
-    expect(await Story.exists({ _id: highlight.storyIds[1] })).not.toBeNull();
+    // The other highlight's stay.
+    const other = data.highlights.find(
+      (h) => h.storeId.equals(techhub._id) && !h._id.equals(highlight._id),
+    )!;
+    expect(await Story.exists({ _id: other.storyIds[0] })).not.toBeNull();
   });
 
   it("makes, renames, reorders and shows highlights on the store page", async () => {
-    const live = data.stories.filter(
-      (s) => s.storeId.equals(techhub._id) && s.isDemo,
-    );
+    const live = await liveOf(techhub._id);
+    expect(live.length).toBeGreaterThan(1);
     const made = (
       await send("post", "/seller/highlights", seller, {
         title: "Phones",
@@ -678,27 +686,84 @@ describe("story files", () => {
 });
 
 describe("the story generator", () => {
-  it("writes one batch per 36 hours, however often it runs", async () => {
-    const before = await Story.countDocuments({ auto: true });
-    expect(before).toBe(0);
-    await generateStories();
-    const made = await Story.find({ auto: true }).lean();
-    expect(made.length).toBeGreaterThan(0);
-    for (const s of made) {
-      expect(s.expiresAt!.getTime() - s.createdAt.getTime()).toBe(86_400_000);
+  it("posts a new batch every 36 hours and deletes the one before", async () => {
+    const now = Date.now();
+    const first = await Story.find({ auto: true }).lean();
+    // A highlight keeps one of the old batch, out of the row.
+    const kept = first[0]!;
+    await Highlight.create({
+      storeId: kept.storeId,
+      title: "Kept",
+      storyIds: [kept._id],
+    });
+
+    // A fresh database has no batch yet: one at once (as on a reset).
+    const made = await generateStories(now);
+    expect(made).toBeGreaterThan(0);
+    const batch = await Story.find({
+      auto: true,
+      expiresAt: trusted({ $gt: new Date(now) }),
+    }).lean();
+    expect(batch.length).toBe(made);
+    expect(batch.map((s) => String(s._id))).not.toContain(String(kept._id));
+    for (const s of first.slice(1)) {
+      expect(await Story.exists({ _id: s._id })).toBeNull();
+    }
+    expect((await Story.findById(kept._id).lean())!.expiresAt!.getTime()).toBe(
+      now,
+    );
+    const perStore = new Map<string, number>();
+    for (const s of batch) {
+      perStore.set(
+        String(s.storeId),
+        (perStore.get(String(s.storeId)) ?? 0) + 1,
+      );
+      expect(s.expiresAt!.getTime()).toBe(now + 48 * 3_600_000);
+      expect(now - s.createdAt.getTime()).toBeLessThan(10_800_000);
       expect(s.productIds.length).toBe(1);
       expect(s.style).toBeTruthy();
     }
-    await generateStories();
-    expect(await Story.countDocuments({ auto: true })).toBe(made.length);
+    expect(perStore.size).toBe(data.stores.length);
+    for (const n of perStore.values()) expect(n).toBeLessThanOrEqual(3);
+    expect(batch.some((s) => s.caption)).toBe(true);
 
+    // Not due 12 or 24 hours on; due at 36 (an hour early is fine).
+    expect(await generateStories(now + 12 * 3_600_000)).toBe(0);
+    expect(await generateStories(now + 24 * 3_600_000)).toBe(0);
+    expect(await generateStories(now + 35.5 * 3_600_000)).toBeGreaterThan(0);
+    for (const s of batch)
+      expect(await Story.exists({ _id: s._id })).toBeNull();
+
+    const made2 = await Story.find({
+      auto: true,
+      expiresAt: trusted({ $gt: new Date(now + 35.5 * 3_600_000) }),
+    }).lean();
     // Expiring a generated story keeps its product photo.
     await Story.updateOne(
-      { _id: made[0]!._id },
+      { _id: made2[0]!._id },
       { expiresAt: new Date(Date.now() - 1000) },
     );
-    await expireStory(String(made[0]!._id));
-    expect(await Story.exists({ _id: made[0]!._id })).toBeNull();
+    await expireStory(String(made2[0]!._id));
+    expect(await Story.exists({ _id: made2[0]!._id })).toBeNull();
+  });
+
+  it("turns a never-ending demo story into an ordinary one", async () => {
+    const now = Date.now();
+    const { _id } = await Story.create({
+      storeId: techhub._id,
+      kind: "image",
+      media: techhubStory.media,
+      productIds: techhubStory.productIds,
+      style: "spotlight",
+      isDemo: true,
+      createdAt: new Date(now - 3 * 86_400_000 - 5 * 3_600_000),
+      expiresAt: null,
+    });
+    await endForeverStories(now);
+    const s = (await Story.findById(_id).lean())!;
+    expect(s.createdAt.getTime()).toBe(now - 5 * 3_600_000);
+    expect(s.expiresAt!.getTime()).toBe(now + 19 * 3_600_000);
+    expect(s.isDemo).toBeUndefined();
   });
 
   it("only picks a style the product can carry", () => {

@@ -6,6 +6,7 @@ import { syncAllIndexes } from "../src/db/indexes.js";
 import { storage } from "../src/lib/drivers/storage.js";
 import { authSettings } from "../src/config/auth.js";
 import { hashPassword } from "../src/lib/password.js";
+import { generateStories } from "../src/modules/stories/auto-stories.service.js";
 import { sealSecret } from "../src/lib/secret-box.js";
 import { checkDemoData } from "./check.js";
 import type { SeedContext } from "./context.js";
@@ -63,7 +64,11 @@ export async function resetDemoData(admin: {
   await copyImages(images, storage());
   // The drop removed them; a running server won't rebuild them until restart.
   await syncAllIndexes();
-  return Object.fromEntries(
+  const counts = Object.fromEntries(
     Object.entries(data).map(([name, docs]) => [name, docs.length]),
   );
+  // The live stories are the generator's, a fresh batch on every reset
+  // (owner, 2026-12-30): the seed has only the highlights' older ones.
+  counts.stories! += await generateStories(ctx.now.getTime());
+  return counts;
 }

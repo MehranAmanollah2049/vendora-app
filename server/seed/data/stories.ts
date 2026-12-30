@@ -1,10 +1,8 @@
-// Demo stories (PRD §4.26, D28): drawn stories about each store's own
-// products, which never expire, so the home row is never empty on a database
-// nobody reseeds; likes, comments (and their likes) and views from the
-// buyers; and two highlights for every store that keep two older stories
-// past their 24 hours, with the store's logo as their cover.
-import type { Types } from "mongoose";
-
+// Demo stories (PRD §4.26): only older ones, past their 24 hours, kept by
+// two highlights for every store with the store's logo as their cover, with
+// likes, comments (and their likes) and views from the buyers. The live row
+// is the story generator's: every reset starts a fresh batch (owner,
+// 2026-12-30).
 import type {
   HighlightFields,
   StoryCommentFields,
@@ -16,6 +14,7 @@ import type {
   StoryFields,
   StoryStyle,
 } from "../../src/modules/stories/story.model.js";
+import { STYLE_CAPTIONS } from "../../src/modules/stories/story-captions.js";
 import type { SeedContext } from "../context.js";
 import { DAY, oid, prng, SEED } from "../ids.js";
 import type { OfferDoc } from "./offers.js";
@@ -24,15 +23,6 @@ import type { StoreDoc } from "./stores.js";
 import type { UserDoc } from "./users.js";
 
 const HOUR = DAY / 24;
-
-/** Shown as written (PRD §3.24): the stores' own words, in English. */
-const CAPTIONS: Record<StoryStyle, string[]> = {
-  spotlight: ["Ships within two days.", "In stock in every colour."],
-  deal: ["Ends Sunday. Tap Shop for the deal.", "Our best price this month."],
-  fresh: ["Just landed in our store.", "New this week."],
-  pick: ["Our customers love this one.", "The one we recommend most."],
-  few: ["Only a few left.", "Last ones in stock."],
-};
 
 const COMMENTS = [
   "Is this the newest model?",
@@ -93,10 +83,9 @@ export function buildStories(
     p: { product: ProductDoc; onSale: boolean; few: boolean },
     i: number,
     createdAt: number,
-    expiresAt: number | null,
   ) => {
     const style = styleOf(p.onSale, p.few, i);
-    const captions = CAPTIONS[style];
+    const captions = STYLE_CAPTIONS[style];
     const story: StoryFields = {
       _id: oid(`story:${store.slug}:${key}`),
       storeId: store._id,
@@ -111,9 +100,8 @@ export function buildStories(
       commentCount: 0,
       viewCount: 0,
       clickCount: Math.floor(random() * 12),
-      ...(expiresAt === null && { isDemo: true }),
       createdAt: new Date(createdAt),
-      expiresAt: expiresAt === null ? null : new Date(expiresAt),
+      expiresAt: new Date(createdAt + DAY),
     };
     stories.push(story);
     for (const u of buyers) {
@@ -139,17 +127,33 @@ export function buildStories(
     return story;
   };
 
-  const live = new Map<string, Types.ObjectId[]>();
+  // Every store's highlights, Vendora's too, keep stories past their 24
+  // hours and show the store's logo as their cover (owner, 2026-12-29;
+  // Vendora's mark has no image, so its rings draw it; TechHub's ids as they
+  // were).
+  const highlights: HighlightFields[] = [];
   stores.forEach((store, s) => {
-    const n = store.isPlatform ? 3 : 1 + Math.floor(random() * 3);
-    // Every store a different age, so the row isn't in seed order.
-    const newest = now - (s * 1.5 + 0.5) * HOUR;
-    const made = pickFor(store, n).map((p, i) =>
-      add(store, `demo-${i}`, p, i, newest - (n - 1 - i) * HOUR, null),
+    const older = pickFor(store, 4).map((p, i) =>
+      add(store, `old-${i}`, p, i + 1, now - (3 + i) * DAY),
     );
-    live.set(
-      store.slug,
-      made.map((x) => x._id),
+    if (older.length < 2) return;
+    highlights.push(
+      {
+        _id: oid(`highlight:${store.slug}:new`),
+        storeId: store._id,
+        title: "New in",
+        storyIds: older.filter((_, i) => i % 2 === 0).map((x) => x._id),
+        coverImage: store.logo ?? null,
+        createdAt: new Date(now - (10 + s) * DAY),
+      },
+      {
+        _id: oid(`highlight:${store.slug}:best`),
+        storeId: store._id,
+        title: "Best sellers",
+        storyIds: older.filter((_, i) => i % 2 === 1).map((x) => x._id),
+        coverImage: store.logo ?? null,
+        createdAt: new Date(now - (9 + s) * DAY),
+      },
     );
   });
 
@@ -203,44 +207,6 @@ export function buildStories(
       c.likeCount++;
     }
   }
-
-  // Every store's highlights, Vendora's too, keep two stories past their 24
-  // hours and show the store's logo as their cover (owner, 2026-12-29;
-  // Vendora's mark has no image, so its rings draw it; TechHub's ids as they
-  // were).
-  const highlights: HighlightFields[] = [];
-  stores.forEach((store, s) => {
-    const older = pickFor(store, 2).map((p, i) =>
-      add(
-        store,
-        `old-${i}`,
-        p,
-        i + 1,
-        now - (3 + i) * DAY,
-        now - (2 + i) * DAY,
-      ),
-    );
-    if (older.length < 2) return;
-    const own = live.get(store.slug) ?? [];
-    highlights.push(
-      {
-        _id: oid(`highlight:${store.slug}:new`),
-        storeId: store._id,
-        title: "New in",
-        storyIds: [older[0]!._id, ...own.slice(0, 2)],
-        coverImage: store.logo ?? null,
-        createdAt: new Date(now - (10 + s) * DAY),
-      },
-      {
-        _id: oid(`highlight:${store.slug}:best`),
-        storeId: store._id,
-        title: "Best sellers",
-        storyIds: [older[1]!._id, ...own.slice(2)],
-        coverImage: store.logo ?? null,
-        createdAt: new Date(now - (9 + s) * DAY),
-      },
-    );
-  });
 
   return {
     stories,
