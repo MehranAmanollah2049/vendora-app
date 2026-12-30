@@ -21,6 +21,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale } from "next-intl";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -168,10 +169,6 @@ export function StoryViewer({
   // opens straight into the list.
   useOwnHighlights(mine);
   const prefetchComments = usePrefetchComments();
-  useEffect(() => {
-    if (story) prefetchComments(story);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per story
-  }, [story?.id]);
   const counts: OwnStory | undefined = mine
     ? own.stories.find((x) => x.id === story?.id)
     : undefined;
@@ -262,26 +259,32 @@ export function StoryViewer({
     else turn(dir);
   };
 
-  // Seen, and the URL follows the store.
-  useEffect(() => {
-    if (story) markSeen(story.id);
-  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // While one plays, the next one loads (as Instagram).
-  useEffect(() => {
-    if (!ring) return;
+  // Once per story: seen, its comments fetched, and the next one loaded
+  // while it plays (as Instagram). Effect events, not disabled lint rules,
+  // which would keep the React Compiler off this whole viewer.
+  const storyId = story?.id;
+  const onStory = useEffectEvent(() => {
+    if (!ring || !story) return;
+    markSeen(story.id);
+    prefetchComments(story);
     const after = list[ringIdx + 1];
     void preloadStory(
       ring.stories[idx + 1] ??
         (after && after.stories[startOf(ringIdx + 1, 1)]),
     );
-  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
   useEffect(() => {
+    onStory();
+  }, [storyId]);
+  // The URL follows the store; its last story deleted, nothing is left.
+  const slug = ring?.store.slug;
+  const onRing = useEffectEvent(() => {
     if (ring) onStoreChange?.(ring);
-  }, [ring?.store.slug]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Its last story deleted: nothing left to show.
+    else onClose();
+  });
   useEffect(() => {
-    if (!ring) onClose();
-  }, [ring]); // eslint-disable-line react-hooks/exhaustive-deps
+    onRing();
+  }, [slug]);
 
   // The page under it stays still, and focus comes to it.
   useLayoutEffect(() => {
@@ -300,7 +303,8 @@ export function StoryViewer({
     const length =
       story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
     let last = performance.now();
-    let raf = requestAnimationFrame(function tick(now) {
+    let raf = 0;
+    const tick = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
       progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
@@ -312,7 +316,8 @@ export function StoryViewer({
         return;
       }
       raf = requestAnimationFrame(tick);
-    });
+    };
+    raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }); // Every render: the progress lives in a ref, so a restart loses nothing.
 
