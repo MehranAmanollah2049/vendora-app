@@ -25,7 +25,6 @@ const kind = (slug: string, shortName: string) => ({
   name: slug,
   shortName,
   icon: null,
-  image: null,
   productCount: 1,
 });
 const brand = (
@@ -39,6 +38,7 @@ const brand = (
   letter: name[0]!,
   productCount: 5,
   storeCount: 1,
+  topImages: [],
   hasDeals: name === "Apple",
   departments: [{ slug: department.toLowerCase(), name: department }],
   categories,

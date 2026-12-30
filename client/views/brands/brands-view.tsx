@@ -373,6 +373,9 @@ const kindsOf = ({ categories }: Brand) =>
     .slice(0, 3)
     .map((name) => categories.find((c) => c.shortName === name)!);
 
+const TILE =
+  "bg-muted text-ink-hover group-hover:bg-border h-16 min-w-0 flex-1 rounded-[10px] transition-colors duration-200 md:h-[87px]";
+
 function TopCard({ brand }: { brand: Brand }) {
   const t = useT();
   const listed = useListed();
@@ -392,25 +395,25 @@ function TopCard({ brand }: { brand: Brand }) {
         </span>
       </span>
       <span className="flex gap-1.5">
-        {kinds.map(({ slug, icon, image }) => (
-          <span
-            key={slug}
-            className="bg-muted text-ink-hover group-hover:bg-border grid h-16 min-w-0 flex-1 place-items-center rounded-[10px] transition-colors duration-200 md:h-[87px]"
-          >
-            {image ? (
-              <Image
-                src={image}
-                alt=""
-                width={240}
-                height={240}
-                draggable={false}
-                className="size-full object-contain p-2"
-              />
-            ) : (
-              <CategoryIcon name={icon} size={26} />
-            )}
-          </span>
-        ))}
+        {/* Its 3 best sellers; its kinds' icons without photos. */}
+        {brand.topImages.length > 0
+          ? brand.topImages.map((src) => (
+              <span key={src} className={`${TILE} relative overflow-hidden`}>
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  sizes="120px"
+                  draggable={false}
+                  className="object-contain p-2"
+                />
+              </span>
+            ))
+          : kinds.map(({ slug, icon }) => (
+              <span key={slug} className={`${TILE} grid place-items-center`}>
+                <CategoryIcon name={icon} size={26} />
+              </span>
+            ))}
       </span>
       <span className="text-muted-foreground mt-auto flex items-center gap-2 text-xs whitespace-nowrap">
         <span className="min-w-0 truncate">

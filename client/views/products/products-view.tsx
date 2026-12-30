@@ -9,6 +9,7 @@ import { BusyMark } from "~/components/busy-mark";
 import { Swap } from "~/components/swap";
 import { getPathname, usePathname } from "~/i18n/navigation";
 import { useT } from "~/i18n/use-t";
+import { BrandCrumb } from "~/modules/brands/components/brand-logo";
 import type { BrandDetail } from "~/modules/brands/types";
 import { knownAttrs } from "~/modules/products/attributes";
 import {
@@ -209,7 +210,15 @@ export function ProductsView({
               ? []
               : parents
       }
-      crumb={deals ? t("shell.deals") : (brand ?? store)?.name}
+      crumb={
+        deals ? (
+          t("shell.deals")
+        ) : brand ? (
+          <BrandCrumb brand={brand} />
+        ) : (
+          store?.name
+        )
+      }
       toolbarOnTop={deals}
       back={
         brand

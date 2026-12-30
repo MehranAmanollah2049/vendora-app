@@ -349,7 +349,6 @@ it("shows a brand's own list, without brand as a filter", async () => {
     name,
     shortName: name,
     icon: null,
-    image: null,
     productCount: 2,
   });
   const fetch = show("", () => page(["a"], null, 1), {
@@ -359,6 +358,7 @@ it("shows a brand's own list, without brand as a filter", async () => {
     letter: "N",
     productCount: 9,
     storeCount: 2,
+    topImages: [],
     hasDeals: true,
     departments: [{ slug: "men", name: "Men's" }],
     categories: [category("shirts", "Shirts"), category("shoes", "Shoes")],
