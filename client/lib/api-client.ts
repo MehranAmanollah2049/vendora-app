@@ -311,6 +311,24 @@ export type PageMeta = {
 /** One page of a list endpoint. */
 export type Paginated<T, M = PageMeta> = { data: T[]; meta: M };
 
+/** Reads the page asked for while its HTML was still loading (`EarlyReads`
+ * in modules/auth/components/session-script.tsx), so a signed-in page
+ * doesn't wait for its JavaScript to ask. Each serves one finished request
+ * while fresh (a copy each time, so an attempt cancelled on the way doesn't
+ * use it up); anything later, like a retry after a refresh, asks again. */
+const earlyReads = () =>
+  (
+    globalThis as {
+      __early?: { at: number; reads: Record<string, Promise<Response>> };
+    }
+  ).__early;
+function peekEarly(path: string): Promise<Response> | undefined {
+  const early = earlyReads();
+  const read = early?.reads[path];
+  if (!early || !read || Date.now() - early.at > 10_000) return undefined;
+  return read.then((res) => res.clone());
+}
+
 async function send(
   method: Method,
   path: string,
@@ -340,22 +358,25 @@ async function send(
 
   let res: Response;
   try {
-    res = options.onUploadProgress
-      ? await sendWithProgress(
-          method,
-          `${API_BASE}${path}`,
-          headers,
-          body,
-          options.onUploadProgress,
-        )
-      : await fetch(`${API_BASE}${path}`, {
-          method,
-          headers,
-          body,
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: options.signal,
-        });
+    const early = method === "GET" ? peekEarly(path) : undefined;
+    res = early
+      ? await early.catch(() => fetch(`${API_BASE}${path}`, { headers }))
+      : options.onUploadProgress
+        ? await sendWithProgress(
+            method,
+            `${API_BASE}${path}`,
+            headers,
+            body,
+            options.onUploadProgress,
+          )
+        : await fetch(`${API_BASE}${path}`, {
+            method,
+            headers,
+            body,
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: options.signal,
+          });
   } catch (error) {
     if (options.signal?.aborted) throw error;
     throw new ApiError({
@@ -367,6 +388,9 @@ async function send(
 
   if (res.status === 204) return undefined;
   const parsed: unknown = await res.json().catch(() => undefined);
+  if (method === "GET" && !options.signal?.aborted) {
+    delete earlyReads()?.reads[path];
+  }
   if (!res.ok) throw toApiError(res.status, parsed, retryAfter(res));
   if (!isRecord(parsed)) return undefined;
   return options.envelope ? parsed : parsed.data;

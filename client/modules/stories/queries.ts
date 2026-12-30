@@ -105,8 +105,6 @@ const posterStore = localStore("vendora:poster");
 export function useOwnStories() {
   const canPost = useCanPost();
   const me = useMe();
-  const hydrated = useHydrated();
-  const poster = posterStore.useValue((text) => text) === "1";
   useEffect(() => {
     if (me.isPending) return;
     const known = canPost ? "1" : "0";
@@ -116,7 +114,14 @@ export function useOwnStories() {
     queryKey: storyKeys.own(useLocale()),
     queryFn: ({ signal }) =>
       api.get<StoryRing<OwnStory>>("/seller/stories", { signal }),
-    enabled: canPost || (hydrated && me.isPending && poster && isMember()),
+    // Read straight from storage (not rendered), so the request goes out on
+    // the first render, with /me, not after hydration (owner, 2026-12-30).
+    enabled:
+      canPost ||
+      (me.isPending &&
+        isMember() &&
+        typeof window !== "undefined" &&
+        posterStore.read() === "1"),
     meta: PERSONAL,
   });
 }
@@ -163,12 +168,14 @@ export function useMyStories(): MyStories & { ready: boolean } {
   const local = seenStore.useValue((text) => text ?? "[]");
   const hydrated = useHydrated();
   const me = useMe();
-  // From the session cookie, so the list is asked for alongside /me, not after.
+  // From the session cookie, so the list is asked for alongside /me on the
+  // first render, not after hydration: a signed-in row opens as soon as a
+  // guest's (owner, 2026-12-30). What it shows still waits for hydration.
   const member = hydrated && isMember();
   const { data, isPending } = useQuery({
     queryKey: storyKeys.mine(),
     queryFn: ({ signal }) => api.get<MyStories>("/me/stories", { signal }),
-    enabled: member,
+    enabled: isMember(),
     meta: PERSONAL,
   });
   return {
