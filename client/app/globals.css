@@ -965,12 +965,15 @@
    slides, never the page wrapper, so a scrolled page and its fixed bars move
    as one. Forward, the new page comes in from the end side (right, left in
    RTL) over the old one, which drifts 30% behind under a 10% shade; back
-   plays it in reverse, and a swipe drives the same frames by hand. */
+   plays it in reverse, and a swipe drives the same frames by hand. Which
+   slide is <html data-slide>, only read while one runs. */
 .page-slide {
   view-transition-name: none !important;
 }
 html {
   --page-dir: 1;
+  /* One timing for every slide, in and out (lib/page-slide.ts). */
+  --page-slide: 420ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 html[dir="rtl"] {
   --page-dir: -1;
@@ -1012,7 +1015,7 @@ html[dir="rtl"] {
     transform: translateY(calc(100% + 16px + env(safe-area-inset-bottom)));
   }
 }
-html:active-view-transition-type(page-forward, page-back, page-swipe) {
+html[data-slide] {
   &::view-transition {
     background: var(--color-black, black);
   }
@@ -1033,41 +1036,39 @@ html:active-view-transition-type(page-forward, page-back, page-swipe) {
   }
 }
 /* The page on top casts a soft edge onto the one under it. */
-html:active-view-transition-type(page-forward)::view-transition-new(root),
-html:active-view-transition-type(page-back, page-swipe)::view-transition-old(
-    root
-  ) {
+html[data-slide="forward"]::view-transition-new(root),
+html:is([data-slide="back"], [data-slide="swipe"])::view-transition-old(root) {
   z-index: 1;
   box-shadow: 0 0 32px rgb(15 16 18 / 0.18);
 }
 /* Where the swipe starts, before its first frame is set from script. */
-html:active-view-transition-type(page-swipe)::view-transition-new(root) {
+html[data-slide="swipe"]::view-transition-new(root) {
   transform: translateX(calc(var(--page-dir) * -30vw));
   opacity: 0.9;
 }
 @media (width < 768px) and (prefers-reduced-motion: no-preference) {
-  html:active-view-transition-type(page-forward) {
+  html[data-slide="forward"] {
     &::view-transition-new(root) {
-      animation: page-from-end 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      animation: page-from-end var(--page-slide) both;
     }
     &::view-transition-old(root) {
-      animation: page-to-behind 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      animation: page-to-behind var(--page-slide) both;
     }
     /* Into a page without it (product, checkout): it slides down away. */
     &::view-transition-old(tab-bar):only-child {
-      animation: tab-bar-away 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      animation: tab-bar-away var(--page-slide) both;
     }
   }
-  html:active-view-transition-type(page-back) {
+  html[data-slide="back"] {
     &::view-transition-old(root) {
-      animation: page-to-end 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      animation: page-to-end var(--page-slide) both;
     }
     &::view-transition-new(root) {
-      animation: page-from-behind 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      animation: page-from-behind var(--page-slide) both;
     }
     /* Back to a page without it: it leaves with this page. */
     &::view-transition-old(tab-bar):only-child {
-      animation: page-to-end 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      animation: page-to-end var(--page-slide) both;
     }
   }
 }

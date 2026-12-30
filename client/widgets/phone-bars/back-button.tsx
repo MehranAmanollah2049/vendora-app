@@ -9,6 +9,7 @@ import {
 import { Link } from "~/i18n/navigation";
 import { stripLocale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
+import { markBack } from "~/lib/page-slide";
 import { AUTH_PAGES } from "~/modules/auth/return-to";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -65,14 +66,13 @@ export function BackButton({
   return (
     <Link
       href={href}
-      // Slides back on phones, also when it goes to `href` (lib/page-slide).
-      data-back
       aria-label={t(close ? "close" : "back")}
       onClick={(event) => {
         // A new tab starts at the page above.
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         const steps = stepsBack(to);
-        if (!steps) return;
+        // Slides back on phones, also when it goes to `href`.
+        if (!steps) return markBack();
         event.preventDefault();
         window.history.go(-steps);
       }}

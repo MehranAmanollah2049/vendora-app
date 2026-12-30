@@ -1,18 +1,24 @@
-import { addTransitionType, startTransition } from "react";
-
 /**
  * Native-app page changes on phones (PRD §14.4): a new page slides in over
- * the current one, back slides it off again, and the page can be swiped
+ * the current one, back slides it off again, and every page can be swiped
  * back. Only the browser's snapshots of the two pages move (View
  * Transitions, on the compositor): the router navigates as before, with no
  * extra renders or requests. Mounted by `components/page-slide.tsx`.
+ *
+ * React's `<ViewTransition>` slides exactly the commit that changes the
+ * page (the component turns it on for that render only), whatever started
+ * it: a link, `router.push`, a back arrow or the browser's back. Which way
+ * is the `data-slide` attribute on <html>, set here as the page is drawn
+ * and read by globals.css. The swipe runs its own transition, driven by the
+ * finger.
  */
 
-const PHONE = "(width < 768px)";
-const MOTION = `${PHONE} and (prefers-reduced-motion: no-preference)`;
-// The same length and curve as the CSS slides in globals.css.
-const DURATION = 380;
-const EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
+export const PHONE = "(width < 768px)";
+export const MOTION = `${PHONE} and (prefers-reduced-motion: no-preference)`;
+// One length and curve for every slide, in and out (globals.css too).
+const DURATION = 420;
+// After a swipe the page keeps the finger's speed, so it only slows down.
+const SETTLE = "cubic-bezier(0, 0, 0.2, 1)";
 const OLD = "::view-transition-old(root)";
 const NEW = "::view-transition-new(root)";
 /** Sideways travel before a touch counts as a swipe. */
@@ -20,12 +26,20 @@ const SLOP = 10;
 
 /** The page on screen, as `usePathname()` gave it. */
 let shownPath = "";
+/** Which way the next page change slides. */
+let goingBack = false;
+let shownIndex: number | undefined;
+let tabBarShown = false;
 /** Resolves the running slide's update once the router has drawn the page. */
 let onCommit: (() => void) | null = null;
 /** One of our own slides (back or swipe) is running. */
 let sliding = false;
 let replaying = false;
-/** Each history entry's scroll when it was left, to come back to it. */
+/** A back navigation: its page goes back to its scroll as it is drawn. */
+let restoreOnCommit = false;
+/** Each history entry's scroll, to put a page back where it was: on phones
+ * the browser's own restore is off (it would land on the page being left,
+ * then keep moving the next one as it grows). */
 const scrolls = new Map<string, number>();
 
 const matches = (query: string) => window.matchMedia(query).matches;
@@ -33,118 +47,122 @@ const sign = () => (document.dir === "rtl" ? -1 : 1);
 const entryKey = () => window.navigation?.currentEntry?.key;
 const hasTabBar = () =>
   !!document.querySelector("[data-tab-bar]")?.checkVisibility();
+const html = () => document.documentElement;
 
 /** Coming from a page without the tab bar, the next page's bar is drawn as
  * part of that page (globals.css), so it moves with it: under the page that
- * slides off, or in with the page that slides in. Read at the snapshots
- * only, so it is cleared once they are taken. */
-function bareFrom() {
-  if (!hasTabBar()) document.documentElement.dataset.slideBare = "";
+ * slides off, or in with the page that slides in. Only the snapshots read
+ * it, so it is cleared once they are taken. */
+function bare(on: boolean) {
+  if (on) html().dataset.slideBare = "";
+  else delete html().dataset.slideBare;
 }
-const clearBare = () => delete document.documentElement.dataset.slideBare;
 
-/** The router drew `pathname` (a layout effect, before the paint). */
+function restoreScroll() {
+  const key = entryKey();
+  const y = key === undefined ? undefined : scrolls.get(key);
+  if (y !== undefined) window.scrollTo(0, y);
+}
+
+export function onScroll() {
+  const key = entryKey();
+  // Not while the address is ahead of the page on screen (going back): the
+  // old page's scroll would land on the entry of the page before.
+  if (key && !sliding && location.pathname === shownPath)
+    scrolls.set(key, window.scrollY);
+}
+
+const shownListeners = new Set<() => void>();
+
+/** The page on screen, as a store for `useSyncExternalStore`. */
+export const shownPage = {
+  subscribe(listener: () => void) {
+    shownListeners.add(listener);
+    return () => shownListeners.delete(listener);
+  },
+  get: () => shownPath,
+};
+
+/** The router drew `pathname`: a layout effect, so before the new page's
+ * snapshot. */
 export function committed(pathname: string) {
+  const first = !shownPath;
   shownPath = pathname;
+  shownListeners.forEach((listener) => listener());
+  shownIndex = window.navigation?.currentEntry?.index;
+  if (!sliding && !first) {
+    html().dataset.slide = goingBack ? "back" : "forward";
+    bare(!tabBarShown);
+  }
+  goingBack = false;
+  tabBarShown = hasTabBar();
+  if (restoreOnCommit) restoreScroll();
+  restoreOnCommit = false;
   onCommit?.();
   onCommit = null;
-  setTimeout(clearBare, DURATION);
+  setTimeout(() => bare(false), DURATION);
 }
 
-/** Notes this page's scroll as it is left for another one. */
-function leave() {
-  const key = entryKey();
-  if (key) scrolls.set(key, window.scrollY);
+/** A back arrow that goes to the page above, not back in history: it
+ * still slides back. */
+export function markBack() {
+  goingBack = true;
 }
 
-/** `transitionTypes` for a `router.push` or `replace` to another page. */
-export function pushTypes(otherPage: boolean): string[] | undefined {
-  if (!otherPage) return undefined;
-  leave();
-  if (!matches(MOTION)) return undefined;
-  bareFrom();
-  return ["page-forward"];
-}
-
-/** A link the router took (it cancels the browser's own load) slides in;
- * a back arrow's (`data-back`) slides back. Runs on window, after React's click
- * handling on the document: React keeps a type only while that navigation is
- * pending, so a back arrow that went back in history adds nothing here (its
- * `popstate` slides). */
-export function onClick(e: MouseEvent) {
-  const link = e.target instanceof Element && e.target.closest("a[href]");
-  if (
-    !e.defaultPrevented ||
-    !(link instanceof HTMLAnchorElement) ||
-    link.pathname === shownPath
-  )
-    return;
-  leave();
-  if (!matches(MOTION)) return;
-  bareFrom();
-  const type = link.hasAttribute("data-back") ? "page-back" : "page-forward";
-  startTransition(() => addTransitionType(type));
-}
-
-/** Starts a slide of our own: the browser snapshots this page, `update` lets
- * the router draw the next one, and the snapshots move. */
-function slide(type: string, update: () => void, scrollTo?: number) {
+/** Starts a slide of our own: the browser snapshots this page, `update`
+ * lets the router draw the next one, which goes back to its scroll, and
+ * the snapshots move. */
+function slide(update: () => void) {
   sliding = true;
-  bareFrom();
+  html().dataset.slide = "swipe";
+  bare(!hasTabBar());
   const transition = document.startViewTransition({
     update: () =>
       new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, 3000);
         onCommit = () => {
           clearTimeout(timer);
-          if (scrollTo !== undefined) window.scrollTo(0, scrollTo);
+          restoreScroll();
           resolve();
         };
         update();
       }),
-    types: [type],
   });
+  // Never left open: a lost touch would otherwise block every later slide.
+  const limit = setTimeout(() => transition.skipTransition(), 5000);
   void transition.finished.finally(() => {
+    clearTimeout(limit);
     sliding = false;
     onCommit = null;
-    clearBare();
+    bare(false);
+    onScroll();
   });
   return transition;
 }
 
-/** Browser back, the system back gesture and the app's back arrows. React
- * doesn't animate a `popstate` (it draws it at once for the browser's scroll
- * restore), so this (a capture listener, ahead of the router's) holds the
- * event, snapshots this page first, then hands the event on and restores
- * the page before's scroll itself: the browser's own restore lands on this
- * page, not that one. */
+/** Browser back (or forward), the system back gesture and the app's back
+ * arrows. React draws a `popstate` at once, inside the event, with no
+ * slide; so this capture listener, ahead of the router's, holds the event
+ * and hands it on a frame later, outside it. React then draws the page in
+ * the background, as it does a link, and slides it in from its real
+ * snapshots with no frozen frame. Changes that stay on the page (filters,
+ * stories) only get their scroll back. */
 export function onPopState(e: PopStateEvent) {
-  const key = entryKey();
-  if (
-    replaying ||
-    sliding ||
-    !key ||
-    e.hasUAVisualTransition ||
-    location.pathname === shownPath ||
-    !document.startViewTransition ||
-    !matches(MOTION)
-  )
+  if (replaying || sliding || !matches(MOTION)) return;
+  if (location.pathname === shownPath || e.hasUAVisualTransition) {
+    requestAnimationFrame(restoreScroll);
     return;
+  }
   e.stopImmediatePropagation();
-  sliding = true;
-  const fromY = window.scrollY;
-  const toY = scrolls.get(key) ?? 0;
+  const index = window.navigation?.currentEntry?.index;
+  const back =
+    index === undefined || shownIndex === undefined || index < shownIndex;
   requestAnimationFrame(() => {
-    window.scrollTo(0, fromY);
-    slide(
-      "page-back",
-      () => {
-        replaying = true;
-        window.dispatchEvent(new PopStateEvent("popstate", { state: e.state }));
-        replaying = false;
-      },
-      toY,
-    );
+    goingBack = back;
+    restoreOnCommit = true;
+    replaying = true;
+    window.dispatchEvent(new PopStateEvent("popstate", { state: e.state }));
+    replaying = false;
   });
 }
 
@@ -156,7 +174,7 @@ function frames(p: number) {
   return {
     top: { transform: `translateX(${s * 100 * p}vw)` },
     under: {
-      transform: `translateX(${s * -30 * (1 - p)}%)`,
+      transform: `translateX(${s * -30 * (1 - p)}vw)`,
       opacity: 0.9 + 0.1 * p,
     },
   };
@@ -214,7 +232,8 @@ export function onTouchStart(event: TouchEvent) {
     !touch ||
     !(target instanceof Element) ||
     !document.startViewTransition ||
-    !matches(PHONE)
+    !matches(PHONE) ||
+    !canSwipeBack()
   )
     return;
   const s = sign();
@@ -223,10 +242,13 @@ export function onTouchStart(event: TouchEvent) {
   const edge = s === 1 ? touch.clientX : width - touch.clientX;
   if (edge < 24 && !matches("(display-mode: standalone)")) return;
 
-  const html = document.documentElement;
+  const root = html();
   const x0 = touch.clientX;
   const y0 = touch.clientY;
   let engaged = false;
+  let checked = false;
+  let ended = false;
+  let seen: TouchEvent | null = null;
   let p = 0;
   // Recent moves, for the release speed.
   let samples: { x: number; t: number }[] = [];
@@ -247,10 +269,9 @@ export function onTouchStart(event: TouchEvent) {
     const a = frames(from);
     const b = frames(to);
     return layers.map(([pseudoElement, layer]) =>
-      html.animate([a[layer], b[layer]], { ...timing, pseudoElement }),
+      root.animate([a[layer], b[layer]], { ...timing, pseudoElement }),
     );
   };
-
   const scrub = () => anims?.forEach((a) => (a.currentTime = p * DURATION));
 
   // The rest of the way from `p`: as fast as the flick, at most the slide.
@@ -259,31 +280,33 @@ export function onTouchStart(event: TouchEvent) {
     const to = done ? 1 : 0;
     const left = Math.abs(to - p) * width;
     const flick =
-      Math.abs(speed) > 0.3 ? (left / Math.abs(speed)) * 1.6 : Infinity;
-    const timing = {
-      duration: Math.max(140, Math.min(DURATION * (left / width) + 80, flick)),
-      easing: EASING,
-      fill: "forwards",
-    } as const;
+      Math.abs(speed) > 0.3 ? (left / Math.abs(speed)) * 2 : Infinity;
+    const duration = Math.max(
+      160,
+      Math.min(DURATION * (left / width) + 100, flick),
+    );
     anims.forEach((anim) => anim.cancel());
-    const moves = animate(p, to, timing);
+    const moves = animate(p, to, { duration, easing: SETTLE, fill: "both" });
     void Promise.all(moves.map((m) => m.finished)).then(() => {
       if (done) return hold?.cancel();
       // Back to this page under the snapshots, then end on it.
-      onCommit = () => hold?.cancel();
+      onCommit = () => {
+        restoreScroll();
+        hold?.cancel();
+      };
       history.forward();
     });
   };
 
   const begin = () => {
     const hadTabBar = hasTabBar();
-    const transition = slide("page-swipe", () => history.back());
+    const transition = slide(() => history.back());
     void transition.ready.then(() => {
       if (hadTabBar && !hasTabBar())
         layers.push(["::view-transition-old(tab-bar)", "top"]);
       anims = animate(0, 1, { duration: DURATION, fill: "both" });
       // A paused animation keeps the transition open until we end it.
-      hold = html.animate([{ opacity: 1 }, { opacity: 1 }], {
+      hold = root.animate([{ opacity: 1 }, { opacity: 1 }], {
         duration: 1,
         pseudoElement: "::view-transition-group(root)",
       });
@@ -293,10 +316,11 @@ export function onTouchStart(event: TouchEvent) {
     });
   };
 
-  let checked = false;
   const move = (e: TouchEvent) => {
     const t = e.touches[0];
-    if (!t) return;
+    // Once per move: it reaches the target and then window.
+    if (!t || ended || e === seen) return;
+    seen = e;
     const dx = (t.clientX - x0) * s;
     const dy = t.clientY - y0;
     if (!engaged) {
@@ -305,14 +329,14 @@ export function onTouchStart(event: TouchEvent) {
       if (dx <= Math.abs(dy) * 1.5) return stop();
       if (!checked) {
         checked = true;
-        if (!canSwipeBack() || !isSafe(target)) return stop();
+        if (!isSafe(target)) return stop();
       }
-      if (e.cancelable) e.preventDefault();
+      if (e.cancelable && e.currentTarget === el) e.preventDefault();
       if (dx < SLOP) return;
       engaged = true;
       begin();
     }
-    if (e.cancelable) e.preventDefault();
+    if (e.cancelable && e.currentTarget === el) e.preventDefault();
     p = Math.min(1, Math.max(0, (dx - SLOP) / (width - SLOP)));
     samples = [
       ...samples.filter((m) => e.timeStamp - m.t < 100),
@@ -322,6 +346,7 @@ export function onTouchStart(event: TouchEvent) {
   };
 
   const up = (e: TouchEvent) => {
+    if (ended) return;
     stop();
     if (!engaged) return;
     const first = samples[0];
@@ -336,16 +361,25 @@ export function onTouchStart(event: TouchEvent) {
     settle(letGo);
   };
 
-  // Listened on the touch's own target: once the page under it changes, the
-  // target leaves the DOM and its events no longer reach the document.
-  // (HTMLElement for the event types; an SVG target has them too.)
-  const on = target as HTMLElement;
+  // Heard on the touch's own target, the only listener that may hold a
+  // scroll back (and only until the touch shows its direction); once the
+  // page under it changes the target leaves the DOM and its events no
+  // longer bubble. Also on window, passive, where some browsers (DevTools'
+  // touch emulation) send them instead. Typed as elements for the touch
+  // event types, which an SVG target and window have too.
+  const [el, win] = [target, window] as unknown as HTMLElement[];
   const stop = () => {
-    on.removeEventListener("touchmove", move);
-    on.removeEventListener("touchend", up);
-    on.removeEventListener("touchcancel", up);
+    ended = true;
+    for (const node of [el, win]) {
+      node.removeEventListener("touchmove", move);
+      node.removeEventListener("touchend", up);
+      node.removeEventListener("touchcancel", up);
+    }
   };
-  on.addEventListener("touchmove", move, { passive: false });
-  on.addEventListener("touchend", up);
-  on.addEventListener("touchcancel", up);
+  el.addEventListener("touchmove", move, { passive: false });
+  win.addEventListener("touchmove", move, { passive: true });
+  for (const node of [el, win]) {
+    node.addEventListener("touchend", up);
+    node.addEventListener("touchcancel", up);
+  }
 }
