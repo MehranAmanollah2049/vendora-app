@@ -177,9 +177,7 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
             _id: oid(`story-comment:${String(_id)}:${k}`),
             storyId: _id,
             userId: buyers[Math.floor(random() * buyers.length)]!._id,
-            body: STORY_COMMENTS[
-              Math.floor(random() * STORY_COMMENTS.length)
-            ]!,
+            body: STORY_COMMENTS[Math.floor(random() * STORY_COMMENTS.length)]!,
             createdAt: after(at),
             deletedAt: null,
             likeCount: 0,
