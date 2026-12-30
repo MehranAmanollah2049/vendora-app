@@ -55,3 +55,19 @@ Owner request, 2026-12-30 (ideas 59 and 60). The calendar part needs nothing new
 - [x] **12C.2** `docs`: PRD §13.3.
 
 **Done when:** an English product page, compare page and product list show lb, fl oz and ft, and filtering by weight in lb finds the right products; fa/ar/ckb still show metric amounts.
+
+---
+
+## Task 12D: Real brand logos
+
+Branch `feat/12d-brand-logos` · PR `Show the brands' real logos on the home page and brand pages`
+
+Owner request, 2026-12-30: replaces "names only, no logos" (§12.1, §12.13, §18.3).
+
+- [x] **12D.1** `seed`: The 22 brands' real logos (Simple Icons or the brand's own site), one ink color on a 512×512 transparent square, sized to equal weight (`brand-<slug>.webp`, sources in `server/seed/images/LICENSES.md`); `Brand.logo` set, the reset uploads them.
+- [x] **12D.2** `server`: `logo` on the home page's `brands`, `GET /brands` and `GET /brands/:slug` (§7, additive).
+- [x] **12D.3** `client`: The home "Featured brands" row shows the logos (the name without one); the brand page header, Top brands cards and A–Z rows show a 2:1 logo tile (`BrandLogo`), with skeletons to match.
+- [x] **12D.4** `docs`: PRD §7, §12.1, §12.13, §18.3.
+- [ ] **12D.5** `ops`: Production: upload the 22 logos and set each brand's `logo` in place (prod seed note), after the merge with the owner's go.
+
+**Done when:** the home row, the brands index and every brand page show the brand's logo on desktop and phone, in English and Persian; a brand without a logo still shows its name or initials.
