@@ -43,12 +43,12 @@ const isMember = () => readCookie("csrf_token") !== undefined;
 // cached up to a minute, so signing out (which drops the person's own counts)
 // must not bring an older one back.
 const newestLikes = new Map<string, number>();
-const storeLikeTap = debounceTaps<boolean>();
+const storeLikeTap = debounceTaps<boolean, Omit<StoreLike, "slug">>();
 
 /** A store's like button (PRD §3.23), social only. The pages are the same for
  * everyone and up to a minute old, so a person's own likes come apart, with
- * their counts. Every tap shows at once; quick taps send only their last state
- * (`debounceTaps`), which is taken back if it fails. */
+ * their counts. Every tap shows at once; the server gets only what the taps
+ * leave (`debounceTaps`), and a failed one is taken back. */
 export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
   const { slug } = store;
   const key = storeKeys.likes();
@@ -74,31 +74,29 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
       key,
       (all) => all && [...all.filter((s) => s.slug !== slug), like],
     );
-  const send = (to: boolean) => {
-    const path = `/stores/${slug}/like`;
-    void (
+  const path = `/stores/${slug}/like`;
+  const calls = {
+    send: (to: boolean) =>
       to
         ? api.put<Omit<StoreLike, "slug">>(path)
-        : api.delete<Omit<StoreLike, "slug">>(path)
-    ).then(
-      (now) => {
-        newestLikes.set(slug, now.likes);
-        // Not known yet: then all of them are asked for.
-        if (!client.getQueryData(key)) {
-          return client.invalidateQueries({ queryKey: key });
-        }
-        put({ slug, ...now });
-      },
-      (error: unknown) => {
-        const shown = client
-          .getQueryData<StoreLike[]>(key)
-          ?.find((s) => s.slug === slug);
-        if (shown) {
-          put({ slug, liked: !to, likes: shown.likes + (to ? -1 : 1) });
-        }
-        toast.error(errorText(error), { duration: TOAST_MS.error });
-      },
-    );
+        : api.delete<Omit<StoreLike, "slug">>(path),
+    done: (now: Omit<StoreLike, "slug">) => {
+      newestLikes.set(slug, now.likes);
+      // Not known yet: then all of them are asked for.
+      if (!client.getQueryData(key)) {
+        return void client.invalidateQueries({ queryKey: key });
+      }
+      put({ slug, ...now });
+    },
+    failed: (error: unknown, from: boolean) => {
+      const shown = client
+        .getQueryData<StoreLike[]>(key)
+        ?.find((s) => s.slug === slug);
+      if (shown && shown.liked !== from) {
+        put({ slug, liked: from, likes: shown.likes + (from ? 1 : -1) });
+      }
+      toast.error(errorText(error), { duration: TOAST_MS.error });
+    },
   };
   const own = data?.find((s) => s.slug === slug);
   const liked = own?.liked ?? false;
@@ -113,7 +111,7 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
         router.push(withReturnTo("/login", here()));
       } else {
         put({ slug, liked: !liked, likes: likes + (liked ? -1 : 1) });
-        storeLikeTap(slug, liked, !liked, send);
+        storeLikeTap(slug, liked, !liked, calls);
       }
     },
   };

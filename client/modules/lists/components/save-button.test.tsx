@@ -126,6 +126,36 @@ describe("SaveButton", () => {
     ]);
   });
 
+  it("holds taps while a save is out and then sends only what is left", async () => {
+    const real = fetch;
+    let finish = () => {};
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (init?.method !== "PUT") return real(url, init);
+      calls.push(`PUT ${url}`);
+      return new Promise((resolve) => {
+        finish = () => resolve(new Response(null, { status: 204 }));
+      });
+    });
+    const user = show();
+    await ready();
+    await user.click(heart());
+    await waitFor(() =>
+      expect(calls).toContain("PUT /api/v1/lists/fav/items/p1"),
+    );
+    // Two more taps while it is out: they end where it went.
+    await user.click(heart());
+    expect(heart().getAttribute("aria-pressed")).toBe("false");
+    await user.click(heart());
+    expect(heart().getAttribute("aria-pressed")).toBe("true");
+    await new Promise((r) => setTimeout(r, 600));
+    finish();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([
+      "PUT /api/v1/lists/fav/items/p1",
+    ]);
+    expect(heart().getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("with lists of one's own, saves only the picks on Done", async () => {
     lists.push({
       id: "gifts",

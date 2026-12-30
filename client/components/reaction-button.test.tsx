@@ -25,6 +25,8 @@ describe("ReactionButton", () => {
     const first = container.querySelector(".reaction");
 
     rerender(<ReactionButton kind="save" on={false} label="Save" />);
+    expect(container.querySelector(".reaction")).toBe(first);
+    expect(count(container)).toBe(8); // a quick unsave lets the burst finish
     rerender(<ReactionButton kind="save" on label="Save" />);
     expect(container.querySelector(".reaction")).not.toBe(first); // replays
   });

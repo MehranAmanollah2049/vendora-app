@@ -17,6 +17,7 @@ import {
   type Change,
   isMember,
   listKeys,
+  sendChange,
   showChange,
   useChangeLists,
   useLists,
@@ -24,7 +25,14 @@ import {
 import type { FavoriteList } from "../types";
 import { SaveToList } from "./save-to-list";
 
-const heartTap = debounceTaps<boolean>();
+// Keyed by product, with the lists holding it as one string ("" for none).
+const heartTap = debounceTaps<string>();
+const asKey = (ids: string[]) => [...ids].sort().join(" ");
+const idsOf = (key: string) => (key ? key.split(" ") : []);
+const change = (from: string[], to: string[]): Change => ({
+  add: to.filter((id) => !from.includes(id)),
+  remove: from.filter((id) => !to.includes(id)),
+});
 // The lists a quick tap took each product out of, until that is sent.
 const emptied = new Map<string, string[]>();
 
@@ -71,20 +79,40 @@ export function SaveButton({
       action: { label: t("change"), onClick: openSheet },
     });
 
-  // The heart follows every tap; quick taps send only their last state.
-  const tap = (to: boolean, change: Change) => {
-    showChange(client, productId, change);
-    heartTap(productId, !to, to, (saved) => {
-      const gone = emptied.get(productId) ?? [];
-      emptied.delete(productId);
-      if (!saved) return mutate({ add: [], remove: gone });
-      const now = (
-        client.getQueryData<FavoriteList[]>(listKeys.all) ?? []
-      ).filter((l) => l.productIds.includes(productId));
-      mutate(
-        { add: now.map((l) => l.id), remove: [] },
-        { onSuccess: () => now[0] && announce(now[0]) },
-      );
+  // The heart follows every tap; the server gets only what the taps leave.
+  const tap = (to: string[]) => {
+    const now = holding.map((l) => l.id);
+    // An answer on its way would put the old hearts back.
+    void client.cancelQueries({ queryKey: listKeys.all });
+    showChange(client, productId, change(now, to));
+    heartTap(productId, asKey(now), asKey(to), {
+      send: (to, from) => sendChange(productId, change(idsOf(from), idsOf(to))),
+      done: (_, to, from) => {
+        emptied.delete(productId);
+        // The photos and the lists' pages come back.
+        void client.invalidateQueries({ queryKey: listKeys.all });
+        const first = client
+          .getQueryData<FavoriteList[]>(listKeys.all)
+          ?.find((l) => idsOf(to).includes(l.id));
+        if (!from && first) announce(first);
+      },
+      failed: (error, from) => {
+        emptied.delete(productId);
+        const shown = (
+          client.getQueryData<FavoriteList[]>(listKeys.all) ?? []
+        ).filter((l) => l.productIds.includes(productId));
+        showChange(
+          client,
+          productId,
+          change(
+            shown.map((l) => l.id),
+            idsOf(from),
+          ),
+        );
+        toast.error(errorText(error), { duration: TOAST_MS.error });
+        // Some of them may have gone through.
+        void client.invalidateQueries({ queryKey: listKeys.all });
+      },
     });
   };
 
@@ -105,13 +133,13 @@ export function SaveButton({
     if (holding.length > 0) {
       const ids = holding.map((l) => l.id);
       emptied.set(productId, ids);
-      tap(false, { add: [], remove: ids });
+      tap([]);
     } else if (was) {
       // Tapped again before it was sent: back into the lists it was in.
       emptied.delete(productId);
-      tap(true, { add: was, remove: [] });
+      tap(was);
     } else if (lists.length === 1) {
-      tap(true, { add: [lists[0]!.id], remove: [] });
+      tap([lists[0]!.id]);
     } else openSheet();
   };
 

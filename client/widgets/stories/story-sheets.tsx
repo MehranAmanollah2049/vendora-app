@@ -81,7 +81,7 @@ import { useAgo } from "./use-ago";
 
 export type Panel = "comments" | "shop" | "viewers" | "highlight" | "edit";
 
-const commentLikeTap = debounceTaps<boolean>();
+const commentLikeTap = debounceTaps<boolean, number>();
 
 /**
  * A sheet over the story (PRD §4.26): it rises over the bottom 58%, and
@@ -353,7 +353,7 @@ export function CommentsPanel({
   const list = comments.data?.pages.flatMap((p) => p.data) ?? [];
   const total = list.reduce((n, c) => n + 1 + c.replies.length, 0);
   const refresh = () => client.invalidateQueries({ queryKey: storyKeys.all });
-  const failed = (e: Error) =>
+  const failed = (e: unknown) =>
     toast.error(errorText(e), { duration: TOAST_MS.error });
 
   type Data = InfiniteData<Paginated<StoryComment, CommentsMeta>>;
@@ -468,16 +468,14 @@ export function CommentsPanel({
       x.id === c.id ? { ...x, likeCount: Math.max(0, x.likeCount + n) } : x;
     markCommentLike(c.id, on);
     patch(shift(on ? 1 : -1));
-    commentLikeTap(c.id, !on, on, (to) => {
-      void likeComment(c.id, to).then(
-        (count) =>
-          patch((x) => (x.id === c.id ? { ...x, likeCount: count } : x)),
-        (e: Error) => {
-          markCommentLike(c.id, !to);
-          patch(shift(to ? -1 : 1));
-          failed(e);
-        },
-      );
+    commentLikeTap(c.id, !on, on, {
+      send: (to) => likeComment(c.id, to),
+      done: (count) =>
+        patch((x) => (x.id === c.id ? { ...x, likeCount: count } : x)),
+      failed: (e, from) => {
+        if (markCommentLike(c.id, from)) patch(shift(from ? 1 : -1));
+        failed(e);
+      },
     });
   };
   // Off the list at once (it slides away), then the server; Undo restores.

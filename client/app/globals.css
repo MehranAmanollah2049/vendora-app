@@ -630,7 +630,9 @@
     color: var(--color-foreground);
   }
 }
+/* The fill keeps the tone while it shrinks away, never the outline's grey. */
 .reaction-fill {
+  color: var(--tone);
   opacity: 0;
   scale: 0.5;
   transition:
@@ -644,7 +646,7 @@
 .reaction[data-burst="true"] {
   animation: reaction-pop 0.6s var(--ease);
 }
-.reaction[data-burst="true"] .reaction-fill {
+.reaction[data-burst="true"][data-on="true"] .reaction-fill {
   animation: reaction-fill-in 0.45s var(--ease);
 }
 .reaction-glow {

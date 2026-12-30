@@ -45,6 +45,14 @@ const withItem = (lists: FavoriteList[], change: Change, productId: string) =>
 
 export type Change = { add: string[]; remove: string[] };
 
+export const sendChange = (productId: string, { add, remove }: Change) => {
+  const path = (list: string) => `/lists/${list}/items/${productId}`;
+  return Promise.all([
+    ...add.map((list) => api.put(path(list))),
+    ...remove.map((list) => api.delete(path(list))),
+  ]);
+};
+
 /** Shows a change on the hearts and ticks before it is sent. */
 export const showChange = (
   client: QueryClient,
@@ -62,13 +70,7 @@ export function useChangeLists(productId: string) {
   const client = useQueryClient();
   const errorText = useErrorText();
   return useMutation({
-    mutationFn: ({ add, remove }: Change) => {
-      const path = (list: string) => `/lists/${list}/items/${productId}`;
-      return Promise.all([
-        ...add.map((list) => api.put(path(list))),
-        ...remove.map((list) => api.delete(path(list))),
-      ]);
-    },
+    mutationFn: (change: Change) => sendChange(productId, change),
     onMutate: (change) => {
       const before = client.getQueryData<FavoriteList[]>(listKeys.all);
       showChange(client, productId, change);

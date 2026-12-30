@@ -63,8 +63,9 @@ type ReactionButtonProps = ComponentProps<typeof Button> & {
  * The animated icon of a reaction (PRD §4.6, §12.4). It only shows `on`: when
  * that turns true the fill eases in, the icon pops softly (thumbs tilt), a
  * faint glow blooms and small copies of the icon burst out (`.reaction-*` in
- * globals.css). Turning false shrinks the fill with no burst. Mounting
- * already on (a saved product) does not animate. `ReactionButton` wraps it;
+ * globals.css). Turning false shrinks the fill, in the tone, with no burst;
+ * one already flying finishes. Mounting already on (a saved product) does not
+ * animate. `ReactionButton` wraps it;
  * the story viewer puts it in its own round button.
  */
 export function ReactionIcon({
@@ -83,7 +84,9 @@ export function ReactionIcon({
     setPrev(on);
     if (on) setBurst((n) => n + 1);
   }
-  const bursting = burst > 0 && on;
+  // A burst plays out even if a quick tap turns it off again: only the fill
+  // shrinks, so fast taps never cut the animation short.
+  const bursting = burst > 0;
   return (
     // New key per burst, so the pop and the particles replay.
     <span
