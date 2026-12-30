@@ -65,6 +65,13 @@
 }
 
 /* --- The viewer --- */
+/* The dim as a story is dragged down, written on every move: not inherited,
+   so only the viewer's own box restyles. */
+@property --a {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 .sv {
   position: fixed;
   inset: 0;
@@ -83,7 +90,7 @@
   animation: sv-in 0.25s ease both;
 }
 .sv[data-phone] {
-  background: rgb(0 0 0 / var(--a));
+  background: rgb(0 0 0 / var(--a, 1));
 }
 /* Keyboard up (data-kb, set by the viewer from visualViewport): the box still
    covers the whole screen, white, so Safari's clear keyboard, address and
@@ -236,10 +243,13 @@
 .sv[data-phone] .sv-cube {
   perspective: 1000px;
 }
+/* Its transform and the shades' opacity are written by the viewer as the
+   finger moves, without a render. */
 .sv-rot {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
+  transform: translateZ(-50cqw);
 }
 .sv-rot[data-anim] {
   transition: transform 0.46s cubic-bezier(0.3, 0.6, 0.25, 1);
@@ -257,6 +267,10 @@
   background: #000;
   border-radius: 12px;
   pointer-events: none;
+  opacity: 0;
+}
+.sv-shade[data-of="next"] {
+  opacity: 0.5;
 }
 .sv[data-phone] .sv-shade {
   border-radius: 0;
@@ -332,7 +346,8 @@
   display: block;
   height: 100%;
   background: #fff;
-  border-radius: 3px;
+  transform-origin: left;
+  will-change: transform;
 }
 .sv-head {
   position: absolute;

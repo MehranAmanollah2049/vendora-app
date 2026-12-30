@@ -8,10 +8,10 @@ import {
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 
-import { usePathname, useRouter } from "~/i18n/navigation";
+import { router } from "~/i18n/router";
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
-import { withReturnTo } from "~/modules/auth/return-to";
+import { here, withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
@@ -52,8 +52,6 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
   const key = storeKeys.likes();
   const client = useQueryClient();
   const errorText = useErrorText();
-  const router = useRouter();
-  const pathname = usePathname();
   const { data } = useQuery({
     queryKey: key,
     queryFn: async ({ signal }) => {
@@ -109,7 +107,7 @@ export function useStoreLike(store: Pick<StoreCardData, "slug" | "likes">) {
     likes,
     toggle: () => {
       if (!isMember()) {
-        router.push(withReturnTo("/login", pathname + window.location.search));
+        router.push(withReturnTo("/login", here()));
       } else if (!isPending) {
         mutate({ slug, liked: !liked, likes: likes + (liked ? -1 : 1) });
       }

@@ -17,10 +17,14 @@ import type { StoreDetail } from "~/modules/stores/types";
 import { StoreHeader, StorePanels, StoreTabs } from "./store-header";
 
 const push = vi.hoisted(() => vi.fn<(href: string) => void>());
+// The buttons push from handlers, through the bridge, from where they are.
+vi.mock("~/i18n/router", () => ({
+  router: { push: (href: string) => push(href) },
+}));
+window.history.replaceState(null, "", "/stores/techhub");
 vi.mock("~/i18n/navigation", () => ({
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
   useRouter: () => ({ push }),
-  usePathname: () => "/stores/techhub",
 }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("~/widgets/stories/store-stories", () => ({

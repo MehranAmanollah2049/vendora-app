@@ -19,9 +19,13 @@ import type { OwnReviews, ProductReview } from "~/modules/reviews/types";
 import { Reviews } from "./reviews";
 
 const push = vi.hoisted(() => vi.fn());
+// The buttons push from handlers, through the bridge, from where they are.
+vi.mock("~/i18n/router", () => ({
+  router: { push: (href: string) => push(href) },
+}));
+window.history.replaceState(null, "", "/p/1/phone");
 vi.mock("~/i18n/navigation", () => ({
   useRouter: () => ({ push }),
-  usePathname: () => "/p/1/phone",
 }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("~/components/animated-number", () => ({

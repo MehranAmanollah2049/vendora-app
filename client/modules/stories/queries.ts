@@ -74,8 +74,12 @@ export function useStoreHighlights(slug: string) {
 /** Whether the signed-in person posts stories: a seller, or an admin for
  * Vendora (D26). */
 export function useCanPost() {
-  const { data: me } = useMe();
-  return !!me && (!!me.storeId || me.role === "admin");
+  const me = useMe();
+  const hydrated = useHydrated();
+  if (me.data) return !!me.data.storeId || me.data.role === "admin";
+  // While the profile loads: what this browser last knew, so a seller's row
+  // needn't wait for it (owner, 2026-12-30). Corrected once it comes.
+  return me.isPending && hydrated && isMember() && posterStore.read() === "1";
 }
 
 const GONE = "vendora:story-gone";
@@ -98,6 +102,25 @@ export function useStoryGone(handler: () => void) {
 
 /** "1" when this browser's last known profile could post stories. */
 const posterStore = localStore("vendora:poster");
+
+// The signed-in person's last answers, so on the next visit the stories row
+// opens as soon as a guest's and they refresh behind it (owner, 2026-12-30).
+// Emptied on signing out (`forgetStories`).
+const mineCache = localStore("vendora:stories-mine");
+const ownCache = localStore("vendora:stories-own");
+const cached = <T>(store: ReturnType<typeof localStore>): T | undefined => {
+  if (typeof window === "undefined" || !isMember()) return undefined;
+  try {
+    return (JSON.parse(store.read() || "null") as T | null) ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
+/** Signed out: the next person on this browser starts from nothing. */
+export function forgetStories() {
+  if (mineCache.read()) mineCache.write("");
+  if (ownCache.read()) ownCache.write("");
+}
 
 /** Shared with `StoriesOnSignIn`. */
 export const ownQuery = (locale: string) => ({
@@ -125,8 +148,17 @@ export function useOwnStories() {
     const known = canPost ? "1" : "0";
     if (posterStore.read() !== known) posterStore.write(known);
   }, [me.isPending, canPost]);
-  return useQuery({
-    ...ownQuery(useLocale()),
+  const locale = useLocale();
+  const query = useQuery({
+    ...ownQuery(locale),
+    initialData: () => {
+      const last = cached<{ locale: string; ring: StoryRing<OwnStory> }>(
+        ownCache,
+      );
+      return last?.locale === locale ? last.ring : undefined;
+    },
+    // Shown at once and asked for again.
+    initialDataUpdatedAt: 0,
     // Read straight from storage (not rendered), so the request goes out on
     // the first render, with /me, not after hydration (owner, 2026-12-30).
     enabled:
@@ -136,6 +168,11 @@ export function useOwnStories() {
         typeof window !== "undefined" &&
         posterStore.read() === "1"),
   });
+  const ring = query.data;
+  useEffect(() => {
+    if (ring && isMember()) ownCache.write(JSON.stringify({ locale, ring }));
+  }, [ring, locale]);
+  return query;
 }
 
 export function useOwnHighlights(enabled: boolean) {
@@ -184,11 +221,21 @@ export function useMyStories(): MyStories & { ready: boolean } {
   // first render, not after hydration: a signed-in row opens as soon as a
   // guest's (owner, 2026-12-30). What it shows still waits for hydration.
   const member = hydrated && isMember();
-  const { data, isPending } = useQuery({ ...mineQuery, enabled: isMember() });
+  const { data, isPending } = useQuery({
+    ...mineQuery,
+    enabled: isMember(),
+    initialData: () => cached<MyStories>(mineCache),
+    // Shown at once and asked for again.
+    initialDataUpdatedAt: 0,
+  });
+  useEffect(() => {
+    if (data && isMember()) mineCache.write(JSON.stringify(data));
+  }, [data]);
   return {
     seen: member ? (data?.seen ?? []) : idsOf(local),
     liked: data?.liked ?? [],
-    ready: hydrated && !me.isPending && (!member || !isPending),
+    // A member's list stands without /me: only an ended session would differ.
+    ready: hydrated && (member ? !isPending : !me.isPending),
   };
 }
 

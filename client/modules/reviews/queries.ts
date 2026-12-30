@@ -10,10 +10,10 @@ import { useLocale } from "next-intl";
 
 import { toast } from "sonner";
 
-import { usePathname, useRouter } from "~/i18n/navigation";
+import { router } from "~/i18n/router";
 import { api, readCookie } from "~/lib/api-client";
 import { PERSONAL } from "~/lib/query-client";
-import { withReturnTo } from "~/modules/auth/return-to";
+import { here, withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
@@ -81,10 +81,7 @@ const isMember = () => readCookie("csrf_token") !== undefined;
 
 /** To the login page and back, for what only members do. */
 export function useToLogin() {
-  const router = useRouter();
-  const pathname = usePathname();
-  return () =>
-    router.push(withReturnTo("/login", pathname + window.location.search));
+  return () => router.push(withReturnTo("/login", here()));
 }
 
 /** A product's reviews, `limit` at a time. While another sort or filter

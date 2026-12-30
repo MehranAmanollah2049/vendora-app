@@ -152,7 +152,8 @@ export function StoryViewer({
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(!soundOn);
   const [hold, setHold] = useState<"pause" | "fast" | null>(null);
-  const [dragY, setDragY] = useState(0);
+  // Dragged down: only whether, so a move re-renders nothing (`dragTo`).
+  const [dragging, setDragging] = useState(false);
   const [cube, setCube] = useState<Cube | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   // Opened from the footer's "Add a comment": its field takes focus.
@@ -291,6 +292,37 @@ export function StoryViewer({
     };
   }, [phone, shown]);
   const bar = useRef<HTMLElement>(null);
+  const sw = useRef<HTMLDivElement>(null);
+  const rot = useRef<HTMLDivElement>(null);
+  // A finger moves the stage and the cube by their styles, not by renders,
+  // so a drag costs no React work per move (owner: best performance).
+  const liveAng = useRef(0);
+  // Each element by itself: an inherited variable would restyle the viewer.
+  const turnTo = (ang: number) => {
+    liveAng.current = ang;
+    const el = rot.current;
+    if (!el) return;
+    el.style.transform = `translateZ(-50cqw) rotateY(${ang}deg)`;
+    const t = Math.abs(ang) / 90;
+    for (const shade of el.querySelectorAll<HTMLElement>(".sv-shade")) {
+      shade.style.opacity = String((shade.dataset.of ? 1 - t : t) * 0.5);
+    }
+  };
+  const dragTo = (y: number, held: boolean) => {
+    const el = sw.current;
+    if (!el) return;
+    if (held) el.dataset.drag = "";
+    else delete el.dataset.drag;
+    el.style.transform = y ? `translateY(${y}px) scale(${1 - y / 1800})` : "";
+    root.current?.style.setProperty(
+      "--a",
+      String(y ? Math.max(0.25, 1 - y / 500) : 1),
+    );
+  };
+  // A turn the state asks for (a tap, a release, snapping back).
+  useLayoutEffect(() => {
+    turnTo(cube?.ang ?? 0);
+  }, [cube]);
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef(0);
   const press = useRef<Press | null>(null);
@@ -305,7 +337,7 @@ export function StoryViewer({
     !menu &&
     !confirm &&
     !cube &&
-    !dragY;
+    !dragging;
 
   const close = () => {
     if (closing) return;
@@ -314,7 +346,7 @@ export function StoryViewer({
   };
   const go = (ring: number, idx: number) => {
     progress.current = 0;
-    if (bar.current) bar.current.style.width = "0%";
+    if (bar.current) bar.current.style.transform = "scaleX(0)";
     setAt({ ring, idx });
     setCube(null);
     setPanel(null);
@@ -393,19 +425,26 @@ export function StoryViewer({
     };
   }, []);
 
-  // The clock: photos 5 s, videos their length; twice as fast while held.
+  // The clock: photos 5 s, twice as fast while held; a video is its own
+  // clock, so the bar fills with it from start to end, waiting while it
+  // loads (owner, 2026-12-30). The bar scales, so a frame repaints nothing.
   useEffect(() => {
     if (!playing || !story) return;
-    const length =
-      story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
-      progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
+      const v = story.kind === "video" ? video.current : null;
+      if (v && !v.error) {
+        if (v.duration) progress.current = v.currentTime / v.duration;
+      } else {
+        const length =
+          story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
+        progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
+      }
       if (bar.current) {
-        bar.current.style.width = `${Math.min(100, progress.current * 100)}%`;
+        bar.current.style.transform = `scaleX(${Math.min(1, progress.current)})`;
       }
       if (progress.current >= 1) {
         step(1);
@@ -541,16 +580,18 @@ export function StoryViewer({
       clearTimeout(holdTimer.current);
       setHold(null);
     }
-    if (p.axis === "y") setDragY(Math.max(0, p.dy));
+    if (p.axis === "y") {
+      if (!dragging) setDragging(true);
+      dragTo(Math.max(0, p.dy), true);
+    }
     if (p.axis === "x") {
       const dir = p.dx < 0 ? 1 : -1;
       const to = ringIdx + dir;
       const ang = Math.max(-90, Math.min(90, (p.dx / p.w) * 90));
-      setCube(
-        reduce || !list[to]
-          ? null
-          : { to, idx: startOf(to, dir), dir, ang, anim: false },
-      );
+      if (reduce || !list[to]) {
+        if (cube) setCube(null);
+      } else if (cube?.to === to && !cube.anim) turnTo(ang);
+      else setCube({ to, idx: startOf(to, dir), dir, ang, anim: false });
     }
   };
   const up = () => {
@@ -561,18 +602,19 @@ export function StoryViewer({
     if (p.held && !p.axis) return setHold(null);
     if (p.axis === "y") {
       // Closing keeps sliding down from where the finger let go.
+      setDragging(false);
       if (p.dy > 110) {
-        setDragY(window.innerHeight);
+        dragTo(window.innerHeight, false);
         close();
         return;
       }
-      setDragY(0);
+      dragTo(0, false);
       if (p.dy < -80) openPanel("comments");
       return;
     }
     if (p.axis === "x") {
       if (Math.abs(p.dx) > p.w * 0.2) {
-        turn(p.dx < 0 ? 1 : -1, cube?.ang ?? 0);
+        turn(p.dx < 0 ? 1 : -1, liveAng.current);
       } else if (cube) {
         setCube({ ...cube, ang: 0, anim: true });
         setTimeout(() => setCube(null), TURN_MS);
@@ -585,7 +627,8 @@ export function StoryViewer({
     press.current = null;
     clearTimeout(holdTimer.current);
     setHold(null);
-    setDragY(0);
+    setDragging(false);
+    dragTo(0, false);
     setCube(null);
   };
   const onKey = (e: React.KeyboardEvent) => {
@@ -606,8 +649,6 @@ export function StoryViewer({
   };
 
   const ghost = cube ? list[cube.to] : undefined;
-  const ang = cube?.ang ?? 0;
-  const alpha = dragY ? Math.max(0.25, 1 - dragY / 500) : 1;
   const firstOfAll = ringIdx === 0 && idx === 0;
   const products = story.products;
   const views = formatNumber(counts?.viewCount ?? 0, locale);
@@ -619,7 +660,6 @@ export function StoryViewer({
       data-phone={phone || undefined}
       data-hold={hold || undefined}
       data-closing={closing || undefined}
-      style={{ "--a": alpha } as React.CSSProperties}
       role="dialog"
       aria-modal="true"
       aria-label={t("viewerLabel", { name: ring.store.name })}
@@ -659,20 +699,12 @@ export function StoryViewer({
             <Icon icon={ArrowLeft01Icon} size={18} />
           </button>
         )}
-        <div
-          className="sv-sw"
-          data-drag={(dragY && !closing) || undefined}
-          style={{
-            transform: dragY
-              ? `translateY(${dragY}px) scale(${1 - dragY / 1800})`
-              : undefined,
-          }}
-        >
+        <div ref={sw} className="sv-sw">
           <div className="sv-cube">
             <div
+              ref={rot}
               className="sv-rot"
               data-anim={cube?.anim || undefined}
-              style={{ transform: `translateZ(-50cqw) rotateY(${ang}deg)` }}
             >
               {ghost && cube && (
                 <div
@@ -700,10 +732,7 @@ export function StoryViewer({
                       </span>
                     </div>
                   </div>
-                  <span
-                    className="sv-shade"
-                    style={{ opacity: (1 - Math.abs(ang) / 90) * 0.5 }}
-                  />
+                  <span className="sv-shade" data-of="next" />
                 </div>
               )}
               <div
@@ -979,10 +1008,7 @@ export function StoryViewer({
                     </>
                   )}
                 </div>
-                <span
-                  className="sv-shade"
-                  style={{ opacity: (Math.abs(ang) / 90) * 0.5 }}
-                />
+                <span className="sv-shade" />
               </div>
             </div>
           </div>
@@ -1142,7 +1168,7 @@ function Bars({
         <span key={i}>
           <i
             ref={i === done ? current : undefined}
-            style={{ width: i < done ? "100%" : "0%" }}
+            style={{ transform: `scaleX(${i < done ? 1 : 0})` }}
           />
         </span>
       ))}
