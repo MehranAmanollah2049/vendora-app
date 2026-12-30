@@ -6,7 +6,15 @@ const subscribe = (onTick: () => void) => {
   const timer = setInterval(onTick, 1000);
   return () => clearInterval(timer);
 };
-const now = () => Math.floor(Date.now() / 1000);
+let last = 0;
+/** Held while a full-screen layer (the story viewer) covers the page: hidden
+ * countdowns don't re-render, or lay out the page, under its animations. */
+const now = () => {
+  if (!last || !document.documentElement.hasAttribute("data-covered")) {
+    last = Math.floor(Date.now() / 1000);
+  }
+  return last;
+};
 
 /** The time in whole seconds, every second, for countdowns. `null` in the
  * static HTML and while hydrating: the server's clock isn't the visitor's. */

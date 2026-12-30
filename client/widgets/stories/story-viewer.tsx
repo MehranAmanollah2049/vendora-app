@@ -286,14 +286,17 @@ export function StoryViewer({
     onRing();
   }, [slug]);
 
-  // The page under it stays still, and focus comes to it.
+  // The page under it stays still (its countdowns too: `useNow`), and focus
+  // comes to it.
   useLayoutEffect(() => {
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
+    html.dataset.covered = "";
     root.current?.focus({ preventScroll: true });
     return () => {
       html.style.overflow = before;
+      delete html.dataset.covered;
     };
   }, []);
 
@@ -357,10 +360,11 @@ export function StoryViewer({
       reduce ? 0 : 220,
     );
   };
+  // Reads no state, so the footer and swipes that call it stay cached by the
+  // React Compiler while sheets come and go (owner: best performance).
   const openPanel = (name: Panel) => {
     setLeaving(false);
-    if (menu) handOver(() => setPanel(name));
-    else setPanel(name);
+    setPanel(name);
   };
   // Sheets, the menu and the confirm leave with their animation.
   const closePanel = () => {
@@ -796,17 +800,11 @@ export function StoryViewer({
                         onClick={() => openPanel("viewers")}
                       >
                         <Icon icon={ViewIcon} size={18} />
-                        <AnimatedNumber
-                          value={counts?.viewCount ?? 0}
-                          options={compact(counts?.viewCount ?? 0, 1000)}
-                        />
+                        <Count value={counts?.viewCount ?? 0} />
                       </button>
                       <span className="sv-stat" data-static>
                         <Icon icon={HeartIcon} size={18} />
-                        <AnimatedNumber
-                          value={counts?.likeCount ?? 0}
-                          options={compact(counts?.likeCount ?? 0, 1000)}
-                        />
+                        <Count value={counts?.likeCount ?? 0} />
                         <span className="sr-only">{t("likes")}</span>
                       </span>
                       <button
@@ -818,18 +816,12 @@ export function StoryViewer({
                         onClick={() => openPanel("comments")}
                       >
                         <Icon icon={BubbleChatIcon} size={18} />
-                        <AnimatedNumber
-                          value={story.commentCount}
-                          options={compact(story.commentCount, 1000)}
-                        />
+                        <Count value={story.commentCount} />
                       </button>
                       {products.length > 0 && (
                         <span className="sv-stat" data-static>
                           <Icon icon={ShoppingBag01Icon} size={18} />
-                          <AnimatedNumber
-                            value={counts?.clickCount ?? 0}
-                            options={compact(counts?.clickCount ?? 0, 1000)}
-                          />
+                          <Count value={counts?.clickCount ?? 0} />
                           <span className="sr-only">{t("shopTaps")}</span>
                         </span>
                       )}
@@ -874,10 +866,7 @@ export function StoryViewer({
                         <Icon icon={BubbleChatIcon} size={24} />
                         {/* 0 too, so the count never pops in (owner). */}
                         <small>
-                          <AnimatedNumber
-                            value={story.commentCount}
-                            options={compact(story.commentCount, 1000)}
-                          />
+                          <Count value={story.commentCount} />
                         </small>
                       </button>
                       <button
@@ -912,7 +901,7 @@ export function StoryViewer({
                   type="button"
                   role="menuitem"
                   className="sv-mi"
-                  onClick={() => openPanel("highlight")}
+                  onClick={() => handOver(() => openPanel("highlight"))}
                 >
                   <Icon icon={BookmarkAdd01Icon} />
                   {t("addToHighlight")}
@@ -992,6 +981,7 @@ export function StoryViewer({
           {panel === "highlight" && (
             <HighlightPanel
               story={story}
+              platform={ring.store.isPlatform}
               swap={handoff}
               leaving={leaving}
               onClose={closePanel}
@@ -1038,4 +1028,11 @@ function Bars({
       ))}
     </div>
   );
+}
+
+/** A count under the story. Only the number goes in, so a viewer render that
+ * leaves it alone (a sheet opening) skips its rolling digits and the layout
+ * reads they make (owner: best performance). */
+function Count({ value }: { value: number }) {
+  return <AnimatedNumber value={value} options={compact(value, 1000)} />;
 }
