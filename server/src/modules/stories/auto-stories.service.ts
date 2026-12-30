@@ -1,7 +1,7 @@
 // The story generator (owner, 2026-12-30): the demo stores are nobody's, so
 // every 36 hours it posts a new batch, 1–3 drawn stories for each active
-// store about its own products, captioned in the seed's words, and deletes
-// the batch before (a highlight keeps its stories, out of the row). "Reset
+// store about its own products, captioned in the seed's words, with likes
+// and comments from the demo buyers, and deletes the batch before (a highlight keeps its stories, out of the row). "Reset
 // demo data" and `db:seed:demo` start a batch at once: the seed itself has
 // no live stories, only the older ones its highlights keep.
 import mongoose, { trusted } from "mongoose";
@@ -9,20 +9,34 @@ import mongoose, { trusted } from "mongoose";
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
 import { onJob } from "../../lib/drivers/jobs.js";
 import { oid, prng, SEED } from "../../../seed/ids.js";
+import { BUYERS } from "../../../seed/data/users.js";
 import { isDuplicateKeyError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { cardOffers } from "../catalog/product-card.service.js";
 import { Offer, withAvailable } from "../catalog/offer.model.js";
 import { Product } from "../catalog/product.model.js";
 import { Store } from "../stores/store.model.js";
+import { User } from "../users/user.model.js";
 import {
   Story,
   STORY_HOURS,
   type StoryFields,
   type StoryStyle,
 } from "./story.model.js";
-import { STYLE_CAPTIONS } from "./story-captions.js";
-import { Highlight } from "./story-social.model.js";
+import {
+  STORE_REPLY,
+  STORY_COMMENTS,
+  STYLE_CAPTIONS,
+} from "./story-captions.js";
+import {
+  Highlight,
+  StoryComment,
+  StoryCommentLike,
+  type StoryCommentFields,
+  type StoryCommentLikeFields,
+  StoryLike,
+  type StoryLikeFields,
+} from "./story-social.model.js";
 import { removeStory, scheduleExpiry, sweepStories } from "./story.service.js";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -79,7 +93,7 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
   const random = prng(SEED + batch);
   const stores = shuffle(
     await Store.find({ status: "active" })
-      .select("_id")
+      .select("_id ownerId")
       .sort({ _id: 1 })
       .lean(),
     random,
@@ -94,9 +108,24 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
     | "style"
     | "caption"
     | "auto"
+    | "likeCount"
+    | "commentCount"
     | "createdAt"
     | "expiresAt"
   >[] = [];
+  const likes: Omit<StoryLikeFields, "_id">[] = [];
+  const comments: StoryCommentFields[] = [];
+  const commentLikes: Omit<StoryCommentLikeFields, "_id">[] = [];
+  // Only the seed's buyers, never a real account (owner, 2026-12-30).
+  const buyers = await User.find({
+    _id: trusted({ $in: BUYERS.map(([, email]) => oid(`user:${email}`)) }),
+    status: "active",
+  })
+    .select("_id")
+    .sort({ _id: 1 })
+    .lean();
+  /** A moment between `from` and now. */
+  const after = (from: number) => new Date(from + random() * (now - from));
   for (const store of stores) {
     const productIds = await Offer.distinct("productId", {
       storeId: store._id,
@@ -133,8 +162,57 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
         random(),
       );
       const captions = STYLE_CAPTIONS[style];
+      const _id = oid(`story:auto:${batch}:${String(store._id)}:${i}`);
+      // As in the seed: about a third of the buyers like it, and about half
+      // the stories get 1–3 comments, the store answering some.
+      const likers = buyers.filter(() => random() < 0.3);
+      for (const u of likers) {
+        likes.push({ storyId: _id, userId: u._id, createdAt: after(at) });
+      }
+      const said: StoryCommentFields[] = [];
+      if (buyers.length && random() < 0.5) {
+        const count = 1 + Math.floor(random() * 3);
+        for (let k = 0; k < count; k++) {
+          said.push({
+            _id: oid(`story-comment:${String(_id)}:${k}`),
+            storyId: _id,
+            userId: buyers[Math.floor(random() * buyers.length)]!._id,
+            body: STORY_COMMENTS[
+              Math.floor(random() * STORY_COMMENTS.length)
+            ]!,
+            createdAt: after(at),
+            deletedAt: null,
+            likeCount: 0,
+          });
+        }
+        if (store.ownerId && random() < 0.5) {
+          said.push({
+            _id: oid(`story-comment:${String(_id)}:reply`),
+            storyId: _id,
+            userId: store.ownerId,
+            body: STORE_REPLY,
+            parentId: said[0]!._id,
+            createdAt: after(said[0]!.createdAt.getTime()),
+            deletedAt: null,
+            likeCount: 0,
+          });
+        }
+      }
+      for (const c of said) {
+        for (const u of buyers) {
+          if (u._id.equals(c.userId) || random() >= 0.2) continue;
+          commentLikes.push({
+            storyId: _id,
+            commentId: c._id,
+            voter: `user:${String(u._id)}`,
+            createdAt: after(c.createdAt.getTime()),
+          });
+          c.likeCount++;
+        }
+      }
+      comments.push(...said);
       docs.push({
-        _id: oid(`story:auto:${batch}:${String(store._id)}:${i}`),
+        _id,
         storeId: store._id,
         kind: "image",
         media: p.images[0]!.url,
@@ -145,6 +223,8 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
           caption: captions[Math.floor(random() * captions.length)]!,
         }),
         auto: true,
+        likeCount: likers.length,
+        commentCount: said.length,
         createdAt: new Date(at),
         // Until the next batch deletes it, a missed tick later at the latest.
         expiresAt: new Date(now + BATCH_MS + STORIES_TICK_MS),
@@ -152,7 +232,15 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
     });
   }
   if (docs.length) {
+    // Rewriting a batch (the same ids) starts its stories' social over.
+    const by = { storyId: trusted({ $in: docs.map((d) => d._id) }) };
+    await StoryLike.deleteMany(by);
+    await StoryComment.deleteMany(by);
+    await StoryCommentLike.deleteMany(by);
     await Story.insertMany(docs);
+    await StoryLike.insertMany(likes);
+    await StoryComment.insertMany(comments);
+    await StoryCommentLike.insertMany(commentLikes);
     await scheduleExpiry(docs);
   }
   // The new batch is up first, so the row is never empty in between.

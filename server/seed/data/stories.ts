@@ -14,7 +14,11 @@ import type {
   StoryFields,
   StoryStyle,
 } from "../../src/modules/stories/story.model.js";
-import { STYLE_CAPTIONS } from "../../src/modules/stories/story-captions.js";
+import {
+  STORE_REPLY,
+  STORY_COMMENTS,
+  STYLE_CAPTIONS,
+} from "../../src/modules/stories/story-captions.js";
 import type { SeedContext } from "../context.js";
 import { DAY, oid, prng, SEED } from "../ids.js";
 import type { OfferDoc } from "./offers.js";
@@ -23,14 +27,6 @@ import type { StoreDoc } from "./stores.js";
 import type { UserDoc } from "./users.js";
 
 const HOUR = DAY / 24;
-
-const COMMENTS = [
-  "Is this the newest model?",
-  "Ordered one, thanks!",
-  "Do you ship to Erbil?",
-  "Looks great in person.",
-  "Any other colours coming?",
-];
 
 export function buildStories(
   ctx: SeedContext,
@@ -167,7 +163,7 @@ export function buildStories(
         _id: oid(`story-comment:${String(story._id)}:${i}`),
         storyId: story._id,
         userId: u._id,
-        body: COMMENTS[Math.floor(random() * COMMENTS.length)]!,
+        body: STORY_COMMENTS[Math.floor(random() * STORY_COMMENTS.length)]!,
         createdAt: new Date(story.createdAt.getTime() + (i + 1) * 20 * 60_000),
         deletedAt: null,
         likeCount: 0,
@@ -181,7 +177,7 @@ export function buildStories(
         _id: oid(`story-comment:${String(story._id)}:reply`),
         storyId: story._id,
         userId: owner._id,
-        body: "Thanks for asking! Send us a message from the store page.",
+        body: STORE_REPLY,
         parentId: oid(`story-comment:${String(story._id)}:0`),
         createdAt: new Date(story.createdAt.getTime() + 90 * 60_000),
         deletedAt: null,

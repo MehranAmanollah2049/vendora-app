@@ -184,14 +184,16 @@ export async function postComment(
   return (await toPublicComments([comment], story.storeId))[0]!;
 }
 
-/** A comment only an admin may delete or bring back (owner, 2026-12-30):
- * not its author, not even the store's seller. */
-async function adminComment(caller: Caller, id: string) {
-  if (caller.role !== "admin") throw new ForbiddenError();
+/** A comment its author or an admin may delete or bring back (owner,
+ * 2026-12-30): no one else, not even the store's seller. */
+async function ownComment(caller: Caller, id: string) {
   const comment = Types.ObjectId.isValid(id)
     ? await StoryComment.findById(id).lean()
     : null;
   if (!comment) throw new NotFoundError("Comment not found");
+  if (caller.role !== "admin" && !comment.userId.equals(caller._id)) {
+    throw new ForbiddenError();
+  }
   return comment;
 }
 
@@ -200,10 +202,10 @@ const liveReplies = (id: Types.ObjectId, session: ClientSession) =>
     session,
   );
 
-/** `DELETE /stories/comments/:id`: admins only; a soft delete, so Undo can
+/** `DELETE /stories/comments/:id`: its author or an admin; a soft delete, so Undo can
  * bring it back. */
 export async function deleteComment(caller: Caller, id: string): Promise<void> {
-  const comment = await adminComment(caller, id);
+  const comment = await ownComment(caller, id);
   if (comment.deletedAt) return;
   await inTransaction(async (session) => {
     const { modifiedCount } = await StoryComment.updateOne(
@@ -293,7 +295,7 @@ export async function restoreComment(
   caller: Caller,
   id: string,
 ): Promise<void> {
-  const comment = await adminComment(caller, id);
+  const comment = await ownComment(caller, id);
   if (!comment.deletedAt) return;
   if (Date.now() - comment.deletedAt.getTime() > UNDO_MS) {
     throw new ConflictError("CONFLICT", "It's too late to undo this");

@@ -194,7 +194,7 @@ describe("views, clicks and likes", () => {
 });
 
 describe("comments", () => {
-  it("posts and lists for everyone; only admins delete and restore", async () => {
+  it("posts and lists for everyone; its author or an admin deletes and restores", async () => {
     const id = String(techhubStory._id);
     await send("post", `/stories/${id}/comments`, null, { body: "Hi" }).expect(
       401,
@@ -223,16 +223,15 @@ describe("comments", () => {
     };
     expect(list.data.map((c) => c.id)).toContain(made.data.id);
 
-    // Only admins delete: not someone else, not its author, not even the
-    // store's seller.
+    // Its author deletes it, not someone else, not even the store's seller.
     await createUser({ email: "other@example.com" });
     const stranger = await signIn(app, "other@example.com");
-    for (const jar of [stranger, buyer, seller]) {
+    for (const jar of [stranger, seller]) {
       await send("delete", `/stories/comments/${made.data.id}`, jar).expect(
         403,
       );
     }
-    await send("delete", `/stories/comments/${made.data.id}`, admin).expect(
+    await send("delete", `/stories/comments/${made.data.id}`, buyer).expect(
       204,
     );
     let story = await Story.findById(id).lean();
@@ -240,12 +239,12 @@ describe("comments", () => {
     await send(
       "post",
       `/stories/comments/${made.data.id}/restore`,
-      buyer,
+      stranger,
     ).expect(403);
     await send(
       "post",
       `/stories/comments/${made.data.id}/restore`,
-      admin,
+      buyer,
     ).expect(204);
     story = await Story.findById(id).lean();
     expect(story!.commentCount).toBe(techhubStory.commentCount + 2);
@@ -736,6 +735,33 @@ describe("the story generator", () => {
     expect(perStore.size).toBe(data.stores.length);
     for (const n of perStore.values()) expect(n).toBeLessThanOrEqual(3);
     expect(batch.some((s) => s.caption)).toBe(true);
+
+    // Likes and comments from the demo buyers (the store answering some),
+    // never from a real account, counted on each story.
+    const buyerIds = new Set(
+      data.users
+        .filter((u) => u.role === "user" && !u.storeId)
+        .map((u) => String(u._id)),
+    );
+    const owners = new Set(data.stores.map((s) => String(s.ownerId)));
+    const ids = trusted({ $in: batch.map((s) => s._id) });
+    const likes = await StoryLike.find({ storyId: ids }).lean();
+    const said = await StoryComment.find({ storyId: ids }).lean();
+    expect(likes.length).toBeGreaterThan(0);
+    expect(said.length).toBeGreaterThan(0);
+    for (const l of likes) expect(buyerIds.has(String(l.userId))).toBe(true);
+    for (const c of said) {
+      const who = String(c.userId);
+      expect(c.parentId ? owners.has(who) : buyerIds.has(who)).toBe(true);
+    }
+    for (const s of batch) {
+      expect(s.likeCount).toBe(
+        likes.filter((l) => l.storyId.equals(s._id)).length,
+      );
+      expect(s.commentCount).toBe(
+        said.filter((c) => c.storyId.equals(s._id)).length,
+      );
+    }
 
     // Not due 12 or 24 hours on; due at 36 (an hour early is fine).
     expect(await generateStories(now + 12 * 3_600_000)).toBe(0);
