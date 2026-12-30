@@ -409,9 +409,9 @@ export async function deleteStory(
   await removeStory(story);
 }
 
-/** `PATCH /seller/stories/:id`: its caption and products, only while it's
- * public, in its first 24 hours, and not a drawn one (owner, 2026-12-30).
- * The media stays: a new file is a new story. */
+/** `PATCH /seller/stories/:id`: its caption and products, on any story still
+ * live, as the row counts it (a demo one has no end, D28), drawn ones too
+ * (owner, 2026-12-30). The media stays: a new file is a new story. */
 export async function editStory(
   storeId: Types.ObjectId,
   id: string,
@@ -422,11 +422,8 @@ export async function editStory(
     ? await Story.findOne({ _id: id, storeId }).lean()
     : null;
   if (!story) throw new NotFoundError("Story not found");
-  if (!story.expiresAt || story.expiresAt <= new Date()) {
+  if (story.expiresAt && story.expiresAt <= new Date()) {
     throw new ConflictError("CONFLICT", "Only a live story can be edited");
-  }
-  if (story.style) {
-    throw new ConflictError("CONFLICT", "This story can't be edited");
   }
   const ids = input.productIds && [...new Set(input.productIds)];
   if (ids?.length) {
