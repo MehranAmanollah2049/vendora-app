@@ -32,7 +32,7 @@ export type PublicHome = {
   deals: PublicDealCard[];
   /** When the first of all the flash deals ends, also one not in `deals`. */
   dealsEndAt: string | null;
-  brands: { slug: string; name: string }[];
+  brands: { slug: string; name: string; logo: string | null }[];
   /** The whole shop (`category: null`), then the first main categories;
    * always 5 products each. */
   bestSellers: {

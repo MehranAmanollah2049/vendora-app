@@ -34,7 +34,7 @@ const collator = (locale: Locale) =>
 async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
   const [brands, categories] = await Promise.all([
     Brand.find({ ...filter, isActive: true })
-      .select("name slug description")
+      .select("name slug logo description")
       .lean(),
     Category.find({ isActive: true })
       .select("name shortName slug icon ancestors")
@@ -91,6 +91,7 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
     const brand: PublicBrand = {
       slug: doc.slug,
       name,
+      logo: doc.logo ?? null,
       letter: letterOf(name),
       productCount: own.length,
       storeCount: new Set(own.flatMap((p) => p.stores)).size,

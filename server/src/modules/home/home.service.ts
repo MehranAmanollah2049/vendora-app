@@ -93,13 +93,17 @@ async function featuredBrands(products: LiveProduct[], locale: Locale) {
     isActive: true,
     featuredOrder: trusted({ $gt: 0 }),
   })
-    .select("name slug")
+    .select("name slug logo")
     .sort({ featuredOrder: 1, _id: 1 })
     .lean();
   return brands
     .filter((b) => live.has(String(b._id)))
     .slice(0, FEATURED_BRANDS)
-    .map((b) => ({ slug: b.slug, name: localize(b.name, locale) }));
+    .map((b) => ({
+      slug: b.slug,
+      name: localize(b.name, locale),
+      logo: b.logo ?? null,
+    }));
 }
 
 /** The most sold of each list; a list too short for a full row is dropped. */

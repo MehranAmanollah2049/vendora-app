@@ -1,15 +1,18 @@
-// Brands (PRD §3.4, §18.3): real brand names only, no logos. Each lists the
+// Brands (PRD §3.4, §18.3): real brands with their real logos (owner,
+// 2026-12-30; one-color ink, `seed/images/brand-<slug>.webp`). Each lists the
 // categories where it appears in filters and menus; the first 16 are featured
 // on the home page (§12.1).
 import type { Types } from "mongoose";
 
 import type { SeedContext } from "../context.js";
 import { oid, t, type L10n } from "../ids.js";
+import { imageUrl } from "../images.js";
 
 export type BrandDoc = {
   _id: Types.ObjectId;
   name: L10n;
   slug: string;
+  logo: string;
   description: L10n;
   categoryIds: Types.ObjectId[];
   isActive: boolean;
@@ -21,7 +24,7 @@ export type BrandDoc = {
 const FEATURED = 16;
 
 // [en, fa, ar, ckb, category slugs]
-const BRANDS: [string, string, string, string, string[]][] = [
+export const BRANDS: [string, string, string, string, string[]][] = [
   [
     "Apple",
     "اپل",
@@ -265,7 +268,10 @@ const ABOUT: Record<string, [string, string, string, string]> = {
   ],
 };
 
-const slugOf = (name: string) =>
+/** Seed image name of a brand's logo (`seed/images/brand-<slug>.webp`). */
+export const brandLogo = (slug: string) => `brand-${slug}`;
+
+export const slugOf = (name: string) =>
   name
     .normalize("NFD")
     .replace(/[̀-ͯ']/g, "")
@@ -280,6 +286,7 @@ export function buildBrands(ctx: SeedContext): BrandDoc[] {
       _id: oid(`brand:${slug}`),
       name: t(en, fa, ar, ckb),
       slug,
+      logo: imageUrl(brandLogo(slug)),
       description: t(...ABOUT[slug]!),
       categoryIds: categories.map((c) => oid(`category:${c}`)),
       isActive: true,

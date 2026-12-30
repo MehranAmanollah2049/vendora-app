@@ -2,6 +2,7 @@
 export type PublicBrand = {
   slug: string;
   name: string;
+  logo: string | null;
   /** Where it stands in the A–Z; `#` for a name that starts with a digit. */
   letter: string;
   /** Approved products with an active offer. */
