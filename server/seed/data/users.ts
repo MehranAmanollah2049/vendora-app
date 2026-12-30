@@ -40,7 +40,7 @@ export type UserDoc = {
   updatedAt: Date;
 };
 
-const BUYERS = [
+export const BUYERS = [
   ["Alex Morgan", "user@example.com"],
   ["Maryam Hosseini", "user2@example.com"],
   ["Yousef Al-Amin", "user3@example.com"],
