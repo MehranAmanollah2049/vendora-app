@@ -291,6 +291,8 @@ describe("replies", () => {
       data: PublicStoryComment[];
     };
     expect(list.data.map((c) => c.id)).not.toContain(answer.data.id);
+    // Newest first: the one just posted is on top.
+    expect(list.data[0]!.id).toBe(top.data.id);
     const thread = list.data.find((c) => c.id === top.data.id)!;
     expect(thread.replies.map((r) => r.id)).toEqual([
       answer.data.id,
@@ -448,6 +450,26 @@ describe("posting and deleting", () => {
     const res = (await get(`/seller/stories/${id}/viewers`, seller).expect(200))
       .body as { data: { name: string; liked: boolean }[] };
     expect(res.data[0]).toMatchObject({ name: "Test Person", liked: true });
+  });
+
+  it("never counts or lists an admin on Vendora's own stories", async () => {
+    const own = data.stories.find(
+      (s) => s.storeId.equals(vendora._id) && s.isDemo,
+    )!;
+    const id = String(own._id);
+    const before = (await Story.findById(id).lean())!.viewCount;
+    await send("post", `/stories/${id}/view`, admin).expect(204);
+    expect((await Story.findById(id).lean())!.viewCount).toBe(before);
+    // One kept from before admins were skipped doesn't show either.
+    const boss = await User.findOne({ email: "boss@example.com" }).lean();
+    await StoryView.create({
+      storyId: own._id,
+      userId: boss!._id,
+      at: new Date(),
+    });
+    const res = (await get(`/seller/stories/${id}/viewers`, admin).expect(200))
+      .body as { data: { name: string }[] };
+    expect(res.data.map((v) => v.name)).not.toContain(boss!.name);
   });
 });
 

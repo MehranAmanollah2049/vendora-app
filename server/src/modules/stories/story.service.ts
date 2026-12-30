@@ -224,13 +224,19 @@ export async function openStory(id: string): Promise<StoryFields> {
 }
 
 /** `POST /stories/:id/view`: once per person; the store's own people don't
- * count. */
+ * count: its sellers, and admins on Vendora's (D26). */
 export async function recordView(
-  user: { _id: Types.ObjectId; storeId?: Types.ObjectId | null },
+  user: { _id: Types.ObjectId; storeId?: Types.ObjectId | null; role: string },
   id: string,
 ): Promise<void> {
   const story = await openStory(id);
   if (user.storeId?.equals(story.storeId)) return;
+  if (
+    user.role === "admin" &&
+    (await Store.exists({ _id: story.storeId, isPlatform: true }))
+  ) {
+    return;
+  }
   const view = { storyId: story._id, userId: user._id };
   const { upsertedCount } = await StoryView.updateOne(
     view,

@@ -71,7 +71,7 @@ const storyCommentSchema = new Schema<StoryCommentFields>(
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 );
-// A story's, oldest first.
+// A story's, newest first (read backwards).
 storyCommentSchema.index({ storyId: 1, createdAt: 1, _id: 1 });
 // A comment's replies, oldest first.
 storyCommentSchema.index({ parentId: 1, createdAt: 1, _id: 1 });

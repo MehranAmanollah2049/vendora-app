@@ -115,12 +115,14 @@ export async function listComments(
     deletedAt: null,
     ...(after && {
       $or: [
-        { createdAt: trusted({ $gt: after.createdAt }) },
-        { createdAt: after.createdAt, _id: trusted({ $gt: after._id }) },
+        { createdAt: trusted({ $lt: after.createdAt }) },
+        { createdAt: after.createdAt, _id: trusted({ $lt: after._id }) },
       ],
     }),
   })
-    .sort({ createdAt: 1, _id: 1 })
+    // Newest first, so a new one shows on top (owner, 2026-12-30); replies
+    // stay oldest first under their comment.
+    .sort({ createdAt: -1, _id: -1 })
     .limit(PAGE + 1)
     .lean();
   const page = found.slice(0, PAGE);
@@ -324,9 +326,16 @@ export async function listViewers(
     ? await Story.findOne({ _id: id, storeId }).lean()
     : null;
   if (!story) throw new NotFoundError("Story not found");
+  // The store's own people never show, views kept from before they were
+  // skipped included: its sellers, and admins on Vendora's (D26).
+  const platform = await Store.exists({ _id: storeId, isPlatform: true });
+  const own = await User.find({
+    $or: [{ storeId }, ...(platform ? [{ role: "admin" as const }] : [])],
+  }).distinct("_id");
   const before = cursor && (await StoryView.findById(cursor).lean());
   const views = await StoryView.find({
     storyId: story._id,
+    userId: trusted({ $nin: own }),
     ...(before && {
       $or: [
         { at: trusted({ $lt: before.at }) },
