@@ -25,7 +25,6 @@ import { Link } from "~/i18n/navigation";
 import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { normalizeSearch } from "~/lib/normalize-search";
-import { BrandLogo } from "~/modules/brands/components/brand-logo";
 import { useBrands } from "~/modules/brands/queries";
 import type { Brand, BrandIndex } from "~/modules/brands/types";
 import { CategoryIcon } from "~/modules/categories/components/category-icon";
@@ -384,16 +383,12 @@ function TopCard({ brand }: { brand: Brand }) {
       className={`${TOP_CARD} group border-border bg-background hover:border-badge-border focus-visible:ring-ring relative flex flex-1 flex-col gap-3 border p-3.5 transition-[border-color,box-shadow] duration-250 outline-none hover:shadow-[0_8px_22px_-12px_rgb(15_16_18/0.28)] focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none md:p-[18px]`}
     >
       <Ripple />
-      <span className="flex items-center gap-3">
-        {/* As tall as the name and the line under it. */}
-        <BrandLogo brand={brand} size={[48, 52.5]} />
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="font-display truncate text-[22px] leading-[1.15] font-extrabold md:text-[26px] ltr:tracking-[-0.035em]">
-            {brand.name}
-          </span>
-          <span className="text-muted-foreground truncate text-[13px]">
-            {listed(kinds.map((c) => c.shortName))}
-          </span>
+      <span className="flex flex-col gap-1">
+        <span className="font-display truncate text-[22px] leading-[1.15] font-extrabold md:text-[26px] ltr:tracking-[-0.035em]">
+          {brand.name}
+        </span>
+        <span className="text-muted-foreground truncate text-[13px]">
+          {listed(kinds.map((c) => c.shortName))}
         </span>
       </span>
       <span className="flex gap-1.5">
@@ -456,8 +451,6 @@ function BrandCard({ brand }: { brand: Brand }) {
       className="md:border-border md:hover:border-badge-border md:hover:bg-muted/60 focus-visible:ring-ring relative flex h-full min-h-15 items-center gap-3 rounded-xl py-2 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset md:border md:px-3.5 md:py-3"
     >
       <Ripple />
-      {/* As tall as the two lines beside it. */}
-      <BrandLogo brand={brand} size={[41, 42]} />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px] md:gap-1">
         <span className="flex min-h-[22px] items-center gap-2 text-[15px] font-semibold">
           <span className="min-w-0 truncate">{brand.name}</span>
@@ -505,13 +498,8 @@ function IndexSkeleton() {
                 key={i}
                 className={`${TOP_CARD} border-border flex flex-col gap-3 border p-3.5 md:p-[18px]`}
               >
-                <div className="flex items-center gap-3">
-                  <Skeleton className="h-12 w-[65px] shrink-0 rounded-[13px] md:h-[52.5px] md:w-[71px] md:rounded-[15px]" />
-                  <div className="flex flex-col gap-1">
-                    <Skeleton className="h-[25px] w-24 md:h-[30px]" />
-                    <Skeleton className="h-4 w-36" />
-                  </div>
-                </div>
+                <Skeleton className="h-[25px] w-24 md:h-[30px]" />
+                <Skeleton className="h-4 w-36" />
                 <div className="flex gap-1.5">
                   {Array.from({ length: 3 }, (_, j) => (
                     <Skeleton
