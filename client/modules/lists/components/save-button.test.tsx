@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "~/lib/query-client";
@@ -98,12 +99,31 @@ describe("SaveButton", () => {
     await waitFor(() =>
       expect(heart().getAttribute("aria-pressed")).toBe("true"),
     );
-    expect(calls).toContain("PUT /api/v1/lists/fav/items/p1");
+    await waitFor(() =>
+      expect(calls).toContain("PUT /api/v1/lists/fav/items/p1"),
+    );
     await user.click(heart());
     await waitFor(() =>
       expect(heart().getAttribute("aria-pressed")).toBe("false"),
     );
-    expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1");
+    await waitFor(() =>
+      expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1"),
+    );
+  });
+
+  it("follows quick taps at once and sends only the last one", async () => {
+    const user = show();
+    await ready();
+    for (const pressed of ["true", "false", "true"]) {
+      await user.click(heart());
+      expect(heart().getAttribute("aria-pressed")).toBe(pressed);
+    }
+    await waitFor(() =>
+      expect(calls).toContain("PUT /api/v1/lists/fav/items/p1"),
+    );
+    expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([
+      "PUT /api/v1/lists/fav/items/p1",
+    ]);
   });
 
   it("with lists of one's own, saves only the picks on Done", async () => {
@@ -158,17 +178,20 @@ describe("SaveButton", () => {
       expect(heart().getAttribute("aria-pressed")).toBe("false"),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1");
+    await waitFor(() =>
+      expect(calls).toContain("DELETE /api/v1/lists/fav/items/p1"),
+    );
     expect(calls).toContain("DELETE /api/v1/lists/gifts/items/p1");
   });
 
   it("opens Change from the toast with the saved list ticked", async () => {
     // Sonner captures the pointer on press; jsdom has no such thing.
     Element.prototype.setPointerCapture ??= () => undefined;
+    // Earlier tests' toasts may still be up, and this one comes once sent.
+    toast.dismiss();
     const user = show();
     await ready();
     await user.click(heart());
-    // Earlier tests' toasts may still be up: the newest is first.
     const changes = await screen.findAllByRole("button", { name: "Change" });
     await user.click(changes[0]!);
     const favorites = await screen.findByRole("checkbox", {
@@ -217,20 +240,17 @@ describe("SaveButton", () => {
 
   it("fills the heart on the tap and empties it if the save fails", async () => {
     const real = fetch;
-    let fail = () => {};
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
       init?.method === "PUT"
-        ? new Promise((resolve) => {
-            fail = () =>
-              resolve(Response.json({ error: { code: "X" } }, { status: 500 }));
-          })
+        ? Promise.resolve(
+            Response.json({ error: { code: "X" } }, { status: 500 }),
+          )
         : real(url, init),
     );
     const user = show();
     await ready();
     await user.click(heart());
     expect(heart().getAttribute("aria-pressed")).toBe("true");
-    fail();
     await waitFor(() =>
       expect(heart().getAttribute("aria-pressed")).toBe("false"),
     );

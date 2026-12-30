@@ -523,7 +523,7 @@ export function StoryViewer({
     void navigator.clipboard?.writeText(url.toString()).catch(() => undefined);
     flash(t("linkCopied"));
   };
-  const toggleLike = () => like.mutate({ id: story.id, liked: !liked });
+  const toggleLike = () => like(story.id, !liked);
   const remove = () => {
     closePanel();
     const id = story.id;

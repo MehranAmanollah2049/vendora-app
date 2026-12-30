@@ -6,15 +6,27 @@ import { toast } from "sonner";
 
 import { ReactionButton } from "~/components/reaction-button";
 import { useHydrated } from "~/hooks/use-hydrated";
+import { debounceTaps } from "~/lib/debounce-taps";
 import { router } from "~/i18n/router";
 import { useT } from "~/i18n/use-t";
 import { here, withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { TOAST_MS } from "~/ui/sonner";
 
-import { isMember, listKeys, useChangeLists, useLists } from "../queries";
+import {
+  type Change,
+  isMember,
+  listKeys,
+  showChange,
+  useChangeLists,
+  useLists,
+} from "../queries";
 import type { FavoriteList } from "../types";
 import { SaveToList } from "./save-to-list";
+
+const heartTap = debounceTaps<boolean>();
+// The lists a quick tap took each product out of, until that is sent.
+const emptied = new Map<string, string[]>();
 
 /**
  * The heart on cards and the product page (PRD §4.6). With Favorites only it
@@ -59,12 +71,28 @@ export function SaveButton({
       action: { label: t("change"), onClick: openSheet },
     });
 
+  // The heart follows every tap; quick taps send only their last state.
+  const tap = (to: boolean, change: Change) => {
+    showChange(client, productId, change);
+    heartTap(productId, !to, to, (saved) => {
+      const gone = emptied.get(productId) ?? [];
+      emptied.delete(productId);
+      if (!saved) return mutate({ add: [], remove: gone });
+      const now = (
+        client.getQueryData<FavoriteList[]>(listKeys.all) ?? []
+      ).filter((l) => l.productIds.includes(productId));
+      mutate(
+        { add: now.map((l) => l.id), remove: [] },
+        { onSuccess: () => now[0] && announce(now[0]) },
+      );
+    });
+  };
+
   const press = () => {
     if (!isMember()) {
       router.push(withReturnTo("/login", here()));
       return;
     }
-    if (isPending) return;
     if (!lists) {
       // Not loaded, or it failed: ask again, and never fail in silence.
       void refetch().then(({ error }) => {
@@ -72,15 +100,18 @@ export function SaveButton({
       });
       return;
     }
-    const favorites = lists[0]!;
+    const was = emptied.get(productId);
     // A filled heart empties at once, from every list (owner, 2026-12-20).
     if (holding.length > 0) {
-      mutate({ add: [], remove: holding.map((l) => l.id) });
-    } else if (holding.length === 0 && lists.length === 1) {
-      mutate(
-        { add: [favorites.id], remove: [] },
-        { onSuccess: () => announce(favorites) },
-      );
+      const ids = holding.map((l) => l.id);
+      emptied.set(productId, ids);
+      tap(false, { add: [], remove: ids });
+    } else if (was) {
+      // Tapped again before it was sent: back into the lists it was in.
+      emptied.delete(productId);
+      tap(true, { add: was, remove: [] });
+    } else if (lists.length === 1) {
+      tap(true, { add: [lists[0]!.id], remove: [] });
     } else openSheet();
   };
 

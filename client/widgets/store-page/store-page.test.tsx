@@ -157,12 +157,35 @@ it("likes the store and takes it back", async () => {
     name: "Like TechHub, 6 likes",
     pressed: true,
   });
+  // Sent once the taps stop.
+  await waitFor(() => expect(calls.map((c) => c.method)).toEqual(["PUT"]));
   click("Like TechHub, 6 likes");
   await screen.findAllByRole("button", {
     name: "Like TechHub, 5 likes",
     pressed: false,
   });
-  expect(calls.map((c) => c.method)).toEqual(["PUT", "DELETE"]);
+  await waitFor(() =>
+    expect(calls.map((c) => c.method)).toEqual(["PUT", "DELETE"]),
+  );
+});
+
+it("sends nothing when a like is quickly taken back", async () => {
+  signIn();
+  const loaded = vi.fn<() => void>();
+  const real = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation((input, init) => {
+    if (String(input).endsWith("/me/store-likes")) loaded();
+    return real(input, init);
+  });
+  show();
+  await waitFor(() => expect(loaded).toHaveBeenCalled());
+  await new Promise((r) => setTimeout(r));
+  click("Like TechHub, 5 likes");
+  await screen.findAllByRole("button", { name: "Like TechHub, 6 likes" });
+  click("Like TechHub, 6 likes");
+  await screen.findAllByRole("button", { name: "Like TechHub, 5 likes" });
+  await new Promise((r) => setTimeout(r, 600));
+  expect(calls).toEqual([]);
 });
 
 it("asks guests to sign in, then brings them back", () => {
@@ -176,15 +199,13 @@ it("asks guests to sign in, then brings them back", () => {
 
 it("fills the heart at once and takes it back if the like fails", async () => {
   signIn();
-  let fail = () => {};
   const loaded = vi.fn<() => void>();
   const real = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation((input, init) => {
     if (init?.method === "PUT") {
-      return new Promise((resolve) => {
-        fail = () =>
-          resolve(Response.json({ error: { code: "X" } }, { status: 500 }));
-      });
+      return Promise.resolve(
+        Response.json({ error: { code: "X" } }, { status: 500 }),
+      );
     }
     if (String(input).endsWith("/me/store-likes")) loaded();
     return real(input, init);
@@ -197,7 +218,6 @@ it("fills the heart at once and takes it back if the like fails", async () => {
     name: "Like TechHub, 6 likes",
     pressed: true,
   });
-  fail();
   await screen.findAllByRole("button", {
     name: "Like TechHub, 5 likes",
     pressed: false,
