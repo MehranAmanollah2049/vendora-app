@@ -89,8 +89,15 @@
    covers the whole screen, white, so Safari's clear keyboard, address and
    AutoFill bars show white and never the page (owner, 2026-12-30); its
    content keeps to the part still seen (.sv-main below). */
-.sv[data-phone][data-kb] {
+.sv[data-phone][data-kb],
+.sv[data-phone][data-kb-out] {
   background: var(--background);
+}
+/* Leaving the field: the content glides down with the keyboard. */
+.sv[data-phone][data-kb-out] .sv-main {
+  transition:
+    top 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;
