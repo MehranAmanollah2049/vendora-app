@@ -187,7 +187,15 @@ export function StoryViewer({
     const vv = window.visualViewport;
     const el = root.current;
     if (!phone || !vv || !el) return;
+    // The keyboard is on its way down: iOS reports it only once it's gone.
+    let leaving = false;
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const fit = () => {
+      const kb = window.innerHeight - vv.height > 120;
+      if (leaving && kb) return;
+      leaving = false;
+      clearTimeout(settle);
+      el.removeAttribute("data-kb-out");
       // The box stays on the whole screen, so no page shows anywhere, even
       // under iOS 26's clear glass bars over the keyboard; its content keeps
       // to the part the keyboard leaves (stories.css, .sv-main).
@@ -197,7 +205,7 @@ export function StoryViewer({
         "--vv-bottom",
         `${Math.max(0, el.clientHeight - top - vv.height)}px`,
       );
-      el.toggleAttribute("data-kb", window.innerHeight - vv.height > 120);
+      el.toggleAttribute("data-kb", kb);
     };
     // Safari scrolls the page and pans the screen to bring a focused field
     // above the keyboard, as the keyboard comes and as it goes, and the
@@ -228,6 +236,27 @@ export function StoryViewer({
     const onFocus = (e: FocusEvent) => {
       const t = field(e.target);
       if (t) hide(t);
+      if (leaving) {
+        leaving = false;
+        fit();
+      }
+    };
+    // Leaving the field sends the keyboard down: the content goes down with
+    // it (stories.css, data-kb-out) instead of waiting for iOS's late report
+    // and then jumping (owner, 2026-12-30).
+    const onBlur = (e: FocusEvent) => {
+      if (!field(e.target) || field(e.relatedTarget)) return;
+      if (!el.hasAttribute("data-kb")) return;
+      leaving = true;
+      el.setAttribute("data-kb-out", "");
+      el.removeAttribute("data-kb");
+      el.style.setProperty("--vv-top", "0px");
+      el.style.setProperty("--vv-bottom", "0px");
+      // The keyboard stayed after all: fit to it again.
+      settle = setTimeout(() => {
+        leaving = false;
+        fit();
+      }, 800);
     };
     // Anything Safari still scrolls the page by goes straight back.
     const page = window.scrollY;
@@ -240,6 +269,7 @@ export function StoryViewer({
     el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchend", onTouchEnd, { passive: false });
     el.addEventListener("focusin", onFocus);
+    el.addEventListener("focusout", onBlur);
     window.addEventListener("scroll", onScroll);
     return () => {
       vv.removeEventListener("resize", fit);
@@ -247,6 +277,9 @@ export function StoryViewer({
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("focusin", onFocus);
+      el.removeEventListener("focusout", onBlur);
+      clearTimeout(settle);
+      el.removeAttribute("data-kb-out");
       window.removeEventListener("scroll", onScroll);
       el.style.removeProperty("--vv-top");
       el.style.removeProperty("--vv-bottom");

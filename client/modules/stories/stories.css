@@ -89,8 +89,15 @@
    covers the whole screen, white, so Safari's clear keyboard, address and
    AutoFill bars show white and never the page (owner, 2026-12-30); its
    content keeps to the part still seen (.sv-main below). */
-.sv[data-phone][data-kb] {
+.sv[data-phone][data-kb],
+.sv[data-phone][data-kb-out] {
   background: var(--background);
+}
+/* Leaving the field: the content glides down with the keyboard. */
+.sv[data-phone][data-kb-out] .sv-main {
+  transition:
+    top 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;
@@ -722,7 +729,9 @@
   inset: 0;
   z-index: 6;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* No rubber band: at full height, pulling past the list's end showed the
+     story under the sheet's bottom (owner, 2026-12-30). */
+  overscroll-behavior: none;
   scrollbar-width: none;
   border-radius: 12px;
   background: rgb(0 0 0 / 0.45);
@@ -776,6 +785,9 @@
   display: flex;
   flex-direction: column;
   background: var(--background);
+  /* White past its bottom too, wherever a browser still bounces (a shadow,
+     so the list gets no extra scroll). */
+  box-shadow: 0 50vh 0 var(--background);
   color: var(--foreground);
   text-align: start;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
