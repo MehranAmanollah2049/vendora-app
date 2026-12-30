@@ -228,7 +228,7 @@ export function NewStoriesDialog({
             </b>
             <b className="text-[15px] font-semibold md:hidden">{t("pick")}</b>
             <p className="text-muted-foreground m-0 mb-2 max-w-[300px] text-sm leading-normal">
-              {t("rules")}
+              {t("rules")} {t("fit")}
             </p>
             <Button onClick={() => picker.current?.click()}>
               {t("choose")}
@@ -240,6 +240,10 @@ export function NewStoriesDialog({
               <Preview item={current} />
               <span className="text-muted-foreground max-w-full truncate text-xs">
                 {current.name}
+              </span>
+              {/* For the ones still to add (owner, 2026-12-30). */}
+              <span className="text-muted-foreground text-center text-xs">
+                {t("fit")}
               </span>
             </div>
             <FileForm
@@ -334,7 +338,13 @@ function Preview({ item }: { item: Item }) {
           <>
             {/* As the viewer shows it: whole, the blurred photo around it. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-            <img className="sv-fill" src={item.preview} alt="" aria-hidden />
+            <img
+              className="sv-fill"
+              data-blur
+              src={item.preview}
+              alt=""
+              aria-hidden
+            />
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
             <img className="sv-media" src={item.preview} alt="" />
           </>
@@ -547,7 +557,13 @@ function Thumb({
           ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-              <img className="sv-fill" src={item.preview} alt="" aria-hidden />
+              <img
+                className="sv-fill"
+                data-blur
+                src={item.preview}
+                alt=""
+                aria-hidden
+              />
               {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
               <img className="sv-media" src={item.preview} alt="" />
             </>
