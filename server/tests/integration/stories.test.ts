@@ -473,6 +473,51 @@ describe("posting and deleting", () => {
   });
 });
 
+describe("editing a story", () => {
+  it("edits a live story's caption and products, for its store only", async () => {
+    const url = await uploadPhoto(seller);
+    const product = String(techhubStory.productIds[0]);
+    const notSold = data.offers.find(
+      (o) =>
+        !data.offers.some(
+          (x) =>
+            x.storeId.equals(techhub._id) && x.productId.equals(o.productId),
+        ),
+    )!.productId;
+    const made = (
+      await send("post", "/seller/stories", seller, {
+        stories: [{ media: url, kind: "image", caption: "Old" }],
+      }).expect(201)
+    ).body as { data: OwnStory[] };
+    const id = made.data[0]!.id;
+    const edit = (jar: Jar | null, body: object) =>
+      send("patch", `/seller/stories/${id}`, jar, body);
+
+    await edit(null, { caption: "x" }).expect(401);
+    await edit(buyer, { caption: "x" }).expect(403);
+    await edit(admin, { caption: "x" }).expect(404);
+    await edit(seller, { productIds: [String(notSold)] }).expect(422);
+    await edit(seller, { media: url }).expect(422);
+
+    const res = (
+      await edit(seller, { caption: " New ", productIds: [product] }).expect(
+        200,
+      )
+    ).body as { data: OwnStory };
+    expect(res.data.caption).toBe("New");
+    expect(res.data.products.map((p) => p.id)).toEqual([product]);
+    // An empty caption takes it off.
+    await edit(seller, { caption: "" }).expect(200);
+    expect((await Story.findById(id).lean())!.caption).toBeUndefined();
+
+    // Past its 24 hours (kept by a highlight or not), it stays as it is.
+    await Story.updateOne({ _id: id }, { expiresAt: new Date(Date.now() - 1) });
+    await edit(seller, { caption: "Late" }).expect(409);
+    await Story.updateOne({ _id: id }, { expiresAt: null });
+    await edit(seller, { caption: "Late" }).expect(409);
+  });
+});
+
 describe("expiry and highlights", () => {
   it("expires a story past its time unless a highlight keeps it", async () => {
     // TechHub's first highlight: the seller below deletes it.

@@ -44,6 +44,13 @@ export const postStoriesBody = z.strictObject({
 });
 export type PostStoriesBody = z.infer<typeof postStoriesBody>;
 
+/** `PATCH /seller/stories/:id`: a live story's caption and products. */
+export const storyPatchBody = z.strictObject({
+  caption: z.string().max(200).optional(),
+  productIds: z.array(objectId).max(5).optional(),
+});
+export type StoryPatchBody = z.infer<typeof storyPatchBody>;
+
 /** `POST /uploads/videos/token`: what the browser is about to send. */
 export const videoTokenBody = z.strictObject({
   contentType: z.enum(["video/mp4", "video/quicktime"]),
