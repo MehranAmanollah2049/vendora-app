@@ -84,10 +84,13 @@
 }
 .sv[data-phone] {
   background: rgb(0 0 0 / var(--a));
-  /* With the keyboard up, iOS scrolls the page under this fixed box and its
-     see-through keyboard shows it below a sheet: one screen of the sheet's
-     white right below the box (owner, 2026-12-30). Off screen otherwise. */
-  box-shadow: 0 100vh 0 0 var(--background);
+}
+/* Keyboard up (set by the viewer from visualViewport): the box keeps to the
+   visible part of the screen, and Safari's see-through keyboard, address and
+   AutoFill bars would show the page around it. White on every side, however
+   far Safari scrolls the page (owner, 2026-12-30). */
+.sv[data-phone][data-kb] {
+  box-shadow: 0 0 0 100vmax var(--background);
 }
 .sv[data-closing] {
   animation: sv-out 0.2s ease both;
