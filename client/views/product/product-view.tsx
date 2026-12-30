@@ -522,6 +522,8 @@ export function ProductSkeleton() {
           </>
         }
         pickers
+        // The page's own space above the footer (`md:pb-14` under its parts).
+        below={<div className="max-md:hidden md:h-14" />}
         box={<BuyBoxSkeleton />}
         bar={<BuyBarSkeleton />}
       />
