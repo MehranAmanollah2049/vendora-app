@@ -1,9 +1,10 @@
 // The story generator (owner, 2026-12-30): the demo stores are nobody's, so
 // every 36 hours it posts a new batch, 1–3 drawn stories for each active
-// store about its own products, captioned in the seed's words, with likes
-// and comments from the demo buyers, and deletes the batch before (a highlight keeps its stories, out of the row). "Reset
-// demo data" and `db:seed:demo` start a batch at once: the seed itself has
-// no live stories, only the older ones its highlights keep.
+// store about its own products, captioned in the seed's words, with views,
+// likes and comments from the demo buyers, and deletes the batch before (a
+// highlight keeps its stories, out of the row). "Reset demo data" and
+// `db:seed:demo` start a batch at once: the seed itself has no live stories,
+// only the older ones its highlights keep.
 import mongoose, { trusted } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
@@ -36,6 +37,8 @@ import {
   type StoryCommentLikeFields,
   StoryLike,
   type StoryLikeFields,
+  StoryView,
+  type StoryViewFields,
 } from "./story-social.model.js";
 import { removeStory, scheduleExpiry, sweepStories } from "./story.service.js";
 
@@ -110,9 +113,11 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
     | "auto"
     | "likeCount"
     | "commentCount"
+    | "viewCount"
     | "createdAt"
     | "expiresAt"
   >[] = [];
+  const views: Omit<StoryViewFields, "_id">[] = [];
   const likes: Omit<StoryLikeFields, "_id">[] = [];
   const comments: StoryCommentFields[] = [];
   const commentLikes: Omit<StoryCommentLikeFields, "_id">[] = [];
@@ -163,22 +168,37 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
       );
       const captions = STYLE_CAPTIONS[style];
       const _id = oid(`story:auto:${batch}:${String(store._id)}:${i}`);
-      // As in the seed: about a third of the buyers like it, and about half
-      // the stories get 1–3 comments, the store answering some.
-      const likers = buyers.filter(() => random() < 0.3);
-      for (const u of likers) {
-        likes.push({ storyId: _id, userId: u._id, createdAt: after(at) });
+      // As real people do: about 6 in 10 buyers watch it; only those who
+      // watched like it (about 4 in 10 of them), comment (on about half the
+      // stories, 1–3 comments) or like a comment, each after their view.
+      const seen = new Map(
+        buyers
+          .filter(() => random() < 0.6)
+          .map((u) => [String(u._id), { u, at: after(at) }]),
+      );
+      const viewers = [...seen.values()];
+      for (const v of viewers) {
+        views.push({ storyId: _id, userId: v.u._id, at: v.at });
+      }
+      const likers = viewers.filter(() => random() < 0.4);
+      for (const v of likers) {
+        likes.push({
+          storyId: _id,
+          userId: v.u._id,
+          createdAt: after(v.at.getTime()),
+        });
       }
       const said: StoryCommentFields[] = [];
-      if (buyers.length && random() < 0.5) {
+      if (viewers.length && random() < 0.5) {
         const count = 1 + Math.floor(random() * 3);
         for (let k = 0; k < count; k++) {
+          const v = viewers[Math.floor(random() * viewers.length)]!;
           said.push({
             _id: oid(`story-comment:${String(_id)}:${k}`),
             storyId: _id,
-            userId: buyers[Math.floor(random() * buyers.length)]!._id,
+            userId: v.u._id,
             body: STORY_COMMENTS[Math.floor(random() * STORY_COMMENTS.length)]!,
-            createdAt: after(at),
+            createdAt: after(v.at.getTime()),
             deletedAt: null,
             likeCount: 0,
           });
@@ -197,13 +217,13 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
         }
       }
       for (const c of said) {
-        for (const u of buyers) {
-          if (u._id.equals(c.userId) || random() >= 0.2) continue;
+        for (const v of viewers) {
+          if (v.u._id.equals(c.userId) || random() >= 0.2) continue;
           commentLikes.push({
             storyId: _id,
             commentId: c._id,
-            voter: `user:${String(u._id)}`,
-            createdAt: after(c.createdAt.getTime()),
+            voter: `user:${String(v.u._id)}`,
+            createdAt: after(Math.max(c.createdAt.getTime(), v.at.getTime())),
           });
           c.likeCount++;
         }
@@ -223,6 +243,7 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
         auto: true,
         likeCount: likers.length,
         commentCount: said.length,
+        viewCount: viewers.length,
         createdAt: new Date(at),
         // Until the next batch deletes it, a missed tick later at the latest.
         expiresAt: new Date(now + BATCH_MS + STORIES_TICK_MS),
@@ -232,10 +253,12 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
   if (docs.length) {
     // Rewriting a batch (the same ids) starts its stories' social over.
     const by = { storyId: trusted({ $in: docs.map((d) => d._id) }) };
+    await StoryView.deleteMany(by);
     await StoryLike.deleteMany(by);
     await StoryComment.deleteMany(by);
     await StoryCommentLike.deleteMany(by);
     await Story.insertMany(docs);
+    await StoryView.insertMany(views);
     await StoryLike.insertMany(likes);
     await StoryComment.insertMany(comments);
     await StoryCommentLike.insertMany(commentLikes);
