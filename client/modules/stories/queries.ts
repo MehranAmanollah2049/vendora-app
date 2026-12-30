@@ -267,8 +267,8 @@ export function recordShopClick(id: string) {
 
 const storyLikeTap = debounceTaps<boolean>();
 
-/** A like shows at once, on every tap; quick taps send only their last state
- * (`debounceTaps`), which is taken back if it fails. */
+/** A like shows at once, on every tap; the server gets only what the taps
+ * leave (`debounceTaps`), and a failed one is taken back. */
 export function useStoryLike() {
   const client = useQueryClient();
   const key = storyKeys.mine();
@@ -278,18 +278,18 @@ export function useStoryLike() {
       return { seen: old?.seen ?? [], liked: liked ? [id, ...others] : others };
     });
   return (id: string, liked: boolean) => {
+    // An answer on its way would put the old likes back.
     void client.cancelQueries({ queryKey: key });
     show(id, liked);
-    storyLikeTap(id, !liked, liked, (to) => {
-      const path = `/stories/${id}/like`;
-      void (to ? api.put(path) : api.delete(path))
-        .catch((error: unknown) => {
-          show(id, !to);
-          storyGone(error);
-        })
-        .finally(
-          () => void client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
-        );
+    const path = `/stories/${id}/like`;
+    storyLikeTap(id, !liked, liked, {
+      send: (to) => (to ? api.put(path) : api.delete(path)),
+      done: () =>
+        void client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
+      failed: (error, from) => {
+        show(id, from);
+        storyGone(error);
+      },
     });
   };
 }
@@ -412,12 +412,16 @@ export function useLikedComments(): string[] {
   return idsOf(commentLikesStore.useValue((text) => text ?? "[]"));
 }
 
-/** Marks a comment liked or not in this browser, before it is sent. */
-export function markCommentLike(id: string, liked: boolean) {
-  const ids = idsOf(commentLikesStore.read()).filter((x) => x !== id);
+/** Marks a comment liked or not in this browser, before it is sent; says
+ * whether that changed anything. */
+export function markCommentLike(id: string, liked: boolean): boolean {
+  const all = idsOf(commentLikesStore.read());
+  if (all.includes(id) === liked) return false;
+  const ids = all.filter((x) => x !== id);
   commentLikesStore.write(
     JSON.stringify(liked ? [id, ...ids].slice(0, KEPT) : ids),
   );
+  return true;
 }
 
 /** Sends a comment like or unlike, guests too; resolves to the new count. */
