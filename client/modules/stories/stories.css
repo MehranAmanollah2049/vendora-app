@@ -397,9 +397,17 @@
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   pointer-events: none;
   overflow-wrap: anywhere;
+  transition: bottom 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sv[data-phone] .sv-caption {
   bottom: calc(128px + env(safe-area-inset-bottom));
+}
+/* No Shop under it: it sits just over the bottom bar (owner, 2026-12-30). */
+.sv-caption[data-low] {
+  bottom: 72px;
+}
+.sv[data-phone] .sv-caption[data-low] {
+  bottom: calc(72px + env(safe-area-inset-bottom));
 }
 /* Clips Shop's rise at the top of the bottom bar (12px + 44px). */
 .sv-shop-lane {

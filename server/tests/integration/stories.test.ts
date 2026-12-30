@@ -510,11 +510,22 @@ describe("editing a story", () => {
     await edit(seller, { caption: "" }).expect(200);
     expect((await Story.findById(id).lean())!.caption).toBeUndefined();
 
-    // Past its 24 hours (kept by a highlight or not), it stays as it is.
+    // Past its 24 hours (a highlight may keep it), it stays as it is.
     await Story.updateOne({ _id: id }, { expiresAt: new Date(Date.now() - 1) });
     await edit(seller, { caption: "Late" }).expect(409);
-    await Story.updateOne({ _id: id }, { expiresAt: null });
-    await edit(seller, { caption: "Late" }).expect(409);
+  });
+
+  it("edits the store's live demo stories too, drawn ones included", async () => {
+    const drawn = data.stories.find(
+      (s) => s.storeId.equals(techhub._id) && s.isDemo && s.style,
+    )!;
+    expect(drawn.expiresAt).toBeNull();
+    const res = (
+      await send("patch", `/seller/stories/${String(drawn._id)}`, seller, {
+        caption: "Now",
+      }).expect(200)
+    ).body as { data: OwnStory };
+    expect(res.data.caption).toBe("Now");
   });
 });
 
