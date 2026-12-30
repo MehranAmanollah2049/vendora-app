@@ -9,6 +9,7 @@ import { DemoReset } from "~/components/demo-reset";
 import { EarlyClicks } from "~/components/early-clicks";
 import { HeadScript } from "~/components/head-script";
 import { PageProgress } from "~/components/page-progress";
+import { PageSlide } from "~/components/page-slide";
 import { getT } from "~/i18n/get-t";
 import { dirOf, routing } from "~/i18n/routing";
 import { FIRST_LOAD_SCRIPT } from "~/lib/progress";
@@ -86,7 +87,7 @@ export default async function LocaleLayout({
           <QueryProvider>
             <NuqsAdapter>
               <TooltipProvider>
-                {children}
+                <PageSlide>{children}</PageSlide>
                 <LiveNotifications />
                 <StoriesOnSignIn />
                 <RouterBridge />

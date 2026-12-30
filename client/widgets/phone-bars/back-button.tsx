@@ -65,6 +65,8 @@ export function BackButton({
   return (
     <Link
       href={href}
+      // Slides back on phones, also when it goes to `href` (lib/page-slide).
+      data-back
       aria-label={t(close ? "close" : "back")}
       onClick={(event) => {
         // A new tab starts at the page above.
