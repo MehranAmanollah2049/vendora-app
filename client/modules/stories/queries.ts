@@ -11,6 +11,7 @@ import { useEffect } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import { api, ApiError, readCookie } from "~/lib/api-client";
+import { debounceTaps } from "~/lib/debounce-taps";
 import { localStore } from "~/lib/local-store";
 import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
@@ -264,32 +265,33 @@ export function recordShopClick(id: string) {
   void api.post(`/stories/${id}/click`).catch(storyGone);
 }
 
-/** A like shows at once and is taken back if it fails. */
+const storyLikeTap = debounceTaps<boolean>();
+
+/** A like shows at once, on every tap; quick taps send only their last state
+ * (`debounceTaps`), which is taken back if it fails. */
 export function useStoryLike() {
   const client = useQueryClient();
   const key = storyKeys.mine();
-  return useMutation({
-    mutationFn: ({ id, liked }: { id: string; liked: boolean }) =>
-      liked
-        ? api.put(`/stories/${id}/like`)
-        : api.delete(`/stories/${id}/like`),
-    onMutate: async ({ id, liked }) => {
-      await client.cancelQueries({ queryKey: key });
-      const before = client.getQueryData<MyStories>(key);
-      client.setQueryData<MyStories>(key, (old) => ({
-        seen: old?.seen ?? [],
-        liked: liked
-          ? [id, ...(old?.liked ?? [])]
-          : (old?.liked ?? []).filter((x) => x !== id),
-      }));
-      return { before };
-    },
-    onError: (error, _v, context) => {
-      client.setQueryData(key, context?.before);
-      storyGone(error);
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
-  });
+  const show = (id: string, liked: boolean) =>
+    client.setQueryData<MyStories>(key, (old) => {
+      const others = (old?.liked ?? []).filter((x) => x !== id);
+      return { seen: old?.seen ?? [], liked: liked ? [id, ...others] : others };
+    });
+  return (id: string, liked: boolean) => {
+    void client.cancelQueries({ queryKey: key });
+    show(id, liked);
+    storyLikeTap(id, !liked, liked, (to) => {
+      const path = `/stories/${id}/like`;
+      void (to ? api.put(path) : api.delete(path))
+        .catch((error: unknown) => {
+          show(id, !to);
+          storyGone(error);
+        })
+        .finally(
+          () => void client.invalidateQueries({ queryKey: storyKeys.ownAll() }),
+        );
+    });
+  };
 }
 
 const commentsQuery = (id: string) => ({
@@ -410,16 +412,16 @@ export function useLikedComments(): string[] {
   return idsOf(commentLikesStore.useValue((text) => text ?? "[]"));
 }
 
-/** Likes or unlikes a comment, guests too; resolves to the new count. */
-export async function likeComment(id: string, liked: boolean) {
-  const ids = idsOf(commentLikesStore.read());
+/** Marks a comment liked or not in this browser, before it is sent. */
+export function markCommentLike(id: string, liked: boolean) {
+  const ids = idsOf(commentLikesStore.read()).filter((x) => x !== id);
   commentLikesStore.write(
-    JSON.stringify(
-      liked
-        ? [id, ...ids.filter((x) => x !== id)].slice(0, KEPT)
-        : ids.filter((x) => x !== id),
-    ),
+    JSON.stringify(liked ? [id, ...ids].slice(0, KEPT) : ids),
   );
+}
+
+/** Sends a comment like or unlike, guests too; resolves to the new count. */
+export async function likeComment(id: string, liked: boolean) {
   const { likeCount } = await api.post<{ likeCount: number }>(
     `/stories/comments/${id}/like`,
     { liked },

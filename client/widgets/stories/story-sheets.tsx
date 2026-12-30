@@ -35,6 +35,7 @@ import { Link, usePathname } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import type { Paginated } from "~/lib/api-client";
+import { debounceTaps } from "~/lib/debounce-taps";
 import { formatMoney } from "~/lib/money";
 import { cn } from "~/lib/utils";
 import { useMe } from "~/modules/auth/queries";
@@ -50,6 +51,7 @@ import {
   editComment,
   editStory,
   likeComment,
+  markCommentLike,
   recordShopClick,
   restoreComment,
   updateHighlight,
@@ -78,6 +80,8 @@ import { HeartIcon } from "~/ui/heart";
 import { useAgo } from "./use-ago";
 
 export type Panel = "comments" | "shop" | "viewers" | "highlight" | "edit";
+
+const commentLikeTap = debounceTaps<boolean>();
 
 /**
  * A sheet over the story (PRD §4.26): it rises over the bottom 58%, and
@@ -462,14 +466,19 @@ export function CommentsPanel({
     const on = !liked.includes(c.id);
     const shift = (n: number) => (x: StoryComment) =>
       x.id === c.id ? { ...x, likeCount: Math.max(0, x.likeCount + n) } : x;
+    markCommentLike(c.id, on);
     patch(shift(on ? 1 : -1));
-    void likeComment(c.id, on).then(
-      (count) => patch((x) => (x.id === c.id ? { ...x, likeCount: count } : x)),
-      (e: Error) => {
-        patch(shift(on ? -1 : 1));
-        failed(e);
-      },
-    );
+    commentLikeTap(c.id, !on, on, (to) => {
+      void likeComment(c.id, to).then(
+        (count) =>
+          patch((x) => (x.id === c.id ? { ...x, likeCount: count } : x)),
+        (e: Error) => {
+          markCommentLike(c.id, !to);
+          patch(shift(to ? -1 : 1));
+          failed(e);
+        },
+      );
+    });
   };
   // Off the list at once (it slides away), then the server; Undo restores.
   const remove = (id: string) => {

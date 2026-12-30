@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, readCookie } from "~/lib/api-client";
@@ -40,6 +45,17 @@ const withItem = (lists: FavoriteList[], change: Change, productId: string) =>
 
 export type Change = { add: string[]; remove: string[] };
 
+/** Shows a change on the hearts and ticks before it is sent. */
+export const showChange = (
+  client: QueryClient,
+  productId: string,
+  change: Change,
+) =>
+  client.setQueryData<FavoriteList[]>(
+    listKeys.all,
+    (lists) => lists && withItem(lists, change, productId),
+  );
+
 /** Puts a product into some lists and takes it out of others. The hearts and
  * ticks change at once and come back if it fails. */
 export function useChangeLists(productId: string) {
@@ -55,10 +71,7 @@ export function useChangeLists(productId: string) {
     },
     onMutate: (change) => {
       const before = client.getQueryData<FavoriteList[]>(listKeys.all);
-      client.setQueryData<FavoriteList[]>(
-        listKeys.all,
-        (lists) => lists && withItem(lists, change, productId),
-      );
+      showChange(client, productId, change);
       return { before };
     },
     // The photos and the lists' pages come back.

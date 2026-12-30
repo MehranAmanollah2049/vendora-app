@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { router } from "~/i18n/router";
 import { api, readCookie } from "~/lib/api-client";
+import { debounceTaps } from "~/lib/debounce-taps";
 import { PERSONAL } from "~/lib/query-client";
 import { here, withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
@@ -200,6 +201,8 @@ export function useReviewVote(
 // The newest counts this tab has seen per post: the lists are public and
 // cached up to a minute, so signing out must not bring older ones back.
 const newestVotes = new Map<string, Omit<ReviewVote, "id" | "value">>();
+type Value = ReviewVote["value"];
+const voteTap = debounceTaps<Value>();
 
 /** Notes the counts of the person's votes as the newest seen. */
 export function rememberVotes<T extends { votes: ReviewVote[] }>(own: T): T {
@@ -210,8 +213,9 @@ export function rememberVotes<T extends { votes: ReviewVote[] }>(own: T): T {
 }
 
 /** The person's vote on a post, kept with their other votes there (`own`,
- * under `ownKey`), and the counts with it. A tap shows at once and is taken
- * back if it fails. */
+ * under `ownKey`), and the counts with it. Every tap shows at once; quick taps
+ * send only their last state (`debounceTaps`), and a failed one asks for the
+ * votes again. */
 export function useVote(
   target: "review" | "question" | "answer",
   post: { id: string; likes: number; dislikes: number },
@@ -230,31 +234,28 @@ export function useVote(
           votes: [...mine.votes.filter((v) => v.id !== vote.id), vote],
         },
     );
-  const { mutate, isPending } = useMutation({
-    mutationFn: ({ value }: ReviewVote) => {
-      const path = `/votes/${target}/${post.id}`;
-      return value
+  const send = (value: Value) => {
+    const path = `/votes/${target}/${post.id}`;
+    void (
+      value
         ? api.put<ReviewVote>(path, { value })
-        : api.delete<ReviewVote>(path);
-    },
-    onMutate: (vote) => {
-      const before = client.getQueryData(ownKey);
-      put(vote);
-      return { before };
-    },
-    onSuccess: (vote) => {
-      rememberVotes({ votes: [vote] });
-      // Not known yet: then all of them are asked for.
-      if (!client.getQueryData(ownKey)) {
-        return client.invalidateQueries({ queryKey: ownKey });
-      }
-      put(vote);
-    },
-    onError: (error, _vote, context) => {
-      client.setQueryData(ownKey, context?.before);
-      toast.error(errorText(error), { duration: TOAST_MS.error });
-    },
-  });
+        : api.delete<ReviewVote>(path)
+    ).then(
+      (vote) => {
+        rememberVotes({ votes: [vote] });
+        // Not known yet: then all of them are asked for.
+        if (!client.getQueryData(ownKey)) {
+          return client.invalidateQueries({ queryKey: ownKey });
+        }
+        put(vote);
+      },
+      (error: unknown) => {
+        // The person's votes as they stand, which put the counts right too.
+        void client.invalidateQueries({ queryKey: ownKey });
+        toast.error(errorText(error), { duration: TOAST_MS.error });
+      },
+    );
+  };
   const mine = own?.votes.find((v) => v.id === post.id);
   const value = mine?.value ?? 0;
   const counts = mine ?? newestVotes.get(post.id) ?? post;
@@ -267,17 +268,17 @@ export function useVote(
     /** The same vote again takes it back. */
     vote: (next: 1 | -1) => {
       if (!isMember()) return toLogin();
-      if (isPending) return;
       const to = value === next ? 0 : next;
       // Take the old vote off its count and put the new one on.
       const count = (side: 1 | -1, n: number) =>
         n - (value === side ? 1 : 0) + (to === side ? 1 : 0);
-      mutate({
+      put({
         id: post.id,
         value: to,
         likes: count(1, counts.likes),
         dislikes: count(-1, counts.dislikes),
       });
+      voteTap(`${target}:${post.id}`, value, to, send);
     },
   };
 }
