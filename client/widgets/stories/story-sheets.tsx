@@ -958,11 +958,15 @@ export function ViewersPanel({
 /** Add to highlight: tick existing ones, or name a new one. */
 export function HighlightPanel({
   story,
+  platform,
   swap,
   leaving,
   onClose,
 }: {
   story: Story;
+  /** Vendora's own: a highlight with no cover story picked shows its mark,
+   * as on the store page. */
+  platform: boolean;
   /** Opened from the ⋯ sheet, over its dim. */
   swap?: boolean;
   leaving: boolean;
@@ -1020,12 +1024,14 @@ export function HighlightPanel({
               key={h.id}
               className="flex min-h-14 cursor-pointer items-center gap-3"
             >
-              <span className="border-rail size-11 shrink-0 rounded-full border-[1.5px] p-0.5">
-                <span className="bg-muted [container-type:inline-size] relative block size-full overflow-hidden rounded-full">
+              {/* The store page's circle, smaller (owner, 2026-12-30). */}
+              <span className="story-ring size-12" data-state="seen">
+                <span className="[container-type:inline-size] relative overflow-hidden rounded-full bg-[#2a2d33]">
                   <HighlightCover
                     image={h.coverImage}
                     story={h.cover}
-                    size={40}
+                    mark={platform && !h.coverId}
+                    size={48}
                   />
                 </span>
               </span>

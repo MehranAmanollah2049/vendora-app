@@ -81,8 +81,10 @@ export type OwnHighlight = {
   id: string;
   title: string;
   storyIds: string[];
+  /** The picked cover story, if it still shows. */
+  coverId: string | null;
   coverImage: string | null;
-  /** Its cover story, else its first; `null` with an image or no stories. */
+  /** The story its store page circle shows; `null` when it has none. */
   cover: Story | null;
 };
 
