@@ -515,6 +515,14 @@ describe("expiry and highlights", () => {
     await send("patch", `/seller/highlights/${made.data.id}`, seller, {
       coverId: new Types.ObjectId().toHexString(),
     }).expect(422);
+    // The seller's own list carries the cover for the Add to highlight sheet.
+    const own = (await get("/seller/highlights", seller).expect(200)).body as {
+      data: { id: string; coverId: string | null; cover: { id: string } }[];
+    };
+    expect(own.data.find((h) => h.id === made.data.id)).toMatchObject({
+      coverId: String(live[1]!._id),
+      cover: { id: String(live[1]!._id) },
+    });
     // Or an image it uploaded; a link from elsewhere is refused.
     const image = "/api/v1/uploads/0f8fad5b-d9cb-469f-a165-70867728950e.webp";
     await send("patch", `/seller/highlights/${made.data.id}`, seller, {

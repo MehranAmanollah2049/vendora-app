@@ -176,7 +176,9 @@ export const viewersController: RequestHandler = async (req, res) => {
 };
 
 export const ownHighlightsController: RequestHandler = async (req, res) => {
-  res.json({ data: await ownHighlights(storeOf(req)) });
+  res.json({
+    data: await ownHighlights(storeOf(req), requestLocale(req)),
+  });
 };
 
 export const createHighlightController: RequestHandler = async (req, res) => {

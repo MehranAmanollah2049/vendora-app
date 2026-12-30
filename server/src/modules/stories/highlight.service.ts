@@ -17,7 +17,7 @@ import {
   MAX_HIGHLIGHT_STORIES,
   type HighlightFields,
 } from "./story-social.model.js";
-import type { PublicHighlight } from "./story.types.js";
+import type { PublicHighlight, PublicStory } from "./story.types.js";
 
 async function toPublic(
   highlights: HighlightFields[],
@@ -54,18 +54,36 @@ export async function storeHighlights(
   return toPublic(highlights, locale);
 }
 
-/** The seller's own, empty ones too (the Add to highlight sheet). */
+/** The seller's own, empty ones too (the Add to highlight sheet), each with
+ * the cover its store page circle shows. */
 export async function ownHighlights(
   storeId: Types.ObjectId,
-): Promise<{ id: string; title: string; storyIds: string[] }[]> {
+  locale: Locale,
+): Promise<
+  (Pick<PublicHighlight, "id" | "title" | "coverId" | "coverImage"> & {
+    storyIds: string[];
+    cover: PublicStory | null;
+  })[]
+> {
   const highlights = await Highlight.find({ storeId })
     .sort({ createdAt: 1, _id: 1 })
     .lean();
-  return highlights.map((h) => ({
-    id: h._id.toHexString(),
-    title: h.title,
-    storyIds: h.storyIds.map(String),
-  }));
+  const shown = new Map(
+    (await toPublic(highlights, locale)).map((h) => [h.id, h]),
+  );
+  return highlights.map((h) => {
+    const page = shown.get(h._id.toHexString());
+    return {
+      id: h._id.toHexString(),
+      title: h.title,
+      storyIds: h.storyIds.map(String),
+      coverId: page?.coverId ?? null,
+      coverImage: h.coverImage ?? null,
+      cover: page
+        ? (page.stories.find((s) => s.id === page.coverId) ?? page.stories[0]!)
+        : null,
+    };
+  });
 }
 
 async function storeStoryIds(storeId: Types.ObjectId, ids: string[]) {
