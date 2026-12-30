@@ -1,8 +1,9 @@
 // The story generator (owner, 2026-12-30): the demo stores are nobody's, so
-// every 12 hours each active store posts a drawn story about one of its own
-// products, captioned in the seed's words, unless it posted in the last 11
-// hours. Stories last 24 hours, so two batches always overlap and the row is
-// always fresh, never empty (it replaced D28's never-ending demo stories).
+// every 36 hours it posts a new batch, 1–3 drawn stories for each active
+// store about its own products, captioned in the seed's words, and deletes
+// the batch before (a highlight keeps its stories, out of the row). "Reset
+// demo data" and `db:seed:demo` start a batch at once: the seed itself has
+// no live stories, only the older ones its highlights keep.
 import mongoose, { trusted, Types } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
@@ -20,26 +21,27 @@ import {
   type StoryStyle,
 } from "./story.model.js";
 import { STYLE_CAPTIONS } from "./story-captions.js";
-import { scheduleExpiry, sweepStories } from "./story.service.js";
+import { Highlight } from "./story-social.model.js";
+import { removeStory, scheduleExpiry, sweepStories } from "./story.service.js";
 
-export const BATCH_MS = 12 * 60 * 60 * 1000;
-/** A store that posted this recently, by hand or not, gets nothing new. */
-const RECENT_MS = 11 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+export const BATCH_MS = 36 * HOUR_MS;
 /** Posted over the last 3 hours, so the row's ages differ. */
-const SPREAD_MS = 3 * 60 * 60 * 1000;
-const DAY_MS = STORY_HOURS * 60 * 60 * 1000;
+const SPREAD_MS = 3 * HOUR_MS;
+const DAY_MS = STORY_HOURS * HOUR_MS;
 
 const batches = () =>
   mongoose.connection.collection<{ _id: number; at: Date }>(
     RUNTIME_COLLECTIONS.storyBatches,
   );
 
-const slotOf = (now: number) => Math.floor(now / BATCH_MS);
-
-/** Claims this 12-hour slot; only one caller ever wins it. */
-async function claim(slot: number): Promise<boolean> {
+/** Claims the next batch once the last is 36 hours old (an hour early is
+ * fine: the 12-hourly tick may run a little early); only one caller wins. */
+async function claim(now: number): Promise<boolean> {
+  const last = await batches().find().sort({ _id: -1 }).limit(1).next();
+  if (last && now - last.at.getTime() < BATCH_MS - HOUR_MS) return false;
   try {
-    await batches().insertOne({ _id: slot, at: new Date() });
+    await batches().insertOne({ _id: (last?._id ?? 0) + 1, at: new Date(now) });
     return true;
   } catch (err) {
     if (isDuplicateKeyError(err)) return false;
@@ -66,7 +68,8 @@ const shuffle = <T>(list: T[], random: () => number) =>
     .sort((a, b) => a[0] - b[0])
     .map(([, x]) => x);
 
-/** Writes one batch of stories. Returns how many. */
+/** Writes one batch of stories and deletes the one before. Returns how
+ * many it wrote. */
 export async function writeBatch(
   now = Date.now(),
   random = Math.random,
@@ -74,13 +77,6 @@ export async function writeBatch(
   const stores = shuffle(
     await Store.find({ status: "active" }).select("_id").lean(),
     random,
-  );
-  const recent = new Set(
-    (
-      await Story.distinct("storeId", {
-        createdAt: trusted({ $gt: new Date(now - RECENT_MS) }),
-      })
-    ).map(String),
   );
   const docs: Pick<
     StoryFields,
@@ -96,7 +92,6 @@ export async function writeBatch(
     | "expiresAt"
   >[] = [];
   for (const store of stores) {
-    if (recent.has(String(store._id))) continue;
     const productIds = await Offer.distinct("productId", {
       storeId: store._id,
       status: "active",
@@ -110,7 +105,10 @@ export async function writeBatch(
       .select({ images: { $slice: 1 }, stats: 1, createdAt: 1 })
       .lean();
     if (!products.length) continue;
-    const chosen = shuffle(products, random).slice(0, 1);
+    const chosen = shuffle(products, random).slice(
+      0,
+      1 + Math.floor(random() * 3),
+    );
     const offers = await cardOffers(
       chosen.map((p) => p._id),
       store._id,
@@ -141,28 +139,58 @@ export async function writeBatch(
         }),
         auto: true,
         createdAt: new Date(at),
-        expiresAt: new Date(at + DAY_MS),
+        // Until the next batch deletes it, a missed tick later at the latest.
+        expiresAt: new Date(now + BATCH_MS + STORIES_TICK_MS),
       });
     });
   }
-  if (!docs.length) return 0;
-  await Story.insertMany(docs);
-  await scheduleExpiry(docs);
+  if (docs.length) {
+    await Story.insertMany(docs);
+    await scheduleExpiry(docs);
+  }
+  // The new batch is up first, so the row is never empty in between.
+  const before = await Story.find({
+    auto: true,
+    _id: trusted({ $nin: docs.map((d) => d._id) }),
+  })
+    .select("_id media")
+    .lean();
+  const kept = new Set(
+    (
+      await Highlight.distinct("storyIds", {
+        storyIds: trusted({ $in: before.map((s) => s._id) }),
+      })
+    ).map(String),
+  );
+  await Story.updateMany(
+    {
+      _id: trusted({
+        $in: before.filter((s) => kept.has(String(s._id))).map((s) => s._id),
+      }),
+      expiresAt: trusted({ $gt: new Date(now) }),
+    },
+    { expiresAt: new Date(now) },
+  );
+  for (const s of before.filter((x) => !kept.has(String(x._id)))) {
+    await removeStory(s);
+  }
   return docs.length;
 }
 
-/** A batch for this 12-hour slot, unless it has one already. */
-export async function generateStories(now = Date.now()): Promise<void> {
-  if (!(await claim(slotOf(now)))) return;
+/** A new batch once the last is 36 hours old, or there is none (a fresh
+ * database). Returns how many stories it wrote. */
+export async function generateStories(now = Date.now()): Promise<number> {
+  if (!(await claim(now))) return 0;
   const made = await writeBatch(now);
   logger.info({ stories: made }, "stories generated");
+  return made;
 }
 
 /** Every 12 hours (PRD §8.2, `SCHEDULES`): QStash's schedule calls the `stories-tick` job on
  * the server by itself, so neither visitors nor admins are needed. It writes
- * the slot's batch when a new slot began, then removes what is past its time:
+ * a batch when one is due, then removes what is past its time:
  * expired stories whose job was lost, and story files nobody shared. */
-export const STORIES_TICK_MS = 12 * 60 * 60 * 1000;
+export const STORIES_TICK_MS = 12 * HOUR_MS;
 
 export async function storiesTick(now = Date.now()): Promise<void> {
   await endForeverStories(now);
@@ -172,7 +200,7 @@ export async function storiesTick(now = Date.now()): Promise<void> {
 
 /** Demo stories seeded before 2026-12-30 never ended (D28 as it was): each
  * becomes an ordinary story with the age it showed, so it ends within a day
- * and the generator's take over. Runs once; later ticks find none.
+ * and the generator's batches take over. Runs once; later ticks find none.
  * shortcut: delete it (and the `expiresAt: null` branch of `liveFilter`, and
  * `shownAt`) once production has ticked past 2027-01-01. */
 export async function endForeverStories(now = Date.now()): Promise<void> {

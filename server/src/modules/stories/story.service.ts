@@ -376,7 +376,8 @@ export async function scheduleExpiry(
 
 /** Removes a story with everything hanging off it. Its file goes too when the
  * story uploaded it (a drawn story's product photo stays). */
-async function removeStory(story: Pick<StoryFields, "_id" | "media">) {
+/** Deletes a story with everything on it (and its file, if it was ours). */
+export async function removeStory(story: Pick<StoryFields, "_id" | "media">) {
   const key = MEDIA_URL.exec(story.media)?.[1];
   await inTransaction(async (session) => {
     const by = { storyId: story._id };

@@ -21,8 +21,6 @@ export async function resetDemo(): Promise<void> {
   await resetDemoData({ email, password });
   // The demo's waiting items start their timers (PRD §4.13).
   await rescheduleAll(await readSettings());
-  // Stories start as the seed's (owner, 2026-12-30): they are fresh, so the
-  // generator carries on from them at its next tick, not on top of them now.
   // `GET /demo`'s time is when the reset ended: a browser that came by while
   // it ran (minutes on Vercel) still forgets what it kept from before.
   await mongoose.connection
