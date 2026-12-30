@@ -8,6 +8,8 @@ export type PublicBrand = {
   /** Approved products with an active offer. */
   productCount: number;
   storeCount: number;
+  /** Photos of its 3 best-selling products, the most sold first. */
+  topImages: string[];
   hasDeals: boolean;
   /** The main categories it sells in, the best selling first. */
   departments: { slug: string; name: string }[];
@@ -17,8 +19,6 @@ export type PublicBrand = {
     name: string;
     shortName: string;
     icon: string | null;
-    /** The photo of its best-selling product there. */
-    image: string | null;
     productCount: number;
   }[];
 };

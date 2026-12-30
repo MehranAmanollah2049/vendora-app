@@ -100,19 +100,17 @@ describe("GET /brands/:slug", () => {
       .map((o) => String(o.storeId));
     expect(brand.storeCount).toBe(new Set(stores).size);
     expect(brand.logo).toBe(apple.logo);
-    // Each category shows the photo of the brand's best seller there.
-    for (const { slug, image } of brand.categories) {
-      const category = data.categories.find((c) => c.slug === slug)!;
-      const best = data.products
-        .filter(
-          (p) =>
-            p.brandId?.equals(apple._id) &&
-            p.categoryId.equals(category._id) &&
-            own.has(String(p._id)),
-        )
-        .sort((a, b) => b.stats.salesCount - a.stats.salesCount)[0]!;
-      expect(image).toBe(best.images[0]!.url);
-    }
+    // Its 3 best sellers' photos, as the "Best selling" sort orders them.
+    const best = data.products
+      .filter((p) => own.has(String(p._id)))
+      .toSorted(
+        (a, b) =>
+          b.stats.salesCount - a.stats.salesCount ||
+          String(a._id).localeCompare(String(b._id)),
+      )
+      .slice(0, 3)
+      .map((p) => p.images[0]!.url);
+    expect(brand.topImages).toEqual(best);
     expect(brand.departments).toEqual([
       { slug: "mobile", name: "Mobile" },
       { slug: "digital", name: "Digital" },

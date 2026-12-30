@@ -78,11 +78,7 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
         .flatMap(([id, items]) => {
           const category = categoryOf.get(id ?? "");
           const sold = items.reduce((sum, p) => sum + p.stats.salesCount, 0);
-          const best = items.reduce((a, b) =>
-            b.stats.salesCount > a.stats.salesCount ? b : a,
-          );
-          const image = best.images[0]?.url ?? null;
-          return category ? { category, sold, count: items.length, image } : [];
+          return category ? { category, sold, count: items.length } : [];
         })
         .sort(
           (a, b) =>
@@ -99,6 +95,15 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
       letter: letterOf(name),
       productCount: own.length,
       storeCount: new Set(own.flatMap((p) => p.stores)).size,
+      // Ordered as the list's "Best selling" sort.
+      topImages: own
+        .toSorted(
+          (a, b) =>
+            b.stats.salesCount - a.stats.salesCount ||
+            String(a._id).localeCompare(String(b._id)),
+        )
+        .flatMap((p) => p.images[0]?.url ?? [])
+        .slice(0, 3),
       hasDeals: own.some((p) => p.onSale),
       departments: shelves((p) => topOf(String(p.categoryId))).map(
         ({ category: c }) => ({
@@ -107,12 +112,11 @@ async function liveBrands(locale: Locale, filter: { slug?: string } = {}) {
         }),
       ),
       categories: shelves((p) => String(p.categoryId)).map(
-        ({ category: c, count, image }) => ({
+        ({ category: c, count }) => ({
           slug: c.slug,
           name: localize(c.name, locale),
           shortName: localize(c.shortName ?? c.name, locale),
           icon: c.icon ?? null,
-          image,
           productCount: count,
         }),
       ),
