@@ -158,8 +158,17 @@ export async function storeStories(
 /** `GET /me/stories`: the newest 500 of each, enough for every live story. */
 export async function myStories(userId: Types.ObjectId): Promise<MyStories> {
   const [views, likes] = await Promise.all([
-    StoryView.find({ userId }).sort({ at: -1 }).limit(500).lean(),
-    StoryLike.find({ userId }).sort({ createdAt: -1 }).limit(500).lean(),
+    // Only the ids, straight from the { userId, at|createdAt } indexes.
+    StoryView.find({ userId })
+      .sort({ at: -1 })
+      .limit(500)
+      .select({ storyId: 1, _id: 0 })
+      .lean(),
+    StoryLike.find({ userId })
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .select({ storyId: 1, _id: 0 })
+      .lean(),
   ]);
   return {
     seen: views.map((v) => v.storyId.toHexString()),
