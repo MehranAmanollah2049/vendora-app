@@ -48,7 +48,9 @@ import {
   recordShopClick,
   useMarkSeen,
   useMyStories,
+  useOwnHighlights,
   useOwnStories,
+  usePrefetchComments,
   useRefreshStories,
   useStoryComments,
   useStoryLike,
@@ -65,6 +67,7 @@ import {
   CommentsPanel,
   HighlightPanel,
   ShopPanel,
+  StorySheet,
   ViewersPanel,
   type Panel,
 } from "./story-sheets";
@@ -151,7 +154,9 @@ export function StoryViewer({
   const [panel, setPanel] = useState<Panel | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  // "swap": opened from the ⋯ sheet, over its dim.
+  const [confirm, setConfirm] = useState<boolean | "swap">(false);
+  const [handoff, setHandoff] = useState(false);
   const [chip, setChip] = useState("");
 
   const ringIdx = Math.min(at.ring, list.length - 1);
@@ -159,6 +164,14 @@ export function StoryViewer({
   const idx = ring ? Math.min(at.idx, ring.stories.length - 1) : 0;
   const story = ring?.stories[idx];
   const mine = !!own && !!ring && own.store.slug === ring.store.slug;
+  // Loaded while the seller watches their own story, so "Add to highlight"
+  // opens straight into the list.
+  useOwnHighlights(mine);
+  const prefetchComments = usePrefetchComments();
+  useEffect(() => {
+    if (story) prefetchComments(story);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per story
+  }, [story?.id]);
   const counts: OwnStory | undefined = mine
     ? own.stories.find((x) => x.id === story?.id)
     : undefined;
@@ -168,6 +181,28 @@ export function StoryViewer({
   useStoryComments(story?.id ?? "", !!story);
 
   const root = useRef<HTMLDivElement>(null);
+  // A phone keyboard covers the screen's bottom (iOS, and Android since
+  // Chrome 108, without resizing the page; some browsers resize it): the
+  // viewer keeps to the part still seen, so a sheet's input sits right on
+  // the keyboard on every device.
+  const shown = !!ring && !!story;
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = root.current;
+    if (!phone || !vv || !el) return;
+    const fit = () => {
+      el.style.top = `${vv.offsetTop}px`;
+      el.style.height = `${vv.height}px`;
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      el.style.top = el.style.height = "";
+    };
+  }, [phone, shown]);
   const bar = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef(0);
@@ -304,10 +339,23 @@ export function StoryViewer({
 
   if (!ring || !story) return null;
 
+  // From the ⋯ sheet to the next one: it slides away without its dim while
+  // the next rises over the same dim, so nothing flashes (owner, 2026-12-30).
+  const handOver = (next: () => void) => {
+    setHandoff(true);
+    next();
+    setTimeout(
+      () => {
+        setMenu(false);
+        setHandoff(false);
+      },
+      reduce ? 0 : 220,
+    );
+  };
   const openPanel = (name: Panel) => {
-    setMenu(false);
     setLeaving(false);
-    setPanel(name);
+    if (menu) handOver(() => setPanel(name));
+    else setPanel(name);
   };
   // Sheets, the menu and the confirm leave with their animation.
   const closePanel = () => {
@@ -846,19 +894,15 @@ export function StoryViewer({
             </div>
           </div>
           {menu && (
-            <>
-              <div
-                className="sv-backdrop"
-                data-out={leaving || undefined}
-                style={phone ? undefined : { background: "transparent" }}
-                onClick={closePanel}
-              />
-              <div
-                className="sv-menu"
-                data-out={leaving || undefined}
-                role="menu"
-                aria-label={t("options")}
-              >
+            // The comments' sheet, sized to its rows (owner, 2026-12-30).
+            <StorySheet
+              title={t("options")}
+              fit
+              under={handoff}
+              leaving={leaving || handoff}
+              onClose={closePanel}
+            >
+              <div role="menu" aria-label={t("options")} className="sv-actions">
                 <button
                   type="button"
                   role="menuitem"
@@ -873,21 +917,19 @@ export function StoryViewer({
                   role="menuitem"
                   className="sv-mi"
                   data-danger
-                  onClick={() => {
-                    setMenu(false);
-                    setConfirm(true);
-                  }}
+                  onClick={() => handOver(() => setConfirm("swap"))}
                 >
                   <Icon icon={Delete02Icon} />
                   {t("delete")}
                 </button>
               </div>
-            </>
+            </StorySheet>
           )}
           {confirm && (
             <>
               <div
                 className="sv-backdrop z-7"
+                data-swap={confirm === "swap" || undefined}
                 data-out={leaving || undefined}
                 onClick={closePanel}
               />
@@ -945,6 +987,7 @@ export function StoryViewer({
           {panel === "highlight" && (
             <HighlightPanel
               story={story}
+              swap={handoff}
               leaving={leaving}
               onClose={closePanel}
             />

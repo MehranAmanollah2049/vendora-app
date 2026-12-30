@@ -23,6 +23,7 @@ import { compact } from "~/lib/numbers";
 import { Glide } from "~/components/glide";
 import { ReactionIcon } from "~/components/reaction-button";
 import { Swap } from "~/components/swap";
+import { PHONE_QUERY, useMediaQuery } from "~/hooks/use-media-query";
 import { Link, usePathname } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -33,6 +34,7 @@ import { useMe } from "~/modules/auth/queries";
 import { withReturnTo } from "~/modules/auth/return-to";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import type { ProductCardData } from "~/modules/products/types";
+import { HighlightCover } from "~/modules/stories/components/highlight-cover";
 import { StoryAvatar } from "~/modules/stories/components/story-avatar";
 import { storyKeys } from "~/modules/stories/keys";
 import {
@@ -72,6 +74,9 @@ export type Panel = "comments" | "shop" | "viewers" | "highlight";
 export function StorySheet({
   title,
   count,
+  fit = false,
+  under = false,
+  swap = false,
   leaving,
   onClose,
   footer,
@@ -79,12 +84,20 @@ export function StorySheet({
 }: {
   title: string;
   count?: ReactNode;
+  /** As tall as its content (a ⋯ menu), not the list's 58%. */
+  fit?: boolean;
+  /** Handing over to the next sheet: it leaves without its dim. */
+  under?: boolean;
+  /** Taking over from a sheet: it comes over the same dim, with no fade. */
+  swap?: boolean;
   leaving: boolean;
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
 }) {
   const t = useT("stories");
+  // Kept from the first render: the sheet it took over from leaves soon.
+  const [swapIn] = useState(swap);
   const [merge, setMerge] = useState(0);
   const [dy, setDy] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -94,6 +107,9 @@ export function StorySheet({
     <>
       <div
         className="sv-sheets"
+        data-fit={fit || undefined}
+        data-under={under || undefined}
+        data-swap={swapIn || undefined}
         data-out={leaving || undefined}
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -223,10 +239,24 @@ export function CommentsPanel({
   if (target && target !== shownTarget) setShownTarget(target);
   const preview = target ?? shownTarget;
   const [saving, setSaving] = useState(false);
+  // A comment's ⋯ on phones, the same sheet as this one; `out` plays its exit.
+  const [actions, setActions] = useState<{
+    comment: StoryComment;
+    out: boolean;
+    /** Handing over to the delete confirm: it leaves without its dim. */
+    under?: boolean;
+  } | null>(null);
+  const closeActions = () => {
+    if (!actions || actions.out) return;
+    setActions({ ...actions, out: true });
+    setTimeout(() => setActions(null), 220);
+  };
   // The delete confirm, a sheet; `out` plays its exit.
   const [sheet, setSheet] = useState<{
     comment: StoryComment;
     out: boolean;
+    /** Took over from the ⋯ sheet: its dim is already there. */
+    swap?: boolean;
   } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = comments.data?.pages.flatMap((p) => p.data) ?? [];
@@ -337,6 +367,7 @@ export function CommentsPanel({
       onDelete={
         canDelete() ? () => setSheet({ comment: c, out: false }) : undefined
       }
+      onMore={() => setActions({ comment: c, out: false })}
     />
   );
   const placeholder =
@@ -493,10 +524,61 @@ export function CommentsPanel({
         </Swap>
         <More query={comments} label={t("moreComments")} />
       </StorySheet>
+      {actions && (
+        <StorySheet
+          title={t("commentOptions")}
+          fit
+          under={actions.under}
+          leaving={actions.out}
+          onClose={closeActions}
+        >
+          <div
+            role="menu"
+            aria-label={t("commentOptions")}
+            className="sv-actions"
+          >
+            {me?.id === actions.comment.author.id && (
+              <button
+                type="button"
+                role="menuitem"
+                className="sv-mi"
+                onClick={() => {
+                  closeActions();
+                  aim({ kind: "edit", comment: actions.comment });
+                }}
+              >
+                <Icon icon={PencilEdit02Icon} />
+                {t("edit")}
+              </button>
+            )}
+            {canDelete() && (
+              <button
+                type="button"
+                role="menuitem"
+                className="sv-mi"
+                data-danger
+                onClick={() => {
+                  setActions({ ...actions, out: true, under: true });
+                  setTimeout(() => setActions(null), 220);
+                  setSheet({
+                    comment: actions.comment,
+                    out: false,
+                    swap: true,
+                  });
+                }}
+              >
+                <Icon icon={Delete02Icon} />
+                {t("delete")}
+              </button>
+            )}
+          </div>
+        </StorySheet>
+      )}
       {sheet && (
         <>
           <div
             className="sv-backdrop z-7"
+            data-swap={sheet.swap || undefined}
             data-out={sheet.out || undefined}
             onClick={closeSheet}
           />
@@ -557,6 +639,7 @@ function Comment({
   onReply,
   onEdit,
   onDelete,
+  onMore,
 }: {
   comment: StoryComment;
   liked: boolean;
@@ -564,9 +647,12 @@ function Comment({
   onReply?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Phones: ⋯ opens the comments' sheet instead of a popover. */
+  onMore: () => void;
 }) {
   const t = useT("stories");
   const ago = useAgo();
+  const phone = useMediaQuery(PHONE_QUERY) === true;
   const [menu, setMenu] = useState(false);
   const reply = c.parentId !== null;
   const item = (run: () => void) => () => {
@@ -626,7 +712,17 @@ function Comment({
             options={compact(c.likeCount, 1000)}
           />
         </button>
-        {(onEdit || onDelete) && (
+        {(onEdit || onDelete) && phone && (
+          <Button
+            variant="icon"
+            className="text-faint size-8 before:inset-0 [&>[data-ripple]]:inset-0"
+            aria-label={t("commentMenuFor", { name: c.author.name })}
+            onClick={onMore}
+          >
+            <Icon icon={MoreHorizontalIcon} size={18} />
+          </Button>
+        )}
+        {(onEdit || onDelete) && !phone && (
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger
               render={
@@ -862,10 +958,13 @@ export function ViewersPanel({
 /** Add to highlight: tick existing ones, or name a new one. */
 export function HighlightPanel({
   story,
+  swap,
   leaving,
   onClose,
 }: {
   story: Story;
+  /** Opened from the ⋯ sheet, over its dim. */
+  swap?: boolean;
   leaving: boolean;
   onClose: () => void;
 }) {
@@ -899,6 +998,7 @@ export function HighlightPanel({
   return (
     <StorySheet
       title={t("addToHighlight")}
+      swap={swap}
       leaving={leaving}
       onClose={onClose}
       footer={
@@ -921,7 +1021,13 @@ export function HighlightPanel({
               className="flex min-h-14 cursor-pointer items-center gap-3"
             >
               <span className="border-rail size-11 shrink-0 rounded-full border-[1.5px] p-0.5">
-                <span className="bg-muted block size-full rounded-full" />
+                <span className="bg-muted [container-type:inline-size] relative block size-full overflow-hidden rounded-full">
+                  <HighlightCover
+                    image={h.coverImage}
+                    story={h.cover}
+                    size={40}
+                  />
+                </span>
               </span>
               <b className="flex-1 text-sm font-medium">{h.title}</b>
               <input
@@ -936,7 +1042,7 @@ export function HighlightPanel({
       )}
       <div className="flex gap-2 pt-3 pb-1">
         <input
-          className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-full border border-transparent px-4 text-sm transition-colors outline-none"
+          className="bg-muted focus:border-foreground/15 focus:bg-background h-11 min-w-0 flex-1 rounded-lg border border-transparent px-4 text-sm transition-colors outline-none"
           aria-label={t("newHighlight")}
           placeholder={t("newHighlight")}
           autoComplete="off"

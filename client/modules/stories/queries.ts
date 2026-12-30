@@ -231,23 +231,48 @@ export function useStoryLike() {
   });
 }
 
+const commentsQuery = (id: string) => ({
+  queryKey: storyKeys.comments(id),
+  queryFn: ({
+    pageParam,
+    signal,
+  }: {
+    pageParam: string | null;
+    signal: AbortSignal;
+  }) =>
+    api
+      .list<StoryComment, { nextCursor: string | null }>(
+        `/stories/${id}/comments${pageParam ? `?cursor=${pageParam}` : ""}`,
+        { signal },
+      )
+      .catch((error: unknown) => {
+        storyGone(error);
+        throw error;
+      }),
+  initialPageParam: null as string | null,
+  getNextPageParam: (last: { meta: { nextCursor: string | null } }) =>
+    last.meta.nextCursor,
+});
+
 export function useStoryComments(id: string, enabled: boolean) {
-  return useInfiniteQuery({
-    queryKey: storyKeys.comments(id),
-    queryFn: ({ pageParam, signal }) =>
-      api
-        .list<StoryComment, { nextCursor: string | null }>(
-          `/stories/${id}/comments${pageParam ? `?cursor=${pageParam}` : ""}`,
-          { signal },
-        )
-        .catch((error: unknown) => {
-          storyGone(error);
-          throw error;
-        }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.meta.nextCursor,
-    enabled,
-  });
+  return useInfiniteQuery({ ...commentsQuery(id), enabled });
+}
+
+/** Asks for the story's comments while it plays, so the sheet opens straight
+ * into them, with no swap while it rises (owner, 2026-12-30). With none, it
+ * already knows the sheet is empty. */
+export function usePrefetchComments() {
+  const client = useQueryClient();
+  return (story: { id: string; commentCount: number }) => {
+    const query = commentsQuery(story.id);
+    if (client.getQueryData(query.queryKey)) return;
+    if (story.commentCount === 0) {
+      client.setQueryData(query.queryKey, {
+        pages: [{ data: [], meta: { nextCursor: null } }],
+        pageParams: [null],
+      });
+    } else void client.prefetchInfiniteQuery(query);
+  };
 }
 
 export function useStoryViewers(id: string, enabled: boolean) {
@@ -324,7 +349,10 @@ export const postStories = (stories: NewStory[]) =>
   api.post<OwnStory[]>("/seller/stories", { stories });
 
 export const createHighlight = (title: string, storyIds: string[]) =>
-  api.post<OwnHighlight>("/seller/highlights", { title, storyIds });
+  api.post<Pick<OwnHighlight, "id" | "title" | "storyIds">>(
+    "/seller/highlights",
+    { title, storyIds },
+  );
 /** A picked cover file is uploaded first, as a store logo is. */
 export const updateHighlight = async (
   id: string,
