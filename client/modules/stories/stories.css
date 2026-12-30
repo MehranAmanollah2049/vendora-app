@@ -744,27 +744,26 @@
   cursor: pointer;
   transition: height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
-/* Typing a comment on a phone (owner, 2026-12-30): as on Instagram, while the
-   keyboard is up (data-kb, set by the viewer) the sheet takes the whole space
-   above it, square and without its grabber, as when scrolled up (data-lift,
-   only if it wasn't full height already), and an empty list shrinks to its
-   title (data-typing). Keyed to the keyboard, not focus: iOS can hide the
-   keyboard and keep the field focused, and the sheet must come back then. */
-.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-gap {
+/* Typing a comment on a phone (owner, 2026-12-30): as on Instagram, the sheet
+   takes the whole space above the keyboard, square and without its grabber,
+   as when scrolled up (data-lift, only if it wasn't full height already), and
+   an empty list shrinks to its title (data-typing). Both go on blur; the
+   viewer blurs the field when the keyboard goes down (iOS keeps it focused). */
+.sv[data-phone] .sv-sheets[data-lift] .sv-gap {
   height: 0;
 }
 /* The inline radius and grabber fade follow the scroll, hence !important. */
-.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-sheet {
+.sv[data-phone] .sv-sheets[data-lift] .sv-sheet {
   border-radius: 0 !important;
 }
-.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-grab {
+.sv[data-phone] .sv-sheets[data-lift] .sv-grab {
   opacity: 0 !important;
   transition: opacity 0.2s ease;
 }
-.sv[data-phone][data-kb] .sv-sheets[data-typing] .sv-empty {
+.sv[data-phone] .sv-sheets[data-typing] .sv-empty {
   padding-block: 20px;
 }
-.sv[data-phone][data-kb] .sv-sheets[data-typing] .sv-empty > :not(b) {
+.sv[data-phone] .sv-sheets[data-typing] .sv-empty > :not(b) {
   display: none;
 }
 /* One sheet: header, list and footer move, drag and close together. */
