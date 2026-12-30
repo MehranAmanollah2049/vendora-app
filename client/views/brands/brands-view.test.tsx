@@ -34,6 +34,7 @@ const brand = (
 ): Brand => ({
   slug: name.toLowerCase(),
   name,
+  logo: null,
   letter: name[0]!,
   productCount: 5,
   storeCount: 1,

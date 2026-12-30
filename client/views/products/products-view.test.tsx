@@ -354,6 +354,7 @@ it("shows a brand's own list, without brand as a filter", async () => {
   const fetch = show("", () => page(["a"], null, 1), {
     slug: "nike",
     name: "Nike",
+    logo: null,
     letter: "N",
     productCount: 9,
     storeCount: 2,

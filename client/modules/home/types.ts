@@ -23,7 +23,7 @@ export type Department = {
 export type Deal = ProductCardData &
   Required<Pick<ProductCardData, "saleEndsAt" | "soldPct">>;
 
-export type FeaturedBrand = { slug: string; name: string };
+export type FeaturedBrand = { slug: string; name: string; logo: string | null };
 
 export type BestSellers = {
   /** `null`: the whole shop. */
