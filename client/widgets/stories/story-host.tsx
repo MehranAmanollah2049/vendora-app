@@ -59,7 +59,11 @@ export function useStoryHost(rings: HostRing[] | undefined, param = "story") {
     } else void setSlug(null, { history: "replace" });
   };
 
-  const sequence = order ?? rings ?? [];
+  // The order it opened with, each ring as it now is (an edited story shows
+  // its new caption; owner, 2026-12-30); one gone from the row stays.
+  const sequence = order
+    ? order.map((o) => rings?.find((r) => keyOf(r) === keyOf(o)) ?? o)
+    : (rings ?? []);
   const start = slug ? sequence.findIndex((r) => keyOf(r) === slug) : -1;
   // A story the open viewer shows is gone (e.g. a demo reset while the page
   // stayed open): the rows ask again, and the viewer closes with a note.

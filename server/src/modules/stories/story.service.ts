@@ -409,6 +409,57 @@ export async function deleteStory(
   await removeStory(story);
 }
 
+/** `PATCH /seller/stories/:id`: its caption and products, only while it's
+ * public, in its first 24 hours, and not a drawn one (owner, 2026-12-30).
+ * The media stays: a new file is a new story. */
+export async function editStory(
+  storeId: Types.ObjectId,
+  id: string,
+  input: { caption?: string; productIds?: string[] },
+  locale: Locale,
+): Promise<OwnStory> {
+  const story = Types.ObjectId.isValid(id)
+    ? await Story.findOne({ _id: id, storeId }).lean()
+    : null;
+  if (!story) throw new NotFoundError("Story not found");
+  if (!story.expiresAt || story.expiresAt <= new Date()) {
+    throw new ConflictError("CONFLICT", "Only a live story can be edited");
+  }
+  if (story.style) {
+    throw new ConflictError("CONFLICT", "This story can't be edited");
+  }
+  const ids = input.productIds && [...new Set(input.productIds)];
+  if (ids?.length) {
+    const sold = await Offer.distinct("productId", {
+      storeId,
+      status: "active",
+      productId: trusted({ $in: ids }),
+    });
+    if (sold.length !== ids.length) {
+      throw new ValidationError({
+        productIds: "Tag only products your store sells",
+      });
+    }
+  }
+  const caption = input.caption?.trim();
+  const set: Record<string, unknown> = {};
+  const unset: Record<string, 1> = {};
+  if (input.caption !== undefined) {
+    if (caption) set.caption = caption;
+    else unset.caption = 1;
+  }
+  if (ids) set.productIds = ids.map((p) => new Types.ObjectId(p));
+  const saved = await Story.findOneAndUpdate(
+    { _id: story._id },
+    {
+      ...(Object.keys(set).length > 0 && { $set: set }),
+      ...(Object.keys(unset).length > 0 && { $unset: unset }),
+    },
+    { returnDocument: "after" },
+  ).lean();
+  return (await withCounts([saved!], locale))[0]!;
+}
+
 /** The `expire-story` job: a story past its time goes, unless a highlight
  * keeps it. Running it again, or early, changes nothing. */
 export async function expireStory(id: string): Promise<void> {

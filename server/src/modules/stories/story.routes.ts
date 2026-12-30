@@ -12,6 +12,7 @@ import {
   deleteCommentController,
   deleteHighlightController,
   deleteStoryController,
+  editStoryController,
   editCommentController,
   feedController,
   likeCommentController,
@@ -40,6 +41,7 @@ import {
   newHighlightBody,
   postStoriesBody,
   storyParams,
+  storyPatchBody,
   videoTokenBody,
 } from "./story.schemas.js";
 import { videoUpload } from "./story-upload.js";
@@ -137,12 +139,11 @@ storyRoutes
   .all(...seller)
   .get(ownStoriesController)
   .post(validate({ body: postStoriesBody }), postStoriesController);
-storyRoutes.delete(
-  "/seller/stories/:id",
-  ...seller,
-  params,
-  deleteStoryController,
-);
+storyRoutes
+  .route("/seller/stories/:id")
+  .all(...seller, params)
+  .patch(validate({ body: storyPatchBody }), editStoryController)
+  .delete(deleteStoryController);
 storyRoutes.get(
   "/seller/stories/:id/viewers",
   ...seller,

@@ -11,6 +11,7 @@ import {
   Link01Icon,
   MoreHorizontalIcon,
   PauseIcon,
+  PencilEdit02Icon,
   PlayIcon,
   ShoppingBag01Icon,
   ViewIcon,
@@ -66,6 +67,7 @@ import { TOAST_MS } from "~/ui/sonner";
 
 import {
   CommentsPanel,
+  EditPanel,
   HighlightPanel,
   ShopPanel,
   StorySheet,
@@ -989,6 +991,18 @@ export function StoryViewer({
               onClose={closePanel}
             >
               <div role="menu" aria-label={t("options")} className="sv-actions">
+                {/* Live ones only: not from a highlight, not a drawn one. */}
+                {!fromStart && !story.style && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sv-mi"
+                    onClick={() => handOver(() => openPanel("edit"))}
+                  >
+                    <Icon icon={PencilEdit02Icon} />
+                    {t("edit")}
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -1067,6 +1081,14 @@ export function StoryViewer({
             <ViewersPanel
               storyId={story.id}
               views={views}
+              leaving={leaving}
+              onClose={closePanel}
+            />
+          )}
+          {panel === "edit" && (
+            <EditPanel
+              story={story}
+              swap={handoff}
               leaving={leaving}
               onClose={closePanel}
             />

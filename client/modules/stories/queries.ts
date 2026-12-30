@@ -352,6 +352,11 @@ export const deleteComment = (id: string) =>
 export const restoreComment = (id: string) =>
   api.post(`/stories/comments/${id}/restore`);
 export const deleteStory = (id: string) => api.delete(`/seller/stories/${id}`);
+/** A live story's caption and products (PRD §4.26). */
+export const editStory = (
+  id: string,
+  change: { caption: string; productIds: string[] },
+) => api.patch<OwnStory>(`/seller/stories/${id}`, change);
 export const postStories = (stories: NewStory[]) =>
   api.post<OwnStory[]>("/seller/stories", { stories });
 

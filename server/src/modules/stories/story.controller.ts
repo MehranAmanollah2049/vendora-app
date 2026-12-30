@@ -24,6 +24,7 @@ import type {
   HighlightPatchBody,
   NewHighlightBody,
   PostStoriesBody,
+  StoryPatchBody,
   VideoTokenBody,
 } from "./story.schemas.js";
 import {
@@ -39,6 +40,7 @@ import {
 import { storeVideo, videoToken } from "./story-upload.js";
 import {
   deleteStory,
+  editStory,
   myStories,
   ownStories,
   postStories,
@@ -159,6 +161,16 @@ export const postStoriesController: RequestHandler = async (req, res) => {
   const { stories } = req.body as PostStoriesBody;
   const data = await postStories(storeOf(req), stories, requestLocale(req));
   res.status(201).json({ data });
+};
+
+export const editStoryController: RequestHandler = async (req, res) => {
+  const data = await editStory(
+    storeOf(req),
+    idOf(req),
+    req.body as StoryPatchBody,
+    requestLocale(req),
+  );
+  res.json({ data });
 };
 
 export const deleteStoryController: RequestHandler = async (req, res) => {

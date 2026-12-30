@@ -48,12 +48,14 @@ import {
   createHighlight,
   deleteComment,
   editComment,
+  editStory,
   likeComment,
   recordShopClick,
   restoreComment,
   updateHighlight,
   useOwnHighlights,
   usePostComment,
+  useRefreshStories,
   useLikedComments,
   useStoryComments,
   useStoryViewers,
@@ -69,12 +71,13 @@ import { Ripple } from "~/ui/ripple";
 import { Icon } from "~/ui/icon";
 import { Skeleton } from "~/ui/skeleton";
 import { TOAST_MS } from "~/ui/sonner";
+import { StoryDetails } from "~/widgets/stories/new-stories-dialog";
 
 import { HeartIcon } from "~/ui/heart";
 
 import { useAgo } from "./use-ago";
 
-export type Panel = "comments" | "shop" | "viewers" | "highlight";
+export type Panel = "comments" | "shop" | "viewers" | "highlight" | "edit";
 
 /**
  * A sheet over the story (PRD §4.26): it rises over the bottom 58%, and
@@ -1101,6 +1104,78 @@ export function ViewersPanel({
         ))
       )}
       <More query={viewers} label={t("moreViewers")} />
+    </StorySheet>
+  );
+}
+
+/** Edit story (PRD §4.26): a live story's caption and tagged products, as
+ * when it was posted; the media stays. */
+export function EditPanel({
+  story,
+  swap,
+  leaving,
+  onClose,
+}: {
+  story: Story;
+  /** Opened from the ⋯ sheet, over its dim. */
+  swap?: boolean;
+  leaving: boolean;
+  onClose: () => void;
+}) {
+  const t = useT("stories");
+  const errorText = useErrorText();
+  const refresh = useRefreshStories();
+  const [caption, setCaption] = useState(story.caption ?? "");
+  const [products, setProducts] = useState(story.products);
+  const [saving, setSaving] = useState(false);
+  const ids = (list: { id: string }[]) => list.map((p) => p.id).join();
+  const changed =
+    caption.trim() !== (story.caption ?? "") ||
+    ids(products) !== ids(story.products);
+  const save = () => {
+    setSaving(true);
+    void editStory(story.id, {
+      caption,
+      productIds: products.map((p) => p.id),
+    }).then(
+      // Closes on the story as it now is.
+      async () => {
+        await refresh();
+        onClose();
+      },
+      (e: Error) => {
+        setSaving(false);
+        toast.error(errorText(e), { duration: TOAST_MS.error });
+      },
+    );
+  };
+  return (
+    <StorySheet
+      title={t("editStory")}
+      swap={swap}
+      leaving={leaving}
+      onClose={onClose}
+      footer={
+        <Button
+          className="flex-1"
+          disabled={!changed}
+          loading={saving}
+          onClick={save}
+        >
+          {t("save")}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-5 pt-1 pb-4">
+        <StoryDetails
+          caption={caption}
+          products={products}
+          onChange={(change) => {
+            if (change.caption !== undefined) setCaption(change.caption);
+            if (change.products) setProducts(change.products);
+          }}
+        />
+      </div>
     </StorySheet>
   );
 }

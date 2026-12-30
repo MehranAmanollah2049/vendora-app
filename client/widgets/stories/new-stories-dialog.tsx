@@ -371,33 +371,6 @@ function FileForm({
   onRetry: () => void;
 }) {
   const t = useT("stories.new");
-  const locale = useLocale() as Locale;
-  const slug = useOwnStories().data?.store.slug;
-  const [q, setQ] = useState("");
-  const search = useQuery({
-    queryKey: ["stories", "tag-search", locale, slug, q],
-    queryFn: ({ signal }) =>
-      api.get<ProductCardData[]>(
-        `/stores/${slug}/products?${new URLSearchParams({ q })}`,
-        { signal },
-      ),
-    enabled: !!slug,
-    staleTime: 60_000,
-  });
-  const chosen = item.products;
-  // Ticking keeps the order (owner, 2026-12-29): the search's order, with
-  // ticked products another search found on top.
-  const found = search.data ?? [];
-  const shown = [
-    ...chosen.filter((c) => !found.some((p) => p.id === c.id)),
-    ...found,
-  ].slice(0, 12);
-  const toggle = (p: ProductCardData) =>
-    onChange({
-      products: chosen.some((c) => c.id === p.id)
-        ? chosen.filter((c) => c.id !== p.id)
-        : [...chosen, p],
-    });
   return (
     <div className="flex flex-col gap-5 px-4 pt-3 pb-4 md:px-5">
       {(item.status === "failed" || item.status === "bad") && (
@@ -423,18 +396,69 @@ function FileForm({
           )}
         </div>
       )}
+      <StoryDetails
+        caption={item.caption}
+        products={item.products}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** A story's caption and tagged products: posting and editing (PRD §4.26). */
+export function StoryDetails({
+  caption,
+  products,
+  onChange,
+}: {
+  caption: string;
+  products: ProductCardData[];
+  onChange: (change: {
+    caption?: string;
+    products?: ProductCardData[];
+  }) => void;
+}) {
+  const t = useT("stories.new");
+  const locale = useLocale() as Locale;
+  const slug = useOwnStories().data?.store.slug;
+  const [q, setQ] = useState("");
+  const search = useQuery({
+    queryKey: ["stories", "tag-search", locale, slug, q],
+    queryFn: ({ signal }) =>
+      api.get<ProductCardData[]>(
+        `/stores/${slug}/products?${new URLSearchParams({ q })}`,
+        { signal },
+      ),
+    enabled: !!slug,
+    staleTime: 60_000,
+  });
+  const chosen = products;
+  // Ticking keeps the order (owner, 2026-12-29): the search's order, with
+  // ticked products another search found on top.
+  const found = search.data ?? [];
+  const shown = [
+    ...chosen.filter((c) => !found.some((p) => p.id === c.id)),
+    ...found,
+  ].slice(0, 12);
+  const toggle = (p: ProductCardData) =>
+    onChange({
+      products: chosen.some((c) => c.id === p.id)
+        ? chosen.filter((c) => c.id !== p.id)
+        : [...chosen, p],
+    });
+  return (
+    <>
       <label className="flex flex-col gap-2">
         <span className="flex items-baseline justify-between gap-2 text-sm font-semibold">
           {t("caption")}
           <small className="text-faint text-xs font-medium tabular-nums">
-            {formatNumber(item.caption.length, locale)}/
-            {formatNumber(200, locale)}
+            {formatNumber(caption.length, locale)}/{formatNumber(200, locale)}
           </small>
         </span>
         <textarea
           maxLength={200}
           placeholder={t("captionPlaceholder")}
-          value={item.caption}
+          value={caption}
           onChange={(e) => onChange({ caption: e.target.value })}
           className="bg-input focus:border-foreground/15 focus:bg-background min-h-21 w-full resize-y rounded-[10px] border border-transparent px-3.5 py-3 text-sm leading-normal transition-colors outline-none"
         />
@@ -505,7 +529,7 @@ function FileForm({
           </p>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
