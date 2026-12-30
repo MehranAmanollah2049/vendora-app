@@ -18,14 +18,11 @@ export function BrandStrip({ brands }: { brands: FeaturedBrand[] }) {
       className="max-md:gap-1"
       // Room for the hover lift and the focus ring.
       viewportClassName="md:-my-1 md:py-1"
-      // Desktop: each as wide as its logo, one gap between them. Phones: 3.5
-      // slots a screen, so the cut one says the row scrolls.
-      trackClassName="md:gap-14"
+      // Each as wide as its logo, one gap between them; from the page edge
+      // like the other rows.
+      trackClassName="gap-10 md:gap-14"
       slides={brands.map(({ slug, name, logo }) => (
-        <li
-          key={slug}
-          className="flex shrink-0 snap-start justify-center max-md:w-[calc((100vw-1rem)/3.5)]"
-        >
+        <li key={slug} className="shrink-0 snap-start">
           <Link
             href={`/brands/${slug}`}
             draggable={false}
@@ -40,7 +37,7 @@ export function BrandStrip({ brands }: { brands: FeaturedBrand[] }) {
                 width={544}
                 height={272}
                 draggable={false}
-                className="h-9 w-auto object-contain max-md:max-w-[calc((100vw-1rem)/3.5-1.25rem)] md:h-[42px]"
+                className="h-9 w-auto md:h-[42px]"
               />
             ) : (
               name
