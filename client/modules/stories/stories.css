@@ -742,19 +742,29 @@
 .sv-gap {
   height: 42%;
   cursor: pointer;
-  transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
-/* Typing a comment on a phone (owner, 2026-12-30): as on Instagram, the sheet
-   takes the whole space above the keyboard (data-lift, only if it wasn't
-   full height already) and an empty list shrinks to its title (data-typing),
-   so the field and the comments get the room. Both go when typing ends. */
-.sv[data-phone] .sv-sheets[data-lift] .sv-gap {
+/* Typing a comment on a phone (owner, 2026-12-30): as on Instagram, while the
+   keyboard is up (data-kb, set by the viewer) the sheet takes the whole space
+   above it, square and without its grabber, as when scrolled up (data-lift,
+   only if it wasn't full height already), and an empty list shrinks to its
+   title (data-typing). Keyed to the keyboard, not focus: iOS can hide the
+   keyboard and keep the field focused, and the sheet must come back then. */
+.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-gap {
   height: 0;
 }
-.sv[data-phone] .sv-sheets[data-typing] .sv-empty {
+/* The inline radius and grabber fade follow the scroll, hence !important. */
+.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-sheet {
+  border-radius: 0 !important;
+}
+.sv[data-phone][data-kb] .sv-sheets[data-lift] .sv-grab {
+  opacity: 0 !important;
+  transition: opacity 0.2s ease;
+}
+.sv[data-phone][data-kb] .sv-sheets[data-typing] .sv-empty {
   padding-block: 20px;
 }
-.sv[data-phone] .sv-sheets[data-typing] .sv-empty > :not(b) {
+.sv[data-phone][data-kb] .sv-sheets[data-typing] .sv-empty > :not(b) {
   display: none;
 }
 /* One sheet: header, list and footer move, drag and close together. */
@@ -769,6 +779,11 @@
   text-align: start;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   animation: sv-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.sv[data-phone] .sv-sheet {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.2s ease;
 }
 .sv-sheet[data-drag] {
   transition: none;
