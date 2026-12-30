@@ -1,4 +1,4 @@
-import mongoose, { Types } from "mongoose";
+import mongoose, { trusted, Types } from "mongoose";
 import sharp from "sharp";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import { settleAfterResponse } from "../../src/lib/after-response.js";
 import { storage } from "../../src/lib/drivers/storage.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
 import {
+  endForeverStories,
   generateStories,
   styleFor,
 } from "../../src/modules/stories/auto-stories.service.js";
@@ -46,8 +47,11 @@ const data = buildDemoData({
 });
 const techhub = data.stores.find((s) => s.slug === "techhub")!;
 const vendora = data.stores.find((s) => s.isPlatform)!;
+/** One of the seed's stories still in its 24 hours. */
+const isLive = (s: { expiresAt: Date | null }) =>
+  s.expiresAt !== null && s.expiresAt.getTime() > Date.now();
 const techhubStory = data.stories.find(
-  (s) => s.storeId.equals(techhub._id) && s.isDemo,
+  (s) => s.storeId.equals(techhub._id) && isLive(s),
 )!;
 
 const get = (path: string, jar?: Jar) => {
@@ -108,13 +112,13 @@ describe("the row", () => {
       for (const s of ring.stories) {
         expect(s.style).not.toBeNull();
         expect(s.products.length).toBe(1);
-        // Demo stories never age past a day (D28).
+        // The seed's live stories are well inside their 24 hours.
         expect(Date.now() - Date.parse(s.createdAt)).toBeLessThan(86_400_000);
       }
     }
     // The highlights' older stories have left the row.
     const ids = rings.flatMap((r) => r.stories.map((s) => s.id));
-    const old = data.stories.filter((s) => !s.isDemo);
+    const old = data.stories.filter((s) => !isLive(s));
     for (const s of old) expect(ids).not.toContain(String(s._id));
 
     await Store.updateOne({ _id: techhub._id }, { status: "suspended" });
@@ -454,7 +458,7 @@ describe("posting and deleting", () => {
 
   it("never counts or lists an admin on Vendora's own stories", async () => {
     const own = data.stories.find(
-      (s) => s.storeId.equals(vendora._id) && s.isDemo,
+      (s) => s.storeId.equals(vendora._id) && isLive(s),
     )!;
     const id = String(own._id);
     const before = (await Story.findById(id).lean())!.viewCount;
@@ -515,11 +519,10 @@ describe("editing a story", () => {
     await edit(seller, { caption: "Late" }).expect(409);
   });
 
-  it("edits the store's live demo stories too, drawn ones included", async () => {
+  it("edits the store's live drawn stories too", async () => {
     const drawn = data.stories.find(
-      (s) => s.storeId.equals(techhub._id) && s.isDemo && s.style,
+      (s) => s.storeId.equals(techhub._id) && isLive(s) && s.style,
     )!;
-    expect(drawn.expiresAt).toBeNull();
     const res = (
       await send("patch", `/seller/stories/${String(drawn._id)}`, seller, {
         caption: "Now",
@@ -565,7 +568,7 @@ describe("expiry and highlights", () => {
 
   it("makes, renames, reorders and shows highlights on the store page", async () => {
     const live = data.stories.filter(
-      (s) => s.storeId.equals(techhub._id) && s.isDemo,
+      (s) => s.storeId.equals(techhub._id) && isLive(s),
     );
     const made = (
       await send("post", "/seller/highlights", seller, {
@@ -678,19 +681,30 @@ describe("story files", () => {
 });
 
 describe("the story generator", () => {
-  it("writes one batch per 36 hours, however often it runs", async () => {
-    const before = await Story.countDocuments({ auto: true });
-    expect(before).toBe(0);
+  it("posts for every store that hasn't posted for 11 hours, once per 12", async () => {
+    const before = await Story.countDocuments();
+    // Right after the seed every store has a fresh story: nothing new.
     await generateStories();
-    const made = await Story.find({ auto: true }).lean();
-    expect(made.length).toBeGreaterThan(0);
+    expect(await Story.countDocuments()).toBe(before);
+
+    // 12 hours on, a new slot: one story for each store with stock.
+    const later = Date.now() + 12 * 3_600_000;
+    await generateStories(later);
+    const made = await Story.find({
+      createdAt: trusted({ $gt: new Date(later - 4 * 3_600_000) }),
+    }).lean();
+    expect(made.length).toBeGreaterThan(1);
+    expect(new Set(made.map((s) => String(s.storeId))).size).toBe(made.length);
     for (const s of made) {
+      expect(s.auto).toBe(true);
       expect(s.expiresAt!.getTime() - s.createdAt.getTime()).toBe(86_400_000);
       expect(s.productIds.length).toBe(1);
       expect(s.style).toBeTruthy();
     }
-    await generateStories();
-    expect(await Story.countDocuments({ auto: true })).toBe(made.length);
+    expect(made.some((s) => s.caption)).toBe(true);
+    // The same slot again writes nothing.
+    await generateStories(later + 60_000);
+    expect(await Story.countDocuments()).toBe(before + made.length);
 
     // Expiring a generated story keeps its product photo.
     await Story.updateOne(
@@ -699,6 +713,25 @@ describe("the story generator", () => {
     );
     await expireStory(String(made[0]!._id));
     expect(await Story.exists({ _id: made[0]!._id })).toBeNull();
+  });
+
+  it("turns a never-ending demo story into an ordinary one", async () => {
+    const now = Date.now();
+    const { _id } = await Story.create({
+      storeId: techhub._id,
+      kind: "image",
+      media: techhubStory.media,
+      productIds: techhubStory.productIds,
+      style: "spotlight",
+      isDemo: true,
+      createdAt: new Date(now - 3 * 86_400_000 - 5 * 3_600_000),
+      expiresAt: null,
+    });
+    await endForeverStories(now);
+    const s = (await Story.findById(_id).lean())!;
+    expect(s.createdAt.getTime()).toBe(now - 5 * 3_600_000);
+    expect(s.expiresAt!.getTime()).toBe(now + 19 * 3_600_000);
+    expect(s.isDemo).toBeUndefined();
   });
 
   it("only picks a style the product can carry", () => {

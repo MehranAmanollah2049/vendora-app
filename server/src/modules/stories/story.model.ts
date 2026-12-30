@@ -33,9 +33,11 @@ export type StoryFields = {
   viewCount: number;
   /** Shop button presses, once per browser. */
   clickCount: number;
+  /** A never-ending demo story seeded before 2026-12-30; the first tick
+   * clears it (`endForeverStories`). */
   isDemo?: boolean;
   createdAt: Date;
-  /** `null` for demo stories (D28). */
+  /** `null` only on those old demo stories. */
   expiresAt: Date | null;
 };
 

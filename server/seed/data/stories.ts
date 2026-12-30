@@ -1,8 +1,8 @@
-// Demo stories (PRD §4.26, D28): drawn stories about each store's own
-// products, which never expire, so the home row is never empty on a database
-// nobody reseeds; likes, comments (and their likes) and views from the
-// buyers; and two highlights for every store that keep two older stories
-// past their 24 hours, with the store's logo as their cover.
+// Demo stories (PRD §4.26): drawn stories about each store's own products,
+// live for 24 hours like any story (the generator's style, so its batches
+// carry on from them; owner, 2026-12-30); likes, comments (and their likes)
+// and views from the buyers; and two highlights for every store that keep
+// two older stories past their 24 hours, with the store's logo as their cover.
 import type { Types } from "mongoose";
 
 import type {
@@ -16,6 +16,7 @@ import type {
   StoryFields,
   StoryStyle,
 } from "../../src/modules/stories/story.model.js";
+import { STYLE_CAPTIONS } from "../../src/modules/stories/story-captions.js";
 import type { SeedContext } from "../context.js";
 import { DAY, oid, prng, SEED } from "../ids.js";
 import type { OfferDoc } from "./offers.js";
@@ -24,15 +25,6 @@ import type { StoreDoc } from "./stores.js";
 import type { UserDoc } from "./users.js";
 
 const HOUR = DAY / 24;
-
-/** Shown as written (PRD §3.24): the stores' own words, in English. */
-const CAPTIONS: Record<StoryStyle, string[]> = {
-  spotlight: ["Ships within two days.", "In stock in every colour."],
-  deal: ["Ends Sunday. Tap Shop for the deal.", "Our best price this month."],
-  fresh: ["Just landed in our store.", "New this week."],
-  pick: ["Our customers love this one.", "The one we recommend most."],
-  few: ["Only a few left.", "Last ones in stock."],
-};
 
 const COMMENTS = [
   "Is this the newest model?",
@@ -93,10 +85,9 @@ export function buildStories(
     p: { product: ProductDoc; onSale: boolean; few: boolean },
     i: number,
     createdAt: number,
-    expiresAt: number | null,
   ) => {
     const style = styleOf(p.onSale, p.few, i);
-    const captions = CAPTIONS[style];
+    const captions = STYLE_CAPTIONS[style];
     const story: StoryFields = {
       _id: oid(`story:${store.slug}:${key}`),
       storeId: store._id,
@@ -111,9 +102,9 @@ export function buildStories(
       commentCount: 0,
       viewCount: 0,
       clickCount: Math.floor(random() * 12),
-      ...(expiresAt === null && { isDemo: true }),
+      auto: true,
       createdAt: new Date(createdAt),
-      expiresAt: expiresAt === null ? null : new Date(expiresAt),
+      expiresAt: new Date(createdAt + DAY),
     };
     stories.push(story);
     for (const u of buyers) {
@@ -142,10 +133,11 @@ export function buildStories(
   const live = new Map<string, Types.ObjectId[]>();
   stores.forEach((store, s) => {
     const n = store.isPlatform ? 3 : 1 + Math.floor(random() * 3);
-    // Every store a different age, so the row isn't in seed order.
-    const newest = now - (s * 1.5 + 0.5) * HOUR;
+    // Every store a different age, so the row isn't in seed order, all of
+    // them well inside their 24 hours.
+    const newest = now - ((s % 7) * 1.2 + 0.5) * HOUR;
     const made = pickFor(store, n).map((p, i) =>
-      add(store, `demo-${i}`, p, i, newest - (n - 1 - i) * HOUR, null),
+      add(store, `demo-${i}`, p, i, newest - (n - 1 - i) * HOUR),
     );
     live.set(
       store.slug,
@@ -211,14 +203,7 @@ export function buildStories(
   const highlights: HighlightFields[] = [];
   stores.forEach((store, s) => {
     const older = pickFor(store, 2).map((p, i) =>
-      add(
-        store,
-        `old-${i}`,
-        p,
-        i + 1,
-        now - (3 + i) * DAY,
-        now - (2 + i) * DAY,
-      ),
+      add(store, `old-${i}`, p, i + 1, now - (3 + i) * DAY),
     );
     if (older.length < 2) return;
     const own = live.get(store.slug) ?? [];

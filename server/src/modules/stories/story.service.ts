@@ -46,7 +46,9 @@ const DAY_MS = STORY_HOURS * HOUR_MS;
 /** A job this late was lost: the admin sweep expires it (PRD §8.2). */
 const LOST_MS = 30_000;
 
-/** Stories still in the row: not expired, or a demo one (D28). */
+/** Stories still in the row: not expired, or one of the never-ending demo
+ * stories seeded before 2026-12-30, until the first tick ends them
+ * (`endForeverStories`). */
 export const liveFilter = (now = new Date()) => ({
   $or: [{ expiresAt: null }, { expiresAt: trusted({ $gt: now }) }],
 });
@@ -61,8 +63,9 @@ export const storeRef = (
   isPlatform: s.isPlatform,
 });
 
-/** A demo story keeps the age it was seeded with, within one day, so it never
- * reads "3w" in a row of 24-hour stories (D28's shortcut). */
+/** An old never-ending demo story shows its age within one day, so it never
+ * reads "3w" until the first tick turns it into an ordinary one
+ * (`endForeverStories`). */
 function shownAt(
   story: Pick<StoryFields, "createdAt" | "isDemo">,
   now: number,
