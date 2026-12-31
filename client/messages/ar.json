@@ -4002,6 +4002,7 @@
     "live": "القصة {n} من {total} من {name}",
     "soundOn": "تشغيل الصوت",
     "soundOff": "كتم",
+    "loading": "جارٍ تحميل القصة",
     "play": "تشغيل",
     "pause": "إيقاف",
     "options": "خيارات",

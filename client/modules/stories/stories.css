@@ -370,6 +370,16 @@
   width: 20px;
   height: 20px;
 }
+/* Media still loading: beside sound and pause, sized like their icons. */
+.sv-load {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  margin-inline-end: -6px;
+}
 .sv-who {
   display: flex;
   align-items: center;

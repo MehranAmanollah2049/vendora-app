@@ -4002,6 +4002,7 @@
     "live": "Story {n} of {total} from {name}",
     "soundOn": "Sound on",
     "soundOff": "Mute",
+    "loading": "Loading story",
     "play": "Play",
     "pause": "Pause",
     "options": "Options",
