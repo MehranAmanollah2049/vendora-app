@@ -1002,7 +1002,12 @@ describe("the story generator", () => {
     const planned = await nextAt();
     const made = (r: request.Response) =>
       (r.body as { data: { made: number } }).data.made;
-    expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
+    const first = await run(admin).expect(200);
+    expect(made(first)).toBeGreaterThan(0);
+    expect(
+      (first.body as { data: { status: { nextAt: string } } }).data.status
+        .nextAt,
+    ).toBe(planned);
     // The one it just wrote isn't due, but a run writes another.
     expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
     expect(await nextAt()).toBe(planned);
@@ -1014,7 +1019,14 @@ describe("the story generator", () => {
     // after that, not 36 hours after the batch.
     const later = Date.now() + 36 * 3_600_000 + 10 * 3_600_000;
     await send("post", "/admin/stories/generator/reset", buyer).expect(403);
-    await send("post", "/admin/stories/generator/reset", admin).expect(204);
+    const reset = await send(
+      "post",
+      "/admin/stories/generator/reset",
+      admin,
+    ).expect(200);
+    expect((reset.body as { data: { nextAt: string } }).data.nextAt).toBe(
+      await nextAt(),
+    );
     expect(Date.parse(await nextAt())).toBeGreaterThanOrEqual(
       Date.now() + 35 * 3_600_000,
     );
