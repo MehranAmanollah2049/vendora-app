@@ -45,7 +45,9 @@ export function useStoryFeed() {
     queryKey,
     placeholderData: keepWhileRefetching(queryKey),
     queryFn: ({ signal }) => api.get<StoryRing[]>("/stories", { signal }),
-    staleTime: 60_000,
+    // Asked again whenever it shows: the page around it may be cached, the
+    // API's answer never is, so a new batch shows at once (owner, 2026-12-31).
+    staleTime: 0,
   });
 }
 
@@ -57,7 +59,7 @@ export function useStoreStories(slug: string) {
     placeholderData: keepWhileRefetching(queryKey),
     queryFn: ({ signal }) =>
       api.get<StoryRing>(`/stores/${slug}/stories`, { signal }),
-    staleTime: 60_000,
+    staleTime: 0,
   });
 }
 
