@@ -25,6 +25,7 @@ import {
   type Settings,
   type SettingsPatch,
 } from "../settings/settings.service.js";
+import { scheduleNextBatch } from "../stories/auto-stories.service.js";
 import {
   AUTO_KINDS,
   autoLater,
@@ -212,8 +213,11 @@ export async function sweepOverdue(): Promise<number> {
 /** Admin Settings save (PRD §12.8): turning auto-process on or off, or a new
  * interval, sets every waiting item's timer again. */
 export async function saveSettings(patch: SettingsPatch): Promise<Settings> {
-  const before = (await readSettings()).autoProcess;
+  const old = await readSettings();
+  const before = old.autoProcess;
   const after = await updateSettings(patch);
+  // A new story gap moves the next batch (§4.26).
+  if (old.storyEveryHours !== after.storyEveryHours) await scheduleNextBatch();
   if (
     before.enabled !== after.autoProcess.enabled ||
     before.intervalSec !== after.autoProcess.intervalSec

@@ -3,12 +3,15 @@
 import { Switch } from "@base-ui/react/switch";
 import { Delete02Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "~/components/empty-state";
 import { SwitchTrack } from "~/components/filter-controls";
+import { LoadingNumber } from "~/components/loading-number";
 import { LoadingText } from "~/components/loading-text";
+import { RollingText } from "~/components/rolling-text";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -18,19 +21,27 @@ import {
 } from "~/components/responsive-dialog";
 import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
+import { useNow } from "~/hooks/use-now";
 import { useRouter } from "~/i18n/navigation";
+import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { api } from "~/lib/api-client";
+import { formatDayTime } from "~/lib/dates";
 import { moneyText, parseMoney } from "~/lib/money";
-import { toAsciiDigits } from "~/lib/numbers";
+import { formatNumber, toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import {
+  adminKeys,
   resetDemo,
+  resetStoryTimer,
+  runStories,
   useAdminSettings,
   useSaveSettings,
+  useStoryGenerator,
   useVendoraStore,
 } from "~/modules/admin/queries";
-import type { AdminSettings } from "~/modules/admin/types";
+import type { AdminSettings, StoryGenerator } from "~/modules/admin/types";
+import { storyKeys } from "~/modules/stories/keys";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -43,7 +54,7 @@ import { Field, MoneyInput } from "~/views/seller/sell-product-view";
 import { Chips, Panel, RETURNS } from "~/views/seller/store-view";
 
 import { PANEL } from "./dashboard-view";
-import { useUndo } from "./product-parts";
+import { useConfirm, useUndo } from "./product-parts";
 
 const PHRASE = "RESET";
 
@@ -54,6 +65,7 @@ type Form = {
   fee: string;
   free: string;
   timeout: string;
+  storyEvery: number;
   returnDays: number;
 };
 
@@ -65,6 +77,7 @@ const formOf = (s: AdminSettings, returnDays: number): Form => ({
   fee: moneyText(s.shippingFee),
   free: moneyText(s.freeShippingOver),
   timeout: String(s.paymentTimeoutMin),
+  storyEvery: s.storyEveryHours,
   returnDays,
 });
 
@@ -116,6 +129,8 @@ function patchOf(saved: AdminSettings, f: Form) {
     patch.freeShippingOver = v.freeShippingOver;
   if (v.paymentTimeoutMin !== saved.paymentTimeoutMin)
     patch.paymentTimeoutMin = v.paymentTimeoutMin!;
+  if (f.storyEvery !== saved.storyEveryHours)
+    patch.storyEveryHours = f.storyEvery;
   return patch;
 }
 
@@ -131,8 +146,11 @@ export function AdminSettingsView() {
   const hydrated = useHydrated();
   const errorText = useErrorText();
   const undoOf = useUndo();
+  const everyName = useEveryName();
   const settings = useAdminSettings();
   const vendora = useVendoraStore();
+  // Asked for with the page, so its panel opens with the rest.
+  useStoryGenerator();
   const save = useSaveSettings();
   const saved = settings.data;
   const returnDays = vendora.data?.returnDays;
@@ -155,6 +173,11 @@ export function AdminSettingsView() {
     const before = saved;
     const beforeDays = returnDays;
     const autoChanged = patch.autoProcess?.enabled !== undefined;
+    // Only the story gap: its own words, not "new orders use them".
+    const storiesOnly =
+      !returnsChanged &&
+      Object.keys(patch).length === 1 &&
+      patch.storyEveryHours !== undefined;
     save.mutate(
       {
         ...(Object.keys(patch).length > 0 && { settings: patch }),
@@ -165,7 +188,11 @@ export function AdminSettingsView() {
           setDraft(null);
           setTried(false);
           toast.success(
-            autoChanged ? t(form.auto ? "autoOn" : "autoOff") : t("saved"),
+            autoChanged
+              ? t(form.auto ? "autoOn" : "autoOff")
+              : storiesOnly
+                ? t("stories.saved", { every: everyName(form.storyEvery) })
+                : t("saved"),
             undoOf(() =>
               Promise.all([
                 api.patch<unknown>("/admin/settings", {
@@ -174,6 +201,7 @@ export function AdminSettingsView() {
                   shippingFee: before.shippingFee,
                   freeShippingOver: before.freeShippingOver,
                   paymentTimeoutMin: before.paymentTimeoutMin,
+                  storyEveryHours: before.storyEveryHours,
                 }),
                 returnsChanged &&
                   api.patch<unknown>("/admin/vendora/store", {
@@ -422,8 +450,173 @@ function Fields({
         />
       </Panel>
 
+      <StoryGeneratorPanel
+        every={form.storyEvery}
+        onEvery={(storyEvery) => edit({ storyEvery })}
+      />
+
       <DemoReset />
     </>
+  );
+}
+
+// The server's batch (auto-stories.service.ts): 1–3 stories a store, each
+// ending 24 hours after it was posted.
+const BATCH = { min: 1, max: 3, hours: 24 };
+/** Hours between batches: the 12-hourly tick writes them, so 12-hour steps. */
+const EVERY = [12, 24, 36, 48, 72] as const;
+
+/** "12 hours", "1.5 days": a gap between story batches. */
+function useEveryName() {
+  const t = useT("admin.settings.stories");
+  const locale = useLocale() as Locale;
+  // `days` formatted here: ICU's `#` writes "1.5" with a Latin point in fa.
+  return (hours: number) =>
+    hours < 24
+      ? t("everyHours", { count: hours })
+      : t("everyDays", {
+          count: hours / 24,
+          days: formatNumber(hours / 24, locale),
+        });
+}
+
+/** The story generator: how often it posts (saved with the rest), when the
+ * next batch comes, the last one, how many stories are live, and Run now. */
+function StoryGeneratorPanel({
+  every,
+  onEvery,
+}: {
+  every: number;
+  onEvery: (hours: number) => void;
+}) {
+  const t = useT("admin.settings.stories");
+  const locale = useLocale() as Locale;
+  const queryClient = useQueryClient();
+  const { data } = useStoryGenerator();
+  const [confirmDialog, confirm] = useConfirm();
+  const everyName = useEveryName();
+  // What the server uses, not an unsaved pick.
+  const saved = data?.everyHours ?? every;
+  // The server answers with the new status: shown at once, no refetch.
+  const show = (status: StoryGenerator) =>
+    queryClient.setQueryData(adminKeys.storyGenerator, status);
+  // Run now is an extra batch, apart from the schedule; Reset timer moves
+  // only the schedule. Neither can be taken back, so both ask first.
+  const run = () =>
+    confirm({
+      title: t("runTitle"),
+      text: t("runText", { hours: BATCH.hours }),
+      ok: t("runOk"),
+      run: () =>
+        runStories().then(({ status }) => {
+          show(status);
+          // The new stories, in every row.
+          void queryClient.invalidateQueries({ queryKey: storyKeys.all });
+        }),
+      done: t("ran"),
+    });
+  const reset = () =>
+    confirm({
+      title: t("resetTitle"),
+      text: t("resetText", { every: everyName(saved) }),
+      ok: t("resetOk"),
+      run: () => resetStoryTimer().then(show),
+      done: t("resetDone", { every: everyName(saved) }),
+    });
+  const actions = (className?: string) => (
+    <div className={cn("flex gap-2", className)}>
+      <Button variant="secondary" className="flex-1" onClick={reset}>
+        {t("reset")}
+      </Button>
+      <Button variant="secondary" className="flex-1" onClick={run}>
+        {t("run")}
+      </Button>
+    </div>
+  );
+  // Read only: on desktop grey fields the size of an input (the board's
+  // facts); on phones plain settings rows, label first, value at the end.
+  const fact = (label: string, value: ReactNode) => (
+    <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 md:min-h-0 md:flex-col md:items-stretch md:justify-start md:gap-1.5">
+      <span className="text-muted-foreground md:text-foreground shrink-0 text-sm md:font-semibold">
+        {label}
+      </span>
+      <span className="md:bg-input md:text-foreground/80 flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold md:h-11 md:rounded-lg md:px-3.5 md:font-normal">
+        {value}
+      </span>
+    </div>
+  );
+  return (
+    <Panel title={t("title")} line={t("line", BATCH)} action={actions()}>
+      <Chips
+        label={t("every")}
+        hint={t("everyHint")}
+        options={EVERY}
+        value={every as (typeof EVERY)[number]}
+        onChange={onEvery}
+        name={everyName}
+      />
+      <div className="divide-border -my-1.5 grid divide-y md:my-0 md:grid-cols-3 md:gap-4 md:divide-y-0">
+        {fact(
+          t("next"),
+          <span className="flex min-w-0 flex-col items-end gap-0.5 md:flex-row md:items-center md:gap-2">
+            <b className="font-semibold">
+              <NextBatchIn at={data?.nextAt} />
+            </b>
+            <span className="text-muted-foreground truncate text-xs font-normal md:text-sm">
+              <LoadingText
+                text={data && formatDayTime(data.nextAt, locale)}
+                className="w-20"
+              />
+            </span>
+          </span>,
+        )}
+        {fact(
+          t("last"),
+          <LoadingText
+            text={
+              data &&
+              (data.lastAt ? formatDayTime(data.lastAt, locale) : t("never"))
+            }
+            className="w-24"
+          />,
+        )}
+        {fact(t("live"), <LoadingNumber value={data?.live} />)}
+      </div>
+      <div className="flex flex-col gap-2 md:hidden">
+        {actions()}
+        <small className="text-muted-foreground text-[13px] leading-[1.45]">
+          {t("runHint")}
+        </small>
+      </div>
+      {confirmDialog}
+    </Panel>
+  );
+}
+
+/** "11h:32m:05s" until the next batch, its digits rolling as they change;
+ * its own component so the clock re-renders only it. */
+function NextBatchIn({ at }: { at: string | undefined }) {
+  const t = useT("admin.settings.stories");
+  const locale = useLocale() as Locale;
+  const now = useNow();
+  if (!at || now === null)
+    return <LoadingText text={undefined} className="w-24" />;
+  const left = Math.ceil(Date.parse(at) / 1000) - now;
+  if (left <= 0) return <span>{t("due")}</span>;
+  // Unit letters only left to right: in RTL text they flip around the
+  // digits, so those languages get a plain clock, as the deals clock.
+  const units = dirOf(locale) === "ltr";
+  const part = (n: number, unit: "h" | "m" | "s", digits = 2) =>
+    formatNumber(n, locale, { minimumIntegerDigits: digits }) +
+    (units ? t(`unit.${unit}`) : "");
+  return (
+    <RollingText
+      text={[
+        part(Math.floor(left / 3600), "h", 1),
+        part(Math.floor(left / 60) % 60, "m"),
+        part(left % 60, "s"),
+      ].join(":")}
+    />
   );
 }
 

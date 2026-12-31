@@ -577,12 +577,24 @@ export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 export type BannerInput = Partial<Omit<AdminBanner, "id" | "order">>;
 
 /** `GET /admin/settings` (10O, PRD §3.22). */
+/** `GET /admin/stories/generator`: the last batch, its live stories, and the
+ * tick that writes the next one. */
+export type StoryGenerator = {
+  lastAt: string | null;
+  nextAt: string;
+  live: number;
+  /** The saved gap between batches. */
+  everyHours: number;
+};
+
 export type AdminSettings = {
   autoProcess: { enabled: boolean; intervalSec: number };
   commissionRate: number;
   shippingFee: number;
   freeShippingOver: number | null;
   paymentTimeoutMin: number;
+  /** Hours between the story generator's batches, 12-hour steps. */
+  storyEveryHours: number;
 };
 
 export const AUDIT_ACTORS = ["all", "people", "auto"] as const;

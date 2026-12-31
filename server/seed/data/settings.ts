@@ -12,6 +12,7 @@ export function buildSettings(ctx: SeedContext) {
       shippingFee: 500,
       freeShippingOver: 100_000,
       paymentTimeoutMin: 15,
+      storyEveryHours: 36,
       createdAt: ctx.now,
       updatedAt: ctx.now,
     },

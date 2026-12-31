@@ -47,7 +47,6 @@ import {
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { TOAST_MS } from "~/ui/sonner";
-import { Spinner } from "~/ui/spinner";
 
 type Item = {
   id: string;
@@ -578,18 +577,14 @@ function Thumb({
           ))}
         {item.status === "up" && (
           <span className="absolute inset-0 grid place-items-center bg-[rgb(15_16_18/0.5)]">
-            {/* Glides between the amounts the server confirms; once all is
-             there, it turns while the server finishes the file. */}
+            {/* Glides between the amounts the server confirms; it stays at
+             100 while the server finishes the file. */}
             <span
               className="sn-ring grid size-[34px] place-items-center rounded-full"
               style={{ "--up": `${pct}%` } as CSSProperties}
             >
               <span className="grid size-7 place-items-center rounded-full bg-[rgb(15_16_18/0.55)] text-[10px] font-bold">
-                {pct < 100 ? (
-                  <AnimatedNumber value={pct} />
-                ) : (
-                  <Spinner size={14} />
-                )}
+                <AnimatedNumber value={pct} />
               </span>
             </span>
           </span>

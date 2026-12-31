@@ -23,6 +23,7 @@ import type {
   AdminBanner,
   AdminLedgerEntry,
   AdminSettings,
+  StoryGenerator,
   AdminWithdrawal,
   AuditActor,
   BannerInput,
@@ -129,6 +130,7 @@ export const adminKeys = {
   accounts: ["admin", "finance", "accounts"] as const,
   banners: ["admin", "banners"] as const,
   settings: ["admin", "settings"] as const,
+  storyGenerator: ["admin", "story-generator"] as const,
   vendoraStore: ["admin", "vendora", "store"] as const,
   audit: (actor: AuditActor, q: string, page: number | "all") =>
     ["admin", "audit", actor, q, page] as const,
@@ -899,6 +901,32 @@ export function useSaveSettings() {
 }
 
 /** Wipes everything and signs everyone out, so the page reloads after. */
+export function useStoryGenerator() {
+  const query = useQuery({
+    queryKey: adminKeys.storyGenerator,
+    queryFn: ({ signal }) =>
+      api.get<StoryGenerator>("/admin/stories/generator", { signal }),
+    enabled: useIsAdmin(),
+    // Once the countdown is over, ask each minute until the batch is up.
+    refetchInterval: (query) =>
+      query.state.data && Date.parse(query.state.data.nextAt) <= Date.now()
+        ? 60_000
+        : false,
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
+/** The story generator writes a batch now; how many stories. */
+export const runStories = () =>
+  api.post<{ made: number; status: StoryGenerator }>(
+    "/admin/stories/generator/run",
+  );
+
+/** The countdown starts again now; nothing is posted or removed. */
+export const resetStoryTimer = () =>
+  api.post<StoryGenerator>("/admin/stories/generator/reset");
+
 export const resetDemo = () =>
   api.post<void>("/admin/demo/reset", { confirm: "RESET" });
 

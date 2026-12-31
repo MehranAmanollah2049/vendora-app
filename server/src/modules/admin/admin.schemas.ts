@@ -368,6 +368,8 @@ export const settingsPatch = z
     shippingFee: cents,
     freeShippingOver: cents.nullable(),
     paymentTimeoutMin: z.number().int().min(5).max(120),
+    // The steps Settings offers.
+    storyEveryHours: z.number().int().min(12).max(168).multipleOf(12),
   })
   .partial()
   .refine((b) => Object.keys(b).length > 0, "Change something");

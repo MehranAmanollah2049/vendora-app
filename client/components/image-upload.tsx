@@ -16,8 +16,8 @@ import { formatNumber } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import { Icon } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
-import { Spinner } from "~/ui/spinner";
 
+import { AnimatedNumber } from "./animated-number";
 import { FieldError } from "./field-error";
 import { Swap } from "./swap";
 
@@ -201,7 +201,11 @@ export function ProductPhotos({
   onAdd: (url: string) => void;
   /** Reordered or removed. */
   onChange: (urls: string[]) => void;
-  upload: (file: File) => Promise<string>;
+  /** Sends the file, telling its progress (0 to 1); its URL. */
+  upload: (
+    file: File,
+    onProgress: (progress: number) => void,
+  ) => Promise<string>;
   /** What to tell about a failed upload. */
   errorOf: (error: unknown) => string;
   label: string;
@@ -211,7 +215,9 @@ export function ProductPhotos({
   const locale = useLocale() as Locale;
   const errorId = useId();
   const [errors, setErrors] = useState<string[]>([]);
-  const [sending, setSending] = useState<{ id: string; url: string }[]>([]);
+  const [sending, setSending] = useState<
+    { id: string; url: string; progress: number }[]
+  >([]);
   const [dragging, setDragging] = useState(false);
   const room = MAX_PHOTOS - value.length - sending.length;
 
@@ -236,9 +242,17 @@ export function ProductPhotos({
     });
     setErrors(problems);
     for (const file of picked.slice(0, Math.max(0, room))) {
-      const job = { id: crypto.randomUUID(), url: URL.createObjectURL(file) };
+      const job = {
+        id: crypto.randomUUID(),
+        url: URL.createObjectURL(file),
+        progress: 0,
+      };
       setSending((all) => [...all, job]);
-      upload(file)
+      upload(file, (progress) =>
+        setSending((all) =>
+          all.map((j) => (j.id === job.id ? { ...j, progress } : j)),
+        ),
+      )
         .then(onAdd)
         .catch((error: unknown) =>
           setErrors((all) => [...all, `${file.name}: ${errorOf(error)}`]),
@@ -341,9 +355,7 @@ export function ProductPhotos({
                 alt=""
                 className="size-full object-contain p-2"
               />
-              <span className="bg-background/70 absolute inset-0 grid place-items-center">
-                <Spinner />
-              </span>
+              <UploadPercent progress={job.progress} />
             </li>
           ))}
         </ul>
@@ -370,7 +382,11 @@ export function ColorPhoto({
   hex: string | null;
   value: string | null;
   onChange: (url: string) => void;
-  upload: (file: File) => Promise<string>;
+  /** Sends the file, telling its progress (0 to 1); its URL. */
+  upload: (
+    file: File,
+    onProgress: (progress: number) => void,
+  ) => Promise<string>;
   errorOf: (error: unknown) => string;
   invalid?: boolean;
 }) {
@@ -378,6 +394,7 @@ export function ColorPhoto({
   const errorId = useId();
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
 
   const take = (file: File | undefined) => {
     if (!file) return;
@@ -395,7 +412,8 @@ export function ColorPhoto({
     setError(undefined);
     const preview = URL.createObjectURL(file);
     setSending(preview);
-    upload(file)
+    setProgress(0);
+    upload(file, setProgress)
       .then(onChange)
       .catch((e: unknown) => setError(errorOf(e)))
       .finally(() => {
@@ -424,11 +442,7 @@ export function ColorPhoto({
           ) : (
             <Icon icon={Image01Icon} size={20} />
           )}
-          {sending && (
-            <span className="bg-background/70 absolute inset-0 grid place-items-center">
-              <Spinner />
-            </span>
-          )}
+          {sending && <UploadPercent progress={progress} small />}
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {hex && (
@@ -461,5 +475,29 @@ export function ColorPhoto({
       </div>
       <FieldError id={errorId} message={error} />
     </div>
+  );
+}
+
+/** How much of a photo has arrived, over its preview: "42%", rolling. It
+ * stays at 100% while the server checks the file. */
+function UploadPercent({
+  progress,
+  small,
+}: {
+  progress: number;
+  small?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "bg-background/70 absolute inset-0 grid place-items-center font-semibold",
+        small ? "text-xs" : "text-sm",
+      )}
+    >
+      <AnimatedNumber
+        value={Math.round(progress * 100)}
+        options={{ style: "unit", unit: "percent" }}
+      />
+    </span>
   );
 }

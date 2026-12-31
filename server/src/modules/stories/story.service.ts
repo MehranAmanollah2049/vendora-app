@@ -162,7 +162,7 @@ export async function storeStories(
 export async function myStories(userId: Types.ObjectId): Promise<MyStories> {
   const [views, likes] = await Promise.all([
     // Only the ids, straight from the { userId, at|createdAt } indexes.
-    StoryView.find({ userId })
+    StoryView.find({ userId, drawn: trusted({ $ne: true }) })
       .sort({ at: -1 })
       .limit(500)
       .select({ storyId: 1, _id: 0 })
@@ -226,27 +226,25 @@ export async function openStory(id: string): Promise<StoryFields> {
   return story;
 }
 
-/** `POST /stories/:id/view`: once per person; the store's own people don't
- * count: its sellers, and admins on Vendora's (D26). */
+/** `POST /stories/:id/view`: once per person. The store's own people (its
+ * sellers, and admins on Vendora's, D26) are kept as seen, so their ring
+ * stays grey, but not counted; `listViewers` leaves them out too. */
 export async function recordView(
   user: { _id: Types.ObjectId; storeId?: Types.ObjectId | null; role: string },
   id: string,
 ): Promise<void> {
   const story = await openStory(id);
-  if (user.storeId?.equals(story.storeId)) return;
-  if (
-    user.role === "admin" &&
-    (await Store.exists({ _id: story.storeId, isPlatform: true }))
-  ) {
-    return;
-  }
+  const own =
+    user.storeId?.equals(story.storeId) ||
+    (user.role === "admin" &&
+      !!(await Store.exists({ _id: story.storeId, isPlatform: true })));
   const view = { storyId: story._id, userId: user._id };
   const { upsertedCount } = await StoryView.updateOne(
     view,
-    { $setOnInsert: { ...view, at: new Date() } },
+    { $setOnInsert: { ...view, at: new Date() }, $unset: { drawn: "" } },
     { upsert: true },
   );
-  if (upsertedCount) {
+  if (upsertedCount && !own) {
     await Story.updateOne({ _id: story._id }, { $inc: { viewCount: 1 } });
   }
 }

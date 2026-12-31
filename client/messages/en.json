@@ -3794,6 +3794,36 @@
         "line": "Vendora sells like any other store; these are its store settings.",
         "returnsHint": "Buyers can return a delivered Vendora item within this time."
       },
+      "stories": {
+        "title": "Story generator",
+        "line": "It posts {min}–{max} stories for each store; each ends {hours} hours after it's posted.",
+        "next": "Next batch in",
+        "due": "Any moment now",
+        "last": "Last batch",
+        "never": "Not yet",
+        "live": "Live stories",
+        "every": "Post a batch every",
+        "everyHours": "{count, plural, one {# hour} other {# hours}}",
+        "everyDays": "{count, plural, one {# day} other {{days} days}}",
+        "run": "Run now",
+        "runHint": "Run now adds stories without moving the schedule; Reset now starts the countdown again from now.",
+        "runTitle": "Post a batch now?",
+        "runText": "Every store gets new stories now. The ones already up stay until their {hours} hours end. The next scheduled batch still comes on time.",
+        "runOk": "Post now",
+        "ran": "New stories are up. The next batch still comes on time.",
+        "saved": "Stories now come every {every}.",
+        "everyHint": "A new batch comes this long after the last one.",
+        "reset": "Reset now",
+        "resetTitle": "Restart the countdown?",
+        "resetText": "The next batch comes {every} from now. No stories are posted or removed.",
+        "resetOk": "Restart",
+        "resetDone": "Countdown restarted. The next batch comes in {every}.",
+        "unit": {
+          "h": "h",
+          "m": "m",
+          "s": "s"
+        }
+      },
       "reset": {
         "title": "Reset demo data",
         "line": "Puts every order, account, store and setting back to the demo seed and signs everyone out.",
@@ -3863,6 +3893,7 @@
         "shippingFee": "Shipping fee",
         "freeShippingOver": "Free shipping over",
         "paymentTimeoutMin": "Unpaid orders expire after",
+        "storyEveryHours": "Story batch every (hours)",
         "autoProcess_enabled": "Auto-process",
         "autoProcess_intervalSec": "Auto-process interval",
         "returnDays": "Returns",
@@ -3950,7 +3981,9 @@
         "banners_update": "Banner edited",
         "banners_delete": "Banner deleted",
         "settings_update": "Settings changed",
-        "demo_reset": "Demo data reset"
+        "demo_reset": "Demo data reset",
+        "stories_generator_run": "Stories generated",
+        "stories_generator_reset": "Story timer restarted"
       }
     }
   },

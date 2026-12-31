@@ -3,6 +3,8 @@
 // likes, comments (and their likes) and views from the buyers. The live row
 // is the story generator's: every reset starts a fresh batch (owner,
 // 2026-12-30).
+import type { Types } from "mongoose";
+
 import type {
   HighlightFields,
   StoryCommentFields,
@@ -153,12 +155,21 @@ export function buildStories(
     );
   });
 
+  // Only who watched a story comments on it or likes its comments, so its
+  // views are never fewer than its talk (owner, 2026-12-31).
+  const watched = (storyId: Types.ObjectId) =>
+    buyers.filter((b) =>
+      views.some((v) => v.storyId.equals(storyId) && v.userId.equals(b._id)),
+    );
+
   // A few comments on the first stories, and the store answering one.
   for (const story of stories.filter((_, i) => i % 3 === 0)) {
     const store = stores.find((x) => x._id.equals(story.storeId))!;
+    const viewers = watched(story._id);
+    if (!viewers.length) continue;
     const count = 1 + Math.floor(random() * 3);
     for (let i = 0; i < count; i++) {
-      const u = buyers[Math.floor(random() * buyers.length)]!;
+      const u = viewers[Math.floor(random() * viewers.length)]!;
       comments.push({
         _id: oid(`story-comment:${String(story._id)}:${i}`),
         storyId: story._id,
@@ -192,7 +203,8 @@ export function buildStories(
   // About half the comments liked by a few buyers.
   for (const c of comments) {
     const n = random() < 0.5 ? 1 + Math.floor(random() * 3) : 0;
-    for (const u of buyers.filter((b) => !b._id.equals(c.userId)).slice(0, n)) {
+    const voters = watched(c.storyId).filter((b) => !b._id.equals(c.userId));
+    for (const u of voters.slice(0, n)) {
       commentLikes.push({
         _id: oid(`story-comment-like:${String(c._id)}:${u.email}`),
         storyId: c.storyId,
