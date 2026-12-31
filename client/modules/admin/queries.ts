@@ -916,6 +916,10 @@ export function useStoryGenerator() {
 export const runStories = () =>
   api.post<{ made: number }>("/admin/stories/generator/run");
 
+/** The countdown starts again now; nothing is posted or removed. */
+export const resetStoryTimer = () =>
+  api.post<void>("/admin/stories/generator/reset");
+
 export const resetDemo = () =>
   api.post<void>("/admin/demo/reset", { confirm: "RESET" });
 

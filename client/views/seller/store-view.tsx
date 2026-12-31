@@ -214,12 +214,16 @@ export function SellerStoreView() {
 export function Panel({
   title,
   line,
+  action,
   children,
   className,
   headClassName,
 }: {
   title: string;
   line: string;
+  /** At the end of the title row, on desktop only: phones put it in the
+   * body. */
+  action?: ReactNode;
   children: ReactNode;
   className?: string;
   headClassName?: string;
@@ -228,14 +232,17 @@ export function Panel({
     <section aria-label={title} className={cn(PANEL, FIRST, className)}>
       <div
         className={cn(
-          "md:border-border flex flex-col gap-0.5 px-4 pt-4 pb-1 md:min-h-[60px] md:gap-1 md:border-b md:px-5 md:py-4",
+          "md:border-border flex items-center gap-4 px-4 pt-4 pb-1 md:min-h-[60px] md:border-b md:px-5 md:py-4",
           headClassName,
         )}
       >
-        <h2 className="text-[15px] font-bold md:text-[17px]">{title}</h2>
-        <p className="text-muted-foreground text-[13px] leading-[1.45]">
-          {line}
-        </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1">
+          <h2 className="text-[15px] font-bold md:text-[17px]">{title}</h2>
+          <p className="text-muted-foreground text-[13px] leading-[1.45]">
+            {line}
+          </p>
+        </div>
+        {action && <div className="shrink-0 max-md:hidden">{action}</div>}
       </div>
       <div className={BODY}>{children}</div>
     </section>

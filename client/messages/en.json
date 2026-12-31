@@ -3805,14 +3805,20 @@
         "live": "Live stories",
         "every": "Post a batch every",
         "everyHours": "{count, plural, one {# hour} other {# hours}}",
-        "everyDays": "{count, plural, one {# day} other {# days}}",
+        "everyDays": "{count, plural, one {# day} other {{days} days}}",
         "run": "Run now",
-        "runHint": "Posts a batch now; the next one comes after the gap above.",
+        "runHint": "Run now adds stories without moving the schedule; Reset now starts the countdown again from now.",
         "runTitle": "Post a batch now?",
-        "runText": "Every store gets new stories now. The ones already up stay until their {hours} hours end. The next batch comes {every} after this one.",
+        "runText": "Every store gets new stories now. The ones already up stay until their {hours} hours end. The next scheduled batch still comes on time.",
         "runOk": "Post now",
-        "ran": "New stories are up. The next batch comes in {every}.",
-        "saved": "Stories now come every {every}."
+        "ran": "New stories are up. The next batch still comes on time.",
+        "saved": "Stories now come every {every}.",
+        "everyHint": "A new batch comes this long after the last one.",
+        "reset": "Reset now",
+        "resetTitle": "Restart the countdown?",
+        "resetText": "The next batch comes {every} from now. No stories are posted or removed.",
+        "resetOk": "Restart",
+        "resetDone": "Countdown restarted. The next batch comes in {every}."
       },
       "reset": {
         "title": "Reset demo data",
@@ -3972,7 +3978,8 @@
         "banners_delete": "Banner deleted",
         "settings_update": "Settings changed",
         "demo_reset": "Demo data reset",
-        "stories_generator_run": "Stories generated"
+        "stories_generator_run": "Stories generated",
+        "stories_generator_reset": "Story timer restarted"
       }
     }
   },

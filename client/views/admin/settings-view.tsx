@@ -27,11 +27,12 @@ import { useT } from "~/i18n/use-t";
 import { api } from "~/lib/api-client";
 import { formatDayTime } from "~/lib/dates";
 import { moneyText, parseMoney } from "~/lib/money";
-import { toAsciiDigits } from "~/lib/numbers";
+import { formatNumber, toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import {
   adminKeys,
   resetDemo,
+  resetStoryTimer,
   runStories,
   useAdminSettings,
   useSaveSettings,
@@ -467,10 +468,15 @@ const EVERY = [12, 24, 36, 48, 72] as const;
 /** "12 hours", "1.5 days": a gap between story batches. */
 function useEveryName() {
   const t = useT("admin.settings.stories");
+  const locale = useLocale() as Locale;
+  // `days` formatted here: ICU's `#` writes "1.5" with a Latin point in fa.
   return (hours: number) =>
     hours < 24
       ? t("everyHours", { count: hours })
-      : t("everyDays", { count: hours / 24 });
+      : t("everyDays", {
+          count: hours / 24,
+          days: formatNumber(hours / 24, locale),
+        });
 }
 
 /** The story generator: how often it posts (saved with the rest), when the
@@ -490,34 +496,77 @@ function StoryGeneratorPanel({
   const everyName = useEveryName();
   // What the server uses, not an unsaved pick.
   const saved = data?.everyHours ?? every;
-  const item = (label: string, value: ReactNode, sub?: ReactNode) => (
-    <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-muted-foreground text-[13px]">{label}</dt>
-      <dd className="text-sm font-semibold">{value}</dd>
-      {sub}
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: adminKeys.storyGenerator });
+    void queryClient.invalidateQueries({ queryKey: storyKeys.all });
+  };
+  // Run now is an extra batch, apart from the schedule; Reset timer moves
+  // only the schedule. Neither can be taken back, so both ask first.
+  const run = () =>
+    confirm({
+      title: t("runTitle"),
+      text: t("runText", { hours: BATCH.hours }),
+      ok: t("runOk"),
+      run: runStories,
+      done: t("ran"),
+      then: refresh,
+    });
+  const reset = () =>
+    confirm({
+      title: t("resetTitle"),
+      text: t("resetText", { every: everyName(saved) }),
+      ok: t("resetOk"),
+      run: resetStoryTimer,
+      done: t("resetDone", { every: everyName(saved) }),
+      then: refresh,
+    });
+  const actions = (className?: string) => (
+    <div className={cn("flex gap-2", className)}>
+      <Button variant="secondary" className="flex-1" onClick={reset}>
+        {t("reset")}
+      </Button>
+      <Button variant="secondary" className="flex-1" onClick={run}>
+        {t("run")}
+      </Button>
+    </div>
+  );
+  // Read only: on desktop grey fields the size of an input (the board's
+  // facts); on phones plain settings rows, label first, value at the end.
+  const fact = (label: string, value: ReactNode) => (
+    <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 md:min-h-0 md:flex-col md:items-stretch md:justify-start md:gap-1.5">
+      <span className="text-muted-foreground md:text-foreground shrink-0 text-sm md:font-semibold">
+        {label}
+      </span>
+      <span className="md:bg-input md:text-foreground/80 flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold md:h-11 md:rounded-lg md:px-3.5 md:font-normal">
+        {value}
+      </span>
     </div>
   );
   return (
-    <Panel title={t("title")} line={t("line", BATCH)}>
+    <Panel title={t("title")} line={t("line", BATCH)} action={actions()}>
       <Chips
         label={t("every")}
+        hint={t("everyHint")}
         options={EVERY}
         value={every as (typeof EVERY)[number]}
         onChange={onEvery}
         name={everyName}
       />
-      <dl className="grid gap-5 md:grid-cols-3">
-        {item(
+      <div className="divide-border -my-1.5 grid divide-y md:my-0 md:grid-cols-3 md:gap-4 md:divide-y-0">
+        {fact(
           t("next"),
-          <NextBatchIn at={data?.nextAt} />,
-          <small className="text-muted-foreground text-[13px]">
-            <LoadingText
-              text={data && formatDayTime(data.nextAt, locale)}
-              className="w-24"
-            />
-          </small>,
+          <>
+            <b className="font-semibold">
+              <NextBatchIn at={data?.nextAt} />
+            </b>
+            {data && (
+              <span className="text-muted-foreground ms-1 truncate font-normal">
+                {formatDayTime(data.nextAt, locale)}
+              </span>
+            )}
+          </>,
         )}
-        {item(
+        {fact(
           t("last"),
           <LoadingText
             text={
@@ -527,35 +576,11 @@ function StoryGeneratorPanel({
             className="w-24"
           />,
         )}
-        {item(t("live"), <LoadingNumber value={data?.live} />)}
-      </dl>
-      <div className="flex flex-col items-start gap-1.5">
-        <Button
-          variant="secondary"
-          onClick={() =>
-            confirm({
-              title: t("runTitle"),
-              text: t("runText", {
-                every: everyName(saved),
-                hours: BATCH.hours,
-              }),
-              ok: t("runOk"),
-              run: runStories,
-              done: t("ran", { every: everyName(saved) }),
-              then: () => {
-                void queryClient.invalidateQueries({
-                  queryKey: adminKeys.storyGenerator,
-                });
-                void queryClient.invalidateQueries({
-                  queryKey: storyKeys.all,
-                });
-              },
-            })
-          }
-        >
-          {t("run")}
-        </Button>
-        <small className="text-muted-foreground text-[13px]">
+        {fact(t("live"), <LoadingNumber value={data?.live} />)}
+      </div>
+      <div className="flex flex-col gap-2 md:hidden">
+        {actions()}
+        <small className="text-muted-foreground text-[13px] leading-[1.45]">
           {t("runHint")}
         </small>
       </div>
