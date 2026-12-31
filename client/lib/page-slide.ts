@@ -76,6 +76,7 @@ export function onScroll() {
  * update in that frame or two (a countdown's tick, a slider's autoplay,
  * data arriving) makes React drop the slide and jump, so those wait. */
 let starting: Promise<void> | null = null;
+let latest: ViewTransition | null = null;
 const noop = () => {};
 
 /** Runs `notify` now, or once the starting slide has its pictures: for
@@ -93,11 +94,18 @@ export function watchTransitions() {
   document.startViewTransition = (
     options?: Parameters<typeof start>[0],
   ): ViewTransition => {
+    // Taken before the pictures are: globals.css drops the tab bar's glass
+    // until the slide ends (Safari paints it as a square).
+    html().dataset.snapshot = "";
     const transition = start.call(document, options);
     const ready: Promise<void> = transition.ready.then(noop, noop).then(() => {
       if (starting === ready) starting = null;
     });
     starting = ready;
+    latest = transition;
+    void transition.finished.finally(() => {
+      if (latest === transition) delete html().dataset.snapshot;
+    });
     return transition;
   };
   return () => {
