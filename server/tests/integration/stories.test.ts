@@ -991,11 +991,34 @@ describe("the story generator", () => {
   it("lets an admin write a batch now, even when none is due", async () => {
     const run = (jar: Jar) => send("post", "/admin/stories/generator/run", jar);
     await run(buyer).expect(403);
+    // A scheduled batch first: Run now leaves its schedule as it was.
+    await generateStories(Date.now());
+    const nextAt = async () =>
+      (
+        (await get("/admin/stories/generator", admin).expect(200)).body as {
+          data: { nextAt: string };
+        }
+      ).data.nextAt;
+    const planned = await nextAt();
     const made = (r: request.Response) =>
       (r.body as { data: { made: number } }).data.made;
     expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
     // The one it just wrote isn't due, but a run writes another.
     expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
+    expect(await nextAt()).toBe(planned);
+    expect(await generateStories(Date.now() + 12 * 3_600_000)).toBe(0);
+    expect(
+      await generateStories(Date.now() + 35.5 * 3_600_000),
+    ).toBeGreaterThan(0);
+    // Reset restarts the countdown: 10 hours on, the next is a whole gap
+    // after that, not 36 hours after the batch.
+    const later = Date.now() + 36 * 3_600_000 + 10 * 3_600_000;
+    await send("post", "/admin/stories/generator/reset", buyer).expect(403);
+    await send("post", "/admin/stories/generator/reset", admin).expect(204);
+    expect(Date.parse(await nextAt())).toBeGreaterThanOrEqual(
+      Date.now() + 35 * 3_600_000,
+    );
+    expect(await generateStories(later - 24 * 3_600_000)).toBe(0);
     const status = (await get("/admin/stories/generator", admin).expect(200))
       .body as { data: { live: number } };
     expect(status.data.live).toBe(

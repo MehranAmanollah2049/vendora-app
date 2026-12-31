@@ -10,6 +10,7 @@ import { createProduct } from "../seller/new-product.service.js";
 import {
   generateStories,
   generatorStatus,
+  resetSchedule,
 } from "../stories/auto-stories.service.js";
 import { sweepStories } from "../stories/story.service.js";
 import {
@@ -519,6 +520,10 @@ export const sweepController: RequestHandler = async (_req, res) => {
 };
 export const storyGeneratorController: RequestHandler = async (_req, res) => {
   res.json({ data: await generatorStatus() });
+};
+export const resetStoriesController: RequestHandler = async (_req, res) => {
+  await resetSchedule();
+  res.status(204).end();
 };
 export const runStoriesController: RequestHandler = async (_req, res) => {
   const made = await generateStories(Date.now(), true);

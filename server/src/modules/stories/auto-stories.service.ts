@@ -48,10 +48,23 @@ const HOUR_MS = 60 * 60 * 1000;
 const SPREAD_MS = 3 * HOUR_MS;
 const DAY_MS = STORY_HOURS * HOUR_MS;
 
+/** `forced`: an admin's Run now, which the schedule doesn't count. `from`:
+ * when an admin restarted the countdown; the schedule counts from it. */
 const batches = () =>
-  mongoose.connection.collection<{ _id: number; at: Date }>(
-    RUNTIME_COLLECTIONS.storyBatches,
-  );
+  mongoose.connection.collection<{
+    _id: number;
+    at: Date;
+    forced?: true;
+    from?: Date;
+  }>(RUNTIME_COLLECTIONS.storyBatches);
+/** When the schedule counts the gap from. */
+const startOf = (b: { at: Date; from?: Date }) => (b.from ?? b.at).getTime();
+const lastBatch = (scheduledOnly: boolean) =>
+  batches()
+    .find(scheduledOnly ? { forced: { $ne: true } } : {})
+    .sort({ _id: -1 })
+    .limit(1)
+    .next();
 
 /** Claims the next batch once the last is `everyMs` old (an hour early is
  * fine: the 12-hourly tick may run a little early), or at once when `force`d;
@@ -61,13 +74,18 @@ async function claim(
   everyMs: number,
   force: boolean,
 ): Promise<number | null> {
-  const last = await batches().find().sort({ _id: -1 }).limit(1).next();
-  if (!force && last && now - last.at.getTime() < everyMs - HOUR_MS) {
+  const scheduled = await lastBatch(true);
+  if (!force && scheduled && now - startOf(scheduled) < everyMs - HOUR_MS) {
     return null;
   }
+  const last = await lastBatch(false);
   const batch = (last?._id ?? 0) + 1;
   try {
-    await batches().insertOne({ _id: batch, at: new Date(now) });
+    await batches().insertOne({
+      _id: batch,
+      at: new Date(now),
+      ...(force && { forced: true as const }),
+    });
     return batch;
   } catch (err) {
     if (isDuplicateKeyError(err)) return null;
@@ -273,9 +291,10 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
   return docs.length;
 }
 
-/** A new batch once the last is `storyEveryHours` old, or there is none (a
- * fresh database); `force`: now (`POST /admin/stories/generator/run`), and
- * the next comes that long after it. Returns how many stories it wrote. */
+/** A new batch once the last scheduled one is `storyEveryHours` old, or
+ * there is none (a fresh database); `force`: now, as an extra (`POST
+ * /admin/stories/generator/run`) that leaves the schedule as it was (owner,
+ * 2026-12-31). Returns how many stories it wrote. */
 export async function generateStories(
   now = Date.now(),
   force = false,
@@ -298,10 +317,11 @@ export async function generatorStatus(now = Date.now()): Promise<{
   live: number;
   everyHours: number;
 }> {
-  const last = await batches().find().sort({ _id: -1 }).limit(1).next();
+  const last = await lastBatch(false);
+  const scheduled = await lastBatch(true);
   const { storyEveryHours } = await readSettings();
-  const due = last
-    ? last.at.getTime() + storyEveryHours * HOUR_MS - HOUR_MS
+  const due = scheduled
+    ? startOf(scheduled) + storyEveryHours * HOUR_MS - HOUR_MS
     : now;
   const tick =
     Math.ceil(Math.max(due, now) / STORIES_TICK_MS) * STORIES_TICK_MS;
@@ -315,6 +335,18 @@ export async function generatorStatus(now = Date.now()): Promise<{
     live,
     everyHours: storyEveryHours,
   };
+}
+
+/** `POST /admin/stories/generator/reset`: the countdown starts again now, so
+ * the next scheduled batch comes a whole gap later; nothing is posted or
+ * removed. Before any batch there is no countdown to restart. */
+export async function resetSchedule(now = Date.now()): Promise<void> {
+  const scheduled = await lastBatch(true);
+  if (!scheduled) return;
+  await batches().updateOne(
+    { _id: scheduled._id },
+    { $set: { from: new Date(now) } },
+  );
 }
 
 /** Every 12 hours (PRD §8.2, `SCHEDULES`): QStash's schedule calls the `stories-tick` job on
