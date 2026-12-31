@@ -379,6 +379,8 @@
   place-items: center;
   color: #fff;
   margin-inline-end: -6px;
+  /* Only for a slow load: media in within 0.3 s never shows it (owner). */
+  animation: sv-in 0.2s ease 0.3s both;
 }
 .sv-who {
   display: flex;
@@ -1011,6 +1013,12 @@
   .story-ring {
     animation: none !important;
     transition: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The spinner's wait is no motion: it still waits, then shows at once. */
+  .sv .sv-load {
+    animation: sv-in 0s 0.3s both !important;
   }
 }
 
