@@ -987,6 +987,13 @@ html[dir="rtl"] {
   html[data-slide-bare] [data-tab-bar] {
     view-transition-name: none;
   }
+  /* Safari paints a glass backdrop into the slide's picture as a square
+     around the bar: plain white while a slide is pictured and moved. */
+  html[data-snapshot] [data-tab-bar] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--color-background);
+  }
 }
 @keyframes page-from-end {
   from {
@@ -1029,12 +1036,6 @@ html[data-slide] {
   &::view-transition-new(tab-bar) {
     animation: none;
     mix-blend-mode: normal;
-  }
-  /* Safari paints the bar's glass backdrop into its picture as a square:
-     cut the picture to the bar's own corners (rounded-3xl). */
-  &::view-transition-old(tab-bar),
-  &::view-transition-new(tab-bar) {
-    border-radius: 1.5rem;
   }
   /* On both pages: it simply stays. */
   &::view-transition-old(tab-bar):not(:only-child) {
