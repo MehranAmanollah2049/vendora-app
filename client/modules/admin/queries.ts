@@ -23,6 +23,7 @@ import type {
   AdminBanner,
   AdminLedgerEntry,
   AdminSettings,
+  StoryGenerator,
   AdminWithdrawal,
   AuditActor,
   BannerInput,
@@ -129,6 +130,7 @@ export const adminKeys = {
   accounts: ["admin", "finance", "accounts"] as const,
   banners: ["admin", "banners"] as const,
   settings: ["admin", "settings"] as const,
+  storyGenerator: ["admin", "story-generator"] as const,
   vendoraStore: ["admin", "vendora", "store"] as const,
   audit: (actor: AuditActor, q: string, page: number | "all") =>
     ["admin", "audit", actor, q, page] as const,
@@ -899,6 +901,17 @@ export function useSaveSettings() {
 }
 
 /** Wipes everything and signs everyone out, so the page reloads after. */
+export function useStoryGenerator() {
+  const query = useQuery({
+    queryKey: adminKeys.storyGenerator,
+    queryFn: ({ signal }) =>
+      api.get<StoryGenerator>("/admin/stories/generator", { signal }),
+    enabled: useIsAdmin(),
+    meta: PERSONAL,
+  });
+  return useHydrationSafe(query);
+}
+
 export const resetDemo = () =>
   api.post<void>("/admin/demo/reset", { confirm: "RESET" });
 

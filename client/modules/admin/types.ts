@@ -577,6 +577,14 @@ export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 export type BannerInput = Partial<Omit<AdminBanner, "id" | "order">>;
 
 /** `GET /admin/settings` (10O, PRD §3.22). */
+/** `GET /admin/stories/generator`: the last batch, its live stories, and the
+ * tick that writes the next one. */
+export type StoryGenerator = {
+  lastAt: string | null;
+  nextAt: string;
+  live: number;
+};
+
 export type AdminSettings = {
   autoProcess: { enabled: boolean; intervalSec: number };
   commissionRate: number;

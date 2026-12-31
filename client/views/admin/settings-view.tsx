@@ -3,11 +3,13 @@
 import { Switch } from "@base-ui/react/switch";
 import { Delete02Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "~/components/empty-state";
 import { SwitchTrack } from "~/components/filter-controls";
+import { LoadingNumber } from "~/components/loading-number";
 import { LoadingText } from "~/components/loading-text";
 import {
   ResponsiveDialog,
@@ -18,9 +20,12 @@ import {
 } from "~/components/responsive-dialog";
 import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
+import { useNow } from "~/hooks/use-now";
 import { useRouter } from "~/i18n/navigation";
+import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { api } from "~/lib/api-client";
+import { formatDayTime } from "~/lib/dates";
 import { moneyText, parseMoney } from "~/lib/money";
 import { toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
@@ -28,6 +33,7 @@ import {
   resetDemo,
   useAdminSettings,
   useSaveSettings,
+  useStoryGenerator,
   useVendoraStore,
 } from "~/modules/admin/queries";
 import type { AdminSettings } from "~/modules/admin/types";
@@ -133,6 +139,8 @@ export function AdminSettingsView() {
   const undoOf = useUndo();
   const settings = useAdminSettings();
   const vendora = useVendoraStore();
+  // Asked for with the page, so its panel opens with the rest.
+  useStoryGenerator();
   const save = useSaveSettings();
   const saved = settings.data;
   const returnDays = vendora.data?.returnDays;
@@ -422,8 +430,77 @@ function Fields({
         />
       </Panel>
 
+      <StoryGeneratorPanel />
+
       <DemoReset />
     </>
+  );
+}
+
+// The server's batch (auto-stories.service.ts): every 36 hours, 1–3 a store.
+const BATCH = { hours: 36, min: 1, max: 3 };
+
+/** The story generator, read only: when the next batch comes, the last one,
+ * and how many of its stories are live. */
+function StoryGeneratorPanel() {
+  const t = useT("admin.settings.stories");
+  const locale = useLocale() as Locale;
+  const { data } = useStoryGenerator();
+  const item = (label: string, value: ReactNode, sub?: ReactNode) => (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className="text-muted-foreground text-[13px]">{label}</dt>
+      <dd className="text-sm font-semibold">{value}</dd>
+      {sub}
+    </div>
+  );
+  return (
+    <Panel title={t("title")} line={t("line", BATCH)}>
+      <dl className="grid gap-5 md:grid-cols-3">
+        {item(
+          t("next"),
+          <NextBatchIn at={data?.nextAt} />,
+          <small className="text-muted-foreground text-[13px]">
+            <LoadingText
+              text={data && formatDayTime(data.nextAt, locale)}
+              className="w-24"
+            />
+          </small>,
+        )}
+        {item(
+          t("last"),
+          <LoadingText
+            text={
+              data &&
+              (data.lastAt ? formatDayTime(data.lastAt, locale) : t("never"))
+            }
+            className="w-24"
+          />,
+        )}
+        {item(t("live"), <LoadingNumber value={data?.live} />)}
+      </dl>
+    </Panel>
+  );
+}
+
+/** "14h 20m" until the next batch, every minute; its own component so the
+ * clock re-renders only it. */
+function NextBatchIn({ at }: { at: string | undefined }) {
+  const t = useT("admin.settings.stories");
+  const now = useNow();
+  if (!at || now === null)
+    return <LoadingText text={undefined} className="w-20" />;
+  const minutes = Math.ceil((Date.parse(at) / 1000 - now) / 60);
+  return (
+    <LoadingText
+      text={
+        minutes <= 0
+          ? t("due")
+          : t("left", {
+              hours: Math.floor(minutes / 60),
+              minutes: minutes % 60,
+            })
+      }
+    />
   );
 }
 

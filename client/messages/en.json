@@ -3794,6 +3794,16 @@
         "line": "Vendora sells like any other store; these are its store settings.",
         "returnsHint": "Buyers can return a delivered Vendora item within this time."
       },
+      "stories": {
+        "title": "Story generator",
+        "line": "Every {hours} hours it posts {min}–{max} stories for each store and removes the batch before.",
+        "next": "Next batch in",
+        "due": "Any moment now",
+        "left": "{hours}h {minutes}m",
+        "last": "Last batch",
+        "never": "Not yet",
+        "live": "Live stories"
+      },
       "reset": {
         "title": "Reset demo data",
         "line": "Puts every order, account, store and setting back to the demo seed and signs everyone out.",

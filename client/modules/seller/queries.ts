@@ -237,8 +237,17 @@ export function useCategoryForm(slug: string | null, admin = false) {
 }
 
 /** A product photo with a transparent background (PRD §14.8); its URL. */
-export const uploadProductPhoto = async (file: File) =>
-  (await api.upload<{ url: string }>("/uploads/images?kind=product", file)).url;
+export const uploadProductPhoto = async (
+  file: File,
+  onProgress?: (progress: number) => void,
+) =>
+  (
+    await api.upload<{ url: string }>(
+      "/uploads/images?kind=product",
+      file,
+      onProgress,
+    )
+  ).url;
 
 /** Where the wizard sends: the seller's review, or an admin's product that
  * goes live with Vendora's offers. */
