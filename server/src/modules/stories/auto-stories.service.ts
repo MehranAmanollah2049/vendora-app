@@ -41,7 +41,7 @@ import {
   StoryView,
   type StoryViewFields,
 } from "./story-social.model.js";
-import { scheduleExpiry, sweepStories } from "./story.service.js";
+import { liveFilter, scheduleExpiry, sweepStories } from "./story.service.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Posted over the last 3 hours, so the row's ages differ. */
@@ -182,9 +182,22 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
       chosen.map((p) => p._id),
       store._id,
     );
+    // After the store's newest live story, so a new batch plays last and a
+    // ring opens on it (owner, 2026-12-31): no more back-dating than that.
+    const newest = await Story.findOne({ storeId: store._id, ...liveFilter() })
+      .sort({ createdAt: -1 })
+      .select("createdAt")
+      .lean();
+    const spread = Math.max(
+      0,
+      Math.min(
+        SPREAD_MS,
+        newest ? now - newest.createdAt.getTime() - 1 : SPREAD_MS,
+      ) - chosen.length,
+    );
     chosen.forEach((p, i) => {
       const offer = offers[i]!;
-      const at = now - Math.floor(random() * SPREAD_MS) - i;
+      const at = now - i - Math.floor(random() * spread);
       const style = styleFor(
         {
           onSale: offer.oldPrice !== null,

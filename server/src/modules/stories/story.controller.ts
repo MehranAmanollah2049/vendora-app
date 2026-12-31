@@ -56,9 +56,13 @@ import {
 const idOf = (req: Request) => req.params.id as string;
 const cursorOf = (req: Request) => (req.query as CursorQuery).cursor;
 
+// Live stories are never cached: a new batch (Run now included) must show
+// at once, red rings and all (owner, 2026-12-31).
+// shortcut: every visit reads the database; cache with a batch version in
+// the key if traffic grows.
 export const feedController: RequestHandler = async (req, res) => {
-  const { rings, until } = await storyFeed(requestLocale(req));
-  cachePublicly(res, until).json({ data: rings });
+  const data = await storyFeed(requestLocale(req));
+  res.set("Cache-Control", "no-store").json({ data });
 };
 
 export const storeStoriesController: RequestHandler = async (req, res) => {
@@ -66,7 +70,7 @@ export const storeStoriesController: RequestHandler = async (req, res) => {
     req.params.slug as string,
     requestLocale(req),
   );
-  cachePublicly(res).json({ data });
+  res.set("Cache-Control", "no-store").json({ data });
 };
 
 export const storeHighlightsController: RequestHandler = async (req, res) => {

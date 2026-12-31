@@ -111,11 +111,8 @@ const newestFirst = (a: PublicStoryRing, b: PublicStoryRing) =>
   Date.parse(b.stories.at(-1)!.createdAt) -
   Date.parse(a.stories.at(-1)!.createdAt);
 
-/** `GET /stories`: every active store with live stories, the newest first;
- * `until`, when the first of them expires (the cache stops there). */
-export async function storyFeed(
-  locale: Locale,
-): Promise<{ rings: PublicStoryRing[]; until: string | null }> {
+/** `GET /stories`: every active store with live stories, the newest first. */
+export async function storyFeed(locale: Locale): Promise<PublicStoryRing[]> {
   const stories = await Story.find(liveFilter())
     .sort({ createdAt: 1, _id: 1 })
     .lean();
@@ -134,13 +131,7 @@ export async function storyFeed(
       ),
     })),
   );
-  const until = stories
-    .flatMap((s) => (s.expiresAt ? [s.expiresAt.getTime()] : []))
-    .sort((a, b) => a - b)[0];
-  return {
-    rings: rings.sort(newestFirst),
-    until: until ? new Date(until).toISOString() : null,
-  };
+  return rings.sort(newestFirst);
 }
 
 /** `GET /stores/:slug/stories`: a suspended store has none. */
