@@ -1030,6 +1030,12 @@ html[data-slide] {
     animation: none;
     mix-blend-mode: normal;
   }
+  /* Safari paints the bar's glass backdrop into its picture as a square:
+     cut the picture to the bar's own corners (rounded-3xl). */
+  &::view-transition-old(tab-bar),
+  &::view-transition-new(tab-bar) {
+    border-radius: 1.5rem;
+  }
   /* On both pages: it simply stays. */
   &::view-transition-old(tab-bar):not(:only-child) {
     display: none;
