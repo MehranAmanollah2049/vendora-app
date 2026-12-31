@@ -17,8 +17,6 @@ export const PHONE = "(width < 768px)";
 export const MOTION = `${PHONE} and (prefers-reduced-motion: no-preference)`;
 // One length and curve for every slide, in and out (globals.css too).
 const DURATION = 420;
-// After a swipe the page keeps the finger's speed, so it only slows down.
-const SETTLE = "cubic-bezier(0, 0, 0.2, 1)";
 const OLD = "::view-transition-old(root)";
 const NEW = "::view-transition-new(root)";
 /** Sideways travel before a touch counts as a swipe. */
@@ -291,6 +289,11 @@ export function onTouchStart(event: TouchEvent) {
   let ended = false;
   let seen: TouchEvent | null = null;
   let p = 0;
+  // Where the page is drawn: it glides to `p` (see `follow`).
+  let shown = 0;
+  let startedAt = 0;
+  let frame = 0;
+  let lastFrame = 0;
   // Recent moves, for the release speed.
   let samples: { x: number; t: number }[] = [];
   let anims: Animation[] | null = null;
@@ -313,21 +316,52 @@ export function onTouchStart(event: TouchEvent) {
       root.animate([a[layer], b[layer]], { ...timing, pseudoElement }),
     );
   };
-  const scrub = () => anims?.forEach((a) => (a.currentTime = p * DURATION));
+  // Drawn once a frame, not on every touch event. The slide can only start
+  // once the browser has its pictures and the router has drawn the page
+  // before, by which time the finger is ahead: the page glides up to it
+  // instead of jumping, then follows it about a frame behind, which also
+  // smooths touch events that come slower than the screen draws.
+  const follow = (now: number) => {
+    frame = 0;
+    if (!anims || letGo) return;
+    const dt = lastFrame ? Math.min(now - lastFrame, 50) : 16;
+    lastFrame = now;
+    startedAt ||= now;
+    // Gentle while it catches up, tight (6ms) after its first 150ms.
+    const halfLife = 6 + 18 * Math.max(0, 1 - (now - startedAt) / 150);
+    shown += (p - shown) * (1 - 0.5 ** (dt / halfLife));
+    if (Math.abs(p - shown) * width < 0.5) shown = p;
+    anims.forEach((a) => (a.currentTime = shown * DURATION));
+    if (shown !== p) frame = requestAnimationFrame(follow);
+    else lastFrame = 0;
+  };
+  const scrub = () => {
+    if (anims && !frame && !letGo) frame = requestAnimationFrame(follow);
+  };
 
-  // The rest of the way from `p`: as fast as the flick, at most the slide.
+  // The rest of the way, as smooth as the back arrow's slide: it leaves at
+  // the finger's speed and eases out the same way; the whole width takes the
+  // slide's time, less takes less, and a flick keeps its speed.
   const settle = ({ done, speed }: { done: boolean; speed: number }) => {
     if (!anims) return;
+    cancelAnimationFrame(frame);
     const to = done ? 1 : 0;
-    const left = Math.abs(to - p) * width;
-    const flick =
-      Math.abs(speed) > 0.3 ? (left / Math.abs(speed)) * 2 : Infinity;
+    const left = Math.abs(to - shown) * width;
+    // px/ms toward where it goes.
+    const v = Math.max(0, done ? speed : -speed);
     const duration = Math.max(
-      160,
-      Math.min(DURATION * (left / width) + 100, flick),
+      200,
+      Math.min(
+        DURATION,
+        DURATION * (left / width) + 120,
+        v > 0 ? (3 * left) / v : Infinity,
+      ),
     );
+    // The curve's first slope (y1 / x1) is that speed, in its own units.
+    const slope = left > 0 ? (v * duration) / left : 0;
+    const easing = `cubic-bezier(0.3, ${Math.min(1, 0.3 * slope).toFixed(3)}, 0.25, 1)`;
     anims.forEach((anim) => anim.cancel());
-    const moves = animate(p, to, { duration, easing: SETTLE, fill: "both" });
+    const moves = animate(shown, to, { duration, easing, fill: "both" });
     anims = moves;
     void Promise.all(moves.map((m) => m.finished)).then(() => {
       if (done) return hold?.cancel();
@@ -348,6 +382,7 @@ export function onTouchStart(event: TouchEvent) {
     // slide (a jump), and the paused hold would keep that one open (frozen).
     void transition.finished.finally(() => {
       stop();
+      cancelAnimationFrame(frame);
       anims?.forEach((anim) => anim.cancel());
       hold?.cancel();
       anims = null;
