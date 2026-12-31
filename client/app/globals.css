@@ -978,10 +978,191 @@ html {
 html[dir="rtl"] {
   --page-dir: -1;
 }
+/* The phones' tab bar (widgets/phone-bars/tab-bar.tsx) and its slim state
+   while scrolling down (PRD §14.4). Only translate, scale and opacity move,
+   all on the compositor, so the browser never lays out or repaints the bar
+   while it shrinks (measured 2026-12-31: animating its size, or a radius,
+   did both on every frame). The bar keeps its full box. Its glass is four
+   corner pieces, each clipped to its quarter and sliding in (40px from each
+   side, 14px from the top), so the slim bar keeps true 24px corners. The
+   tabs slide 16.4px a step toward the middle one (82px less across five
+   columns); icons drop 14.5px to the slim bar's middle; labels drop 5px and
+   fade; the pill's ends slide in to the slim pill's width and the badge
+   follows. `tan(atan2(100vw, 1px))` is the viewport width as a
+   plain number. */
+.tab-bar {
+  --bar: calc(tan(atan2(100vw, 1px)) - 32);
+  /* The slim pill: its column less 10px (5px padding, 5px each side). */
+  --pill: calc((var(--bar) - 142) / 5);
+  --tab-ease: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Over the bar's own transparent border, which keeps its columns where they
+   were. A quarter reaches 16px out for the shadow; its piece reaches past
+   the middle lines far enough to cover them at any point of the move. */
+.tab-bar-glass {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  > span {
+    position: absolute;
+    width: calc(50% + 16px);
+    overflow: hidden;
+    &::before {
+      content: "";
+      position: absolute;
+      border: 0 solid rgb(0 0 0 / 0.06);
+      background: color-mix(in oklab, var(--color-background) 88%, transparent);
+      box-shadow:
+        0 1px 2px rgb(15 16 18 / 0.04),
+        0 4px 12px -4px rgb(15 16 18 / 0.14);
+      -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      backdrop-filter: blur(20px) saturate(1.8);
+      transition: translate var(--tab-ease);
+    }
+  }
+  > :nth-child(-n + 2) {
+    top: -16px;
+    height: 57px;
+  }
+  > :nth-child(n + 3) {
+    top: 41px;
+    bottom: -16px;
+  }
+  > :nth-child(odd) {
+    left: -16px;
+  }
+  > :nth-child(even) {
+    right: -16px;
+  }
+  > :nth-child(1)::before {
+    inset: 16px -42px -16px 16px;
+    border-width: 1px 0 0 1px;
+    border-top-left-radius: 24px;
+  }
+  > :nth-child(2)::before {
+    inset: 16px 16px -16px -42px;
+    border-width: 1px 1px 0 0;
+    border-top-right-radius: 24px;
+  }
+  > :nth-child(3)::before {
+    inset: -16px -42px 16px 16px;
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 24px;
+  }
+  > :nth-child(4)::before {
+    inset: -16px 16px 16px -42px;
+    border-width: 0 1px 1px 0;
+    border-bottom-right-radius: 24px;
+  }
+}
+.tab-bar[data-down] .tab-bar-glass {
+  > :nth-child(1)::before {
+    translate: 40px 14px;
+  }
+  > :nth-child(2)::before {
+    translate: -40px 14px;
+  }
+  > :nth-child(3)::before {
+    translate: 40px 0;
+  }
+  > :nth-child(4)::before {
+    translate: -40px 0;
+  }
+}
+.tab-bar {
+  .tab-bar-tab {
+    transition: translate var(--tab-ease);
+  }
+  &[data-down] .tab-bar-tab {
+    translate: calc((2 - var(--tab)) * 16.4px * var(--page-dir, 1)) 0;
+  }
+  .tab-bar-icon {
+    transition:
+      color 0.3s,
+      translate var(--tab-ease);
+  }
+  &[data-down] .tab-bar-icon {
+    translate: 0 14.5px;
+  }
+  /* Two round ends that slide in and a plain middle that narrows: no
+     corner is ever scaled, so the ends stay round at any width. The ends
+     reach 1px past their curve, under the middle, so no seam shows. */
+  .tab-bar-pill {
+    position: relative;
+    transition:
+      scale 350ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    &::before,
+    &::after,
+    > span {
+      position: absolute;
+      inset-block: 0;
+      background: var(--color-brand-soft);
+      transition:
+        translate var(--tab-ease),
+        scale var(--tab-ease);
+    }
+    &::before,
+    &::after {
+      content: "";
+      width: 17px;
+    }
+    &::before {
+      left: 0;
+      border-radius: 16px 0 0 16px;
+    }
+    &::after {
+      right: 0;
+      border-radius: 0 16px 16px 0;
+    }
+    > span {
+      inset-inline: 16px;
+    }
+  }
+  &[data-down] .tab-bar-pill {
+    &::before {
+      translate: calc((56 - var(--pill)) / 2 * 1px) 0;
+    }
+    &::after {
+      translate: calc((var(--pill) - 56) / 2 * 1px) 0;
+    }
+    > span {
+      scale: calc((var(--pill) - 32) / 24) 1;
+    }
+  }
+  .tab-bar-badge {
+    transition:
+      scale 0.3s,
+      translate var(--tab-ease);
+  }
+  &[data-down] .tab-bar-badge {
+    translate: calc((var(--pill) - 56) / 2 * 1px * var(--page-dir, 1)) 0;
+  }
+  .tab-bar-label {
+    transition:
+      color 0.3s,
+      opacity 0.2s,
+      translate var(--tab-ease);
+  }
+  &[data-down] .tab-bar-label {
+    translate: 0 5px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-bar *,
+  .tab-bar *::before,
+  .tab-bar *::after {
+    transition: none !important;
+  }
+}
 /* The tab bar keeps its place above both pages. Coming from a page without
-   it, the next page's bar is part of that page and moves with it. */
+   it, the next page's bar is part of that page and moves with it. Named
+   only while a slide runs: a named element starts a new backdrop, so the
+   glass inside it would blur nothing (Chrome). */
 @media (width < 768px) {
-  [data-tab-bar] {
+  html[data-snapshot] [data-tab-bar] {
     view-transition-name: tab-bar;
   }
   html[data-slide-bare] [data-tab-bar] {
@@ -989,7 +1170,7 @@ html[dir="rtl"] {
   }
   /* Safari paints a glass backdrop into the slide's picture as a square
      around the bar: plain white while a slide is pictured and moved. */
-  html[data-snapshot] [data-tab-bar] {
+  html[data-snapshot] .tab-bar-glass > span::before {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background-color: var(--color-background);
