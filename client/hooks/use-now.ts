@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
+import { afterSlideStarts } from "~/lib/page-slide";
+
 const subscribe = (onTick: () => void) => {
-  const timer = setInterval(onTick, 1000);
+  const timer = setInterval(() => afterSlideStarts(onTick), 1000);
   return () => clearInterval(timer);
 };
 let last = 0;

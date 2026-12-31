@@ -1,6 +1,11 @@
-import { QueryClient } from "@tanstack/react-query";
+import { notifyManager, QueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "./api-client";
+import { afterSlideStarts } from "./page-slide";
+
+// Data that arrives as a page slide starts waits for its pictures (the
+// default scheduler is this `setTimeout` alone).
+notifyManager.setScheduler((cb) => setTimeout(() => afterSlideStarts(cb), 0));
 
 /** `meta` of a query whose answer depends on who is signed in: signing in or
  * out resets it (`switchUser`). */

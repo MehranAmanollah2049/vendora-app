@@ -2,6 +2,8 @@
 
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
+import { afterSlideStarts } from "~/lib/page-slide";
+
 import { listen } from "./client";
 
 /** Which of the account's sessions have a tab open right now, and when each
@@ -65,7 +67,9 @@ export function useJoinPresence(
   }, [userId]);
 }
 
-const subscribe = (listener: () => void) => {
+const subscribe = (onStoreChange: () => void) => {
+  // Socket events come by themselves, maybe as a page slide starts.
+  const listener = () => afterSlideStarts(onStoreChange);
   listeners.add(listener);
   return () => listeners.delete(listener);
 };

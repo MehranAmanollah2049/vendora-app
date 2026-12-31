@@ -9,6 +9,7 @@ import {
 import { Link } from "~/i18n/navigation";
 import { stripLocale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
+import { markBack } from "~/lib/page-slide";
 import { AUTH_PAGES } from "~/modules/auth/return-to";
 import { buttonVariants } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -21,7 +22,7 @@ const isAuthPage = (path: string) => AUTH_PAGES.includes(path.split("?")[0]!);
  * lead here again.
  * shortcut: without the Navigation API (Safari before 26.2, Firefox before 147)
  * it goes to `href`; keep our own list if that bothers people. */
-function stepsBack(to: (path: string) => boolean): number {
+export function stepsBack(to: (path: string) => boolean): number {
   const { navigation } = window as Partial<Pick<Window, "navigation">>;
   const entries = navigation?.entries() ?? [];
   const at = navigation?.currentEntry?.index ?? 0;
@@ -70,7 +71,8 @@ export function BackButton({
         // A new tab starts at the page above.
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         const steps = stepsBack(to);
-        if (!steps) return;
+        // Slides back on phones, also when it goes to `href`.
+        if (!steps) return markBack();
         event.preventDefault();
         window.history.go(-steps);
       }}
