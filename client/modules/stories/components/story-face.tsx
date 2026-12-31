@@ -46,11 +46,15 @@ export function StoryFace({
   story,
   muted = true,
   videoRef,
+  onLoading,
 }: {
   story: Story;
   muted?: boolean;
   videoRef?: Ref<HTMLVideoElement>;
+  /** True while the media loads or a video stalls, false once it shows. */
+  onLoading?: (on: boolean) => void;
 }) {
+  const shown = () => onLoading?.(false);
   if (!story.style) {
     return (
       <div className="sv-art" style={{ background: "#000" }}>
@@ -64,6 +68,10 @@ export function StoryFace({
             // The viewer's own video ends its story; previews loop.
             loop={!videoRef}
             preload="auto"
+            onWaiting={() => onLoading?.(true)}
+            onCanPlay={shown}
+            onPlaying={shown}
+            onError={shown}
           />
         ) : (
           <>
@@ -73,16 +81,26 @@ export function StoryFace({
               className="sv-media"
               src={story.media}
               alt={story.caption ?? ""}
+              onLoad={shown}
+              onError={shown}
             />
           </>
         )}
       </div>
     );
   }
-  return <Drawn story={story} style={story.style} />;
+  return <Drawn story={story} style={story.style} onShown={shown} />;
 }
 
-function Drawn({ story, style }: { story: Story; style: StoryStyle }) {
+function Drawn({
+  story,
+  style,
+  onShown,
+}: {
+  story: Story;
+  style: StoryStyle;
+  onShown: () => void;
+}) {
   const t = useT("stories.style");
   const locale = useLocale() as Locale;
   const product = story.products[0];
@@ -107,7 +125,13 @@ function Drawn({ story, style }: { story: Story; style: StoryStyle }) {
     <div className="sv-art" style={{ background: toneOf(story) }}>
       <span className="sv-photo">
         {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out photo at any size */}
-        <img src={story.media} alt="" draggable={false} />
+        <img
+          src={story.media}
+          alt=""
+          draggable={false}
+          onLoad={onShown}
+          onError={onShown}
+        />
       </span>
       <span className="sv-kicker" data-solid={style === "deal" || undefined}>
         <Icon icon={ICONS[style]} size={14} />

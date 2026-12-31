@@ -64,6 +64,7 @@ import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
 import { HeartIcon } from "~/ui/heart";
 import { TOAST_MS } from "~/ui/sonner";
+import { Spinner } from "~/ui/spinner";
 
 import {
   CommentsPanel,
@@ -151,6 +152,8 @@ export function StoryViewer({
   const [closing, setClosing] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(!soundOn);
+  // Whose media is loading: a story counts as loading until its own report.
+  const [load, setLoad] = useState<{ id: string; on: boolean } | null>(null);
   const [hold, setHold] = useState<"pause" | "fast" | null>(null);
   // Dragged down: only whether, so a move re-renders nothing (`dragTo`).
   const [dragging, setDragging] = useState(false);
@@ -328,6 +331,7 @@ export function StoryViewer({
   const press = useRef<Press | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const loading = !!story && (load?.id !== story.id || load.on);
   const playing =
     !!story &&
     !closing &&
@@ -438,7 +442,8 @@ export function StoryViewer({
       const v = story.kind === "video" ? video.current : null;
       if (v && !v.error) {
         if (v.duration) progress.current = v.currentTime / v.duration;
-      } else {
+      } else if (!loading) {
+        // A photo's 7 s start once it shows.
         const length =
           story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
         progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
@@ -740,7 +745,12 @@ export function StoryViewer({
                 style={{ transform: "translateZ(50cqw)" }}
               >
                 <div className="sv-stage">
-                  <StoryFace story={story} muted={muted} videoRef={video} />
+                  <StoryFace
+                    story={story}
+                    muted={muted}
+                    videoRef={video}
+                    onLoading={(on) => setLoad({ id: story.id, on })}
+                  />
                   <span className="sv-scrim" data-at="top" />
                   <span className="sv-scrim" data-at="bottom" />
                   <div
@@ -774,6 +784,15 @@ export function StoryViewer({
                     </Link>
                     <span className="sv-age">{ago(story.createdAt)}</span>
                     <span className="flex-1" />
+                    {loading && (
+                      <span
+                        className="sv-load"
+                        role="status"
+                        aria-label={t("loading")}
+                      >
+                        <Spinner size={18} />
+                      </span>
+                    )}
                     {story.kind === "video" && (
                       <button
                         type="button"
