@@ -1,20 +1,19 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
-/** Up: the new digit comes from below; down (default, a countdown): from
- * above. Leaving digits go the same way, even those still on their way. */
-const roll = {
-  enter: (up: boolean) => ({ y: up ? "100%" : "-100%" }),
-  center: { y: 0 },
-  exit: (up: boolean) => ({ y: up ? "-100%" : "100%" }),
-};
+/** A char a position shows or showed; `key` counts its changes. */
+type Shown = { key: number; char: string };
+/** Leaving chars kept per position, for fast changes to stack. */
+const KEEP = 2;
 
 /** A ticking timer ("0:42") or a count: only the digits that change roll
- * (PRD §14.1). Every change gets its own key, so fast changes (a stepper
- * pressed quickly, 5 → 6 → 5) stack up instead of colliding. Screen readers
- * get the plain text. Always left to right. */
+ * (PRD §14.1). Down (default, a countdown): the new digit comes from above;
+ * up: from below. Leaving digits go the same way, even those still on their
+ * way in, so fast changes (a stepper pressed quickly, 5 → 6 → 5) stack up
+ * instead of colliding. Plain CSS (globals.css `.rolling-*`): no measuring
+ * and no layout on a tick, only transforms. Screen readers get the plain
+ * text. Always left to right. */
 export function RollingText({
   text,
   up = false,
@@ -25,48 +24,55 @@ export function RollingText({
   up?: boolean;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  // How many times each position, counted from the end, has changed.
-  const [seen, setSeen] = useState({ text, changes: [] as number[] });
+  // Per position, counted from the end so "10:00" → "9:59" keeps the
+  // seconds in place: the chars it showed, newest last.
+  const [seen, setSeen] = useState(() => ({
+    text,
+    shown: [...text].reverse().map((char): Shown[] => [{ key: 0, char }]),
+  }));
   if (seen.text !== text) {
-    const chars = [...text].reverse();
-    const before = [...seen.text].reverse();
     setSeen({
       text,
-      changes: chars.map(
-        (c, i) => (seen.changes[i] ?? 0) + (c === before[i] ? 0 : 1),
-      ),
+      shown: [...text].reverse().map((char, i) => {
+        const had = seen.shown[i];
+        const last = had?.at(-1);
+        if (!had || !last) return [{ key: 0, char }];
+        if (last.char === char) return had;
+        return [...had.slice(-KEEP), { key: last.key + 1, char }];
+      }),
     });
   }
-  const chars = [...text];
+  const positions = [...seen.shown].reverse();
   return (
     <span className={className}>
       <span className="sr-only">{text}</span>
-      <span dir="ltr" aria-hidden className="inline-flex tabular-nums">
-        {chars.map((char, i) => {
-          // From the end, so "10:00" → "9:59" keeps the seconds in place.
-          const fromEnd = chars.length - 1 - i;
-          return (
-            <span
-              key={fromEnd}
-              className="relative inline-flex overflow-hidden"
-            >
-              <AnimatePresence mode="popLayout" initial={false} custom={up}>
-                <motion.span
-                  key={`${seen.changes[fromEnd] ?? 0}`}
-                  custom={up}
-                  variants={roll}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: reduce ? 0 : 0.25, ease: "easeOut" }}
-                >
-                  {char}
-                </motion.span>
-              </AnimatePresence>
-            </span>
-          );
-        })}
+      <span
+        dir="ltr"
+        aria-hidden
+        data-up={up || undefined}
+        className="inline-flex tabular-nums"
+      >
+        {positions.map((chars, i) => (
+          <span
+            key={positions.length - 1 - i}
+            className="relative inline-flex overflow-hidden"
+          >
+            {chars.map(({ key, char }, j) => (
+              <span
+                key={key}
+                className={
+                  j < chars.length - 1
+                    ? "rolling-out"
+                    : key > 0
+                      ? "rolling-in"
+                      : undefined
+                }
+              >
+                {char}
+              </span>
+            ))}
+          </span>
+        ))}
       </span>
     </span>
   );

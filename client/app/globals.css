@@ -978,6 +978,35 @@ html {
 html[dir="rtl"] {
   --page-dir: -1;
 }
+/* RollingText (components/rolling-text.tsx): a changed digit comes in from
+   above (from below when the value went up) and the old one leaves the
+   other way, from wherever it is. Transforms only, 0.25s. */
+.rolling-in,
+.rolling-out {
+  transition: translate 0.25s ease-out;
+}
+.rolling-out {
+  position: absolute;
+  inset: 0;
+  translate: 0 100%;
+  [data-up] & {
+    translate: 0 -100%;
+  }
+}
+@starting-style {
+  .rolling-in {
+    translate: 0 -100%;
+  }
+  [data-up] .rolling-in {
+    translate: 0 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rolling-in,
+  .rolling-out {
+    transition: none;
+  }
+}
 /* The phones' tab bar (widgets/phone-bars/tab-bar.tsx) and its slim state
    while scrolling down (PRD §14.4). Only translate, scale and opacity move,
    all on the compositor, so the browser never lays out or repaints the bar

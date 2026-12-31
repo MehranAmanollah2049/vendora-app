@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 
 import { RollingText } from "~/components/rolling-text";
 import { Swap } from "~/components/swap";
-import { useNow } from "~/hooks/use-now";
+import { useAtNow, useNow } from "~/hooks/use-now";
 import { Link } from "~/i18n/navigation";
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -22,6 +22,11 @@ const TWO_DIGITS = { minimumIntegerDigits: 2 };
 
 const secondsOf = (time: string) => Math.floor(Date.parse(time) / 1000);
 const endOf = (deal: Deal) => secondsOf(deal.saleEndsAt);
+const idsOf = (deals: Deal[]) =>
+  deals
+    .slice(0, SHOWN)
+    .map((deal) => deal.id)
+    .join();
 
 /** The curved red band (PRD §4.21). A deal leaves once its time ran out and the
  * next one takes its place; the clock counts to the first end of all the deals, as on
@@ -35,14 +40,15 @@ export function FlashDeals({
   endsAt: string | null | undefined;
 }) {
   const t = useT();
-  const now = useNow();
-  const shown = deals
-    .filter((deal) => now === null || !isOver(deal.saleEndsAt, now))
-    .slice(0, SHOWN);
+  // Renders when a deal leaves, not on every tick: only Timer ticks.
+  const ids = useAtNow(
+    (now) => idsOf(deals.filter((deal) => !isOver(deal.saleEndsAt, now))),
+    idsOf(deals),
+  ).split(",");
+  const shown = deals.filter((deal) => ids.includes(deal.id));
   if (shown.length === 0) return null;
 
   const end = endsAt ? secondsOf(endsAt) : Math.min(...shown.map(endOf));
-  const left = now === null ? 0 : Math.max(0, end - now);
   return (
     <section
       aria-label={t("shell.deals")}
@@ -63,7 +69,7 @@ export function FlashDeals({
           <h2 className="text-xl leading-none font-bold max-lg:whitespace-nowrap lg:w-min lg:text-[34px] lg:leading-[1.05] ltr:tracking-[-0.03em] rtl:lg:leading-[1.3]">
             {t("shell.deals")}
           </h2>
-          <Timer left={left} />
+          <Timer end={end} />
           <Link
             href="/deals"
             className="bg-background text-link hover:bg-brand-soft focus-visible:ring-background relative flex h-7 shrink-0 items-center gap-0.5 rounded-full ps-[11px] pe-1.5 text-[13px] font-semibold whitespace-nowrap transition-[background-color,translate] duration-200 outline-none before:absolute before:-inset-2 hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none max-lg:ms-auto lg:h-9 lg:ps-4 lg:pe-2.5"
@@ -75,10 +81,7 @@ export function FlashDeals({
           </Link>
         </div>
         <div className="max-lg:snap-row min-w-0">
-          <Swap
-            id={shown.map((deal) => deal.id).join()}
-            className="max-lg:w-max"
-          >
+          <Swap id={ids.join()} className="max-lg:w-max">
             <div className="max-lg:px-4 md:max-lg:px-6">
               <ul className="bg-border flex gap-px rounded-2xl p-px lg:grid lg:grid-cols-4 lg:shadow-[0_12px_32px_rgb(15_16_18/0.10)]">
                 {shown.map((deal) => (
@@ -126,8 +129,10 @@ function Band({
 
 /** Four boxes on desktop, one pill on phones. Clocks read left to right in
  * every language. */
-function Timer({ left }: { left: number }) {
+function Timer({ end }: { end: number }) {
   const t = useT("home");
+  const now = useNow();
+  const left = now === null ? 0 : Math.max(0, end - now);
   const locale = useLocale() as Locale;
   const parts = partsOf(left);
   const two = (n: number) => formatNumber(n, locale, TWO_DIGITS);
