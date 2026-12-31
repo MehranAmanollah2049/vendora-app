@@ -379,8 +379,12 @@
   place-items: center;
   color: #fff;
   margin-inline-end: -6px;
-  /* Only for a slow load: media in within 0.3 s never shows it (owner). */
+  /* Only for a slow start: media in within 0.3 s never shows it (owner). */
   animation: sv-in 0.2s ease 0.3s both;
+}
+/* A video that stalls after it started shows it at once (owner). */
+.sv-load[data-now] {
+  animation: none;
 }
 .sv-who {
   display: flex;
@@ -1017,7 +1021,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   /* The spinner's wait is no motion: it still waits, then shows at once. */
-  .sv .sv-load {
+  .sv .sv-load:not([data-now]) {
     animation: sv-in 0s 0.3s both !important;
   }
 }
