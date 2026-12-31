@@ -8,7 +8,7 @@ import {
   ZapIcon,
 } from "@hugeicons/core-free-icons";
 import { useLocale } from "next-intl";
-import type { Ref } from "react";
+import type { Ref, SyntheticEvent } from "react";
 
 import type { Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
@@ -54,7 +54,24 @@ export function StoryFace({
   /** True while the media loads or a video stalls, false once it shows. */
   onLoading?: (on: boolean) => void;
 }) {
-  const shown = () => onLoading?.(false);
+  // Asks the element itself, not the event: the viewer reuses one element
+  // across stories, so an event from the last story's media can come late.
+  const fromVideo = (e: SyntheticEvent<HTMLVideoElement>) => {
+    const v = e.currentTarget;
+    onLoading?.(!v.error && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
+  };
+  const fromImage = (e: SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    const src = img.src;
+    // Shown once decoded and ready to paint, if it is still this photo.
+    void img
+      .decode()
+      .catch(() => undefined)
+      .then(() => {
+        if (img.src === src && img.complete) onLoading?.(false);
+      });
+  };
+  const failed = () => onLoading?.(false);
   if (!story.style) {
     return (
       <div className="sv-art" style={{ background: "#000" }}>
@@ -68,10 +85,12 @@ export function StoryFace({
             // The viewer's own video ends its story; previews loop.
             loop={!videoRef}
             preload="auto"
-            onWaiting={() => onLoading?.(true)}
-            onCanPlay={shown}
-            onPlaying={shown}
-            onError={shown}
+            onLoadStart={fromVideo}
+            onWaiting={fromVideo}
+            onCanPlay={fromVideo}
+            onPlaying={fromVideo}
+            onSeeked={fromVideo}
+            onError={failed}
           />
         ) : (
           <>
@@ -81,25 +100,34 @@ export function StoryFace({
               className="sv-media"
               src={story.media}
               alt={story.caption ?? ""}
-              onLoad={shown}
-              onError={shown}
+              onLoad={fromImage}
+              onError={failed}
             />
           </>
         )}
       </div>
     );
   }
-  return <Drawn story={story} style={story.style} onShown={shown} />;
+  return (
+    <Drawn
+      story={story}
+      style={story.style}
+      onLoad={fromImage}
+      onError={failed}
+    />
+  );
 }
 
 function Drawn({
   story,
   style,
-  onShown,
+  onLoad,
+  onError,
 }: {
   story: Story;
   style: StoryStyle;
-  onShown: () => void;
+  onLoad: (e: SyntheticEvent<HTMLImageElement>) => void;
+  onError: () => void;
 }) {
   const t = useT("stories.style");
   const locale = useLocale() as Locale;
@@ -129,8 +157,8 @@ function Drawn({
           src={story.media}
           alt=""
           draggable={false}
-          onLoad={onShown}
-          onError={onShown}
+          onLoad={onLoad}
+          onError={onError}
         />
       </span>
       <span className="sv-kicker" data-solid={style === "deal" || undefined}>
