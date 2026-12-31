@@ -17,6 +17,7 @@ import {
   onScroll,
   onTouchStart,
   shownPage,
+  watchTransitions,
 } from "~/lib/page-slide";
 
 /** Native-app page slides and swipe back on phones (`lib/page-slide.ts`). */
@@ -42,7 +43,9 @@ export function PageSlide({ children }: { children: ReactNode }) {
     window.addEventListener("popstate", onPopState, true);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("touchstart", onTouchStart, { passive: true });
+    const unwatch = watchTransitions();
     return () => {
+      unwatch();
       history.scrollRestoration = "auto";
       window.removeEventListener("popstate", onPopState, true);
       window.removeEventListener("scroll", onScroll);

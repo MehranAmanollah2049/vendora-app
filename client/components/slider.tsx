@@ -10,6 +10,7 @@ import { useHydrated } from "~/hooks/use-hydrated";
 import { Link } from "~/i18n/navigation";
 import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
+import { afterSlideStarts } from "~/lib/page-slide";
 import { cn } from "~/lib/utils";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -29,7 +30,9 @@ export function useSlider(positions: number, options?: Options) {
   });
 
   const subscribe = useCallback(
-    (onChange: () => void) => {
+    (onStoreChange: () => void) => {
+      // Autoplay changes it by itself, maybe as a page slide starts.
+      const onChange = () => afterSlideStarts(onStoreChange);
       api?.on("select", onChange).on("reInit", onChange);
       return () => {
         api?.off("select", onChange).off("reInit", onChange);

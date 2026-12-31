@@ -72,6 +72,39 @@ export function onScroll() {
     scrolls.set(key, window.scrollY);
 }
 
+/** A slide the browser hasn't taken its pictures for yet. An urgent React
+ * update in that frame or two (a countdown's tick, a slider's autoplay,
+ * data arriving) makes React drop the slide and jump, so those wait. */
+let starting: Promise<void> | null = null;
+const noop = () => {};
+
+/** Runs `notify` now, or once the starting slide has its pictures: for
+ * stores that change by themselves (timers, sockets, the network). */
+export function afterSlideStarts(notify: () => void) {
+  if (starting) void starting.then(notify);
+  else notify();
+}
+
+/** Notes every view transition as it starts (React's and the swipe's),
+ * until its pictures are taken. Returns the undo. */
+export function watchTransitions() {
+  const start = document.startViewTransition;
+  if (!start) return noop;
+  document.startViewTransition = (
+    options?: Parameters<typeof start>[0],
+  ): ViewTransition => {
+    const transition = start.call(document, options);
+    const ready: Promise<void> = transition.ready.then(noop, noop).then(() => {
+      if (starting === ready) starting = null;
+    });
+    starting = ready;
+    return transition;
+  };
+  return () => {
+    document.startViewTransition = start;
+  };
+}
+
 const shownListeners = new Set<() => void>();
 
 /** The page on screen, as a store for `useSyncExternalStore`. */
@@ -287,6 +320,7 @@ export function onTouchStart(event: TouchEvent) {
     );
     anims.forEach((anim) => anim.cancel());
     const moves = animate(p, to, { duration, easing: SETTLE, fill: "both" });
+    anims = moves;
     void Promise.all(moves.map((m) => m.finished)).then(() => {
       if (done) return hold?.cancel();
       // Back to this page under the snapshots, then end on it.
@@ -295,12 +329,22 @@ export function onTouchStart(event: TouchEvent) {
         hold?.cancel();
       };
       history.forward();
-    });
+    }, noop); // cancelled: the transition ended first
   };
 
   const begin = () => {
     const hadTabBar = hasTabBar();
     const transition = slide(() => history.back());
+    // However it ends (also cut short by another slide), the gesture ends
+    // with it: held frames left on these layers would run into the next
+    // slide (a jump), and the paused hold would keep that one open (frozen).
+    void transition.finished.finally(() => {
+      stop();
+      anims?.forEach((anim) => anim.cancel());
+      hold?.cancel();
+      anims = null;
+      hold = null;
+    });
     void transition.ready.then(() => {
       if (hadTabBar && !hasTabBar())
         layers.push(["::view-transition-old(tab-bar)", "top"]);
@@ -313,7 +357,7 @@ export function onTouchStart(event: TouchEvent) {
       [...anims, hold].forEach((anim) => anim.pause());
       scrub();
       if (letGo) settle(letGo);
-    });
+    }, noop); // skipped before it showed: nothing to move
   };
 
   const move = (e: TouchEvent) => {
