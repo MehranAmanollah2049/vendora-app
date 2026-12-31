@@ -11,6 +11,7 @@ import { Offer } from "../../src/modules/catalog/offer.model.js";
 import {
   endForeverStories,
   generateStories,
+  generatorStatus,
   styleFor,
   writeBatch,
 } from "../../src/modules/stories/auto-stories.service.js";
@@ -162,6 +163,11 @@ describe("views, clicks and likes", () => {
       data: { seen: string[] };
     };
     expect(mine.data.seen).toContain(id);
+    // The seller's own view isn't counted, but stays seen after a reload.
+    const own = (await get("/me/stories", seller).expect(200)).body as {
+      data: { seen: string[] };
+    };
+    expect(own.data.seen).toContain(id);
   });
 
   it("counts Shop presses from anyone", async () => {
@@ -466,13 +472,11 @@ describe("posting and deleting", () => {
     const before = (await Story.findById(id).lean())!.viewCount;
     await send("post", `/stories/${id}/view`, admin).expect(204);
     expect((await Story.findById(id).lean())!.viewCount).toBe(before);
-    // One kept from before admins were skipped doesn't show either.
+    // Kept as seen, so the ring stays grey, but never listed.
     const boss = await User.findOne({ email: "boss@example.com" }).lean();
-    await StoryView.create({
-      storyId: own._id,
-      userId: boss!._id,
-      at: new Date(),
-    });
+    expect(
+      await StoryView.exists({ storyId: own._id, userId: boss!._id }),
+    ).not.toBeNull();
     const res = (await get(`/seller/stories/${id}/viewers`, admin).expect(200))
       .body as { data: { name: string }[] };
     expect(res.data.map((v) => v.name)).not.toContain(boss!.name);
@@ -890,6 +894,17 @@ describe("the story generator", () => {
         said.filter((c) => c.storyId.equals(s._id)).length,
       );
     }
+
+    // The admin sees the batch and the tick that writes the next one.
+    const status = await generatorStatus(now);
+    expect(status.lastAt).toBe(new Date(now).toISOString());
+    expect(status.live).toBe(batch.length);
+    const tick = Date.parse(status.nextAt);
+    expect(tick % (12 * 3_600_000)).toBe(0);
+    expect(tick).toBeGreaterThanOrEqual(now + 35 * 3_600_000);
+    expect(tick).toBeLessThan(now + 47 * 3_600_000);
+    await get("/admin/stories/generator", buyer).expect(403);
+    await get("/admin/stories/generator", admin).expect(200);
 
     // Not due 12 or 24 hours on; due at 36 (an hour early is fine).
     expect(await generateStories(now + 12 * 3_600_000)).toBe(0);

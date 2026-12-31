@@ -7,6 +7,7 @@ import {
   sweepOverdue,
 } from "../autoprocess/autoprocess.service.js";
 import { createProduct } from "../seller/new-product.service.js";
+import { generatorStatus } from "../stories/auto-stories.service.js";
 import { sweepStories } from "../stories/story.service.js";
 import {
   readSettings,
@@ -510,6 +511,9 @@ export const sweepController: RequestHandler = async (_req, res) => {
   // Stories whose job was lost (PRD §8.2); the 12-hour tick does it too.
   const expired = await sweepStories();
   res.json({ data: { moved, expired } });
+};
+export const storyGeneratorController: RequestHandler = async (_req, res) => {
+  res.json({ data: await generatorStatus() });
 };
 export const demoResetController = done(() => resetDemo());
 

@@ -303,6 +303,30 @@ export async function generateStories(now = Date.now()): Promise<number> {
   return made;
 }
 
+/** `GET /admin/stories/generator`: when the last batch was written, how many
+ * of its stories are live, and the tick that writes the next one (ticks run
+ * at 00:00 and 12:00 UTC, `SCHEDULES`). `nextAt` is `now`'s tick when no
+ * batch was ever written. */
+export async function generatorStatus(now = Date.now()): Promise<{
+  lastAt: string | null;
+  nextAt: string;
+  live: number;
+}> {
+  const last = await batches().find().sort({ _id: -1 }).limit(1).next();
+  const due = last ? last.at.getTime() + BATCH_MS - HOUR_MS : now;
+  const tick =
+    Math.ceil(Math.max(due, now) / STORIES_TICK_MS) * STORIES_TICK_MS;
+  const live = await Story.countDocuments({
+    auto: true,
+    expiresAt: trusted({ $gt: new Date(now) }),
+  });
+  return {
+    lastAt: last?.at.toISOString() ?? null,
+    nextAt: new Date(tick).toISOString(),
+    live,
+  };
+}
+
 /** Every 12 hours (PRD §8.2, `SCHEDULES`): QStash's schedule calls the `stories-tick` job on
  * the server by itself, so neither visitors nor admins are needed. It writes
  * a batch when one is due, then removes what is past its time:
