@@ -22,7 +22,7 @@ export type JobName = (typeof JOB_NAMES)[number];
  * `src/schedule-jobs.ts` on each production deploy. */
 export const SCHEDULES: { name: JobName; cron: string }[] = [
   // Story batches and cleanup: `storiesTick`.
-  { name: "stories-tick", cron: "0 */12 * * *" },
+  { name: "stories-tick", cron: "0 * * * *" },
 ];
 export type JobHandler = (body: Record<string, unknown>) => Promise<void>;
 

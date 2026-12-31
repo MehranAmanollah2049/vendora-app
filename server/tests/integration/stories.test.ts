@@ -913,17 +913,16 @@ describe("the story generator", () => {
     expect(status.lastAt).toBe(new Date(now).toISOString());
     expect(status.live).toBe(batch.length + first.length);
     expect(status.everyHours).toBe(36);
-    const tick = Date.parse(status.nextAt);
-    expect(tick % (12 * 3_600_000)).toBe(0);
-    expect(tick).toBeGreaterThanOrEqual(now + 35 * 3_600_000);
-    expect(tick).toBeLessThan(now + 47 * 3_600_000);
+    // Due a whole gap after it, to the second (a one-off tick then).
+    expect(Date.parse(status.nextAt)).toBe(now + 36 * 3_600_000);
     await get("/admin/stories/generator", buyer).expect(403);
     await get("/admin/stories/generator", admin).expect(200);
 
-    // Not due 12 or 24 hours on; due at 36 (an hour early is fine).
+    // Not due 12, 24 or 35.5 hours on; due at 36 (a few minutes early counts).
     expect(await generateStories(now + 12 * 3_600_000)).toBe(0);
     expect(await generateStories(now + 24 * 3_600_000)).toBe(0);
-    expect(await generateStories(now + 35.5 * 3_600_000)).toBeGreaterThan(0);
+    expect(await generateStories(now + 35.5 * 3_600_000)).toBe(0);
+    expect(await generateStories(now + 36 * 3_600_000)).toBeGreaterThan(0);
     // An admin may space them out: 48 hours on, not due 12 hours later.
     await send("patch", "/admin/settings", admin, {
       storyEveryHours: 48,
@@ -932,10 +931,12 @@ describe("the story generator", () => {
       storyEveryHours: 30,
     }).expect(422);
     expect(await generateStories(now + 47.5 * 3_600_000)).toBe(0);
+    expect(await generateStories(now + 83 * 3_600_000)).toBe(0);
+    expect(await generateStories(now + 84 * 3_600_000)).toBeGreaterThan(0);
 
     const made2 = await Story.find({
       auto: true,
-      expiresAt: trusted({ $gt: new Date(now + 35.5 * 3_600_000) }),
+      expiresAt: trusted({ $gt: new Date(now + 84 * 3_600_000) }),
     }).lean();
     // Expiring a generated story keeps its product photo.
     await Story.updateOne(
@@ -1012,9 +1013,9 @@ describe("the story generator", () => {
     expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
     expect(await nextAt()).toBe(planned);
     expect(await generateStories(Date.now() + 12 * 3_600_000)).toBe(0);
-    expect(
-      await generateStories(Date.now() + 35.5 * 3_600_000),
-    ).toBeGreaterThan(0);
+    expect(await generateStories(Date.now() + 36 * 3_600_000)).toBeGreaterThan(
+      0,
+    );
     // Reset restarts the countdown: 10 hours on, the next is a whole gap
     // after that, not 36 hours after the batch.
     const later = Date.now() + 36 * 3_600_000 + 10 * 3_600_000;
@@ -1027,8 +1028,12 @@ describe("the story generator", () => {
     expect((reset.body as { data: { nextAt: string } }).data.nextAt).toBe(
       await nextAt(),
     );
-    expect(Date.parse(await nextAt())).toBeGreaterThanOrEqual(
-      Date.now() + 35 * 3_600_000,
+    const resetAt = Date.now();
+    expect(Date.parse(await nextAt()) - resetAt).toBeGreaterThan(
+      36 * 3_600_000 - 5_000,
+    );
+    expect(Date.parse(await nextAt()) - resetAt).toBeLessThanOrEqual(
+      36 * 3_600_000,
     );
     expect(await generateStories(later - 24 * 3_600_000)).toBe(0);
     const status = (await get("/admin/stories/generator", admin).expect(200))

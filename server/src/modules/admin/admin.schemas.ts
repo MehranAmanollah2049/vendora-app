@@ -368,7 +368,7 @@ export const settingsPatch = z
     shippingFee: cents,
     freeShippingOver: cents.nullable(),
     paymentTimeoutMin: z.number().int().min(5).max(120),
-    // The tick runs every 12 hours, so finer steps would never be kept.
+    // The steps Settings offers.
     storyEveryHours: z.number().int().min(12).max(168).multipleOf(12),
   })
   .partial()

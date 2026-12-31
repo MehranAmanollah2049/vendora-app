@@ -9,7 +9,7 @@
 import mongoose, { trusted } from "mongoose";
 
 import { RUNTIME_COLLECTIONS } from "../../db/collections.js";
-import { onJob } from "../../lib/drivers/jobs.js";
+import { jobs, onJob } from "../../lib/drivers/jobs.js";
 import { oid, prng, SEED } from "../../../seed/ids.js";
 import { BUYERS } from "../../../seed/data/users.js";
 import { isDuplicateKeyError } from "../../lib/errors.js";
@@ -66,8 +66,11 @@ const lastBatch = (scheduledOnly: boolean) =>
     .limit(1)
     .next();
 
-/** Claims the next batch once the last is `everyMs` old (an hour early is
- * fine: the 12-hourly tick may run a little early), or at once when `force`d;
+/** A tick may fire a little before the hour; a batch due then still counts. */
+const EARLY_MS = 5 * 60 * 1000;
+
+/** Claims the next batch once the last is `everyMs` old (a few minutes early is
+ * fine: the hourly tick may run a little early), or at once when `force`d;
  * only one caller wins. */
 async function claim(
   now: number,
@@ -75,7 +78,7 @@ async function claim(
   force: boolean,
 ): Promise<number | null> {
   const scheduled = await lastBatch(true);
-  if (!force && scheduled && now - startOf(scheduled) < everyMs - HOUR_MS) {
+  if (!force && scheduled && now - startOf(scheduled) < everyMs - EARLY_MS) {
     return null;
   }
   const last = await lastBatch(false);
@@ -303,14 +306,13 @@ export async function generateStories(
   const batch = await claim(now, storyEveryHours * HOUR_MS, force);
   if (batch === null) return 0;
   const made = await writeBatch(now, batch);
+  if (!force) await scheduleNextBatch();
   logger.info({ stories: made }, "stories generated");
   return made;
 }
 
 /** `GET /admin/stories/generator`: when the last batch was written, how many
- * of its stories are live, and the tick that writes the next one (ticks run
- * at 00:00 and 12:00 UTC, `SCHEDULES`). `nextAt` is `now`'s tick when no
- * batch was ever written. */
+ * generated stories are live, and when the next one is due. */
 export async function generatorStatus(now = Date.now()): Promise<{
   lastAt: string | null;
   nextAt: string;
@@ -318,23 +320,45 @@ export async function generatorStatus(now = Date.now()): Promise<{
   everyHours: number;
 }> {
   const last = await lastBatch(false);
-  const scheduled = await lastBatch(true);
+  const due = await dueAt();
   const { storyEveryHours } = await readSettings();
-  const due = scheduled
-    ? startOf(scheduled) + storyEveryHours * HOUR_MS - HOUR_MS
-    : now;
-  const tick =
-    Math.ceil(Math.max(due, now) / STORIES_TICK_MS) * STORIES_TICK_MS;
   const live = await Story.countDocuments({
     auto: true,
     expiresAt: trusted({ $gt: new Date(now) }),
   });
   return {
     lastAt: last?.at.toISOString() ?? null,
-    nextAt: new Date(tick).toISOString(),
+    // Before any batch, the next tick writes one.
+    nextAt: new Date(
+      due ?? Math.ceil(now / STORIES_TICK_MS) * STORIES_TICK_MS,
+    ).toISOString(),
     live,
     everyHours: storyEveryHours,
   };
+}
+
+/** When the next scheduled batch is due: a whole gap after the last
+ * scheduled one (or its reset), `null` before any batch. */
+async function dueAt(): Promise<number | null> {
+  const scheduled = await lastBatch(true);
+  if (!scheduled) return null;
+  const { storyEveryHours } = await readSettings();
+  return startOf(scheduled) + storyEveryHours * HOUR_MS;
+}
+
+/** A one-off `stories-tick` at the exact time the next batch is due, so it
+ * comes then, not at the next hourly tick (owner, 2026-12-31); the hourly
+ * tick stays as the fallback. Called after a batch, a reset and a new gap. */
+export async function scheduleNextBatch(): Promise<void> {
+  const due = await dueAt();
+  if (due === null) return;
+  const delay = Math.max(0, Math.ceil((due - Date.now()) / 1000));
+  await jobs()
+    .publish("stories-tick", {}, delay)
+    .catch((err: unknown) =>
+      // The hourly tick writes it instead.
+      logger.warn({ err }, "stories-tick not scheduled"),
+    );
 }
 
 /** `POST /admin/stories/generator/reset`: the countdown starts again now, so
@@ -347,13 +371,15 @@ export async function resetSchedule(now = Date.now()): Promise<void> {
     { _id: scheduled._id },
     { $set: { from: new Date(now) } },
   );
+  await scheduleNextBatch();
 }
 
-/** Every 12 hours (PRD §8.2, `SCHEDULES`): QStash's schedule calls the `stories-tick` job on
+/** Every hour (PRD §8.2, `SCHEDULES`), so a batch comes within the hour it
+ * is due (owner, 2026-12-31): QStash's schedule calls the `stories-tick` job on
  * the server by itself, so neither visitors nor admins are needed. It writes
  * a batch when one is due, then removes what is past its time:
  * expired stories whose job was lost, and story files nobody shared. */
-export const STORIES_TICK_MS = 12 * HOUR_MS;
+export const STORIES_TICK_MS = HOUR_MS;
 
 export async function storiesTick(now = Date.now()): Promise<void> {
   await endForeverStories(now);
