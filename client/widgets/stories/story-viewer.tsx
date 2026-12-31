@@ -443,7 +443,7 @@ export function StoryViewer({
       if (v && !v.error) {
         if (v.duration) progress.current = v.currentTime / v.duration;
       } else if (!loading) {
-        // A photo's 5 s start once it shows.
+        // A photo's 7 s start once it shows.
         const length =
           story.kind === "video" ? (story.durationMs ?? PHOTO_MS) : PHOTO_MS;
         progress.current += (dt * (hold === "fast" ? 2 : 1)) / length;
