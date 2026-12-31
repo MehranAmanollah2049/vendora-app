@@ -154,6 +154,11 @@ export function StoryViewer({
   const [muted, setMuted] = useState(!soundOn);
   // Whose media is loading: a story counts as loading until its own report.
   const [load, setLoad] = useState<{ id: string; on: boolean } | null>(null);
+  // The video story whose time is moving: a playing video is loaded only
+  // once it really plays (a browser can say "ready" and still wait).
+  const [moving, setMoving] = useState<string | null>(null);
+  // The video story that has played: its stalls show the spinner at once.
+  const [played, setPlayed] = useState<string | null>(null);
   const [hold, setHold] = useState<"pause" | "fast" | null>(null);
   // Dragged down: only whether, so a move re-renders nothing (`dragTo`).
   const [dragging, setDragging] = useState(false);
@@ -328,10 +333,10 @@ export function StoryViewer({
   }, [cube]);
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef(0);
+  const frame = useRef({ id: "", time: 0, at: -Infinity });
   const press = useRef<Press | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const loading = !!story && (load?.id !== story.id || load.on);
   const playing =
     !!story &&
     !closing &&
@@ -342,6 +347,11 @@ export function StoryViewer({
     !confirm &&
     !cube &&
     !dragging;
+  const loading =
+    !!story &&
+    (load?.id !== story.id ||
+      load.on ||
+      (story.kind === "video" && playing && moving !== story.id));
 
   const close = () => {
     if (closing) return;
@@ -440,6 +450,18 @@ export function StoryViewer({
       const dt = Math.min(64, now - last);
       last = now;
       const v = story.kind === "video" ? video.current : null;
+      if (v) {
+        // Moving: its time changed in the last 150 ms (or it failed, and
+        // the clock below runs instead).
+        const f = frame.current;
+        if (f.id !== story.id)
+          Object.assign(f, { id: story.id, at: -Infinity });
+        else if (v.error || v.currentTime !== f.time) f.at = now;
+        f.time = v.currentTime;
+        const going = now - f.at < 150;
+        if (going !== (moving === story.id)) setMoving(going ? story.id : null);
+        if (going && played !== story.id) setPlayed(story.id);
+      }
       if (v && !v.error) {
         if (v.duration) progress.current = v.currentTime / v.duration;
       } else if (!loading) {
@@ -787,6 +809,7 @@ export function StoryViewer({
                     {loading && (
                       <span
                         className="sv-load"
+                        data-now={played === story.id || undefined}
                         role="status"
                         aria-label={t("loading")}
                       >
