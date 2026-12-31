@@ -16,7 +16,7 @@ import { LanguageAndBell, NARROW } from "./language-and-bell";
  * and the bar keeps its height in the page: the strip it frees is
  * see-through. */
 export function HomeTopBar() {
-  const down = useScrolledDown(54);
+  const downRef = useScrolledDown(54);
   // Its bottom line shows only once the page moves (owner, 2026-12-29).
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function HomeTopBar() {
   }, []);
   return (
     <div
-      data-down={down || undefined}
+      ref={downRef}
       className="group/bar pointer-events-none sticky top-0 z-30 h-[calc(123px+env(safe-area-inset-top))] md:hidden"
     >
       <div

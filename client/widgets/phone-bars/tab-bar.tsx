@@ -7,6 +7,7 @@ import {
   ShoppingCart01Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
+import type { CSSProperties } from "react";
 
 import { Link, usePathname } from "~/i18n/navigation";
 import { useScrolledDown } from "~/hooks/use-scrolled-down";
@@ -99,18 +100,24 @@ const TABS = [
  * bottom while drawing the page on under its toolbar, which made a line. */
 export function TabBar() {
   const t = useT("shell");
-  const down = useScrolledDown(54, true);
+  const downRef = useScrolledDown(54, true);
   const pathname = usePathname();
   const inactive = useTabsInactive();
   const count = badgeCount(useCart().cart);
   return (
     <nav
       data-tab-bar
-      data-down={down || undefined}
+      ref={downRef}
       aria-label={t("tabs")}
-      className="bg-background/88 group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 rounded-3xl border border-black/6 px-1 shadow-[0_1px_2px_rgb(15_16_18/.04),0_4px_12px_-4px_rgb(15_16_18/.14)] backdrop-blur-[20px] backdrop-saturate-[1.8] transition-[left,right,height,padding] duration-350 ease-[cubic-bezier(0.4,0,0.2,1)] data-down:inset-x-14 data-down:h-13.5 data-down:px-1.25 motion-reduce:transition-none md:hidden"
+      className="tab-bar group/tabs fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 grid h-17 grid-cols-5 border border-transparent px-1 md:hidden"
     >
-      {TABS.map(({ key, href, icon, on }) => {
+      <span className="tab-bar-glass" aria-hidden>
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+      {TABS.map(({ key, href, icon, on }, index) => {
         const active =
           !inactive &&
           (href === "/"
@@ -134,21 +141,24 @@ export function TabBar() {
             aria-label={
               key === "cart" && count > 0 ? t("cartWith", { count }) : undefined
             }
-            className="focus-visible:ring-ring relative flex min-w-0 flex-col items-center justify-center rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
+            style={{ "--tab": index } as CSSProperties}
+            className="tab-bar-tab focus-visible:ring-ring relative flex min-w-0 flex-col items-center justify-center rounded-[20px] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset"
           >
             <Ripple />
             <span
               className={cn(
-                "relative grid h-8 w-14 place-items-center [transition:color_.3s,width_.35s_cubic-bezier(.4,0,.2,1)] *:[grid-area:1/1] group-data-down/tabs:w-[calc(100%-10px)] motion-reduce:transition-none motion-reduce:**:transition-none",
+                "tab-bar-icon relative grid h-8 w-14 place-items-center *:[grid-area:1/1] motion-reduce:**:transition-none",
                 active ? "text-brand" : "text-muted-foreground",
               )}
             >
               <span
                 className={cn(
-                  "bg-brand-soft size-full rounded-full transition-[scale,opacity] duration-350 ease-[cubic-bezier(.2,.8,.2,1)]",
+                  "tab-bar-pill size-full",
                   !active && "scale-x-50 opacity-0",
                 )}
-              />
+              >
+                <span />
+              </span>
               <Icon
                 icon={icon}
                 size={22}
@@ -165,11 +175,13 @@ export function TabBar() {
                   !active && "opacity-0",
                 )}
               />
-              {key === "cart" && <CartBadge className="end-2 top-0" />}
+              {key === "cart" && (
+                <CartBadge className="tab-bar-badge end-2 top-0" />
+              )}
             </span>
             <span
               className={cn(
-                "mt-1 max-h-[11px] max-w-full truncate text-[11px] leading-none font-medium [transition:color_.3s,max-height_.3s_cubic-bezier(.4,0,.2,1),margin_.3s_cubic-bezier(.4,0,.2,1),opacity_.2s] group-data-down/tabs:mt-0 group-data-down/tabs:max-h-0 group-data-down/tabs:opacity-0 motion-reduce:transition-none",
+                "tab-bar-label mt-1 max-w-full truncate text-[11px] leading-none font-medium",
                 active ? "text-link" : "text-faint",
               )}
             >

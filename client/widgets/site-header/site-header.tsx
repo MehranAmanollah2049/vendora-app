@@ -29,11 +29,11 @@ const Divider = () => (
  * keeping the row out; only keyboard focus does. */
 export function SiteHeader() {
   const t = useT("shell");
-  const down = useScrolledDown(109);
+  const downRef = useScrolledDown(109);
   return (
     <header
       data-site-header
-      data-down={down || undefined}
+      ref={downRef}
       className="group/header pointer-events-none sticky top-0 z-30 h-[109px] max-md:hidden"
     >
       <div className="bg-background pointer-events-auto relative z-10">
