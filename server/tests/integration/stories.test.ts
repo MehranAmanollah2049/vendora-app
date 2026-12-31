@@ -111,7 +111,8 @@ beforeEach(async () => {
 describe("the row", () => {
   it("lists every active store with live stories, with their products", async () => {
     const res = await get("/stories").expect(200);
-    expect(res.headers["cache-control"]).toContain("public");
+    // Never cached: a new batch shows at once.
+    expect(res.headers["cache-control"]).toBe("no-store");
     const rings = (res.body as { data: PublicStoryRing[] }).data;
     expect(rings.length).toBe(data.stores.length);
     for (const ring of rings) {
@@ -1009,8 +1010,19 @@ describe("the story generator", () => {
       (first.body as { data: { status: { nextAt: string } } }).data.status
         .nextAt,
     ).toBe(planned);
-    // The one it just wrote isn't due, but a run writes another.
+    // The one it just wrote isn't due, but a run writes another, after
+    // every story already live in each store, so rings open on it.
+    const before = await Story.find({ auto: true }).lean();
     expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
+    const added = await Story.find({
+      auto: true,
+      _id: trusted({ $nin: before.map((s) => s._id) }),
+    }).lean();
+    for (const s of added) {
+      for (const old of before.filter((o) => o.storeId.equals(s.storeId))) {
+        expect(s.createdAt.getTime()).toBeGreaterThan(old.createdAt.getTime());
+      }
+    }
     expect(await nextAt()).toBe(planned);
     expect(await generateStories(Date.now() + 12 * 3_600_000)).toBe(0);
     expect(await generateStories(Date.now() + 36 * 3_600_000)).toBeGreaterThan(
