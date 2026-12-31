@@ -17,6 +17,7 @@ import { badgeCount, useCart } from "~/modules/cart/queries";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 import { Ripple } from "~/ui/ripple";
 
+import { stepsBack } from "./back-button";
 import { useTabsInactive } from "./no-active-tab";
 
 type Shape = IconSvgElement[number];
@@ -120,6 +121,16 @@ export function TabBar() {
             key={key}
             href={href}
             aria-current={active ? "page" : undefined}
+            onClick={(event) => {
+              if (active || event.metaKey || event.ctrlKey || event.shiftKey)
+                return;
+              // A tab already behind in history is gone back to, as native
+              // tab bars do: it slides back and keeps its scroll.
+              const steps = stepsBack((path) => path === href);
+              if (!steps) return;
+              event.preventDefault();
+              window.history.go(-steps);
+            }}
             aria-label={
               key === "cart" && count > 0 ? t("cartWith", { count }) : undefined
             }

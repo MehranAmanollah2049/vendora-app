@@ -22,7 +22,7 @@ const isAuthPage = (path: string) => AUTH_PAGES.includes(path.split("?")[0]!);
  * lead here again.
  * shortcut: without the Navigation API (Safari before 26.2, Firefox before 147)
  * it goes to `href`; keep our own list if that bothers people. */
-function stepsBack(to: (path: string) => boolean): number {
+export function stepsBack(to: (path: string) => boolean): number {
   const { navigation } = window as Partial<Pick<Window, "navigation">>;
   const entries = navigation?.entries() ?? [];
   const at = navigation?.currentEntry?.index ?? 0;
