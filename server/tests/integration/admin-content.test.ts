@@ -108,6 +108,7 @@ describe("admin settings", () => {
         shippingFee: 500,
         freeShippingOver: 100_000,
         paymentTimeoutMin: 15,
+        storyEveryHours: 36,
       },
     });
     const res = await send(admin, "patch", "/admin/settings", {

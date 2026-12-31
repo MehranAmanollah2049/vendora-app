@@ -152,6 +152,7 @@ import {
   summaryController,
   sweepController,
   storyGeneratorController,
+  runStoriesController,
   storeController,
   storesController,
   updateStoreController,
@@ -669,6 +670,11 @@ adminRoutes.patch(
 );
 adminRoutes.get("/admin/vendora/store", ...vendora, storeSettingsController);
 adminRoutes.get("/admin/stories/generator", ...admin, storyGeneratorController);
+adminRoutes.post(
+  "/admin/stories/generator/run",
+  ...admin,
+  runStoriesController,
+);
 adminRoutes.patch(
   "/admin/vendora/store",
   ...vendora,

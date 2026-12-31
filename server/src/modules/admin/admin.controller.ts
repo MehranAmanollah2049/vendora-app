@@ -7,7 +7,10 @@ import {
   sweepOverdue,
 } from "../autoprocess/autoprocess.service.js";
 import { createProduct } from "../seller/new-product.service.js";
-import { generatorStatus } from "../stories/auto-stories.service.js";
+import {
+  generateStories,
+  generatorStatus,
+} from "../stories/auto-stories.service.js";
 import { sweepStories } from "../stories/story.service.js";
 import {
   readSettings,
@@ -488,6 +491,7 @@ const settingsOf = ({
   shippingFee,
   freeShippingOver,
   paymentTimeoutMin,
+  storyEveryHours,
 }: Settings): Settings => ({
   autoProcess: {
     enabled: autoProcess.enabled,
@@ -497,6 +501,7 @@ const settingsOf = ({
   shippingFee,
   freeShippingOver,
   paymentTimeoutMin,
+  storyEveryHours,
 });
 export const settingsController: RequestHandler = async (_req, res) => {
   res.json({ data: settingsOf(await readSettings()) });
@@ -514,6 +519,10 @@ export const sweepController: RequestHandler = async (_req, res) => {
 };
 export const storyGeneratorController: RequestHandler = async (_req, res) => {
   res.json({ data: await generatorStatus() });
+};
+export const runStoriesController: RequestHandler = async (_req, res) => {
+  const made = await generateStories(Date.now(), true);
+  res.json({ data: { made } });
 };
 export const demoResetController = done(() => resetDemo());
 

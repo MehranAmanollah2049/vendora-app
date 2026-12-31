@@ -10,6 +10,8 @@ export type Settings = {
   freeShippingOver: number | null;
   /** An unpaid order holds its stock this long. */
   paymentTimeoutMin: number;
+  /** Hours between the story generator's batches (§4.26), 12-hour steps. */
+  storyEveryHours: number;
 };
 
 const DEFAULTS: Settings = {
@@ -18,6 +20,7 @@ const DEFAULTS: Settings = {
   shippingFee: 500,
   freeShippingOver: null,
   paymentTimeoutMin: 15,
+  storyEveryHours: 36,
 };
 
 // shortcut: the raw collection, until settings have a model (the admin phase).

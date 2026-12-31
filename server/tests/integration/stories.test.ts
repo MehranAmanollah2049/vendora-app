@@ -170,6 +170,30 @@ describe("views, clicks and likes", () => {
     expect(own.data.seen).toContain(id);
   });
 
+  it("leaves a story the generator drew a view for unseen", async () => {
+    const id = String(techhubStory._id);
+    const me = await User.findOne({ email: "buyer@example.com" }).lean();
+    await StoryView.create({
+      storyId: techhubStory._id,
+      userId: me!._id,
+      at: new Date(),
+      drawn: true,
+    });
+    const seen = async () =>
+      (
+        (await get("/me/stories", buyer).expect(200)).body as {
+          data: { seen: string[] };
+        }
+      ).data.seen;
+    expect(await seen()).not.toContain(id);
+    // Watching it for real marks it seen, counted once already.
+    await send("post", `/stories/${id}/view`, buyer).expect(204);
+    expect(await seen()).toContain(id);
+    expect((await Story.findById(id).lean())!.viewCount).toBe(
+      techhubStory.viewCount,
+    );
+  });
+
   it("counts Shop presses from anyone", async () => {
     const id = String(techhubStory._id);
     await send("post", `/stories/${id}/click`, null).expect(204);
@@ -798,7 +822,7 @@ describe("story files", () => {
 });
 
 describe("the story generator", () => {
-  it("posts a new batch every 36 hours and deletes the one before", async () => {
+  it("posts a new batch every 36 hours, each story ending after 24", async () => {
     const now = Date.now();
     const first = await Story.find({ auto: true }).sort({ _id: 1 }).lean();
     // The same batch on the same data is the same stories, ids too: pages
@@ -812,28 +836,17 @@ describe("the story generator", () => {
     expect(again.map((s) => String(s.productIds[0]))).toEqual(
       first.map((s) => String(s.productIds[0])),
     );
-    // A highlight keeps one of the old batch, out of the row.
-    const kept = first[0]!;
-    await Highlight.create({
-      storeId: kept.storeId,
-      title: "Kept",
-      storyIds: [kept._id],
-    });
-
     // A fresh database has no batch yet: one at once (as on a reset).
     const made = await generateStories(now);
     expect(made).toBeGreaterThan(0);
+    // The batch before stays: its stories end by themselves.
     const batch = await Story.find({
       auto: true,
-      expiresAt: trusted({ $gt: new Date(now) }),
+      _id: trusted({ $nin: first.map((s) => s._id) }),
     }).lean();
     expect(batch.length).toBe(made);
-    expect(batch.map((s) => String(s._id))).not.toContain(String(kept._id));
-    for (const s of first.slice(1)) {
-      expect(await Story.exists({ _id: s._id })).toBeNull();
-    }
-    expect((await Story.findById(kept._id).lean())!.expiresAt!.getTime()).toBe(
-      now,
+    expect(await Story.countDocuments({ auto: true })).toBe(
+      made + first.length,
     );
     const perStore = new Map<string, number>();
     for (const s of batch) {
@@ -841,7 +854,7 @@ describe("the story generator", () => {
         String(s.storeId),
         (perStore.get(String(s.storeId)) ?? 0) + 1,
       );
-      expect(s.expiresAt!.getTime()).toBe(now + 48 * 3_600_000);
+      expect(s.expiresAt!.getTime()).toBe(s.createdAt.getTime() + 86_400_000);
       expect(now - s.createdAt.getTime()).toBeLessThan(10_800_000);
       expect(s.productIds.length).toBe(1);
       expect(s.style).toBeTruthy();
@@ -898,7 +911,8 @@ describe("the story generator", () => {
     // The admin sees the batch and the tick that writes the next one.
     const status = await generatorStatus(now);
     expect(status.lastAt).toBe(new Date(now).toISOString());
-    expect(status.live).toBe(batch.length);
+    expect(status.live).toBe(batch.length + first.length);
+    expect(status.everyHours).toBe(36);
     const tick = Date.parse(status.nextAt);
     expect(tick % (12 * 3_600_000)).toBe(0);
     expect(tick).toBeGreaterThanOrEqual(now + 35 * 3_600_000);
@@ -910,8 +924,14 @@ describe("the story generator", () => {
     expect(await generateStories(now + 12 * 3_600_000)).toBe(0);
     expect(await generateStories(now + 24 * 3_600_000)).toBe(0);
     expect(await generateStories(now + 35.5 * 3_600_000)).toBeGreaterThan(0);
-    for (const s of batch)
-      expect(await Story.exists({ _id: s._id })).toBeNull();
+    // An admin may space them out: 48 hours on, not due 12 hours later.
+    await send("patch", "/admin/settings", admin, {
+      storyEveryHours: 48,
+    }).expect(200);
+    await send("patch", "/admin/settings", admin, {
+      storyEveryHours: 30,
+    }).expect(422);
+    expect(await generateStories(now + 47.5 * 3_600_000)).toBe(0);
 
     const made2 = await Story.find({
       auto: true,
@@ -945,10 +965,44 @@ describe("the story generator", () => {
     expect(s.isDemo).toBeUndefined();
   });
 
+  it("seeds talk only from who watched", () => {
+    const watched = (storyId: Types.ObjectId, userId: Types.ObjectId) =>
+      data.storyViews.some(
+        (v) => v.storyId.equals(storyId) && v.userId.equals(userId),
+      );
+    const owners = data.stores.map((x) => String(x.ownerId));
+    for (const c of data.storyComments) {
+      if (owners.includes(String(c.userId))) continue;
+      expect(watched(c.storyId, c.userId)).toBe(true);
+    }
+    for (const l of data.storyCommentLikes) {
+      const id = new Types.ObjectId(l.voter.replace("user:", ""));
+      expect(watched(l.storyId, id)).toBe(true);
+    }
+  });
+
   it("only picks a style the product can carry", () => {
     const plain = { onSale: false, few: false, rated: false, fresh: false };
     expect(styleFor(plain, 0.99)).toBe("spotlight");
     expect(styleFor({ ...plain, onSale: true }, 0.99)).toBe("deal");
     expect(styleFor({ ...plain, few: true }, 0.99)).toBe("few");
+  });
+
+  it("lets an admin write a batch now, even when none is due", async () => {
+    const run = (jar: Jar) => send("post", "/admin/stories/generator/run", jar);
+    await run(buyer).expect(403);
+    const made = (r: request.Response) =>
+      (r.body as { data: { made: number } }).data.made;
+    expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
+    // The one it just wrote isn't due, but a run writes another.
+    expect(made(await run(admin).expect(200))).toBeGreaterThan(0);
+    const status = (await get("/admin/stories/generator", admin).expect(200))
+      .body as { data: { live: number } };
+    expect(status.data.live).toBe(
+      await Story.countDocuments({
+        auto: true,
+        expiresAt: trusted({ $gt: new Date() }),
+      }),
+    );
   });
 });

@@ -38,6 +38,7 @@ const VERBS = new Set([
   "reset",
   "status",
   "cancel",
+  "run",
 ]);
 const METHOD_VERB: Record<string, string> = {
   POST: "create",

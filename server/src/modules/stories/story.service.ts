@@ -162,7 +162,7 @@ export async function storeStories(
 export async function myStories(userId: Types.ObjectId): Promise<MyStories> {
   const [views, likes] = await Promise.all([
     // Only the ids, straight from the { userId, at|createdAt } indexes.
-    StoryView.find({ userId })
+    StoryView.find({ userId, drawn: trusted({ $ne: true }) })
       .sort({ at: -1 })
       .limit(500)
       .select({ storyId: 1, _id: 0 })
@@ -241,7 +241,7 @@ export async function recordView(
   const view = { storyId: story._id, userId: user._id };
   const { upsertedCount } = await StoryView.updateOne(
     view,
-    { $setOnInsert: { ...view, at: new Date() } },
+    { $setOnInsert: { ...view, at: new Date() }, $unset: { drawn: "" } },
     { upsert: true },
   );
   if (upsertedCount && !own) {

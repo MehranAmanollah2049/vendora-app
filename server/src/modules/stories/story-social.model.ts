@@ -8,6 +8,10 @@ export type StoryViewFields = {
   storyId: Types.ObjectId;
   userId: Types.ObjectId;
   at: Date;
+  /** Drawn by the story generator, not watched: it fills the counts and the
+   * viewers list but leaves the story unseen for that account, so a demo
+   * buyer still gets a red ring for a new batch. A real view clears it. */
+  drawn?: true;
 };
 
 const storyViewSchema = new Schema<StoryViewFields>(
@@ -15,6 +19,7 @@ const storyViewSchema = new Schema<StoryViewFields>(
     storyId: { type: Schema.Types.ObjectId, required: true },
     userId: { type: Schema.Types.ObjectId, required: true },
     at: { type: Date, required: true },
+    drawn: { type: Boolean },
   },
   { versionKey: false },
 );
