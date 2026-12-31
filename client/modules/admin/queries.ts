@@ -907,6 +907,11 @@ export function useStoryGenerator() {
     queryFn: ({ signal }) =>
       api.get<StoryGenerator>("/admin/stories/generator", { signal }),
     enabled: useIsAdmin(),
+    // Once the countdown is over, ask each minute until the batch is up.
+    refetchInterval: (query) =>
+      query.state.data && Date.parse(query.state.data.nextAt) <= Date.now()
+        ? 60_000
+        : false,
     meta: PERSONAL,
   });
   return useHydrationSafe(query);

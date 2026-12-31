@@ -11,6 +11,7 @@ import { EmptyState } from "~/components/empty-state";
 import { SwitchTrack } from "~/components/filter-controls";
 import { LoadingNumber } from "~/components/loading-number";
 import { LoadingText } from "~/components/loading-text";
+import { RollingText } from "~/components/rolling-text";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -22,7 +23,7 @@ import { Swap } from "~/components/swap";
 import { useHydrated } from "~/hooks/use-hydrated";
 import { useNow } from "~/hooks/use-now";
 import { useRouter } from "~/i18n/navigation";
-import type { Locale } from "~/i18n/routing";
+import { dirOf, type Locale } from "~/i18n/routing";
 import { useT } from "~/i18n/use-t";
 import { api } from "~/lib/api-client";
 import { formatDayTime } from "~/lib/dates";
@@ -557,16 +558,17 @@ function StoryGeneratorPanel({
       <div className="divide-border -my-1.5 grid divide-y md:my-0 md:grid-cols-3 md:gap-4 md:divide-y-0">
         {fact(
           t("next"),
-          <>
+          <span className="flex min-w-0 flex-col items-end gap-0.5 md:flex-row md:items-center md:gap-2">
             <b className="font-semibold">
               <NextBatchIn at={data?.nextAt} />
             </b>
-            {data && (
-              <span className="text-muted-foreground ms-1 truncate font-normal">
-                {formatDayTime(data.nextAt, locale)}
-              </span>
-            )}
-          </>,
+            <span className="text-muted-foreground truncate text-xs font-normal md:text-sm">
+              <LoadingText
+                text={data && formatDayTime(data.nextAt, locale)}
+                className="w-20"
+              />
+            </span>
+          </span>,
         )}
         {fact(
           t("last"),
@@ -591,24 +593,29 @@ function StoryGeneratorPanel({
   );
 }
 
-/** "14h 20m" until the next batch, every minute; its own component so the
- * clock re-renders only it. */
+/** "11h:32m:05s" until the next batch, its digits rolling as they change;
+ * its own component so the clock re-renders only it. */
 function NextBatchIn({ at }: { at: string | undefined }) {
   const t = useT("admin.settings.stories");
+  const locale = useLocale() as Locale;
   const now = useNow();
   if (!at || now === null)
-    return <LoadingText text={undefined} className="w-20" />;
-  const minutes = Math.ceil((Date.parse(at) / 1000 - now) / 60);
+    return <LoadingText text={undefined} className="w-24" />;
+  const left = Math.ceil(Date.parse(at) / 1000) - now;
+  if (left <= 0) return <span>{t("due")}</span>;
+  // Unit letters only left to right: in RTL text they flip around the
+  // digits, so those languages get a plain clock, as the deals clock.
+  const units = dirOf(locale) === "ltr";
+  const part = (n: number, unit: "h" | "m" | "s", digits = 2) =>
+    formatNumber(n, locale, { minimumIntegerDigits: digits }) +
+    (units ? t(`unit.${unit}`) : "");
   return (
-    <LoadingText
-      text={
-        minutes <= 0
-          ? t("due")
-          : t("left", {
-              hours: Math.floor(minutes / 60),
-              minutes: minutes % 60,
-            })
-      }
+    <RollingText
+      text={[
+        part(Math.floor(left / 3600), "h", 1),
+        part(Math.floor(left / 60) % 60, "m"),
+        part(left % 60, "s"),
+      ].join(":")}
     />
   );
 }
