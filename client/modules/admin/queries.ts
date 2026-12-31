@@ -912,6 +912,10 @@ export function useStoryGenerator() {
   return useHydrationSafe(query);
 }
 
+/** The story generator writes a batch now; how many stories. */
+export const runStories = () =>
+  api.post<{ made: number }>("/admin/stories/generator/run");
+
 export const resetDemo = () =>
   api.post<void>("/admin/demo/reset", { confirm: "RESET" });
 

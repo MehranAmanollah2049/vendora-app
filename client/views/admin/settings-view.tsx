@@ -30,13 +30,16 @@ import { moneyText, parseMoney } from "~/lib/money";
 import { toAsciiDigits } from "~/lib/numbers";
 import { cn } from "~/lib/utils";
 import {
+  adminKeys,
   resetDemo,
+  runStories,
   useAdminSettings,
   useSaveSettings,
   useStoryGenerator,
   useVendoraStore,
 } from "~/modules/admin/queries";
 import type { AdminSettings } from "~/modules/admin/types";
+import { storyKeys } from "~/modules/stories/keys";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { Button } from "~/ui/button";
 import { Icon } from "~/ui/icon";
@@ -49,7 +52,7 @@ import { Field, MoneyInput } from "~/views/seller/sell-product-view";
 import { Chips, Panel, RETURNS } from "~/views/seller/store-view";
 
 import { PANEL } from "./dashboard-view";
-import { useUndo } from "./product-parts";
+import { useConfirm, useUndo } from "./product-parts";
 
 const PHRASE = "RESET";
 
@@ -60,6 +63,7 @@ type Form = {
   fee: string;
   free: string;
   timeout: string;
+  storyEvery: number;
   returnDays: number;
 };
 
@@ -71,6 +75,7 @@ const formOf = (s: AdminSettings, returnDays: number): Form => ({
   fee: moneyText(s.shippingFee),
   free: moneyText(s.freeShippingOver),
   timeout: String(s.paymentTimeoutMin),
+  storyEvery: s.storyEveryHours,
   returnDays,
 });
 
@@ -122,6 +127,8 @@ function patchOf(saved: AdminSettings, f: Form) {
     patch.freeShippingOver = v.freeShippingOver;
   if (v.paymentTimeoutMin !== saved.paymentTimeoutMin)
     patch.paymentTimeoutMin = v.paymentTimeoutMin!;
+  if (f.storyEvery !== saved.storyEveryHours)
+    patch.storyEveryHours = f.storyEvery;
   return patch;
 }
 
@@ -137,6 +144,7 @@ export function AdminSettingsView() {
   const hydrated = useHydrated();
   const errorText = useErrorText();
   const undoOf = useUndo();
+  const everyName = useEveryName();
   const settings = useAdminSettings();
   const vendora = useVendoraStore();
   // Asked for with the page, so its panel opens with the rest.
@@ -163,6 +171,11 @@ export function AdminSettingsView() {
     const before = saved;
     const beforeDays = returnDays;
     const autoChanged = patch.autoProcess?.enabled !== undefined;
+    // Only the story gap: its own words, not "new orders use them".
+    const storiesOnly =
+      !returnsChanged &&
+      Object.keys(patch).length === 1 &&
+      patch.storyEveryHours !== undefined;
     save.mutate(
       {
         ...(Object.keys(patch).length > 0 && { settings: patch }),
@@ -173,7 +186,11 @@ export function AdminSettingsView() {
           setDraft(null);
           setTried(false);
           toast.success(
-            autoChanged ? t(form.auto ? "autoOn" : "autoOff") : t("saved"),
+            autoChanged
+              ? t(form.auto ? "autoOn" : "autoOff")
+              : storiesOnly
+                ? t("stories.saved", { every: everyName(form.storyEvery) })
+                : t("saved"),
             undoOf(() =>
               Promise.all([
                 api.patch<unknown>("/admin/settings", {
@@ -182,6 +199,7 @@ export function AdminSettingsView() {
                   shippingFee: before.shippingFee,
                   freeShippingOver: before.freeShippingOver,
                   paymentTimeoutMin: before.paymentTimeoutMin,
+                  storyEveryHours: before.storyEveryHours,
                 }),
                 returnsChanged &&
                   api.patch<unknown>("/admin/vendora/store", {
@@ -430,22 +448,48 @@ function Fields({
         />
       </Panel>
 
-      <StoryGeneratorPanel />
+      <StoryGeneratorPanel
+        every={form.storyEvery}
+        onEvery={(storyEvery) => edit({ storyEvery })}
+      />
 
       <DemoReset />
     </>
   );
 }
 
-// The server's batch (auto-stories.service.ts): every 36 hours, 1–3 a store.
-const BATCH = { hours: 36, min: 1, max: 3 };
+// The server's batch (auto-stories.service.ts): 1–3 stories a store, each
+// ending 24 hours after it was posted.
+const BATCH = { min: 1, max: 3, hours: 24 };
+/** Hours between batches: the 12-hourly tick writes them, so 12-hour steps. */
+const EVERY = [12, 24, 36, 48, 72] as const;
 
-/** The story generator, read only: when the next batch comes, the last one,
- * and how many of its stories are live. */
-function StoryGeneratorPanel() {
+/** "12 hours", "1.5 days": a gap between story batches. */
+function useEveryName() {
+  const t = useT("admin.settings.stories");
+  return (hours: number) =>
+    hours < 24
+      ? t("everyHours", { count: hours })
+      : t("everyDays", { count: hours / 24 });
+}
+
+/** The story generator: how often it posts (saved with the rest), when the
+ * next batch comes, the last one, how many stories are live, and Run now. */
+function StoryGeneratorPanel({
+  every,
+  onEvery,
+}: {
+  every: number;
+  onEvery: (hours: number) => void;
+}) {
   const t = useT("admin.settings.stories");
   const locale = useLocale() as Locale;
+  const queryClient = useQueryClient();
   const { data } = useStoryGenerator();
+  const [confirmDialog, confirm] = useConfirm();
+  const everyName = useEveryName();
+  // What the server uses, not an unsaved pick.
+  const saved = data?.everyHours ?? every;
   const item = (label: string, value: ReactNode, sub?: ReactNode) => (
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-muted-foreground text-[13px]">{label}</dt>
@@ -455,6 +499,13 @@ function StoryGeneratorPanel() {
   );
   return (
     <Panel title={t("title")} line={t("line", BATCH)}>
+      <Chips
+        label={t("every")}
+        options={EVERY}
+        value={every as (typeof EVERY)[number]}
+        onChange={onEvery}
+        name={everyName}
+      />
       <dl className="grid gap-5 md:grid-cols-3">
         {item(
           t("next"),
@@ -478,6 +529,37 @@ function StoryGeneratorPanel() {
         )}
         {item(t("live"), <LoadingNumber value={data?.live} />)}
       </dl>
+      <div className="flex flex-col items-start gap-1.5">
+        <Button
+          variant="secondary"
+          onClick={() =>
+            confirm({
+              title: t("runTitle"),
+              text: t("runText", {
+                every: everyName(saved),
+                hours: BATCH.hours,
+              }),
+              ok: t("runOk"),
+              run: runStories,
+              done: t("ran", { every: everyName(saved) }),
+              then: () => {
+                void queryClient.invalidateQueries({
+                  queryKey: adminKeys.storyGenerator,
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: storyKeys.all,
+                });
+              },
+            })
+          }
+        >
+          {t("run")}
+        </Button>
+        <small className="text-muted-foreground text-[13px]">
+          {t("runHint")}
+        </small>
+      </div>
+      {confirmDialog}
     </Panel>
   );
 }

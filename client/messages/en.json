@@ -3796,13 +3796,23 @@
       },
       "stories": {
         "title": "Story generator",
-        "line": "Every {hours} hours it posts {min}–{max} stories for each store and removes the batch before.",
+        "line": "It posts {min}–{max} stories for each store; each ends {hours} hours after it's posted.",
         "next": "Next batch in",
         "due": "Any moment now",
         "left": "{hours}h {minutes}m",
         "last": "Last batch",
         "never": "Not yet",
-        "live": "Live stories"
+        "live": "Live stories",
+        "every": "Post a batch every",
+        "everyHours": "{count, plural, one {# hour} other {# hours}}",
+        "everyDays": "{count, plural, one {# day} other {# days}}",
+        "run": "Run now",
+        "runHint": "Posts a batch now; the next one comes after the gap above.",
+        "runTitle": "Post a batch now?",
+        "runText": "Every store gets new stories now. The ones already up stay until their {hours} hours end. The next batch comes {every} after this one.",
+        "runOk": "Post now",
+        "ran": "New stories are up. The next batch comes in {every}.",
+        "saved": "Stories now come every {every}."
       },
       "reset": {
         "title": "Reset demo data",
@@ -3873,6 +3883,7 @@
         "shippingFee": "Shipping fee",
         "freeShippingOver": "Free shipping over",
         "paymentTimeoutMin": "Unpaid orders expire after",
+        "storyEveryHours": "Story batch every (hours)",
         "autoProcess_enabled": "Auto-process",
         "autoProcess_intervalSec": "Auto-process interval",
         "returnDays": "Returns",
@@ -3960,7 +3971,8 @@
         "banners_update": "Banner edited",
         "banners_delete": "Banner deleted",
         "settings_update": "Settings changed",
-        "demo_reset": "Demo data reset"
+        "demo_reset": "Demo data reset",
+        "stories_generator_run": "Stories generated"
       }
     }
   },

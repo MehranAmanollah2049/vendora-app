@@ -583,6 +583,8 @@ export type StoryGenerator = {
   lastAt: string | null;
   nextAt: string;
   live: number;
+  /** The saved gap between batches. */
+  everyHours: number;
 };
 
 export type AdminSettings = {
@@ -591,6 +593,8 @@ export type AdminSettings = {
   shippingFee: number;
   freeShippingOver: number | null;
   paymentTimeoutMin: number;
+  /** Hours between the story generator's batches, 12-hour steps. */
+  storyEveryHours: number;
 };
 
 export const AUDIT_ACTORS = ["all", "people", "auto"] as const;
