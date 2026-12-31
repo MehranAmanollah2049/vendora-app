@@ -343,7 +343,13 @@ function Preview({ item }: { item: Item }) {
         ))}
       <span className="sv-scrim" data-at="bottom" style={{ height: 140 }} />
       {item.caption && (
-        <p className="absolute inset-x-3 bottom-14 m-0 text-start text-xs leading-snug [overflow-wrap:anywhere] [text-shadow:0_1px_3px_rgb(0_0_0/0.4)]">
+        // No Shop under it: low, as in the viewer (.sv-caption[data-low]).
+        <p
+          className={cn(
+            "absolute inset-x-3 m-0 text-start text-xs leading-snug [overflow-wrap:anywhere] [text-shadow:0_1px_3px_rgb(0_0_0/0.4)]",
+            first ? "bottom-14" : "bottom-5",
+          )}
+        >
           {item.caption}
         </p>
       )}
