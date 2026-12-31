@@ -39,7 +39,7 @@ import {
   useStoryGenerator,
   useVendoraStore,
 } from "~/modules/admin/queries";
-import type { AdminSettings } from "~/modules/admin/types";
+import type { AdminSettings, StoryGenerator } from "~/modules/admin/types";
 import { storyKeys } from "~/modules/stories/keys";
 import { useErrorText } from "~/modules/auth/use-error-text";
 import { Button } from "~/ui/button";
@@ -496,10 +496,9 @@ function StoryGeneratorPanel({
   const everyName = useEveryName();
   // What the server uses, not an unsaved pick.
   const saved = data?.everyHours ?? every;
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: adminKeys.storyGenerator });
-    void queryClient.invalidateQueries({ queryKey: storyKeys.all });
-  };
+  // The server answers with the new status: shown at once, no refetch.
+  const show = (status: StoryGenerator) =>
+    queryClient.setQueryData(adminKeys.storyGenerator, status);
   // Run now is an extra batch, apart from the schedule; Reset timer moves
   // only the schedule. Neither can be taken back, so both ask first.
   const run = () =>
@@ -507,18 +506,21 @@ function StoryGeneratorPanel({
       title: t("runTitle"),
       text: t("runText", { hours: BATCH.hours }),
       ok: t("runOk"),
-      run: runStories,
+      run: () =>
+        runStories().then(({ status }) => {
+          show(status);
+          // The new stories, in every row.
+          void queryClient.invalidateQueries({ queryKey: storyKeys.all });
+        }),
       done: t("ran"),
-      then: refresh,
     });
   const reset = () =>
     confirm({
       title: t("resetTitle"),
       text: t("resetText", { every: everyName(saved) }),
       ok: t("resetOk"),
-      run: resetStoryTimer,
+      run: () => resetStoryTimer().then(show),
       done: t("resetDone", { every: everyName(saved) }),
-      then: refresh,
     });
   const actions = (className?: string) => (
     <div className={cn("flex gap-2", className)}>

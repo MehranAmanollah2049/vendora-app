@@ -914,11 +914,13 @@ export function useStoryGenerator() {
 
 /** The story generator writes a batch now; how many stories. */
 export const runStories = () =>
-  api.post<{ made: number }>("/admin/stories/generator/run");
+  api.post<{ made: number; status: StoryGenerator }>(
+    "/admin/stories/generator/run",
+  );
 
 /** The countdown starts again now; nothing is posted or removed. */
 export const resetStoryTimer = () =>
-  api.post<void>("/admin/stories/generator/reset");
+  api.post<StoryGenerator>("/admin/stories/generator/reset");
 
 export const resetDemo = () =>
   api.post<void>("/admin/demo/reset", { confirm: "RESET" });
