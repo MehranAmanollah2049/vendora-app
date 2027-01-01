@@ -50,6 +50,28 @@ function isOpening(): boolean {
   return now - since < OPENING_MS;
 }
 
+/** Numbers off screen as their page opens settle at once (2027-01-01): nobody
+ * sees them roll, and every rolling number costs work on every frame while
+ * the page is still settling. One observer for all; it answers once each. */
+const settlers = new WeakMap<Element, () => void>();
+let watcher: IntersectionObserver | undefined;
+function settleIfHidden(el: Element, settle: () => void): () => void {
+  if (typeof IntersectionObserver === "undefined") return () => {};
+  watcher ??= new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      watcher!.unobserve(target);
+      if (!isIntersecting) settlers.get(target)?.();
+      settlers.delete(target);
+    }
+  });
+  settlers.set(el, settle);
+  watcher.observe(el);
+  return () => {
+    watcher!.unobserve(el);
+    settlers.delete(el);
+  };
+}
+
 const DIGIT = /\p{Nd}/u;
 /** Group separators: hidden with the leading zeros they sit between. */
 const GROUP = /[,٬]/;
@@ -140,6 +162,15 @@ export function AnimatedNumber({
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
+    delete root.dataset.still;
+    // Looked up once, not on every frame.
+    const columns = [...root.querySelectorAll<HTMLElement>("[data-place]")].map(
+      (el) => ({
+        el,
+        place: Number(el.dataset.place),
+        strip: el.querySelector<HTMLElement>("[data-strip]"),
+      }),
+    );
     const goal = digits.map((c) => digitOf(c).value);
     const target = Number(goal.join("") || 0);
     const count = goal.length;
@@ -159,11 +190,9 @@ export function AnimatedNumber({
         blank[place] = zero;
         lead[place] = closed;
       }
-      for (const el of root.querySelectorAll<HTMLElement>("[data-place]")) {
-        const place = Number(el.dataset.place);
+      for (const { el, place, strip } of columns) {
         el.toggleAttribute("data-lead", !!lead[place]);
         el.toggleAttribute("data-blank", !!blank[place]);
-        const strip = el.querySelector<HTMLElement>("[data-strip]");
         if (strip) {
           const p = (((at.current.get(place) ?? 0) % 10) + 10) % 10;
           strip.style.transform = `translateY(${(-p / CELLS.length) * 100}%)`;
@@ -193,7 +222,18 @@ export function AnimatedNumber({
       ease: [0.16, 1, 0.3, 1],
       onUpdate: move,
     });
-    return () => controls.stop();
+    // Its columns snap open too (data-still), with no width transition.
+    const unwatch = fresh
+      ? settleIfHidden(root, () => {
+          controls.stop();
+          root.dataset.still = "";
+          move(1);
+        })
+      : undefined;
+    return () => {
+      controls.stop();
+      unwatch?.();
+    };
   }, [text, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -205,7 +245,7 @@ export function AnimatedNumber({
           const group = GROUP.test(c);
           // A column opens from no width as its first digit rolls in.
           const column =
-            "inline-grid grid-cols-[1fr] overflow-hidden transition-[grid-template-columns] duration-300 ease-out data-lead:grid-cols-[0fr]";
+            "inline-grid grid-cols-[1fr] overflow-hidden transition-[grid-template-columns] duration-300 ease-out data-lead:grid-cols-[0fr] [[data-still]_&]:transition-none";
           if (!DIGIT.test(c))
             return (
               <span
