@@ -248,7 +248,7 @@ export function useMyStories(): MyStories & { ready: boolean } {
 export function useMarkSeen() {
   const client = useQueryClient();
   return (id: string) => {
-    if (!isMember()) {
+    const asGuest = () => {
       if (idsOf(seenStore.read()).includes(id)) return;
       remember(seenStore, id);
       // Counted for the store too, once per browser (owner, 2027-01-01).
@@ -257,14 +257,18 @@ export function useMarkSeen() {
           headers: { "X-Device-Id": deviceId() },
         })
         .catch(storyGone);
-      return;
-    }
+    };
+    if (!isMember()) return asGuest();
     const key = storyKeys.mine();
     if (client.getQueryData<MyStories>(key)?.seen.includes(id)) return;
     client.setQueryData<MyStories>(key, (mine) =>
       mine ? { ...mine, seen: [id, ...mine.seen] } : mine,
     );
-    void api.post(`/stories/${id}/view`).catch(storyGone);
+    void api.post(`/stories/${id}/view`).catch((error: unknown) => {
+      // An old session cookie: the session is over, so it counts as a guest's.
+      if (error instanceof ApiError && error.status === 401) asGuest();
+      else storyGone(error);
+    });
   };
 }
 

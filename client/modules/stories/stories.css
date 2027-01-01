@@ -631,7 +631,8 @@
   padding: 56px 8cqw 132px;
   text-align: center;
 }
-/* Photos and videos of any shape show whole (owner, 2026-12-30). */
+/* Photos and videos show whole (owner, 2026-12-30), or fill the frame when
+   they nearly match it (data-fill, `fitMedia`; owner, 2027-01-01). */
 .sv-media {
   position: absolute;
   inset: 0;
@@ -639,6 +640,9 @@
   height: 100%;
   object-fit: contain;
   pointer-events: none;
+}
+.sv-media[data-fill] {
+  object-fit: cover;
 }
 .sv-photo {
   position: relative;

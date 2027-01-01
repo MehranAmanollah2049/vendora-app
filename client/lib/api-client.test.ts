@@ -407,6 +407,13 @@ describe("signed out", () => {
     await expect(api.post("/auth/logout")).rejects.toBeInstanceOf(ApiError);
     expect(session.onSignedOut).not.toHaveBeenCalled();
   });
+
+  it("doesn't when a story view finds an old session cookie", async () => {
+    setCookie("tok.sig");
+    responses.push(expired(), revoked());
+    await expect(api.post("/stories/s1/view")).rejects.toBeInstanceOf(ApiError);
+    expect(session.onSignedOut).not.toHaveBeenCalled();
+  });
 });
 
 describe("429", () => {
