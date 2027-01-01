@@ -481,6 +481,42 @@ describe("posting and deleting", () => {
     expect((await storage().keys()).has(key)).toBe(false);
   });
 
+  it("posts a video with its 480p copy, and deletes both files", async () => {
+    const [hd, sd] = [
+      `${crypto.randomUUID()}.mp4`,
+      `${crypto.randomUUID()}.mp4`,
+    ];
+    for (const key of [hd, sd]) {
+      await StoryUpload.create({ key, storeId: techhub._id });
+      await storage().put(key, Buffer.from("x"), "video/mp4");
+    }
+    const url = (key: string) => `/api/v1/uploads/${key}`;
+    const photo = await uploadPhoto(seller);
+    const post = (story: object) =>
+      send("post", "/seller/stories", seller, { stories: [story] });
+    const video = { kind: "video", durationMs: 4000 };
+    await post({ media: photo, mediaLow: url(sd), kind: "image" }).expect(422);
+    await post({ ...video, media: url(hd), mediaLow: photo }).expect(422);
+
+    const res = await post({
+      ...video,
+      media: url(hd),
+      mediaLow: url(sd),
+    }).expect(201);
+    const [story] = (res.body as { data: OwnStory[] }).data;
+    expect(story).toMatchObject({ media: url(hd), mediaLow: url(sd) });
+    // Either copy counts as shared.
+    await post({ ...video, media: url(sd) }).expect(409);
+
+    await send("delete", `/seller/stories/${story!.id}`, seller).expect(204);
+    await settleAfterResponse();
+    const keys = await storage().keys();
+    expect(keys.has(hd) || keys.has(sd)).toBe(false);
+    expect(
+      await StoryUpload.countDocuments({ key: trusted({ $in: [hd, sd] }) }),
+    ).toBe(0);
+  });
+
   it("lists who watched and who liked, for the store only", async () => {
     const id = String(techhubStory._id);
     await send("post", `/stories/${id}/view`, buyer).expect(204);

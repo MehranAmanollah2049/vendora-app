@@ -33,6 +33,7 @@ export const postStoriesBody = z.strictObject({
     .array(
       z.strictObject({
         media: z.string().max(200),
+        mediaLow: z.string().max(200).optional(),
         kind: z.enum(STORY_KINDS),
         durationMs: z.number().int().min(1).max(30_500).optional(),
         caption: z.string().max(200).optional(),
