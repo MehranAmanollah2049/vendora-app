@@ -22,6 +22,22 @@ import type { Story, StoryStyle } from "../types";
 
 /** A video still waiting after this long means the connection can't keep up. */
 const STALL_MS = 2500;
+/** Media this close to its frame's shape fills it, cropping a sliver, as
+ * phones' own stories do; any other shape shows whole (owner, 2027-01-01:
+ * a 9:16 video showed bars on a shorter screen). */
+const MAX_CROP = 0.2;
+
+/** Fills the frame (`data-fill`, stories.css) when at most `MAX_CROP` of the
+ * media would be cut off. Layout sizes, so a turning cube doesn't skew it.
+ * shortcut: decided as it loads, not on rotation; follow resizes if phones
+ * are turned mid-story. */
+export function fitMedia(el: HTMLElement, width: number, height: number) {
+  const frame = el.clientWidth / el.clientHeight;
+  const media = width / height;
+  const crop = 1 - Math.min(frame, media) / Math.max(frame, media);
+  el.toggleAttribute("data-fill", crop <= MAX_CROP);
+}
+
 const stalls = new WeakMap<HTMLVideoElement, ReturnType<typeof setTimeout>>();
 
 /** Each style's flat tone (dark, so the white controls read on it). */
@@ -78,6 +94,7 @@ export function StoryFace({
   const fromImage = (e: SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     const src = img.src;
+    fitMedia(img, img.naturalWidth, img.naturalHeight);
     // Shown once decoded and ready to paint, if it is still this photo.
     void img
       .decode()
@@ -100,6 +117,10 @@ export function StoryFace({
             // The viewer's own video ends its story; previews loop.
             loop={!videoRef}
             preload="auto"
+            onLoadedMetadata={(e) => {
+              const v = e.currentTarget;
+              fitMedia(v, v.videoWidth, v.videoHeight);
+            }}
             onLoadStart={fromVideo}
             onWaiting={fromVideo}
             onCanPlay={fromVideo}
@@ -109,7 +130,7 @@ export function StoryFace({
           />
         ) : (
           <>
-            {/* Any shape, shown whole, on black (owner, 2026-12-30). */}
+            {/* Near the frame's shape it fills it, else whole on black. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed, any size */}
             <img
               className="sv-media"
