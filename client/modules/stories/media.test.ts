@@ -38,15 +38,13 @@ it("plays 480p where the browser reports a slow or data-saving connection", asyn
 it("judges by the page's own downloads without it (Safari), and after a stall", async () => {
   connection(undefined as unknown as object);
   const entries = (kbPerMs: number) =>
-    vi
-      .spyOn(performance, "getEntriesByType")
-      .mockReturnValue([
-        {
-          encodedBodySize: 100_000,
-          responseStart: 0,
-          responseEnd: 100_000 / kbPerMs,
-        },
-      ] as unknown as PerformanceEntryList);
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      {
+        encodedBodySize: 100_000,
+        responseStart: 0,
+        responseEnd: 100_000 / kbPerMs,
+      },
+    ] as unknown as PerformanceEntryList);
   const { mediaOf, markStalled } = await load();
   entries(1_000); // 8 Mbit/s
   expect(mediaOf(story("a"))).toBe("/hd.mp4");
