@@ -16,8 +16,13 @@ import { formatMoney } from "~/lib/money";
 import { formatNumber } from "~/lib/numbers";
 import { Icon, type IconSvgElement } from "~/ui/icon";
 
+import { markStalled, mediaOf } from "../media";
 import "../stories.css";
 import type { Story, StoryStyle } from "../types";
+
+/** A video still waiting after this long means the connection can't keep up. */
+const STALL_MS = 2500;
+const stalls = new WeakMap<HTMLVideoElement, ReturnType<typeof setTimeout>>();
 
 /** Each style's flat tone (dark, so the white controls read on it). */
 const TONES: Record<StoryStyle, string[]> = {
@@ -58,7 +63,17 @@ export function StoryFace({
   // across stories, so an event from the last story's media can come late.
   const fromVideo = (e: SyntheticEvent<HTMLVideoElement>) => {
     const v = e.currentTarget;
-    onLoading?.(!v.error && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
+    const waiting =
+      !v.error && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;
+    onLoading?.(waiting);
+    clearTimeout(stalls.get(v));
+    if (!waiting) return;
+    const still = () =>
+      v.isConnected && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;
+    stalls.set(
+      v,
+      setTimeout(() => still() && markStalled(), STALL_MS),
+    );
   };
   const fromImage = (e: SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -79,7 +94,7 @@ export function StoryFace({
           <video
             ref={videoRef}
             className="sv-media"
-            src={story.media}
+            src={mediaOf(story)}
             muted={muted}
             playsInline
             // The viewer's own video ends its story; previews loop.

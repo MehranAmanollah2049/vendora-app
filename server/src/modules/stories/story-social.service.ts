@@ -18,6 +18,7 @@ import {
   StoryView,
 } from "./story-social.model.js";
 import type { PublicStoryComment, StoryViewer } from "./story.types.js";
+import { storyChanged } from "./story-live.js";
 
 const UNDO_MS = 10 * 60 * 1000;
 const PAGE = 20;
@@ -54,6 +55,7 @@ export async function setStoryLike(
       );
     }
   });
+  storyChanged(story._id);
   return { liked };
 }
 
@@ -181,6 +183,7 @@ export async function postComment(
     );
     return made!;
   });
+  storyChanged(story._id);
   return (await toPublicComments([comment], story.storeId))[0]!;
 }
 
@@ -223,6 +226,7 @@ export async function deleteComment(caller: Caller, id: string): Promise<void> {
       );
     }
   });
+  storyChanged(comment.storyId);
 }
 
 /** `PATCH /stories/comments/:id`: its author changes the text (no one else,
@@ -243,6 +247,7 @@ export async function editComment(
     { body: body.trim(), editedAt: new Date() },
     { new: true },
   ).lean();
+  storyChanged(story._id);
   return (await toPublicComments([updated!], story.storeId))[0]!;
 }
 
@@ -284,6 +289,7 @@ export async function likeComment(
       );
     }
   });
+  storyChanged(comment.storyId);
   const fresh = await StoryComment.findById(comment._id)
     .select("likeCount")
     .lean();
@@ -315,6 +321,7 @@ export async function restoreComment(
       );
     }
   });
+  storyChanged(comment.storyId);
 }
 
 /** `GET /seller/stories/:id/viewers?cursor`: who watched, newest first, and

@@ -38,10 +38,12 @@ import {
   type StoryCommentLikeFields,
   StoryLike,
   type StoryLikeFields,
+  StoryGuestView,
   StoryView,
   type StoryViewFields,
 } from "./story-social.model.js";
 import { liveFilter, scheduleExpiry, sweepStories } from "./story.service.js";
+import { storiesChanged } from "./story-live.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Posted over the last 3 hours, so the row's ages differ. */
@@ -294,6 +296,7 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
     // Rewriting a batch (the same ids) starts its stories' social over.
     const by = { storyId: trusted({ $in: docs.map((d) => d._id) }) };
     await StoryView.deleteMany(by);
+    await StoryGuestView.deleteMany(by);
     await StoryLike.deleteMany(by);
     await StoryComment.deleteMany(by);
     await StoryCommentLike.deleteMany(by);
@@ -303,6 +306,7 @@ export async function writeBatch(now: number, batch: number): Promise<number> {
     await StoryComment.insertMany(comments);
     await StoryCommentLike.insertMany(commentLikes);
     await scheduleExpiry(docs);
+    storiesChanged();
   }
   return docs.length;
 }

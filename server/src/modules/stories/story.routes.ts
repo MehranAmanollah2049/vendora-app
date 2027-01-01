@@ -33,6 +33,7 @@ import {
   videoTokenController,
   viewController,
   viewersController,
+  guestViewController,
 } from "./story.controller.js";
 import { requireStoryStore } from "./story.guard.js";
 import { MAX_CHUNK_BYTES } from "./story-chunks.js";
@@ -66,6 +67,11 @@ const clicksPerIp = rateLimit({
   limit: 60,
   windowSeconds: 60,
 });
+const guestViewsPerIp = rateLimit({
+  name: "story-guest-view:ip",
+  limit: 120,
+  windowSeconds: 60,
+});
 const commentLikesPerIp = rateLimit({
   name: "story-comment-like:ip",
   limit: 120,
@@ -88,6 +94,12 @@ storyRoutes.post(
   viewController,
 );
 storyRoutes.post("/stories/:id/click", clicksPerIp, params, clickController);
+storyRoutes.post(
+  "/stories/:id/guest-view",
+  guestViewsPerIp,
+  params,
+  guestViewController,
+);
 storyRoutes
   .route("/stories/:id/like")
   .all(noStore, authenticate, params)

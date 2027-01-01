@@ -12,7 +12,9 @@ import {
 import { useMediaQuery } from "~/hooks/use-media-query";
 import {
   committed,
+  canSlide,
   MOTION,
+  hasNavigation,
   onPopState,
   onScroll,
   onTouchStart,
@@ -28,17 +30,17 @@ export function PageSlide({ children }: { children: ReactNode }) {
     shownPage.get,
     shownPage.get,
   );
-  const slides = useMediaQuery(MOTION);
+  const slides = useMediaQuery(MOTION) === true && hasNavigation();
   // On only for the commit that changes the page, however it was started,
   // and off again right after it: nothing else inside (filters, data,
   // late content) starts a transition.
-  const changing = slides === true && pathname !== shown;
+  const changing = slides && pathname !== shown;
 
   useLayoutEffect(() => committed(pathname), [pathname]);
 
   useEffect(() => {
     // The pages' scroll is put back from `lib/page-slide` on phones.
-    if (window.matchMedia(MOTION).matches) history.scrollRestoration = "manual";
+    if (canSlide()) history.scrollRestoration = "manual";
     // Captures, to run before the router's own popstate listener.
     window.addEventListener("popstate", onPopState, true);
     window.addEventListener("scroll", onScroll, { passive: true });

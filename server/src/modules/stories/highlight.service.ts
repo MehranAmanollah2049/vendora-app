@@ -18,6 +18,7 @@ import {
   type HighlightFields,
 } from "./story-social.model.js";
 import type { PublicHighlight, PublicStory } from "./story.types.js";
+import { storiesChanged } from "./story-live.js";
 
 async function toPublic(
   highlights: HighlightFields[],
@@ -114,6 +115,7 @@ export async function createHighlight(
     title: input.title.trim(),
     storyIds,
   });
+  storiesChanged(storeId);
   return { id: h.id, title: h.title, storyIds: storyIds.map(String) };
 }
 
@@ -151,6 +153,7 @@ export async function updateHighlight(
   }
   if (patch.coverImage !== undefined) h.coverImage = patch.coverImage;
   await h.save();
+  storiesChanged(storeId);
   expireReleased(before.filter((s) => !h.storyIds.some((k) => k.equals(s))));
   return { id, title: h.title, storyIds: h.storyIds.map(String) };
 }
@@ -163,5 +166,6 @@ export async function deleteHighlight(
     ? await Highlight.findOneAndDelete({ _id: id, storeId }).lean()
     : null;
   if (!h) throw new NotFoundError("Highlight not found");
+  storiesChanged(storeId);
   expireReleased(h.storyIds);
 }

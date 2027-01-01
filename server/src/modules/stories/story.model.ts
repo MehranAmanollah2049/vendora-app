@@ -22,6 +22,8 @@ export type StoryFields = {
   kind: (typeof STORY_KINDS)[number];
   /** Our upload's URL, or a product photo for a drawn story. */
   media: string;
+  /** A video's 480p copy for slow connections (owner, 2027-01-01). */
+  mediaLow?: string;
   durationMs?: number;
   caption?: string;
   productIds: Types.ObjectId[];
@@ -46,6 +48,7 @@ const storySchema = new Schema<StoryFields>(
     storeId: { type: Schema.Types.ObjectId, required: true },
     kind: { type: String, enum: STORY_KINDS, required: true },
     media: { type: String, required: true },
+    mediaLow: String,
     durationMs: { type: Number, min: 1, max: 30_000 },
     caption: { type: String, maxlength: 200 },
     productIds: { type: [Schema.Types.ObjectId], default: [] },

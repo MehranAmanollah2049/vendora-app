@@ -1,11 +1,12 @@
 import mongoose, { trusted, Types } from "mongoose";
 import sharp from "sharp";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
+import { realtime } from "../../src/lib/drivers/realtime.js";
 import { storage } from "../../src/lib/drivers/storage.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
 import {
@@ -193,6 +194,49 @@ describe("views, clicks and likes", () => {
     expect((await Story.findById(id).lean())!.viewCount).toBe(
       techhubStory.viewCount,
     );
+  });
+
+  it("counts a guest's view once per browser", async () => {
+    const id = String(techhubStory._id);
+    const view = (device?: string) => {
+      const req = send("post", `/stories/${id}/guest-view`, null);
+      return device ? req.set("X-Device-Id", device) : req;
+    };
+    await view().expect(422);
+    await view("a".repeat(20)).expect(204);
+    await view("a".repeat(20)).expect(204);
+    await view("b".repeat(20)).expect(204);
+    expect((await Story.findById(id).lean())!.viewCount).toBe(
+      techhubStory.viewCount + 2,
+    );
+  });
+
+  it("tells open pages live what changed (owner, 2027-01-01)", async () => {
+    const publish = vi.spyOn(realtime(), "publish");
+    const id = String(techhubStory._id);
+    await send("put", `/stories/${id}/like`, buyer).expect(200);
+    await send("post", `/stories/${id}/comments`, buyer, { body: "Hi" }).expect(
+      201,
+    );
+    await settleAfterResponse();
+    expect(publish).toHaveBeenLastCalledWith(
+      "public-stories",
+      "story.updated",
+      expect.objectContaining({
+        id,
+        likeCount: techhubStory.likeCount + 1,
+        commentCount: techhubStory.commentCount + 1,
+      }),
+    );
+    publish.mockClear();
+    await send("patch", `/seller/stories/${id}`, seller, {
+      caption: "New",
+    }).expect(200);
+    await settleAfterResponse();
+    expect(publish).toHaveBeenCalledWith("public-stories", "stories.updated", {
+      storeId: String(techhub._id),
+    });
+    publish.mockRestore();
   });
 
   it("counts Shop presses from anyone", async () => {
@@ -479,6 +523,42 @@ describe("posting and deleting", () => {
     const key = url.split("/").at(-1)!;
     expect(await StoryUpload.exists({ key })).toBeNull();
     expect((await storage().keys()).has(key)).toBe(false);
+  });
+
+  it("posts a video with its 480p copy, and deletes both files", async () => {
+    const [hd, sd] = [
+      `${crypto.randomUUID()}.mp4`,
+      `${crypto.randomUUID()}.mp4`,
+    ];
+    for (const key of [hd, sd]) {
+      await StoryUpload.create({ key, storeId: techhub._id });
+      await storage().put(key, Buffer.from("x"), "video/mp4");
+    }
+    const url = (key: string) => `/api/v1/uploads/${key}`;
+    const photo = await uploadPhoto(seller);
+    const post = (story: object) =>
+      send("post", "/seller/stories", seller, { stories: [story] });
+    const video = { kind: "video", durationMs: 4000 };
+    await post({ media: photo, mediaLow: url(sd), kind: "image" }).expect(422);
+    await post({ ...video, media: url(hd), mediaLow: photo }).expect(422);
+
+    const res = await post({
+      ...video,
+      media: url(hd),
+      mediaLow: url(sd),
+    }).expect(201);
+    const [story] = (res.body as { data: OwnStory[] }).data;
+    expect(story).toMatchObject({ media: url(hd), mediaLow: url(sd) });
+    // Either copy counts as shared.
+    await post({ ...video, media: url(sd) }).expect(409);
+
+    await send("delete", `/seller/stories/${story!.id}`, seller).expect(204);
+    await settleAfterResponse();
+    const keys = await storage().keys();
+    expect(keys.has(hd) || keys.has(sd)).toBe(false);
+    expect(
+      await StoryUpload.countDocuments({ key: trusted({ $in: [hd, sd] }) }),
+    ).toBe(0);
   });
 
   it("lists who watched and who liked, for the store only", async () => {

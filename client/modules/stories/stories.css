@@ -244,12 +244,15 @@
   perspective: 1000px;
 }
 /* Its transform and the shades' opacity are written by the viewer as the
-   finger moves, without a render. */
+   finger moves, without a render. 3D only while it turns (data-turning): at
+   rest the story is a flat element, as older iOS draws a video inside a 3D
+   cube at the wrong place and size (2027-01-01), and flat costs less. */
 .sv-rot {
   position: absolute;
   inset: 0;
+}
+.sv-rot[data-turning] {
   transform-style: preserve-3d;
-  transform: translateZ(-50cqw);
 }
 .sv-rot[data-anim] {
   transition: transform 0.46s cubic-bezier(0.3, 0.6, 0.25, 1);
@@ -257,6 +260,8 @@
 .sv-face {
   position: absolute;
   inset: 0;
+}
+[data-turning] > .sv-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }

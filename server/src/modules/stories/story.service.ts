@@ -30,6 +30,7 @@ import {
   StoryComment,
   StoryCommentLike,
   StoryLike,
+  StoryGuestView,
   StoryView,
 } from "./story-social.model.js";
 import { sweepUploads } from "./story-upload.js";
@@ -40,6 +41,7 @@ import type {
   PublicStoryRing,
   PublicStoryStore,
 } from "./story.types.js";
+import { storiesChanged, storyChanged } from "./story-live.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = STORY_HOURS * HOUR_MS;
@@ -98,6 +100,7 @@ export async function toPublicStories(
     id: s._id.toHexString(),
     kind: s.kind,
     media: s.media,
+    mediaLow: s.mediaLow ?? null,
     durationMs: s.durationMs ?? null,
     caption: s.caption ?? null,
     style: s.style ?? null,
@@ -237,6 +240,22 @@ export async function recordView(
   );
   if (upsertedCount && !own) {
     await Story.updateOne({ _id: story._id }, { $inc: { viewCount: 1 } });
+    storyChanged(story._id);
+  }
+}
+
+/** `POST /stories/:id/guest-view`: a guest watched it; once per browser. */
+export async function recordGuestView(device: string, id: string) {
+  const story = await openStory(id);
+  const view = { storyId: story._id, device };
+  const { upsertedCount } = await StoryGuestView.updateOne(
+    view,
+    { $setOnInsert: { ...view, at: new Date() } },
+    { upsert: true },
+  );
+  if (upsertedCount) {
+    await Story.updateOne({ _id: story._id }, { $inc: { viewCount: 1 } });
+    storyChanged(story._id);
   }
 }
 
@@ -257,11 +276,20 @@ const MEDIA_URL = new RegExp(
 
 export type NewStory = {
   media: string;
+  mediaLow?: string;
   kind: StoryFields["kind"];
   durationMs?: number;
   caption?: string;
   productIds?: string[];
 };
+
+const toUrl = (key: string) => `${API_BASE_PATH}/uploads/${key}`;
+
+/** Stories that already use any of these files, as either copy. */
+const usedBy = (urls: string[]) => [
+  { media: trusted({ $in: urls }) },
+  { mediaLow: trusted({ $in: urls }) },
+];
 
 const bad = (index: number, field: string, message: string) =>
   new ValidationError({ [`stories.${index}.${field}`]: message });
@@ -273,7 +301,7 @@ export async function postStories(
   input: NewStory[],
   locale: Locale,
 ): Promise<OwnStory[]> {
-  const keys = input.map((s, i) => {
+  const keys = input.flatMap((s, i) => {
     const key = MEDIA_URL.exec(s.media)?.[1];
     if (!key) throw bad(i, "media", "Upload the file first");
     const video = !key.endsWith(".webp");
@@ -283,14 +311,19 @@ export async function postStories(
     if (video && !s.durationMs) {
       throw bad(i, "durationMs", "Send the video's length");
     }
-    return key;
+    if (s.mediaLow === undefined) return [key];
+    const low = MEDIA_URL.exec(s.mediaLow)?.[1];
+    if (!low?.endsWith(".mp4") || !video) {
+      throw bad(i, "mediaLow", "Only a video's MP4 copy");
+    }
+    return [key, low];
   });
   if (new Set(keys).size !== keys.length) {
     throw new ValidationError({ stories: "Each file can be shared once" });
   }
   const [owned, used, sold, live] = await Promise.all([
     StoryUpload.countDocuments({ key: trusted({ $in: keys }), storeId }),
-    Story.exists({ media: trusted({ $in: input.map((s) => s.media) }) }),
+    Story.exists({ $or: usedBy(keys.map(toUrl)) }),
     Offer.distinct("productId", {
       storeId,
       status: "active",
@@ -323,6 +356,7 @@ export async function postStories(
     storeId,
     kind: s.kind,
     media: s.media,
+    ...(s.mediaLow && { mediaLow: s.mediaLow }),
     ...(s.kind === "video" && { durationMs: s.durationMs }),
     ...(s.caption?.trim() && { caption: s.caption.trim() }),
     productIds: [...new Set(s.productIds ?? [])].map(
@@ -336,6 +370,7 @@ export async function postStories(
     await Story.insertMany(docs, { session });
     afterCommit(session, "schedule expire-story", () => scheduleExpiry(docs));
   });
+  storiesChanged(storeId);
   const saved = await Story.find({
     _id: trusted({ $in: docs.map((d) => d._id) }),
   })
@@ -366,8 +401,12 @@ export async function scheduleExpiry(
 /** Removes a story with everything hanging off it. Its file goes too when the
  * story uploaded it (a drawn story's product photo stays). */
 /** Deletes a story with everything on it (and its file, if it was ours). */
-export async function removeStory(story: Pick<StoryFields, "_id" | "media">) {
-  const key = MEDIA_URL.exec(story.media)?.[1];
+export async function removeStory(
+  story: Pick<StoryFields, "_id" | "media" | "mediaLow" | "storeId">,
+) {
+  const keys = [story.media, story.mediaLow].flatMap(
+    (url) => (url && MEDIA_URL.exec(url)?.[1]) || [],
+  );
   await inTransaction(async (session) => {
     const by = { storyId: story._id };
     // One at a time: a transaction takes no parallel operations.
@@ -376,18 +415,23 @@ export async function removeStory(story: Pick<StoryFields, "_id" | "media">) {
     await StoryComment.deleteMany(by, { session });
     await StoryCommentLike.deleteMany(by, { session });
     await StoryView.deleteMany(by, { session });
+    await StoryGuestView.deleteMany(by, { session });
     await Highlight.updateMany(
       { storyIds: story._id },
       { $pull: { storyIds: story._id } },
       { session },
     );
-    const upload = key
-      ? await StoryUpload.findOneAndDelete({ key }, { session }).lean()
-      : null;
-    if (upload) {
-      afterCommit(session, "delete story media", () => storage().delete(key!));
+    for (const key of keys) {
+      const upload = await StoryUpload.findOneAndDelete(
+        { key },
+        { session },
+      ).lean();
+      if (upload) {
+        afterCommit(session, "delete story media", () => storage().delete(key));
+      }
     }
   });
+  storiesChanged(story.storeId);
 }
 
 /** `DELETE /seller/stories/:id`: for good, so no Undo. */
@@ -447,6 +491,7 @@ export async function editStory(
     },
     { returnDocument: "after" },
   ).lean();
+  storiesChanged(storeId);
   return (await withCounts([saved!], locale))[0]!;
 }
 

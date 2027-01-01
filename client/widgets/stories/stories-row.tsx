@@ -20,6 +20,7 @@ import {
 import { allSeen, rowOrder } from "~/modules/stories/order";
 import {
   useCanPost,
+  useLiveStories,
   useMyStories,
   useOwnStories,
   useStoryFeed,
@@ -36,9 +37,13 @@ import { useStoryHost } from "./story-host";
  * desktop under the hero with its title row, phones under the top bar with
  * no title. "Your story" first for sellers and admins.
  */
+/** Rows join the live channel once their page has settled. */
+const LIVE_AFTER_MS = 1500;
+
 export function StoriesRow({ className }: { className?: string }) {
   const t = useT("stories");
   const feed = useStoryFeed();
+  useLiveStories(LIVE_AFTER_MS);
   const own = useOwnStories();
   const canPost = useCanPost();
   const { seen, ready } = useMyStories();

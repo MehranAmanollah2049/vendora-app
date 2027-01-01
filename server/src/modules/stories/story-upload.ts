@@ -48,7 +48,8 @@ export async function expireUpload(key: string): Promise<void> {
   if (!STORED_FILE_NAME.test(key)) return;
   const upload = await StoryUpload.findOne({ key }).lean();
   if (!upload) return;
-  if (await Story.exists({ media: `${API_BASE_PATH}/uploads/${key}` })) return;
+  const url = `${API_BASE_PATH}/uploads/${key}`;
+  if (await Story.exists({ $or: [{ media: url }, { mediaLow: url }] })) return;
   await StoryUpload.deleteOne({ _id: upload._id });
   await storage().delete(key);
 }

@@ -1,3 +1,4 @@
+import { mediaOf } from "./media";
 import type { Story } from "./types";
 
 const loads = new Map<string, Promise<void>>();
@@ -21,7 +22,7 @@ export function preloadStory(story: Story | undefined): Promise<void> {
         video.muted = true;
         video.onloadeddata = done;
         video.onerror = done;
-        video.src = story.media;
+        video.src = mediaOf(story);
       } else {
         const image = new Image();
         image.onload = done;

@@ -117,6 +117,90 @@ async function withRetries<T>(
   }
 }
 
+/** A story video's two sizes (owner, 2027-01-01): most phones get 720p and
+ * a slow connection 480p (`mediaOf`). */
+const VIDEO_SIDES = { media: 720, mediaLow: 480 } as const;
+
+/** A video re-encoded for phones: H.264 with its shorter side at most `side`
+ * px and its index first, so it streams from the first bytes and plays on
+ * every phone, and uploads several times smaller than the camera's file.
+ * `null` when this browser can't (no WebCodecs, a track it can't encode), so
+ * nothing is ever lost, sound included. */
+async function toStreamable(
+  file: Blob,
+  side: number,
+  onProgress: (progress: number) => void,
+): Promise<File | null> {
+  try {
+    const m = await import("mediabunny");
+    const output = new m.Output({
+      format: new m.Mp4OutputFormat({ fastStart: "in-memory" }),
+      target: new m.BufferTarget(),
+    });
+    const conversion = await m.Conversion.init({
+      input: new m.Input({
+        source: new m.BlobSource(file),
+        formats: m.ALL_FORMATS,
+      }),
+      output,
+      video: (track) => ({
+        codec: "avc",
+        // About 1.5 Mbit/s at 720p, 0.7 at 480p.
+        quality: m.QUALITY_MEDIUM,
+        forceTranscode: true,
+        ...(track.displayWidth <= track.displayHeight
+          ? { width: Math.min(side, track.displayWidth) }
+          : { height: Math.min(side, track.displayHeight) }),
+      }),
+      audio: { codec: "aac" },
+    });
+    if (!conversion.isValid || conversion.discardedTracks.length) return null;
+    conversion.onProgress = onProgress;
+    await conversion.execute();
+    const buffer = output.target.buffer;
+    return buffer
+      ? new File([buffer], "story.mp4", { type: "video/mp4" })
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Uploads a story's file: a photo as it is (shrunk if big), a video in its
+ * two sizes when the browser can make them, else as it is. Making them
+ * counts for the first third of `onProgress`, the upload for the rest. */
+export async function uploadStory(
+  file: File,
+  onProgress: (progress: number) => void,
+): Promise<{ media: string; mediaLow?: string }> {
+  if (!VIDEO_TYPES.includes(file.type)) {
+    return { media: await uploadStoryFile(file, onProgress) };
+  }
+  let shown = 0;
+  const report = (p: number) => onProgress((shown = p));
+  const hd = await toStreamable(file, VIDEO_SIDES.media, (p) => report(p / 4));
+  // From the 720p file: far quicker to read than the camera's.
+  const sd =
+    hd &&
+    (await toStreamable(hd, VIDEO_SIDES.mediaLow, (p) =>
+      report(1 / 4 + p / 12),
+    ));
+  if (!hd || !sd) {
+    const from = shown;
+    return {
+      media: await uploadStoryFile(file, (p) => report(from + (1 - from) * p)),
+    };
+  }
+  const share = hd.size / (hd.size + sd.size);
+  const media = await uploadStoryFile(hd, (p) =>
+    report(1 / 3 + (2 / 3) * share * p),
+  );
+  const mediaLow = await uploadStoryFile(sd, (p) =>
+    report(1 / 3 + (2 / 3) * (share + (1 - share) * p)),
+  );
+  return { media, mediaLow };
+}
+
 /** Uploads one file; `onProgress` gets 0 to 1, the share the server has
  * confirmed. Resolves to its URL. */
 export async function uploadStoryFile(

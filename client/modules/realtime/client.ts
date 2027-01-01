@@ -1,5 +1,6 @@
 // The one Pusher connection (PRD §8.1): opened by the first listener, closed
-// with the last, so guests never connect or download the library.
+// with the last, so a page with nothing live never connects or downloads the
+// library (guests connect only beside stories and on a product page).
 import type Pusher from "pusher-js";
 
 import { api } from "~/lib/api-client";

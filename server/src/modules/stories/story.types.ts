@@ -14,6 +14,8 @@ export type PublicStory = {
   id: string;
   kind: StoryFields["kind"];
   media: string;
+  /** A video's 480p copy; `null` for photos and older videos. */
+  mediaLow: string | null;
   durationMs: number | null;
   caption: string | null;
   style: StoryStyle | null;

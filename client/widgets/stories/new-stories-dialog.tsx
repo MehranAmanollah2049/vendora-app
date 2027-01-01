@@ -40,7 +40,7 @@ import {
   MAX_FILES,
   MAX_VIDEO_MS,
   problemOf,
-  uploadStoryFile,
+  uploadStory,
   videoLength,
   type FileProblem,
 } from "~/modules/stories/upload";
@@ -58,6 +58,8 @@ type Item = {
   progress: number;
   problem?: FileProblem;
   url?: string;
+  /** The video's 480p copy, when the browser made one. */
+  urlLow?: string;
   durationMs?: number;
   caption: string;
   products: ProductCardData[];
@@ -97,10 +99,14 @@ export function NewStoriesDialog({
 
   const upload = (item: Item) => {
     patch(item.id, { status: "up", progress: 0 });
-    void uploadStoryFile(item.file, (p) =>
-      patch(item.id, { progress: p }),
-    ).then(
-      (url) => patch(item.id, { status: "done", progress: 1, url }),
+    void uploadStory(item.file, (p) => patch(item.id, { progress: p })).then(
+      ({ media, mediaLow }) =>
+        patch(item.id, {
+          status: "done",
+          progress: 1,
+          url: media,
+          urlLow: mediaLow,
+        }),
       () => patch(item.id, { status: "failed" }),
     );
   };
@@ -166,6 +172,7 @@ export function NewStoriesDialog({
     void postStories(
       ready.map((x) => ({
         media: x.url!,
+        ...(x.urlLow && { mediaLow: x.urlLow }),
         kind: x.kind,
         ...(x.kind === "video" && { durationMs: x.durationMs }),
         ...(x.caption.trim() && { caption: x.caption.trim() }),
