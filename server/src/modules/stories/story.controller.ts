@@ -48,6 +48,7 @@ import {
   ownStories,
   postStories,
   recordClick,
+  recordGuestView,
   recordView,
   storeStories,
   storyFeed,
@@ -87,6 +88,11 @@ export const myStoriesController: RequestHandler = async (req, res) => {
 
 export const viewController: RequestHandler = async (req, res) => {
   await recordView(authOf(req).user, idOf(req));
+  res.status(204).end();
+};
+
+export const guestViewController: RequestHandler = async (req, res) => {
+  await recordGuestView(deviceOf(req), idOf(req));
   res.status(204).end();
 };
 
@@ -145,11 +151,15 @@ async function voterOf(req: Request): Promise<string> {
     const result = await verifyAccessToken(token, authSettings().accessSecret);
     if (result.ok) return `user:${result.claims.userId}`;
   }
+  return `device:${deviceOf(req)}`;
+}
+
+function deviceOf(req: Request): string {
   const device = req.get("x-device-id");
   if (!device || !DEVICE_ID.test(device)) {
     throw new ValidationError({ device: "A device id is required" });
   }
-  return `device:${device}`;
+  return device;
 }
 
 export const likeCommentController: RequestHandler = async (req, res) => {

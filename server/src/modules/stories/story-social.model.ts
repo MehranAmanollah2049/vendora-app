@@ -30,6 +30,34 @@ storyViewSchema.index({ at: 1 }, { expireAfterSeconds: VIEWS_KEPT_SECONDS });
 
 export const StoryView = model<StoryViewFields>("StoryView", storyViewSchema);
 
+/** A guest's view (owner, 2027-01-01): once per story and browser, by the
+ * browser's device id. It counts in `viewCount`; only accounts are listed. */
+export type StoryGuestViewFields = {
+  _id: Types.ObjectId;
+  storyId: Types.ObjectId;
+  device: string;
+  at: Date;
+};
+
+const storyGuestViewSchema = new Schema<StoryGuestViewFields>(
+  {
+    storyId: { type: Schema.Types.ObjectId, required: true },
+    device: { type: String, required: true },
+    at: { type: Date, required: true },
+  },
+  { versionKey: false },
+);
+storyGuestViewSchema.index({ storyId: 1, device: 1 }, { unique: true });
+storyGuestViewSchema.index(
+  { at: 1 },
+  { expireAfterSeconds: VIEWS_KEPT_SECONDS },
+);
+
+export const StoryGuestView = model<StoryGuestViewFields>(
+  "StoryGuestView",
+  storyGuestViewSchema,
+);
+
 export type StoryLikeFields = {
   _id: Types.ObjectId;
   storyId: Types.ObjectId;

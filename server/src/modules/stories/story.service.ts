@@ -30,6 +30,7 @@ import {
   StoryComment,
   StoryCommentLike,
   StoryLike,
+  StoryGuestView,
   StoryView,
 } from "./story-social.model.js";
 import { sweepUploads } from "./story-upload.js";
@@ -40,6 +41,7 @@ import type {
   PublicStoryRing,
   PublicStoryStore,
 } from "./story.types.js";
+import { storiesChanged, storyChanged } from "./story-live.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = STORY_HOURS * HOUR_MS;
@@ -238,6 +240,22 @@ export async function recordView(
   );
   if (upsertedCount && !own) {
     await Story.updateOne({ _id: story._id }, { $inc: { viewCount: 1 } });
+    storyChanged(story._id);
+  }
+}
+
+/** `POST /stories/:id/guest-view`: a guest watched it; once per browser. */
+export async function recordGuestView(device: string, id: string) {
+  const story = await openStory(id);
+  const view = { storyId: story._id, device };
+  const { upsertedCount } = await StoryGuestView.updateOne(
+    view,
+    { $setOnInsert: { ...view, at: new Date() } },
+    { upsert: true },
+  );
+  if (upsertedCount) {
+    await Story.updateOne({ _id: story._id }, { $inc: { viewCount: 1 } });
+    storyChanged(story._id);
   }
 }
 
@@ -352,6 +370,7 @@ export async function postStories(
     await Story.insertMany(docs, { session });
     afterCommit(session, "schedule expire-story", () => scheduleExpiry(docs));
   });
+  storiesChanged(storeId);
   const saved = await Story.find({
     _id: trusted({ $in: docs.map((d) => d._id) }),
   })
@@ -383,7 +402,7 @@ export async function scheduleExpiry(
  * story uploaded it (a drawn story's product photo stays). */
 /** Deletes a story with everything on it (and its file, if it was ours). */
 export async function removeStory(
-  story: Pick<StoryFields, "_id" | "media" | "mediaLow">,
+  story: Pick<StoryFields, "_id" | "media" | "mediaLow" | "storeId">,
 ) {
   const keys = [story.media, story.mediaLow].flatMap(
     (url) => (url && MEDIA_URL.exec(url)?.[1]) || [],
@@ -396,6 +415,7 @@ export async function removeStory(
     await StoryComment.deleteMany(by, { session });
     await StoryCommentLike.deleteMany(by, { session });
     await StoryView.deleteMany(by, { session });
+    await StoryGuestView.deleteMany(by, { session });
     await Highlight.updateMany(
       { storyIds: story._id },
       { $pull: { storyIds: story._id } },
@@ -411,6 +431,7 @@ export async function removeStory(
       }
     }
   });
+  storiesChanged(story.storeId);
 }
 
 /** `DELETE /seller/stories/:id`: for good, so no Undo. */
@@ -470,6 +491,7 @@ export async function editStory(
     },
     { returnDocument: "after" },
   ).lean();
+  storiesChanged(storeId);
   return (await withCounts([saved!], locale))[0]!;
 }
 

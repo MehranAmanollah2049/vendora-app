@@ -1,11 +1,12 @@
 import mongoose, { trusted, Types } from "mongoose";
 import sharp from "sharp";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildDemoData, insertDemoData } from "../../seed/demo.js";
 import { createApp } from "../../src/app.js";
 import { settleAfterResponse } from "../../src/lib/after-response.js";
+import { realtime } from "../../src/lib/drivers/realtime.js";
 import { storage } from "../../src/lib/drivers/storage.js";
 import { Offer } from "../../src/modules/catalog/offer.model.js";
 import {
@@ -193,6 +194,49 @@ describe("views, clicks and likes", () => {
     expect((await Story.findById(id).lean())!.viewCount).toBe(
       techhubStory.viewCount,
     );
+  });
+
+  it("counts a guest's view once per browser", async () => {
+    const id = String(techhubStory._id);
+    const view = (device?: string) => {
+      const req = send("post", `/stories/${id}/guest-view`, null);
+      return device ? req.set("X-Device-Id", device) : req;
+    };
+    await view().expect(422);
+    await view("a".repeat(20)).expect(204);
+    await view("a".repeat(20)).expect(204);
+    await view("b".repeat(20)).expect(204);
+    expect((await Story.findById(id).lean())!.viewCount).toBe(
+      techhubStory.viewCount + 2,
+    );
+  });
+
+  it("tells open pages live what changed (owner, 2027-01-01)", async () => {
+    const publish = vi.spyOn(realtime(), "publish");
+    const id = String(techhubStory._id);
+    await send("put", `/stories/${id}/like`, buyer).expect(200);
+    await send("post", `/stories/${id}/comments`, buyer, { body: "Hi" }).expect(
+      201,
+    );
+    await settleAfterResponse();
+    expect(publish).toHaveBeenLastCalledWith(
+      "public-stories",
+      "story.updated",
+      expect.objectContaining({
+        id,
+        likeCount: techhubStory.likeCount + 1,
+        commentCount: techhubStory.commentCount + 1,
+      }),
+    );
+    publish.mockClear();
+    await send("patch", `/seller/stories/${id}`, seller, {
+      caption: "New",
+    }).expect(200);
+    await settleAfterResponse();
+    expect(publish).toHaveBeenCalledWith("public-stories", "stories.updated", {
+      storeId: String(techhub._id),
+    });
+    publish.mockRestore();
   });
 
   it("counts Shop presses from anyone", async () => {
