@@ -12,7 +12,10 @@ function syncSweep(element: HTMLDivElement | null) {
   if (!element || typeof element.getAnimations !== "function") return;
   if (added.push(element) > 1) return;
   queueMicrotask(() => {
-    const animations = added.flatMap((skeleton) => skeleton.getAnimations());
+    // The sweep runs on its ::after, which only `subtree` includes.
+    const animations = added.flatMap((skeleton) =>
+      skeleton.getAnimations({ subtree: true }),
+    );
     added = [];
     for (const animation of animations) animation.startTime = 0;
   });

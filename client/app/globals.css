@@ -360,27 +360,47 @@
   }
 }
 
-/* Skeleton shimmer (§14.6): a light sweep, static under reduced motion. */
+/* Skeleton shimmer (§14.6): a light sweep, static under reduced motion. The
+   sweep is a layer that slides (transform), so the compositor runs it and
+   no skeleton repaints a frame (2027-01-01; a moving background repainted
+   every skeleton on every frame). */
 @keyframes skeleton-sweep {
   from {
-    background-position: 100% 0;
+    transform: translateX(-50%);
   }
   to {
-    background-position: -100% 0;
+    transform: translateX(50%);
+  }
+}
+/* Its box for the sweep, under utilities: a skeleton placed with
+   `absolute` stays so. */
+@layer components {
+  .skeleton {
+    position: relative;
   }
 }
 @utility skeleton {
   border-radius: 6px;
-  background: linear-gradient(
+  background-color: var(--skeleton);
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    /* As wide as the old 200% gradient, so the band and its path match. */
+    width: 200%;
+    background: linear-gradient(
       90deg,
-      var(--skeleton) 30%,
+      transparent 30%,
       var(--skeleton-shine) 50%,
-      var(--skeleton) 70%
-    )
-    0 0 / 200% 100% var(--skeleton);
-  animation: skeleton-sweep 1.4s linear infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+      transparent 70%
+    );
+    animation: skeleton-sweep 1.4s linear infinite;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      content: none;
+    }
   }
 }
 
@@ -489,23 +509,25 @@
     transform: translateY(calc(-50% - 8px));
   }
 }
-/* Phone toasts clear the auth pages' bottom bar. */
+/* Phone toasts clear the auth pages' bottom bar. These bar offsets are set
+   on the toaster and the tray that read them, never on :root: a variable
+   changed there restyles the whole page on every page change (2027-01-01). */
 @media (width < 1024px) {
-  :root:has([data-auth-shell]) {
+  :root:has([data-auth-shell]) [data-sonner-toaster] {
     --toast-offset: calc(124px + env(safe-area-inset-bottom));
   }
 }
 
 /* …and the storefront's tab bar (§14.9). */
 @media (width < 768px) {
-  :root:has([data-tab-bar]) {
+  :root:has([data-tab-bar]) [data-sonner-toaster] {
     --toast-offset: calc(96px + env(safe-area-inset-bottom));
   }
 }
 
 /* A page's own bottom bar takes the tab bar's place (§14.4). */
 @media (width < 768px) {
-  :root:has([data-action-bar]) {
+  :root:has([data-action-bar]) [data-sonner-toaster] {
     --toast-offset: calc(92px + env(safe-area-inset-bottom));
   }
   :root:has([data-action-bar]) [data-tab-bar] {
@@ -515,7 +537,7 @@
 
 /* The cart's total and Checkout stand under the tab bar (§12.5). */
 @media (width < 768px) {
-  :root:has([data-cart-bar]) {
+  :root:has([data-cart-bar]) [data-sonner-toaster] {
     --toast-offset: calc(184px + env(safe-area-inset-bottom));
   }
 }
@@ -546,17 +568,19 @@
   }
 }
 @media (width < 768px) {
-  :root:has([data-tab-bar]) {
+  :root:has([data-tab-bar]) :is([data-compare-tray], [data-sonner-toaster]) {
     --tray-bottom: calc(96px + env(safe-area-inset-bottom));
   }
-  :root:has([data-action-bar]) {
+  :root:has([data-action-bar]) :is([data-compare-tray], [data-sonner-toaster]) {
     --tray-bottom: calc(80px + env(safe-area-inset-bottom));
   }
-  :root:has([data-compare-tray]) {
+  :root:has([data-compare-tray]) [data-sonner-toaster] {
     --toast-offset: calc(var(--tray-bottom) + 80px);
   }
   :root:has([data-compare-page]) {
-    --toast-offset: calc(16px + env(safe-area-inset-bottom));
+    [data-sonner-toaster] {
+      --toast-offset: calc(16px + env(safe-area-inset-bottom));
+    }
     [data-tab-bar] {
       display: none;
     }
