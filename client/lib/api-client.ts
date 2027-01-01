@@ -67,6 +67,10 @@ const NO_SIGNED_OUT_HANDOVER = new Set([
 /** The same, but only when read: saving one is a click. */
 const QUIET_READS = /^(\/addresses|\/products\/\w+\/reviews\/me)$/;
 
+/** Story counters sent on their own (a view, a Shop press): a guest left with
+ * an old session cookie keeps watching instead of landing on sign-in. */
+const QUIET_WRITES = /^\/stories\/\w+\/(view|click)$/;
+
 /** Only panel pages send a read's 401 to sign-in: anywhere else (the store,
  * a story) the page just turns into its guest version (owner, 2026-12-29). */
 const inPanel = () =>
@@ -447,6 +451,7 @@ async function request<T>(
   } catch (error) {
     const quiet =
       NO_SIGNED_OUT_HANDOVER.has(path) ||
+      QUIET_WRITES.test(path) ||
       (method === "GET" && (QUIET_READS.test(path) || !inPanel()));
     if (isSignedOutError(error) && !quiet) {
       session.onSignedOut();
