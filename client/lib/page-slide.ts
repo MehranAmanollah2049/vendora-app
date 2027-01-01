@@ -41,6 +41,13 @@ let restoreOnCommit = false;
 const scrolls = new Map<string, number>();
 
 const matches = (query: string) => window.matchMedia(query).matches;
+
+/** Slides also need the Navigation API (Safari 26.2+): without it a back
+ * can't be told from a forward nor a page's scroll put back, and a slide
+ * jumps over the black backdrop (iOS 18, 2027-01-01). Plain page changes
+ * there. */
+export const hasNavigation = () => "navigation" in window;
+export const canSlide = () => hasNavigation() && matches(MOTION);
 const sign = () => (document.dir === "rtl" ? -1 : 1);
 const entryKey = () => window.navigation?.currentEntry?.key;
 const hasTabBar = () =>
@@ -187,7 +194,7 @@ function slide(update: () => void) {
  * snapshots with no frozen frame. Changes that stay on the page (filters,
  * stories) only get their scroll back. */
 export function onPopState(e: PopStateEvent) {
-  if (replaying || sliding || !matches(MOTION)) return;
+  if (replaying || sliding || !canSlide()) return;
   if (location.pathname === shownPath || e.hasUAVisualTransition) {
     requestAnimationFrame(restoreScroll);
     return;
