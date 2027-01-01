@@ -15,6 +15,9 @@ export type Story = {
   id: string;
   kind: "image" | "video";
   media: string;
+  /** A video's 480p copy for slow connections (`mediaOf`); `null` for
+   * photos and older videos. */
+  mediaLow: string | null;
   durationMs: number | null;
   caption: string | null;
   /** A drawn story about its product; `null`: the seller's own photo or video. */
@@ -90,6 +93,7 @@ export type OwnHighlight = {
 
 export type NewStory = {
   media: string;
+  mediaLow?: string;
   kind: Story["kind"];
   durationMs?: number;
   caption?: string;
