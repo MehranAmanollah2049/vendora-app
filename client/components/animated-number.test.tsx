@@ -52,6 +52,31 @@ describe("AnimatedNumber", () => {
     clock.mockRestore();
   });
 
+  it("lands at once when it is off screen as its page opens", () => {
+    let report: IntersectionObserverCallback = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        unobserve() {}
+      },
+    );
+    window.history.replaceState(null, "", "/opening");
+    const { container } = render(wrap("en", <AnimatedNumber value={1250} />));
+    expect(landed(container)).not.toBe("1,250");
+    const root = container.querySelector("[aria-hidden]")!;
+    report(
+      [{ target: root, isIntersecting: false } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    expect(landed(container)).toBe("1,250");
+    expect(root.hasAttribute("data-still")).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
   it("rolls each column its own short way, like a counter", () => {
     // 0 → 1,049: the last digits spin one more turn, the first just rolls.
     expect(travel(0, 9, 0, 1049)).toBe(19);
