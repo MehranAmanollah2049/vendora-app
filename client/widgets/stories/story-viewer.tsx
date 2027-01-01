@@ -327,9 +327,18 @@ export function StoryViewer({
       String(y ? Math.max(0.25, 1 - y / 500) : 1),
     );
   };
-  // A turn the state asks for (a tap, a release, snapping back).
+  // A turn the state asks for (a tap, a release, snapping back); at rest
+  // the cube is flat (stories.css).
   useLayoutEffect(() => {
-    turnTo(cube?.ang ?? 0);
+    const el = rot.current;
+    if (cube) turnTo(cube.ang);
+    else if (el) {
+      liveAng.current = 0;
+      el.style.transform = "";
+      for (const shade of el.querySelectorAll<HTMLElement>(".sv-shade")) {
+        shade.style.opacity = "";
+      }
+    }
   }, [cube]);
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef(0);
@@ -731,6 +740,7 @@ export function StoryViewer({
             <div
               ref={rot}
               className="sv-rot"
+              data-turning={cube ? "" : undefined}
               data-anim={cube?.anim || undefined}
             >
               {ghost && cube && (
@@ -764,7 +774,7 @@ export function StoryViewer({
               )}
               <div
                 className="sv-face"
-                style={{ transform: "translateZ(50cqw)" }}
+                style={cube ? { transform: "translateZ(50cqw)" } : undefined}
               >
                 <div className="sv-stage">
                   <StoryFace
