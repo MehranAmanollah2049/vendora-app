@@ -31,6 +31,7 @@ import { allSeen } from "~/modules/stories/order";
 import {
   deleteHighlight,
   updateHighlight,
+  useLiveStories,
   useMyStories,
   useOwnStories,
   useRefreshStories,
@@ -127,6 +128,7 @@ export function StoreStoryLogo({
   logo: (size: number) => ReactNode;
 }) {
   const { data: ring } = useStoreStories(store.slug);
+  useLiveStories(1500);
   const { seen } = useMyStories();
   const host = useStoryHost(ring ? [ring] : []);
   const at = (size: number) => (
@@ -161,6 +163,7 @@ const ringOf = (store: StoryStore, h: Highlight): HostRing => ({
 export function HighlightsRow({ store }: { store: StoryStore }) {
   const t = useT("stories");
   const query = useStoreHighlights(store.slug);
+  useLiveStories(1500);
   const own = useOwnStories().data?.store.slug === store.slug;
   const highlights = query.data ?? [];
   const rings = highlights.map((h) => ringOf(store, h));

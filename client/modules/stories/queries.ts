@@ -7,7 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import { api, ApiError, readCookie } from "~/lib/api-client";
@@ -15,6 +15,7 @@ import { debounceTaps } from "~/lib/debounce-taps";
 import { localStore } from "~/lib/local-store";
 import { PERSONAL } from "~/lib/query-client";
 import { useMe } from "~/modules/auth/queries";
+import { useChannel } from "~/modules/realtime/use-channel";
 
 import { storyKeys } from "./keys";
 import type {
@@ -248,7 +249,14 @@ export function useMarkSeen() {
   const client = useQueryClient();
   return (id: string) => {
     if (!isMember()) {
+      if (idsOf(seenStore.read()).includes(id)) return;
       remember(seenStore, id);
+      // Counted for the store too, once per browser (owner, 2027-01-01).
+      void api
+        .post(`/stories/${id}/guest-view`, undefined, {
+          headers: { "X-Device-Id": deviceId() },
+        })
+        .catch(storyGone);
       return;
     }
     const key = storyKeys.mine();
@@ -361,22 +369,77 @@ export function useRefreshStories() {
   return () => client.invalidateQueries({ queryKey: storyKeys.all });
 }
 
-/** `data` with one more comment on story `id`, wherever the story sits
- * (a row of rings, a ring, highlights); untouched parts keep their identity,
+/** `data` with story `id` changed by `change`, wherever the story sits (a
+ * row of rings, a ring, highlights); untouched parts keep their identity,
  * so nothing else re-renders. */
-function withOneMore(data: unknown, id: string): unknown {
+function patchStory(
+  data: unknown,
+  id: string,
+  change: (story: Record<string, unknown>) => Record<string, unknown>,
+): unknown {
   if (Array.isArray(data)) {
-    const next = data.map((x) => withOneMore(x, id));
+    const next = data.map((x) => patchStory(x, id, change));
     return next.some((x, i) => x !== data[i]) ? next : data;
   }
   if (!data || typeof data !== "object") return data;
-  const o = data as { id?: unknown; commentCount?: unknown; stories?: unknown };
-  if (o.id === id && typeof o.commentCount === "number") {
-    return { ...o, commentCount: o.commentCount + 1 };
-  }
+  const o = data as Record<string, unknown>;
+  if (o.id === id && typeof o.commentCount === "number") return change(o);
   if (!Array.isArray(o.stories)) return data;
-  const stories = withOneMore(o.stories, id);
+  const stories = patchStory(o.stories, id, change);
   return stories === o.stories ? data : { ...o, stories };
+}
+
+/** Every story query but the lists inside one (comments, viewers). */
+const storyQueries = {
+  queryKey: storyKeys.all,
+  predicate: ({ queryKey }: { queryKey: QueryKey }) =>
+    queryKey[1] !== "comments" && queryKey[1] !== "viewers",
+};
+
+type StoryCounts = {
+  id: string;
+  likeCount: number;
+  viewCount: number;
+  commentCount: number;
+};
+
+/**
+ * Stories follow what happens live (owner, 2027-01-01; PRD §8.1): a new,
+ * edited or deleted story or highlight shows in every open row, and likes,
+ * views and comments in every open viewer, sheet and count. Counts come with
+ * the event, so a page of rows never asks the API for each view; an open
+ * comments or viewers list asks again. `delayMs`: join once the page has
+ * settled, so the connection never costs its opening.
+ */
+export function useLiveStories(delayMs = 0) {
+  const client = useQueryClient();
+  const [on, setOn] = useState(delayMs === 0);
+  useEffect(() => {
+    if (on) return;
+    const timer = setTimeout(() => setOn(true), delayMs);
+    return () => clearTimeout(timer);
+  }, [on, delayMs]);
+  useChannel(on ? "public-stories" : null, (event, data) => {
+    if (event === "stories.updated") {
+      void client.invalidateQueries({
+        ...storyQueries,
+        predicate: (q) => storyQueries.predicate(q) && q.queryKey[1] !== "mine",
+      });
+    }
+    if (event !== "story.updated") return;
+    const { id, ...counts } = data as StoryCounts;
+    client.setQueriesData(storyQueries, (old: unknown) =>
+      patchStory(old, id, (story) => ({
+        ...story,
+        commentCount: counts.commentCount,
+        // Only the store's own stories carry these.
+        ...("likeCount" in story && { likeCount: counts.likeCount }),
+        ...("viewCount" in story && { viewCount: counts.viewCount }),
+      })),
+    );
+    void client.invalidateQueries({ queryKey: storyKeys.comments(id) });
+    void client.invalidateQueries({ queryKey: storyKeys.viewers(id) });
+  });
 }
 
 export function usePostComment(id: string) {
@@ -389,13 +452,11 @@ export function usePostComment(id: string) {
     // the new row slid open and the keyboard went down, and moved things:
     // the jump that came "sometimes" (owner, 2026-12-30).
     onSuccess: () =>
-      client.setQueriesData(
-        {
-          queryKey: storyKeys.all,
-          predicate: ({ queryKey }) =>
-            queryKey[1] !== "comments" && queryKey[1] !== "viewers",
-        },
-        (data: unknown) => withOneMore(data, id),
+      client.setQueriesData(storyQueries, (data: unknown) =>
+        patchStory(data, id, (story) => ({
+          ...story,
+          commentCount: (story.commentCount as number) + 1,
+        })),
       ),
   });
 }

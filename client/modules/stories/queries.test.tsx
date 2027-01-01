@@ -7,7 +7,17 @@ import { describe, expect, it, vi } from "vitest";
 import { storyKeys } from "./keys";
 import { ApiError } from "~/lib/api-client";
 
-import { storyGone, useStoreHighlights } from "./queries";
+import { storyGone, useLiveStories, useStoreHighlights } from "./queries";
+
+const handlers = new Map<string, (event: string, data: unknown) => void>();
+vi.mock("~/modules/realtime/use-channel", () => ({
+  useChannel: (
+    channel: string | null,
+    onEvent: (event: string, data: unknown) => void,
+  ) => {
+    if (channel) handlers.set(channel, onEvent);
+  },
+}));
 
 const get = vi.fn();
 let session: string | undefined;
@@ -108,5 +118,43 @@ describe("storyGone", () => {
     expect(storyGone(gone)).toBe(true);
     expect(heard).toHaveBeenCalledTimes(1);
     window.removeEventListener("vendora:story-gone", heard);
+  });
+});
+
+describe("live stories (owner, 2027-01-01)", () => {
+  it("puts new counts in place and asks again for what changed", async () => {
+    const client = new QueryClient();
+    const feed = storyKeys.feed("en");
+    const untouched = { id: "b", commentCount: 0 };
+    client.setQueryData(feed, [
+      { store: {}, stories: [{ id: "a", commentCount: 1 }, untouched] },
+    ]);
+    client.setQueryData(storyKeys.own("en"), {
+      stories: [{ id: "a", commentCount: 1, likeCount: 0, viewCount: 3 }],
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useLiveStories(), { wrapper: wrap(client) });
+    await waitFor(() => expect(handlers.get("public-stories")).toBeDefined());
+    const send = handlers.get("public-stories")!;
+
+    send("story.updated", {
+      id: "a",
+      likeCount: 2,
+      viewCount: 4,
+      commentCount: 5,
+    });
+    const [ring] = client.getQueryData<{ stories: object[] }[]>(feed)!;
+    expect(ring!.stories).toEqual([{ id: "a", commentCount: 5 }, untouched]);
+    expect(ring!.stories[1]).toBe(untouched);
+    expect(client.getQueryData(storyKeys.own("en"))).toEqual({
+      stories: [{ id: "a", commentCount: 5, likeCount: 2, viewCount: 4 }],
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: storyKeys.comments("a"),
+    });
+
+    invalidate.mockClear();
+    send("stories.updated", { storeId: "s" });
+    expect(invalidate).toHaveBeenCalledTimes(1);
   });
 });

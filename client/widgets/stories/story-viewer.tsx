@@ -48,6 +48,7 @@ import { StoryFace } from "~/modules/stories/components/story-face";
 import {
   deleteStory,
   recordShopClick,
+  useLiveStories,
   useMarkSeen,
   useMyStories,
   useOwnHighlights,
@@ -124,6 +125,7 @@ export function StoryViewer({
   onClose: () => void;
 }) {
   const t = useT("stories");
+  useLiveStories();
   const locale = useLocale() as Locale;
   const phone = useMediaQuery(PHONE_QUERY) === true;
   const reduce = useReducedMotion() ?? false;
